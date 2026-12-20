@@ -141,6 +141,13 @@ button[aria-pressed='true'] { font-weight: bold; }
 .home li input { flex: 1; }
 .home .import { display: block; margin: 12px 0; }
 
+/* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
+.legend-panel { margin-bottom: 12px; }
+.legend-panel summary { cursor: pointer; font-weight: 600; }
+.legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.workspace .legend svg, .legend svg { flex: none; width: 27px; height: 18px; background: none; }
+
 /* Printing: the page as it is, less the controls. A Plan prints whole and to scale (PlanEditor sizes it in inches and
    turns the page); other pages print whichever way the print dialog says. */
 .scale { margin: 0 0 8px; }
@@ -155,4 +162,5 @@ button[aria-pressed='true'] { font-weight: bold; }
   .workspace aside > :not(.changes) { display: none; }
   .tasks { overflow: visible; padding: 0; }
   input, select { border: 0; padding: 0; background: none; appearance: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
 }

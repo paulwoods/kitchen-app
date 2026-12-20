@@ -413,7 +413,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         </button>
       </header>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
-      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches. A heavy edge marks the front.</p>}
+      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>}
+      {layout && <Legend changePlan={readOnly} />}
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
@@ -546,6 +547,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           )}
         </svg>
         <aside>
+          <details className="legend-panel">
+            <summary>Legend</summary>
+            <Legend changePlan={readOnly} />
+          </details>
           {notice && (
             <p role="status" className="notice">
               {notice}
@@ -604,7 +609,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
-              {box.kind !== 'faucet' && <p>The heavy edge is its front.</p>}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {elementActions(boxName(box))}
             </>
@@ -762,6 +766,42 @@ function Field({ label, value, commit }: { label: string; value: string; commit:
         onKeyDown={(e) => e.key === 'Enter' && apply()}
       />
     </label>
+  )
+}
+
+// How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
+// Change Kinds and ghosts only mean something on the Change Plan.
+function Legend({ changePlan }: { changePlan: boolean }) {
+  const box = (className: string) => (
+    <svg viewBox="0 0 240 160" aria-hidden className={changePlan ? 'change-plan' : undefined}>
+      <g className={`box ${className}`}>
+        <rect x={20} y={20} width={200} height={120} />
+        <line x1={20} y1={140} x2={220} y2={140} className="front" />
+      </g>
+    </svg>
+  )
+  return (
+    <ul className="legend">
+      <li>{box('cabinets base-cabinet')} Heavy edge: the front of a Cabinet, Appliance or Sink</li>
+      <li>{box('cabinets wall-cabinet')} Dashed: a Wall Cabinet, overhead</li>
+      {(Object.keys(UTILITY_MARKS) as (keyof typeof UTILITY_MARKS)[]).map((k) => (
+        <li key={k}>
+          <svg viewBox="-100 -100 200 200" aria-hidden>
+            <g className={`utility ${UTILITIES[k].group}`}>
+              <circle r={UTILITY_R} />
+              <text dominantBaseline="central" className="mark">{UTILITY_MARKS[k]}</text>
+            </g>
+          </svg>
+          {UTILITIES[k].label}{UTILITIES[k].group === 'gas' ? '' : ` (${UTILITIES[k].group === 'hvac' ? 'HVAC' : UTILITIES[k].group})`}
+        </li>
+      ))}
+      {changePlan && (
+        <>
+          {Object.entries(CHANGE_KINDS).map(([k, name]) => <li key={k}>{box(`cabinets ${k}`)} {name}</li>)}
+          <li>{box('cabinets remove ghost')} Faded and dashed: where a removed or relocated item stood</li>
+        </>
+      )}
+    </ul>
   )
 }
 

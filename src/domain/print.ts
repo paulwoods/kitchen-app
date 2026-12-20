@@ -8,9 +8,9 @@ const SCALES = [
   { label: `1/8" = 1'-0"`, inchesPerFoot: 0.125 },
   { label: `1/16" = 1'-0"`, inchesPerFoot: 0.0625 },
 ]
-// ponytail: Letter less 1/2" margins, the drawing's share of it (the title takes the rest); take the paper size from the
-// user if A4 or tabloid matter.
-const PAGES = { landscape: { w: 10, h: 6.5 }, portrait: { w: 7.5, h: 9 } }
+// ponytail: Letter less 1/2" margins, the drawing's share of it (the title, scale line and legend take about 1.3" above
+// it); take the paper size from the user if A4 or tabloid matter.
+const PAGES = { landscape: { w: 10, h: 6 }, portrait: { w: 7.5, h: 8.5 } }
 type Orientation = keyof typeof PAGES
 const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside its Walls
 // The 30' x 20' sheet the plan editor opens on, and an empty plan prints.

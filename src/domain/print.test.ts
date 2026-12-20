@@ -34,7 +34,7 @@ describe('printLayout', () => {
   it('takes in whatever is drawn outside the Walls', () => {
     const doc = { ...createProject('p', 'k'), existingPlan: room(20, 12) }
     const plan = drawSpace(placeElement(doc, 'u', 'outlet', { x: 30 * FOOT, y: 6 * FOOT }), 's', [{ x: 0, y: 0 }, { x: 0, y: -10 * FOOT }, { x: 5 * FOOT, y: 0 }], 'Pantry').existingPlan
-    expect(printLayout(plan).view).toEqual({ x: -2 * FOOT, y: -12 * FOOT, w: 34 * FOOT, h: 26 * FOOT })
+    expect(printLayout(plan).view).toEqual({ x: -4 * FOOT, y: -14 * FOOT, w: 38 * FOOT, h: 30 * FOOT }) // at 1/8", 4 feet to spare
   })
 
   it('prints an empty plan as the 30 by 20 foot sheet the editor opens on', () => {
