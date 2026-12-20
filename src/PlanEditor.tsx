@@ -95,7 +95,7 @@ type Props = { project: ProjectDocument; screen: Exclude<Screen, 'tasks'>; onCha
 
 export function PlanEditor({ project, screen, onChange }: Props) {
   const readOnly = screen === 'change-plan' // the Change Plan draws the Changes; it cannot be edited
-  const [mode, setMode] = useState<Mode>(readOnly ? 'select' : 'draw')
+  const [mode, setMode] = useState<Mode>('select')
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -361,6 +361,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </Link>
           ))}
         </nav>
+        <button hidden={readOnly} aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
+          Select
+        </button>
         <button hidden={readOnly} aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
         </button>
@@ -369,9 +372,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {name}
           </button>
         ))}
-        <button hidden={readOnly} aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
-          Select
-        </button>
         <button hidden={readOnly} disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
           Undo
         </button>
