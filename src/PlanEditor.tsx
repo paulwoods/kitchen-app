@@ -729,7 +729,7 @@ function ChangeList({ changes, onSelect, ghosts, active }: { changes: Change[]; 
           <h3>{space}</h3>
           <ul>
             {changes.filter((c) => group(c) === space).map((c) => (
-              <li key={c.id} className={c.elementId === active || c.replaces === active ? 'active' : undefined}>
+              <li key={c.id} className={active && (c.elementId === active || c.replaces === active) ? 'active' : undefined}>
                 <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
                 {c.kind === 'remove' && !ghosts ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
                 {c.differences && (
