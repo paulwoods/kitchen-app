@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createProject, duplicateProject, renameProject, type ProjectDocument } from './domain/project.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
-import { deleteProject, loadProjects, saveProject } from './storage.ts'
+import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
@@ -25,6 +25,7 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
+  const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [deleting, setDeleting] = useState<string | null>(null)
 
   useEffect(() => {
@@ -56,16 +57,12 @@ export default function App() {
   const save = (p: ProjectDocument) => {
     setProjects((ps) => [...(ps ?? []).filter((q) => q.id !== p.id), p])
     saveProject(p)
-      .then(() => setStorageError(null))
-      .catch((e) => setStorageError(`Not saved: ${e}`))
   }
 
   const remove = (id: string) => {
     setDeleting(null)
     setProjects((ps) => (ps ?? []).filter((q) => q.id !== id))
     deleteProject(id)
-      .then(() => setStorageError(null))
-      .catch((e) => setStorageError(`Not deleted: ${e}`))
   }
 
   // Downloads a Project document as a JSON file named after it.
@@ -87,9 +84,9 @@ export default function App() {
     }
   }
 
-  const banner = storageError && (
+  const banner = (storageError || trouble) && (
     <p role="alert" className="error">
-      {storageError}
+      {trouble?.message ?? storageError} {trouble?.reload && <button onClick={() => location.reload()}>Reload</button>}
     </p>
   )
 

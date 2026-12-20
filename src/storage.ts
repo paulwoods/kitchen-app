@@ -1,20 +1,36 @@
 import type { ProjectDocument } from './domain/project.ts'
 import { checkProject } from './domain/projectFile.ts'
 
-// Projects live on the server, in Postgres (ADR-0005). Each save names the version it started from.
-// ponytail: a failed save only rejects; retry and conflict handling come later (#40).
+// Projects live on the server, in Postgres (ADR-0005), following room-layout's save queue. Saves go one at a time,
+// each naming the version it started from; a failed save is retried until it lands, and a stale one stops saving until a reload.
+
+// null while every edit is saved.
+export type SaveTrouble = { message: string; reload: boolean } | null
+
+let trouble: SaveTrouble = null
+const listeners = new Set<() => void>()
+export const saveTrouble = () => trouble
+export function onSaveTrouble(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+function setTrouble(next: SaveTrouble) {
+  trouble = next
+  listeners.forEach((l) => l())
+}
 
 // The server's version of each Project this tab last loaded or saved; 0 for one not on the server yet.
 const versions = new Map<string, number>()
-
-async function ok(response: Response) {
-  if (!response.ok) throw new Error(`the server answered ${response.status}`)
-  return response
-}
+// The latest unsaved state of each Project: null to delete it.
+const pending = new Map<string, ProjectDocument | null>()
 
 // Stored Projects get the defaults for fields added since they were saved.
 export async function loadProjects(): Promise<ProjectDocument[]> {
-  const rows: { version: number; project: unknown }[] = await (await ok(await fetch('/api/projects'))).json()
+  const response = await fetch('/api/projects')
+  if (!response.ok) throw new Error(`the server answered ${response.status}`)
+  const rows: { version: number; project: unknown }[] = await response.json()
   return rows.map(({ version, project }) => {
     const p = checkProject(project)
     versions.set(p.id, version)
@@ -22,26 +38,53 @@ export async function loadProjects(): Promise<ProjectDocument[]> {
   })
 }
 
-// Saves and deletes go one at a time, so each names the version the one before it returned.
-let queue: Promise<unknown> = Promise.resolve()
-const enqueue = <T>(op: () => Promise<T>): Promise<T> => {
-  const next = queue.catch(() => {}).then(op)
-  queue = next
-  return next
+export const saveProject = (p: ProjectDocument) => {
+  pending.set(p.id, p)
+  flush()
+}
+export const deleteProject = (id: string) => {
+  pending.set(id, null)
+  flush()
 }
 
-export const saveProject = (p: ProjectDocument) =>
-  enqueue(async () => {
-    const response = await ok(await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ version: versions.get(p.id) ?? 0, project: p }),
-    }))
-    versions.set(p.id, (await response.json()).version)
-  })
+const RETRY = 3000 // ms
+let flushing = false
 
-export const deleteProject = (id: string) =>
-  enqueue(async () => {
-    await ok(await fetch(`/api/projects/${encodeURIComponent(id)}?version=${versions.get(id) ?? 0}`, { method: 'DELETE' }))
-    versions.delete(id)
-  })
+async function flush() {
+  if (flushing || trouble?.reload) return
+  flushing = true
+  while (pending.size) {
+    const [id, project] = pending.entries().next().value!
+    const version = versions.get(id) ?? 0
+    const url = `/api/projects/${encodeURIComponent(id)}`
+    let response: Response
+    try {
+      response = project
+        ? await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, project }) })
+        : await fetch(`${url}?version=${version}`, { method: 'DELETE' })
+    } catch {
+      response = new Response(null, { status: 503 })
+    }
+    if (response.status === 409 || response.status === 400) {
+      setTrouble({
+        reload: true,
+        message:
+          response.status === 409
+            ? 'Not saved: this Project was changed on another device. Reload to see the latest.'
+            : `Not saved: the server refused this Project (${(await response.json().catch(() => ({}))).error ?? 'bad request'}). Reload to see what is saved.`,
+      })
+      break
+    }
+    if (!response.ok) {
+      setTrouble({ reload: false, message: 'Not saved yet — retrying…' })
+      await new Promise((r) => setTimeout(r, RETRY))
+      continue
+    }
+    if (project) versions.set(id, (await response.json()).version)
+    else versions.delete(id)
+    // A newer edit made while this one was in flight stays pending for the next pass.
+    if (pending.get(id) === project) pending.delete(id)
+    if (!pending.size) setTrouble(null)
+  }
+  flushing = false
+}

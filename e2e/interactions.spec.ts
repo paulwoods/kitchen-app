@@ -94,3 +94,29 @@ test('a Wall deleted on the Proposed Plan comes back with Restore', async ({ pag
   await expect(walls).toHaveCount(9)
   await expect(removeWall).toHaveCount(0)
 })
+
+test('a save over a change made in another tab asks to reload and sends nothing more', async ({ page, projectId, context }) => {
+  // The second tab hits the 409, whose console error is expected, so it sits outside the `errors` check on `page`.
+  const other = await context.newPage()
+  for (const p of [page, other]) {
+    await p.goto(projectPath(projectId, 'existing'))
+    await expect(p.locator('.workspace svg line.wall')).toHaveCount(9)
+  }
+  const join = async (p: typeof page) => {
+    const at = await planToClient(p, 512, 1920)
+    await p.mouse.click(at.x, at.y)
+    await p.locator('aside').getByRole('button', { name: /Join with in-line Wall/ }).click()
+  }
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT')
+  await join(page)
+  expect((await saved).ok()).toBe(true)
+
+  const puts: string[] = []
+  other.on('request', (r) => r.method() === 'PUT' && puts.push(r.url()))
+  await join(other)
+  await expect(other.getByRole('alert')).toContainText('changed on another device')
+  await expect(other.getByRole('alert').getByRole('button', { name: 'Reload' })).toBeVisible()
+  await other.getByRole('button', { name: 'Undo' }).click()
+  await other.waitForTimeout(500)
+  expect(puts).toHaveLength(1)
+})
