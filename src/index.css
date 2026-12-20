@@ -148,6 +148,14 @@ button[aria-pressed='true'] { font-weight: bold; }
 .legend li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 .workspace .legend svg, .legend svg { flex: none; width: 27px; height: 18px; background: none; }
 
+/* A phone's width cannot fit palette, plan and inspector side by side: stack them, or the plan's
+   flex item collapses to zero and no one can draw. */
+@media (max-width: 700px) {
+  .workspace { flex-direction: column; }
+  .workspace svg { flex: none; height: 60vh; min-width: 0; }
+  .workspace aside { width: auto; border-left: 0; border-top: 1px solid #ddd; }
+}
+
 /* Printing: the page as it is, less the controls. A Plan prints whole and to scale (PlanEditor sizes it in inches and
    turns the page); other pages print whichever way the print dialog says. */
 .scale { margin: 0 0 8px; }
