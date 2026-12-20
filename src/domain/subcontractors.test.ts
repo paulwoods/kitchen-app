@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createProject, drawWall, moveElement, onProposedPlan, placeElement } from './project.ts'
 import { deleteTask, editTask, keepTask, tasks } from './tasks.ts'
-import { acceptQuote, addQuote, addSubcontractor, quotes, whyNotAccept } from './subcontractors.ts'
+import { acceptQuote, addQuote, addSubcontractor, quoteMismatches, quotes, whyNotAccept, withdrawQuote } from './subcontractors.ts'
 
 const IN = 16
 // A sink moved 18" along its Wall: plumber rough-in, Inspection and plumber finish Tasks.
@@ -64,5 +64,22 @@ describe('assigning Subcontractors to Tasks', () => {
 
   it('a Subcontractor can be assigned to a Task by hand', () => {
     expect(assigned(editTask(quoted, INSPECTION, { subcontractorId: 'bolt' }))[INSPECTION]).toBe('bolt')
+  })
+})
+
+describe('withdrawing an accepted Quote', () => {
+  it('frees its Tasks for a rival Quote, and leaves who is assigned alone', () => {
+    const doc = withdrawQuote(acceptQuote(quoted, 'q1'), 'q1')
+    expect(accepted(doc)).toEqual([])
+    expect(tasks(doc).find((t) => t.id === ROUGH)?.subcontractorId).toBe('acme')
+    expect(accepted(acceptQuote(doc, 'q2'))).toEqual(['q2'])
+  })
+})
+
+describe('a Task assigned away from its accepted Quote', () => {
+  it('is flagged with the Quote, until the two agree again', () => {
+    const doc = editTask(acceptQuote(quoted, 'q2'), ROUGH, { subcontractorId: 'acme' })
+    expect([...quoteMismatches(doc)].map(([id, q]) => [id, q.id])).toEqual([[ROUGH, 'q2']])
+    expect(quoteMismatches(editTask(doc, ROUGH, { subcontractorId: 'bolt' })).size).toBe(0)
   })
 })

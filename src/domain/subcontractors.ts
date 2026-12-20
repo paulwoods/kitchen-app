@@ -42,3 +42,21 @@ export function acceptQuote(doc: ProjectDocument, id: string): ProjectDocument {
   const done: ProjectDocument = { ...doc, quotes: quotes(doc).map((q) => (q === quote ? { ...q, accepted: true as const } : q)) }
   return quote.taskIds.reduce((d, t) => editTask(d, t, { subcontractorId: quote.subcontractorId }), done)
 }
+
+// Withdraws a Quote's acceptance. Who is assigned to its Tasks stays as it is: nothing is changed automatically.
+export function withdrawQuote(doc: ProjectDocument, id: string): ProjectDocument {
+  if (!quotes(doc).some((q) => q.id === id && q.accepted)) return doc
+  return { ...doc, quotes: quotes(doc).map(({ accepted, ...q }) => (q.id === id ? q : { ...q, ...(accepted && { accepted }) })) }
+}
+
+// The Tasks assigned to someone other than the Subcontractor of the accepted Quote covering them, keyed by Task id,
+// mapped to that Quote. Only a warning.
+export function quoteMismatches(doc: ProjectDocument): Map<string, Quote> {
+  const covering = quotes(doc).filter((q) => q.accepted)
+  const mismatches = new Map<string, Quote>()
+  for (const t of tasks(doc)) {
+    const q = covering.find((x) => x.taskIds.includes(t.id))
+    if (q && q.subcontractorId !== t.subcontractorId) mismatches.set(t.id, q)
+  }
+  return mismatches
+}

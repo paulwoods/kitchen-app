@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { newId } from './id.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, phaseOrderWarnings, tasks, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { subcontractors } from './domain/subcontractors.ts'
+import { quoteMismatches, subcontractors } from './domain/subcontractors.ts'
 import { titled, useScreen } from './useScreen.tsx'
 
 // A date committed once the Owner-Builder leaves the field (or presses Enter), not on every keystroke: half-typed
@@ -31,6 +31,7 @@ export function TaskScreen({ project, onChange }: Props) {
   const all = tasks(shown)
   const warnings = phaseOrderWarnings(shown)
   const subs = subcontractors(shown)
+  const mismatches = quoteMismatches(shown)
 
   return (
     <div className="editor">
@@ -53,6 +54,9 @@ export function TaskScreen({ project, onChange }: Props) {
                         <span className="note warning">
                           Starts before {warnings.get(t.id)!.name} ({titled(warnings.get(t.id)!.phase)}).
                         </span>
+                      )}
+                      {mismatches.has(t.id) && (
+                        <span className="note warning">Its accepted Quote is from {subs.find((s) => s.id === mismatches.get(t.id)!.subcontractorId)?.name}.</span>
                       )}
                       <DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
                       <DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />

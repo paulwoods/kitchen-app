@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, type Quote } from './domain/subcontractors.ts'
+import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { TRADES, tasks, type Trade } from './domain/tasks.ts'
 import { titled, useScreen } from './useScreen.tsx'
 
@@ -10,7 +10,8 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const HIRED = TRADES.filter((t) => t !== 'owner-builder')
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
-// Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted.
+// Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
+// acceptance withdrawn).
 export function SubcontractorScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'subcontractors')
   const [sub, setSub] = useState({ name: '', contact: '', trades: [] as Trade[] })
@@ -82,7 +83,13 @@ export function SubcontractorScreen({ project, onChange }: Props) {
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
                     <b>{nameOf(q.subcontractorId)}</b>
                     <div>{money.format(q.price / 100)}</div>
-                    {q.accepted ? <span>Accepted</span> : <button onClick={() => accept(q)}>Accept</button>}
+                    {q.accepted ? (
+                      <>
+                        <span>Accepted</span> <button onClick={() => run((d) => withdrawQuote(d, q.id))}>Withdraw</button>
+                      </>
+                    ) : (
+                      <button onClick={() => accept(q)}>Accept</button>
+                    )}
                     {refusal?.id === q.id && <p className="note">{refusal.reason}</p>}
                   </td>
                 ))}
