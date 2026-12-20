@@ -133,3 +133,12 @@ export function changePlan(doc: ProjectDocument): ChangePlan {
   }
   return { plan, marks, arrows }
 }
+
+// What each Change comes to as it stands, keyed by Change id: its kind and its Plan Element, as the Proposed Plan has
+// it (a Remove's as the Existing Plan had it). Work done or ordered for a Change keeps this, so a later edit that
+// alters the Change shows.
+export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
+  const find = (plan: Plan, id: string) =>
+    Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string }[]))).find((e) => e.id === id)
+  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId)])]))
+}

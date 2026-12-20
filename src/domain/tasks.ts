@@ -1,4 +1,4 @@
-import { changes, type Change, type PlanElementKind } from './changes.ts'
+import { changeSnapshots, changes, type Change, type PlanElementKind } from './changes.ts'
 import { BOXES, OPENINGS, UTILITIES, type BoxKind, type OpeningKind, type ProjectDocument, type UtilityKind } from './project.ts'
 import type { Permit } from './permits.ts'
 
@@ -27,15 +27,16 @@ export type InspectionRecord = { result: InspectionResult; notes?: string }
 // An Orphaned Task (`orphaned`) belongs to a Change that no longer exists; it is flagged, never silently deleted.
 // `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it; `subcontractorId`
 // is who does it, once assigned. An Inspection is a Task of the Permit `permitId`, with its `inspection` result.
+// `doneFor` is what its Change came to (see `changeSnapshots`) when it was marked done.
 export type Task = {
   id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; subcontractorId?: string; changeId?: string; orphaned?: true
-  permitId?: string; inspection?: InspectionRecord & { kind: InspectionKind }
+  permitId?: string; inspection?: InspectionRecord & { kind: InspectionKind }; doneFor?: string
 }
 
 // What the Owner-Builder made of a Task, as the Project document stores it: an edited or hand-added Task as it now
 // reads, or `null` for a generated Task deleted. An edited one is keyed by the generated Task's id; one added by
 // hand, or an Orphaned Task kept, by an id of its own.
-export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string; subcontractorId?: string }
+export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string; subcontractorId?: string; doneFor?: string }
 export type TaskOverrides = Record<string, TaskOverride | null>
 
 const HAND_ADDED = 'manual:'
@@ -161,12 +162,16 @@ export function tasks(doc: ProjectDocument): Task[] {
 
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
-const asOverride = ({ name, trade, phase, status, start, end, subcontractorId }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId })
+const asOverride = ({ name, trade, phase, status, start, end, subcontractorId, doneFor }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId, doneFor })
 
-// Edits a Task (its name, Trade or Phase); an unknown Task leaves the document as it was.
-export function editTask(doc: ProjectDocument, id: string, change: Partial<TaskOverride>): ProjectDocument {
+// Edits a Task (its name, Trade or Phase); an unknown Task leaves the document as it was. Marking it done records
+// what its Change then came to, so a later edit of the Change flags it.
+export function editTask(doc: ProjectDocument, id: string, change: Partial<Omit<TaskOverride, 'doneFor'>>): ProjectDocument {
   const t = task(doc, id)
-  return t ? withOverrides(doc, { [id]: { ...asOverride(t), ...change } }) : doc
+  if (!t) return doc
+  const status = change.status ?? t.status
+  const doneFor = status !== 'done' ? undefined : t.status === 'done' ? t.doneFor : t.changeId && changeSnapshots(doc).get(t.changeId)
+  return withOverrides(doc, { [id]: { ...asOverride(t), ...change, doneFor } })
 }
 
 // Deletes a Task: a generated one is deleted for as long as its Change keeps generating it, the others are removed.

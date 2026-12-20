@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { affectedPurchases, affectedQuotes, affectedTasks } from './affected.ts'
+import { createProject, deleteElement, drawWall, linkUtilityPoint, moveElement, onProposedPlan, placeElement, setBoxFinish } from './project.ts'
+import { editPurchase, purchases } from './purchases.ts'
+import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
+import { editTask, tasks } from './tasks.ts'
+
+const IN = 16
+// The Existing Plan: a dishwasher with its water supply. The Proposed Plan moves it 30" along and puts a base
+// cabinet where it stood. The plumber has roughed in the supply under an accepted Quote, and the cabinet is ordered.
+let existing = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 160 * IN, y: 0 })
+existing = placeElement(existing, 'dw', 'dishwasher', { x: 40 * IN, y: 20 * IN })
+existing = linkUtilityPoint(placeElement(existing, 'ws', 'water-supply', { x: 40 * IN, y: 10 * IN }), 'ws', 'dw')
+let started = onProposedPlan(existing, (d) => placeElement(moveElement(d, 'dw', { x: 30 * IN, y: 0 }), 'c1', 'base-cabinet', { x: 40 * IN, y: 20 * IN }))
+const ROUGH_IN = 'relocate:ws/Plumber rough-in'
+started = addSubcontractor(started, { id: 'acme', name: 'Acme', contact: '', trades: ['plumber'] })
+started = acceptQuote(addQuote(started, { id: 'q1', subcontractorId: 'acme', price: 90000, taskIds: [ROUGH_IN, 'relocate:ws/Plumber finish'] }), 'q1')
+started = editTask(started, ROUGH_IN, { status: 'done' })
+started = editPurchase(started, 'add:c1', { status: 'ordered', item: 'B30' })
+const flags = (doc: typeof started) => ({ tasks: [...affectedTasks(doc)], quotes: [...affectedQuotes(doc)], purchases: [...affectedPurchases(doc)] })
+const none = { tasks: [], quotes: [], purchases: [] }
+
+describe('flags when a mid-Project edit affects work', () => {
+  it('nothing is flagged while the Changes stand as they were when the work was done', () => {
+    expect(flags(started)).toEqual(none)
+    expect(flags(onProposedPlan(started, (d) => placeElement(d, 'o1', 'outlet', { x: 100 * IN, y: 60 * IN })))).toEqual(none)
+  })
+
+  it('moving the dishwasher after rough-in is done flags the rough-in Task, its Quote, and the ordered cabinet', () => {
+    const moved = onProposedPlan(started, (d) => moveElement(moveElement(d, 'dw', { x: 30 * IN, y: 0 }), 'c1', { x: 24 * IN, y: 0 }))
+    expect(flags(moved)).toEqual({ tasks: [ROUGH_IN], quotes: ['q1'], purchases: ['add:c1'] })
+  })
+
+  it('work whose Change disappeared is flagged, and the ordered Purchase stays listed', () => {
+    const undone = onProposedPlan(started, (d) => deleteElement(moveElement(d, 'dw', { x: -30 * IN, y: 0 }), 'c1'))
+    expect(flags(undone)).toEqual({ tasks: [ROUGH_IN], quotes: ['q1'], purchases: ['add:c1'] })
+    expect(purchases(undone)).toEqual([expect.objectContaining({ changeId: 'add:c1', item: 'B30', status: 'ordered', orphaned: true })])
+  })
+
+  it('a Task not done, a Purchase not yet ordered and an unaccepted Quote are not flagged', () => {
+    let doc = editPurchase(editTask(started, ROUGH_IN, { status: 'in progress' }), 'add:c1', { status: 'needed' })
+    doc = onProposedPlan(doc, (d) => setBoxFinish(moveElement(d, 'dw', { x: 30 * IN, y: 0 }), 'c1', 'walnut'))
+    expect(flags(doc)).toEqual(none)
+    expect(purchases(onProposedPlan(doc, (d) => deleteElement(d, 'c1')))).toEqual([])
+  })
+
+  it('a new Change from the edit generates Tasks and Purchases as usual, and the flagged work is left as it was', () => {
+    const doc = onProposedPlan(started, (d) => placeElement(moveElement(d, 'dw', { x: 30 * IN, y: 0 }), 'f1', 'fridge', { x: 130 * IN, y: 60 * IN }))
+    expect(purchases(doc).map((p) => p.changeId)).toEqual(['add:c1', 'add:f1'])
+    expect(tasks(doc).find((t) => t.id === 'add:f1/Install Fridge')).toBeDefined()
+    expect(tasks(doc).find((t) => t.id === ROUGH_IN)?.status).toBe('done')
+    expect(doc.quotes).toEqual(started.quotes)
+  })
+})

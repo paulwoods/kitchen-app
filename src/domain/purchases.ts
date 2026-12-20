@@ -1,4 +1,4 @@
-import { changes } from './changes.ts'
+import { changeSnapshots, changes } from './changes.ts'
 import { BOXES, type ProjectDocument } from './project.ts'
 import { label, tasks, type Task } from './tasks.ts'
 
@@ -7,7 +7,8 @@ export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number]
 
 // What the Owner-Builder recorded of a Purchase, as the Project document stores it, keyed by its Change id. Prices
 // are in cents, Lead Time in days and dates `YYYY-MM-DD`. `quoteId` is a Quote whose price includes it, so the
-// Budget leaves its own price out once that Quote is accepted.
+// Budget leaves its own price out once that Quote is accepted. `orderedFor` is what its Change came to (see
+// `changeSnapshots`) when it was ordered: set by `editPurchase`, never typed in.
 export type PurchaseDetails = {
   status?: PurchaseStatus
   item?: string
@@ -18,24 +19,38 @@ export type PurchaseDetails = {
   expected?: string
   delivered?: string
   quoteId?: string
+  orderedFor?: string
 }
 
 // A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.
-export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus }
+// An `orphaned` one was ordered for a Change that no longer exists.
+export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus; orphaned?: true }
 
-// Every Purchase of the Project: derived from its Changes, never stored, with the Owner-Builder's details on top.
-// Small materials (wire, pipe, drywall) are never Purchases: Walls, Openings and Utility Points buy nothing.
+// At or past ordered, and not sent back.
+export const isOrdered = (p: PurchaseDetails) => p.status === 'ordered' || p.status === 'delivered'
+
+// Every Purchase of the Project: derived from its Changes, never stored, with the Owner-Builder's details on top;
+// then those ordered for a Change since gone, so they can be cancelled or returned. Small materials (wire, pipe,
+// drywall) are never Purchases: Walls, Openings and Utility Points buy nothing.
 export function purchases(doc: ProjectDocument): Purchase[] {
-  return changes(doc)
+  const current = changes(doc)
     .filter((c) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring'))
-    .map((c) => ({ changeId: c.id, name: label(c.elementKind), status: 'needed', ...doc.purchaseDetails?.[c.id] }))
+    .map((c): Purchase => ({ changeId: c.id, name: label(c.elementKind), status: 'needed', ...doc.purchaseDetails?.[c.id] }))
+  const gone = Object.entries(doc.purchaseDetails ?? {})
+    .filter(([id, d]) => isOrdered(d) && !current.some((p) => p.changeId === id))
+    .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? 'Purchase', status: 'needed', ...d, orphaned: true }))
+  return [...current, ...gone]
 }
 
 // Records details of a Purchase, on top of those already recorded; an unknown Purchase leaves the document as it was.
-export function editPurchase(doc: ProjectDocument, changeId: string, details: PurchaseDetails): ProjectDocument {
-  if (!purchases(doc).some((p) => p.changeId === changeId)) return doc
+// Ordering it records what its Change then came to, so a later edit of the Change flags it.
+export function editPurchase(doc: ProjectDocument, changeId: string, details: Omit<PurchaseDetails, 'orderedFor'>): ProjectDocument {
+  const p = purchases(doc).find((x) => x.changeId === changeId)
+  if (!p) return doc
   const all = doc.purchaseDetails ?? {}
-  return { ...doc, purchaseDetails: { ...all, [changeId]: { ...all[changeId], ...details } } }
+  const next = { ...all[changeId], ...details }
+  const orderedFor = !isOrdered(next) ? undefined : isOrdered(p) ? p.orderedFor : changeSnapshots(doc).get(changeId)
+  return { ...doc, purchaseDetails: { ...all, [changeId]: { ...next, orderedFor } } }
 }
 
 // When a Purchase is expected: as recorded, or else its order date plus its Lead Time (unknown if that runs past any

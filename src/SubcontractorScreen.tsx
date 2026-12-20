@@ -3,6 +3,7 @@ import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { TRADES, tasks, type Trade } from './domain/tasks.ts'
+import { affectedQuotes } from './domain/affected.ts'
 import { money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -17,6 +18,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
   const [quote, setQuote] = useState({ subcontractorId: '', price: '', taskIds: [] as string[] })
   const [refusal, setRefusal] = useState<{ id: string; reason: string }>()
   const subs = subcontractors(shown)
+  const affected = affectedQuotes(shown)
   const all = tasks(shown)
   const nameOf = (id: string) => subs.find((s) => s.id === id)?.name ?? '?'
   const taskName = (id: string) => all.find((t) => t.id === id)?.name ?? 'a Task that no longer exists'
@@ -90,6 +92,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
                       <button onClick={() => accept(q)}>Accept</button>
                     )}
                     {refusal?.id === q.id && <p className="note">{refusal.reason}</p>}
+                    {affected.has(q.id) && <p className="note affected">Covers done work the Proposed Plan has since changed: renegotiate?</p>}
                   </td>
                 ))}
               </tr>

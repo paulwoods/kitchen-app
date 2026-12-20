@@ -6,6 +6,7 @@ import { quoteMismatches, subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
 import { gateWarnings } from './domain/permits.ts'
+import { affectedTasks } from './domain/affected.ts'
 import { titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -13,7 +14,8 @@ type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void 
 // The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
-// Inspection it waits on has passed is flagged, never refused. An Inspection shows its result.
+// Inspection it waits on has passed is flagged, never refused. An Inspection shows its result. A done Task whose
+// Change has changed or gone since is flagged prominently.
 export function TaskScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
@@ -23,6 +25,7 @@ export function TaskScreen({ project, onChange }: Props) {
   const mismatches = quoteMismatches(shown)
   const late = deliveryWarnings(shown)
   const gated = gateWarnings(shown)
+  const affected = affectedTasks(shown)
 
   return (
     <div className="editor">
@@ -38,9 +41,10 @@ export function TaskScreen({ project, onChange }: Props) {
                 <h2>{titled(phase)}</h2>
                 <ul>
                   {group.map((t) => (
-                    <li key={t.id} className={t.orphaned ? 'task orphaned' : 'task'}>
+                    <li key={t.id} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
                       <b>{t.name}</b>
                       {t.orphaned && <span className="note">Orphaned: its Change is gone.</span>}
+                      {affected.has(t.id) && <span className="note affected">Done, but its Change has {t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.</span>}
                       {warnings.has(t.id) && (
                         <span className="note warning">
                           Starts before {warnings.get(t.id)!.name} ({titled(warnings.get(t.id)!.phase)}).

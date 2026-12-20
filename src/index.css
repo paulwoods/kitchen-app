@@ -127,3 +127,6 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .task.dismissed { color: #888; }
 button[aria-pressed='true'] { font-weight: bold; }
 .budget tfoot th, .budget tfoot td { border-top: 2px solid #ccc; font-weight: bold; }
+
+.note.affected { color: #fff; background: #b00020; padding: 1px 6px; border-radius: 3px; font-weight: bold; }
+.task.affected, .purchases tr.affected { outline: 2px solid #b00020; }

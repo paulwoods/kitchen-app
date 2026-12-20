@@ -42,7 +42,7 @@ describe("the Owner-Builder's details of a Purchase", () => {
     const doc = editPurchase(fridge, 'replace:f1', { item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21 })
     const later = onProposedPlan(doc, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
     expect(purchases(later)).toEqual([
-      { changeId: 'replace:f1', name: 'Fridge', item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21 },
+      { changeId: 'replace:f1', name: 'Fridge', item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21, orderedFor: expect.any(String) },
     ])
     expect(purchases(editPurchase(later, 'replace:f1', { status: 'delivered', delivered: '2027-02-20' }))[0]).toMatchObject({ item: 'RF28', status: 'delivered', delivered: '2027-02-20' })
   })
