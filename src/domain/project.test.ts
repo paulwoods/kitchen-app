@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements } from './project.ts'
+import type { ProjectDocument } from './project.ts'
 
 const IN = 16
 
@@ -398,6 +399,62 @@ describe('Appliances attach to Walls', () => {
     const linked = linkUtilityPoint(placeElement(p, 'u1', 'outlet', { x: 50 * IN, y: 4 * IN }), 'u1', 'a1')
     const moved = moveElement(linked, 'w1', { x: 10 * IN, y: 24 * IN }).existingPlan.utilityPoints[0]
     expect(moved.position).toEqual({ x: 60 * IN, y: 28 * IN })
+  })
+})
+
+describe('Cabinets and Appliances snap end to end', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const run = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 20 * IN }) // 38" to 62"
+  const xOf = (doc: ProjectDocument, id: string) => [...doc.existingPlan.cabinets, ...doc.existingPlan.appliances].find((b) => b.id === id)!.position.x
+
+  it('a Base Cabinet dragged to within 3" of another\'s end on the same Wall ends up touching it', () => {
+    const p = placeElement(run, 'c2', 'base-cabinet', { x: 90 * IN, y: 20 * IN })
+    expect(xOf(moveElement(p, 'c2', { x: -14 * IN, y: 0 }), 'c2')).toBe(74 * IN) // dragged to 76": 2" gap
+  })
+
+  it('a dishwasher dropped within 3" of a Base Cabinet\'s end on the same Wall ends up touching it', () => {
+    expect(xOf(placeElement(run, 'd1', 'dishwasher', { x: 23 * IN, y: 20 * IN }), 'd1')).toBe(26 * IN)
+  })
+
+  it('two free-standing boxes at the same angle snap end to end with fronts lined up', () => {
+    const island = placeElement(room, 'i1', 'island', { x: 50 * IN, y: 80 * IN }) // 48" x 36": 26" to 74", front at 98"
+    const [, c] = placeElement(island, 'c2', 'base-cabinet', { x: 88 * IN, y: 85 * IN }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 86 * IN, y: 86 * IN })
+  })
+
+  it('boxes at different angles do not snap', () => {
+    const island = setBoxSize(placeElement(room, 'i1', 'island', { x: 50 * IN, y: 80 * IN }), 'i1', { angle: 90 })
+    const [, i2] = placeElement(island, 'i2', 'island', { x: 95 * IN, y: 80 * IN }).existingPlan.cabinets
+    expect(i2.position.x).toBe(95 * IN)
+  })
+
+  it('a gap of more than 3" is left alone', () => {
+    expect(xOf(placeElement(run, 'c2', 'base-cabinet', { x: 78 * IN, y: 20 * IN }), 'c2')).toBe(78 * IN)
+  })
+
+  it('a hood over a range is not moved, and a Wall Cabinet does not snap to a Base Cabinet', () => {
+    const range = placeElement(room, 'r1', 'range', { x: 50 * IN, y: 20 * IN })
+    expect(xOf(placeElement(range, 'h1', 'hood', { x: 52 * IN, y: 20 * IN }), 'h1')).toBe(52 * IN)
+    expect(xOf(placeElement(run, 'c2', 'wall-cabinet', { x: 78 * IN, y: 20 * IN }), 'c2')).toBe(78 * IN)
+  })
+
+  it('sinks, faucets and cooktops neither snap nor are snapped to', () => {
+    const island = placeElement(room, 'i1', 'island', { x: 50 * IN, y: 80 * IN })
+    const [s] = placeElement(island, 's1', 'sink', { x: 90 * IN, y: 80 * IN }).existingPlan.fixtures
+    expect(s.position.x).toBe(90 * IN)
+    const [a] = placeElement(island, 'a1', 'cooktop', { x: 90 * IN, y: 80 * IN }).existingPlan.appliances
+    expect(a.position.x).toBe(90 * IN)
+    const cooktop = placeElement(room, 'a1', 'cooktop', { x: 50 * IN, y: 80 * IN }) // 30" wide: 35" to 65"
+    const [c] = placeElement(cooktop, 'c1', 'island', { x: 91 * IN, y: 80 * IN }).existingPlan.cabinets
+    expect(c.position.x).toBe(91 * IN)
+  })
+
+  it('typed width, depth or angle changes never snap', () => {
+    const p = placeElement(run, 'c2', 'base-cabinet', { x: 80 * IN, y: 20 * IN }) // 68" to 92": 6" gap
+    expect(xOf(setBoxSize(p, 'c2', { width: 30 * IN }), 'c2')).toBe(80 * IN) // now a 3" gap
+    expect(xOf(setBoxSize(p, 'c2', { depth: 30 * IN }), 'c2')).toBe(80 * IN)
+    const islands = placeElement(setBoxSize(placeElement(room, 'i1', 'island', { x: 50 * IN, y: 80 * IN }), 'i1', { angle: 90 }), 'i2', 'island', { x: 76 * IN, y: 80 * IN })
+    expect(setBoxSize(islands, 'i1', { angle: 0 }).existingPlan.cabinets[1].position.x).toBe(76 * IN)
   })
 })
 

@@ -189,13 +189,22 @@ export const OPENINGS: Record<OpeningKind, { label: string; width: number; heigh
 // How far from a Wall's face a drop still counts as "on" it.
 const REACH = 24 * INCH
 
-// Where p sits relative to a Wall: `along` from its start, `across` its centreline (+ is clockwise of its direction).
-function wallFrame(w: Wall, p: Point) {
-  const rad = (w.angle * Math.PI) / 180
-  const dx = p.x - w.start.x
-  const dy = p.y - w.start.y
+// Where p sits relative to `origin` facing `angle`: `along` that direction, `across` it (+ is clockwise of it).
+function frame(origin: Point, angle: number, p: Point) {
+  const rad = (angle * Math.PI) / 180
+  const dx = p.x - origin.x
+  const dy = p.y - origin.y
   return { along: dx * Math.cos(rad) + dy * Math.sin(rad), across: -dx * Math.sin(rad) + dy * Math.cos(rad) }
 }
+
+// The inverse of frame: the plan point `along` and `across` from `origin` facing `angle`.
+function unframe(origin: Point, angle: number, along: number, across: number): Point {
+  const rad = (angle * Math.PI) / 180
+  return { x: origin.x + along * Math.cos(rad) - across * Math.sin(rad), y: origin.y + along * Math.sin(rad) + across * Math.cos(rad) }
+}
+
+// Where p sits relative to a Wall: `along` from its start, `across` its centreline.
+const wallFrame = (w: Wall, p: Point) => frame(w.start, w.angle, p)
 
 // The Wall nearest p within reach; a Wall that `prefer` picks wins over nearer ones while it is in reach.
 function nearestWall(plan: Plan, p: Point, prefer: (w: Wall) => boolean = () => false): Wall | undefined {
@@ -213,10 +222,7 @@ function nearestWall(plan: Plan, p: Point, prefer: (w: Wall) => boolean = () => 
 }
 
 // The plan point `along` a Wall from its start and `across` its centreline: the inverse of wallFrame.
-export function wallPoint(w: Wall, along: number, across = 0): Point {
-  const rad = (w.angle * Math.PI) / 180
-  return { x: w.start.x + along * Math.cos(rad) - across * Math.sin(rad), y: w.start.y + along * Math.sin(rad) + across * Math.cos(rad) }
-}
+export const wallPoint = (w: Wall, along: number, across = 0): Point => unframe(w.start, w.angle, along, across)
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
@@ -307,6 +313,41 @@ function placeBox(plan: Plan, b: Box, at: Point): Box {
   return attachTo(plan, free as Cabinet, w, snap(along), across >= 0 ? 1 : -1)
 }
 
+// How close a dropped box's end must land to a neighbour's to slide over and touch it; a wider gap, e.g. for a filler, is kept.
+const SNAP_REACH = 3 * INCH
+const NEVER_SNAPS: BoxKind[] = ['sink', 'faucet', 'cooktop']
+
+// How far b, centred at p, stands off n's end along n's width: negative when they overlap, Infinity when they are not
+// side by side (their depths don't overlap).
+function endGap(n: Box, b: Box, p: Point) {
+  const { along, across } = frame(n.position, n.angle, p)
+  return Math.abs(across) < (n.depth + b.depth) / 2 - 1 ? Math.abs(along) - (n.width + b.width) / 2 : Infinity
+}
+
+// A dropped or dragged box whose end lands within SNAP_REACH of a neighbour's end slides over to touch it, and one dropped
+// partly on top of a neighbour is pushed out to its nearer end. Neighbours face the same way, have overlapping heights,
+// and are not sinks, faucets or cooktops. A free-standing box lines its front up with the neighbour's; an attached one
+// just slides along its Wall. If the new spot lands on another neighbour or past the Wall's clear span, the box stays put.
+function snapToNeighbours(plan: Plan, b: Box): Box {
+  if (NEVER_SNAPS.includes(b.kind)) return b
+  const sameWay = (n: Box) => (((n.angle - b.angle) % 360) + 360) % 360 === 0
+  const heights = (n: Box) => n.elevation < b.elevation + b.height && b.elevation < n.elevation + n.height
+  const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n) && heights(n))
+  const [n] = neighbours.filter((n) => endGap(n, b, b.position) <= SNAP_REACH).sort((m, n) => endGap(m, b, b.position) - endGap(n, b, b.position))
+  if (!n) return b
+  const { along, across } = frame(n.position, n.angle, b.position)
+  const attached = 'wall' in b ? b.wall : undefined
+  const to = unframe(n.position, n.angle, (along < 0 ? -1 : 1) * (n.width + b.width) / 2, attached ? across : (n.depth - b.depth) / 2)
+  let moved: Box = { ...b, position: { x: Math.round(to.x), y: Math.round(to.y) } }
+  if (attached) {
+    const w = plan.walls.find((w) => w.id === attached.wallId)!
+    const a = wallFrame(w, to).along
+    moved = attachTo(plan, b as Cabinet, w, a, attached.side)
+    if (Math.abs(moved.wall!.along - a) > 1) return b // clamped: past the clear span
+  }
+  return neighbours.some((o) => o !== n && endGap(o, moved, moved.position) < -1) ? b : moved
+}
+
 const utility = (group: UtilityGroup, label: string, height: number, rating?: string) => ({ group, label, height: height * INCH, rating })
 type UtilityGroup = 'plumbing' | 'electrical' | 'gas' | 'hvac'
 
@@ -341,7 +382,7 @@ export function placeElement(doc: ProjectDocument, id: string, kind: ElementKind
     return withPlan(doc, { openings: [...plan.openings, opening] })
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
-  const placed = placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at)
+  const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
   return withPlan(doc, { [group]: [...plan[group], placed] })
 }
 
@@ -430,7 +471,7 @@ export function moveElement(doc: ProjectDocument, id: string, by: Point): Projec
   }
   if (plan.utilityPoints.some((u) => u.id === id))
     return updateUtilityPoint(doc, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
-  return updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y }))
+  return updateBox(doc, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
