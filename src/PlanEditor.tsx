@@ -17,6 +17,7 @@ import {
   drawSpace,
   drawWall,
   measureWall,
+  labelAt,
   moveElement,
   correctExistingPlan,
   onProposedPlan,
@@ -484,7 +485,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             const w = plan.walls.find((w) => w.id === (o.id.endsWith(WAS) ? o.wallId + WAS : o.wallId))
             return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab(o.id)} />
           })}
-          {boxes.map((b) => (
+          {boxes.map((b) => {
+            const { x, y } = labelAt(b)
+            return (
             <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
               <rect
                 x={-b.width / 2}
@@ -493,13 +496,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 height={b.depth}
                 transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}
               />
-              <text x={b.position.x} y={b.position.y} dominantBaseline="middle" className="label">
-                {/* name above, width below, centred on the box so they stay inside it */}
-                <tspan x={b.position.x} dy="-0.6em">{BOXES[b.kind].label}</tspan>
-                <tspan x={b.position.x} dy="1.2em">{formatLength(b.width)}</tspan>
+              <text x={x} y={y} dominantBaseline="middle" className="label">
+                {/* name above, width below, just inside the front so a box over this one leaves them clear */}
+                <tspan x={x} dy="-0.6em">{BOXES[b.kind].label}</tspan>
+                <tspan x={x} dy="1.2em">{formatLength(b.width)}</tspan>
               </text>
             </g>
-          ))}
+            )
+          })}
           {plan.countertops.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="countertop" className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}

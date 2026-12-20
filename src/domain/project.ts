@@ -313,6 +313,10 @@ function placeBox(plan: Plan, b: Box, at: Point): Box {
   return attachTo(plan, free as Cabinet, w, snap(along), across >= 0 ? 1 : -1)
 }
 
+// Where a box's two-line label is centred: 5" (half its height) inside the front edge, so a shallower box over it, e.g. a Wall
+// Cabinet over a Base Cabinet, leaves it clear. A box too shallow to hold it keeps it centred.
+export const labelAt = (b: Box): Point => unframe(b.position, b.angle, 0, Math.max(0, b.depth / 2 - 5 * INCH))
+
 // How close a dropped box's end must land to a neighbour's to slide over and touch it; a wider gap, e.g. for a filler, is kept.
 const SNAP_REACH = 3 * INCH
 const NEVER_SNAPS: BoxKind[] = ['sink', 'faucet', 'cooktop']

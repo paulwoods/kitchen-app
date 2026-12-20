@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt } from './project.ts'
 import type { ProjectDocument } from './project.ts'
 
 const IN = 16
@@ -718,5 +718,20 @@ describe('Utility Points', () => {
   it('are in the Space they sit in', () => {
     const q = drawSpace(withDrain, 'k', rect(0, 0, 200, 200), 'Kitchen')
     expect(spaceOf(q.existingPlan, 'd1')?.name).toBe('Kitchen')
+  })
+})
+
+describe('a box\'s label sits just inside its front edge', () => {
+  const room = createProject('p', 'k')
+  const at = (kind: Parameters<typeof placeElement>[2], angle: number) =>
+    setBoxSize(placeElement(room, 'b1', kind, { x: 50 * IN, y: 50 * IN }), 'b1', { angle }).existingPlan
+
+  it('5" in from the front, whichever way the box faces', () => {
+    expect(labelAt(at('island', 0).cabinets[0])).toEqual({ x: 50 * IN, y: 63 * IN }) // 36" deep: front at 68"
+    expect(labelAt(at('island', 90).cabinets[0])).toEqual({ x: 37 * IN, y: 50 * IN }) // front faces left
+  })
+
+  it('stays centred on a box too shallow to hold it', () => {
+    expect(labelAt(at('faucet', 0).fixtures[0])).toEqual({ x: 50 * IN, y: 50 * IN })
   })
 })
