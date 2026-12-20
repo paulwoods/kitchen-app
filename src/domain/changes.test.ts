@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement } from './project.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -211,6 +211,27 @@ describe('Modify: the same Plan Element with different properties', () => {
       ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
       ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
     ])
+  })
+})
+
+describe('an Opening that a shortened Wall refits is its own Change (ADR-0001)', () => {
+  // A 32" door centred 100" along a 120" Wall.
+  const door = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 100 * IN, y: 0 })
+  const shortened = (doc: ProjectDocument, length: number) => onProposedPlan(doc, (d) => setWallLength(d, 'w1', length))
+
+  it('slid back inside the Wall, it is a Relocate and no Modify', () => {
+    expect(changes(shortened(door, 60 * IN)).map((c) => c.id)).toEqual(['modify:w1', 'relocate:o1'])
+  })
+
+  it('narrowed to a Wall shorter than it, it is a Modify of its width too', () => {
+    const cs = changes(shortened(door, 20 * IN))
+    expect(cs.map((c) => c.id)).toEqual(['modify:w1', 'relocate:o1', 'modify:o1'])
+    expect(cs.find((c) => c.id === 'modify:o1')?.differences).toEqual([{ property: 'width', before: 32 * IN, after: 20 * IN }])
+  })
+
+  it('still fitting where it stands, it has no Change', () => {
+    const near = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 20 * IN, y: 0 })
+    expect(changes(shortened(near, 60 * IN)).map((c) => c.id)).toEqual(['modify:w1'])
   })
 })
 
