@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .playwright-mcp
+
+# Playwright's own output; the committed baselines live in e2e/*.spec.ts-snapshots/.
+test-results
+playwright-report

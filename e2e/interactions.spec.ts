@@ -1,0 +1,83 @@
+import { expect } from '@playwright/test'
+import { test, seedProject, projectPath, planToClient } from './fixtures'
+
+test('the Select tool inspects a Wall and a box', async ({ page }) => {
+  await seedProject(page)
+  await page.goto(projectPath('existing'))
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  // The first gapped Wall sits in clear plan at x 80..944, y 1920: its centre selects it.
+  const at = await planToClient(page, 512, 1920)
+  await page.mouse.click(at.x, at.y)
+  await expect(page.locator('aside h2')).toHaveText('Wall')
+  await page.locator('g.box.fridge rect').click()
+  await expect(page.locator('aside h2')).not.toHaveText('Wall')
+  await expect(page.locator('aside h2')).toBeVisible()
+})
+
+test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/Redo round-trips it', async ({ page }) => {
+  await seedProject(page)
+  await page.goto(projectPath('existing'))
+  const walls = page.locator('.workspace svg line.wall')
+  const before = 9 // the fixture's 7 real Walls + the gapped pair (a bare count() races the mount)
+  await expect(walls).toHaveCount(before)
+  await page.getByRole('button', { name: 'Draw Walls' }).click()
+  // 30 plan units right of the gapped Wall's east end at (1376, 1920), within its 72-unit snap reach…
+  const a = await planToClient(page, 1406, 1920)
+  await page.mouse.click(a.x, a.y)
+  // …then 480 plan units straight down: the drawn Wall starts on that end exactly.
+  const b = await planToClient(page, 1408, 2400)
+  await page.mouse.click(b.x, b.y)
+  await page.keyboard.press('Escape')
+  await expect(walls).toHaveCount(before + 1)
+  const first = await walls
+    .nth(before)
+    .evaluate((l: SVGLineElement) => ({ x1: l.x1.baseVal.value, y1: l.y1.baseVal.value, x2: l.x2.baseVal.value, y2: l.y2.baseVal.value }))
+  expect(first.x1, 'snapped onto the end of the gapped Wall at x=1376').toBe(1376)
+  expect(first.y1).toBe(1920)
+  // The far corner is one click wide of 480; one pixel is ~15 plan units on a phone, so allow a snap step either way
+  // around 481 (that 481 is 480 plus the 32-unit slide along x the snap made).
+  const length = Math.round(Math.hypot(first.x2 - first.x1, first.y2 - first.y1))
+  expect(length).toBeGreaterThanOrEqual(465)
+  expect(length).toBeLessThanOrEqual(497)
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(walls).toHaveCount(before)
+  await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(walls).toHaveCount(before + 1)
+  await page.keyboard.press('Control+z')
+  await expect(walls).toHaveCount(before)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+})
+
+test('two in-line Walls with a gap join into one', async ({ page }) => {
+  await seedProject(page)
+  await page.goto(projectPath('existing'))
+  const walls = page.locator('.workspace svg line.wall')
+  await expect(walls).toHaveCount(9) // 7 real Walls + the gapped pair
+  const at = await planToClient(page, 512, 1920)
+  await page.mouse.click(at.x, at.y)
+  const join = page.locator('aside').getByRole('button', { name: /Join with in-line Wall/ })
+  await expect(join).toBeEnabled()
+  await join.click()
+  await expect(walls).toHaveCount(8)
+  const joined = await walls
+    .last()
+    .evaluate((l: SVGLineElement) => Math.round(Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value)))
+  expect(joined).toBe(864 + 48 + 384) // the 48-unit gap is closed
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(walls).toHaveCount(9)
+})
+
+test('rotating a free-standing box rotates its label', async ({ page }) => {
+  await seedProject(page)
+  await page.goto(projectPath('proposed'))
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  const box = page.locator('g.box.fridge')
+  const before = await box.locator('text').first().getAttribute('transform')
+  await box.locator('rect').click()
+  const angle = page.locator('aside label', { hasText: 'Angle (°)' }).locator('input')
+  await angle.fill('45')
+  await angle.press('Enter')
+  await expect.poll(() => box.locator('text').first().getAttribute('transform')).not.toBe(before)
+})
