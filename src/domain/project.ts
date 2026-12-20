@@ -88,13 +88,20 @@ export type ProjectDocument = {
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
 export const proposedPlan = (doc: ProjectDocument): Plan => doc.proposedPlan ?? doc.existingPlan
 
-// Every command below edits `doc.existingPlan`; this runs one on the Proposed Plan instead. A refused edit returns
-// `doc` itself, as the commands do. ponytail: relies on every command reading and writing only `existingPlan`; make
-// commands take a Plan if one ever needs both plans.
-export function onProposedPlan(doc: ProjectDocument, edit: (d: ProjectDocument) => ProjectDocument): ProjectDocument {
-  const plan = proposedPlan(doc)
-  const edited = edit({ ...doc, existingPlan: plan }).existingPlan
-  return edited === plan ? doc : { ...doc, proposedPlan: edited }
+export type PlanName = 'existing' | 'proposed'
+
+// Runs a command (every command below edits one Plan, returning it unchanged when it refuses) on one of the Project's
+// plans. Editing the Existing Plan is a Correction: once the Proposed Plan is stored apart, the Correction is carried
+// into it wherever it is untouched (ADR-0004), so it never shows up as a Change. A refused edit returns `doc` itself.
+export function editPlan(doc: ProjectDocument, which: PlanName, cmd: (plan: Plan) => Plan): ProjectDocument {
+  if (which === 'proposed') {
+    const plan = proposedPlan(doc)
+    const edited = cmd(plan)
+    return edited === plan ? doc : { ...doc, proposedPlan: edited }
+  }
+  const edited = cmd(doc.existingPlan)
+  if (edited === doc.existingPlan) return doc
+  return { ...doc, existingPlan: edited, ...(doc.proposedPlan && { proposedPlan: carryCorrection(doc.existingPlan, edited, doc.proposedPlan) }) }
 }
 
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
@@ -144,11 +151,11 @@ export function measureWall(from: Point, to: Point, walls: Wall[] = []): Omit<Wa
   return { start: a, length: Math.round(Math.hypot(dx, dy)), angle: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360 }
 }
 
-export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Point): ProjectDocument {
-  const measured = measureWall(from, to, doc.existingPlan.walls)
-  if (!measured) return doc
+export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {
+  const measured = measureWall(from, to, plan.walls)
+  if (!measured) return plan
   const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
-  return withPlan(doc, refit({ ...doc.existingPlan, walls: [...doc.existingPlan.walls, wall] }))
+  return withPlan(plan, refit({ ...plan, walls: [...plan.walls, wall] }))
 }
 
 export function wallEnd(w: Wall): Point {
@@ -158,25 +165,25 @@ export function wallEnd(w: Wall): Point {
 
 const isPositive = (v: number) => Number.isFinite(v) && v > 0
 
-function updateWall(doc: ProjectDocument, id: string, change: Partial<Wall>): ProjectDocument {
-  const walls = doc.existingPlan.walls.map((w) => (w.id === id ? { ...w, ...change } : w))
-  return withPlan(doc, refit({ ...doc.existingPlan, walls }))
+function updateWall(plan: Plan, id: string, change: Partial<Wall>): Plan {
+  const walls = plan.walls.map((w) => (w.id === id ? { ...w, ...change } : w))
+  return withPlan(plan, refit({ ...plan, walls }))
 }
 
-export function setWallLength(doc: ProjectDocument, id: string, length: number): ProjectDocument {
-  return isPositive(length) ? updateWall(doc, id, { length }) : doc
+export function setWallLength(plan: Plan, id: string, length: number): Plan {
+  return isPositive(length) ? updateWall(plan, id, { length }) : plan
 }
 
-export function setWallAngle(doc: ProjectDocument, id: string, angle: number): ProjectDocument {
-  return Number.isFinite(angle) ? updateWall(doc, id, { angle: ((angle % 360) + 360) % 360 }) : doc
+export function setWallAngle(plan: Plan, id: string, angle: number): Plan {
+  return Number.isFinite(angle) ? updateWall(plan, id, { angle: ((angle % 360) + 360) % 360 }) : plan
 }
 
-export function setWallThickness(doc: ProjectDocument, id: string, thickness: number): ProjectDocument {
-  return isPositive(thickness) ? updateWall(doc, id, { thickness }) : doc
+export function setWallThickness(plan: Plan, id: string, thickness: number): Plan {
+  return isPositive(thickness) ? updateWall(plan, id, { thickness }) : plan
 }
 
-export function setWallLoadBearing(doc: ProjectDocument, id: string, loadBearing: boolean): ProjectDocument {
-  return updateWall(doc, id, { loadBearing })
+export function setWallLoadBearing(plan: Plan, id: string, loadBearing: boolean): Plan {
+  return updateWall(plan, id, { loadBearing })
 }
 
 export type WallJoin = { end: 'start' | 'end'; otherId: string; refused?: string }
@@ -240,12 +247,15 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   return changed ? { refused: `The Proposed Plan has changed the ${formatLength(changed.length)} Wall or something on it` } : {}
 }
 
-// Joins a Wall with the in-line Wall at its `end` into one Wall: a correction, never a Change.
+// Joins a Wall with the in-line Wall at its `end` into one Wall on the Existing Plan: a Correction, never a Change.
+// It needs both plans to know whether the Correction can be carried (`refusal`), so it is not a plain command.
 export function joinWalls(doc: ProjectDocument, id: string, end: WallJoin['end']): ProjectDocument {
   const join = wallJoins(doc, id).find((j) => j.end === end)
-  if (!join || join.refused) return doc
-  const plan = doc.existingPlan
-  const [a, b] = [id, join.otherId].map((i) => plan.walls.find((w) => w.id === i)!)
+  return join && !join.refused ? editPlan(doc, 'existing', (plan) => joinOnPlan(plan, id, join.otherId, end)) : doc
+}
+
+function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end']): Plan {
+  const [a, b] = [id, otherId].map((i) => plan.walls.find((w) => w.id === i)!)
   const { kept, gone, wall: joined } = joining(a, b, end === 'start' ? a.start : wallEnd(a))
   // What hangs off either Wall is re-measured along the joined one from where it stands, on the same face.
   const old = (wallId: string) => (wallId === a.id ? a : wallId === b.id ? b : undefined)
@@ -261,13 +271,12 @@ export function joinWalls(doc: ProjectDocument, id: string, end: WallJoin['end']
     return { ...x, wall: { wallId: joined.id, along: along(w, x.wall.along), side } }
   }
   const walls = plan.walls.flatMap((w) => (w === kept ? [joined] : w === gone ? [] : [w]))
-  return withPlan(doc, refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) }))
+  return withPlan(plan, refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) }))
 }
 
-// Deleting from the Existing Plan corrects the record; it is not a Remove Change. A Wall takes its Openings with it
+// Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings with it
 // and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
-export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument {
-  const plan = doc.existingPlan
+export function deleteElement(plan: Plan, id: string): Plan {
   const next: Plan = refit({
     ...plan,
     walls: plan.walls.filter((w) => w.id !== id),
@@ -282,7 +291,7 @@ export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument
   })
   const keys = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
   const changed = keys.some((k) => next[k].length !== plan[k].length)
-  return changed ? { ...doc, existingPlan: next } : doc
+  return changed ? next : plan
 }
 
 export const OPENINGS: Record<OpeningKind, { label: string; width: number; height: number; sillHeight: number }> = {
@@ -478,37 +487,28 @@ export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
 
 export type ElementKind = OpeningKind | BoxKind | UtilityKind
 
-// Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto the Existing Plan.
-export function placeElement(doc: ProjectDocument, id: string, kind: ElementKind, at: Point): ProjectDocument {
-  const plan = doc.existingPlan
+// Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto a plan.
+export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
   if (kind in UTILITIES) {
     const { group: _, label: __, rating, ...rest } = UTILITIES[kind as UtilityKind]
     const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...(rating && { rating }) }
-    return withPlan(doc, { utilityPoints: [...plan.utilityPoints, u] })
+    return withPlan(plan, { utilityPoints: [...plan.utilityPoints, u] })
   }
   if (kind in OPENINGS) {
     const w = nearestWall(plan, at)
-    if (!w) return doc
+    if (!w) return plan
     const { label: _, ...size } = OPENINGS[kind as OpeningKind]
     const { start, end } = clearSpan(plan, w)
     const width = Math.min(size.width, end - start)
     const opening: Opening = { id, kind: kind as OpeningKind, wallId: w.id, ...size, width, offset: fitOffset(plan, w, wallFrame(w, at).along, width) }
-    return withPlan(doc, { openings: [...plan.openings, opening] })
+    return withPlan(plan, { openings: [...plan.openings, opening] })
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  return withPlan(doc, { [group]: [...plan[group], placed] })
+  return withPlan(plan, { [group]: [...plan[group], placed] })
 }
 
-const withPlan = (doc: ProjectDocument, change: Partial<Plan>): ProjectDocument => ({ ...doc, existingPlan: { ...doc.existingPlan, ...change } })
-
-// Runs a command on the Existing Plan. Editing it only corrects the record, so once the Proposed Plan is stored apart
-// the correction is carried into it wherever it is untouched: the correction never shows up as a Change.
-export function correctExistingPlan(doc: ProjectDocument, edit: (d: ProjectDocument) => ProjectDocument): ProjectDocument {
-  const next = edit(doc)
-  if (!doc.proposedPlan || next === doc) return next
-  return { ...next, proposedPlan: carryCorrection(doc.existingPlan, next.existingPlan, doc.proposedPlan) }
-}
+const withPlan = (plan: Plan, change: Partial<Plan>): Plan => ({ ...plan, ...change })
 
 const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
 type Entry = { id: string } & Record<string, unknown>
@@ -559,37 +559,35 @@ const REPLACEABLE = ['openings', 'cabinets', 'appliances', 'fixtures', 'countert
 // Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
 // same place, carrying a "replaced by" link (`replaces`) back to the original, and takes over its Utility Points.
 // Replacing a replacement keeps the link to the original. Walls are removed or modified, never replaced.
-export function replaceElement(doc: ProjectDocument, id: string, newId: string): ProjectDocument {
-  const plan = doc.existingPlan
+export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
-  if (!key) return doc
+  if (!key) return plan
   const swap = (e: Entry) => (e.id === id ? { ...e, id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
-  return withPlan(doc, { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) })
+  return withPlan(plan, { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) })
 }
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
-export function moveElement(doc: ProjectDocument, id: string, by: Point): ProjectDocument {
-  const plan = doc.existingPlan
+export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
     const w = plan.walls.find((w) => w.id === opening.wallId)!
     const centre = wallPoint(w, opening.offset + opening.width / 2)
     const along = wallFrame(w, { x: centre.x + by.x, y: centre.y + by.y }).along
     const offset = fitOffset(plan, w, along, opening.width)
-    return withPlan(doc, { openings: plan.openings.map((o) => (o.id === id ? { ...o, offset } : o)) })
+    return withPlan(plan, { openings: plan.openings.map((o) => (o.id === id ? { ...o, offset } : o)) })
   }
   const wall = plan.walls.find((w) => w.id === id)
-  if (wall) return updateWall(doc, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
+  if (wall) return updateWall(plan, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
   for (const key of ['countertops', 'flooring', 'spaces'] as const) {
     const list: { id: string; points: Point[] }[] = plan[key]
     if (!list.some((a) => a.id === id)) continue
     const shift = (q: Point) => snapPoint({ x: q.x + by.x, y: q.y + by.y })
-    return withPlan(doc, { [key]: list.map((a) => (a.id === id ? { ...a, points: a.points.map(shift) } : a)) })
+    return withPlan(plan, { [key]: list.map((a) => (a.id === id ? { ...a, points: a.points.map(shift) } : a)) })
   }
   if (plan.utilityPoints.some((u) => u.id === id))
-    return updateUtilityPoint(doc, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
-  return updateBox(doc, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
+    return updateUtilityPoint(plan, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
+  return updateBox(plan, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
@@ -608,14 +606,13 @@ function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
   return { ...after, utilityPoints: carried }
 }
 
-// Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the document as it was.
-function updateBox(doc: ProjectDocument, id: string, change: (b: Box) => Box): ProjectDocument {
-  const plan = doc.existingPlan
+// Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the Plan as it was.
+function updateBox(plan: Plan, id: string, change: (b: Box) => Box): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const list: Box[] = plan[group]
-    if (list.some((b) => b.id === id)) return withPlan(doc, carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id))
+    if (list.some((b) => b.id === id)) return withPlan(plan, carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id))
   }
-  return doc
+  return plan
 }
 
 const isHeight = (v: number) => Number.isFinite(v) && v >= 0
@@ -624,37 +621,36 @@ export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevatio
 
 // Typed sizes are applied, then the placement rule re-runs so an attached Cabinet stays against its Wall's face
 // (and keeps its Wall's angle: an attached Cabinet turns only with its Wall).
-export function setBoxSize(doc: ProjectDocument, id: string, size: BoxSize): ProjectDocument {
+export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   const { width = 1, depth = 1, height = 1, elevation = 0, angle = 0 } = size
-  if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return doc
+  if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return plan
   if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
-  return updateBox(doc, id, (b) => placeBox(doc.existingPlan, { ...b, ...size } as Box, b.position))
+  return updateBox(plan, id, (b) => placeBox(plan, { ...b, ...size } as Box, b.position))
 }
 
 // A finish or name is trimmed; a blank one clears it.
-function setBoxText(doc: ProjectDocument, id: string, key: 'finish' | 'name', text: string): ProjectDocument {
+function setBoxText(plan: Plan, id: string, key: 'finish' | 'name', text: string): Plan {
   const t = text.trim()
-  return updateBox(doc, id, (b) => {
+  return updateBox(plan, id, (b) => {
     const { [key]: _, ...rest } = b
     return (t ? { ...rest, [key]: t } : rest) as Box
   })
 }
-export const setBoxFinish = (doc: ProjectDocument, id: string, finish: string) => setBoxText(doc, id, 'finish', finish)
-export const setBoxName = (doc: ProjectDocument, id: string, name: string) => setBoxText(doc, id, 'name', name)
+export const setBoxFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'finish', finish)
+export const setBoxName = (plan: Plan, id: string, name: string) => setBoxText(plan, id, 'name', name)
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 
 // A new width keeps the Opening centred where it was; it must still fit within its Wall.
-export function setOpeningSize(doc: ProjectDocument, id: string, size: OpeningSize): ProjectDocument {
-  const plan = doc.existingPlan
+export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan {
   const o = plan.openings.find((o) => o.id === id)
   const w = o && plan.walls.find((w) => w.id === o.wallId)
-  if (!o || !w) return doc
+  if (!o || !w) return plan
   const { width = o.width, height = o.height, sillHeight = o.sillHeight } = size
   const span = clearSpan(plan, w)
-  if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return doc
+  if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return plan
   const offset = fitOffset(plan, w, o.offset + o.width / 2, width)
-  return withPlan(doc, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
+  return withPlan(plan, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
 }
 
 // Shoelace area; positive when the corners run clockwise on screen.
@@ -688,36 +684,36 @@ export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
 export const COUNTER_HEIGHT = 36 * INCH
 
 // A Countertop is one continuous run; it must span at least one Cabinet.
-export function drawCountertop(doc: ProjectDocument, id: string, points: Point[]): ProjectDocument {
+export function drawCountertop(plan: Plan, id: string, points: Point[]): Plan {
   const pts = area(points)
-  if (!pts) return doc
-  const plan = { ...doc.existingPlan, countertops: [...doc.existingPlan.countertops, { id, points: pts, height: COUNTER_HEIGHT }] }
-  return cabinetsUnder(plan, id).length ? withPlan(doc, plan) : doc
+  if (!pts) return plan
+  const next = { ...plan, countertops: [...plan.countertops, { id, points: pts, height: COUNTER_HEIGHT }] }
+  return cabinetsUnder(next, id).length ? next : plan
 }
 
 // An area's text (a Flooring material, a Space name) is trimmed and never blank.
 const label = (text: string) => text.trim() || null
 
-export function drawFlooring(doc: ProjectDocument, id: string, points: Point[], material: string): ProjectDocument {
+export function drawFlooring(plan: Plan, id: string, points: Point[], material: string): Plan {
   const pts = area(points)
   const m = label(material)
-  return pts && m ? withPlan(doc, { flooring: [...doc.existingPlan.flooring, { id, points: pts, material: m }] }) : doc
+  return pts && m ? withPlan(plan, { flooring: [...plan.flooring, { id, points: pts, material: m }] }) : plan
 }
 
-export function setFlooringMaterial(doc: ProjectDocument, id: string, material: string): ProjectDocument {
+export function setFlooringMaterial(plan: Plan, id: string, material: string): Plan {
   const m = label(material)
-  return m ? withPlan(doc, { flooring: doc.existingPlan.flooring.map((f) => (f.id === id ? { ...f, material: m } : f)) }) : doc
+  return m ? withPlan(plan, { flooring: plan.flooring.map((f) => (f.id === id ? { ...f, material: m } : f)) }) : plan
 }
 
-export function drawSpace(doc: ProjectDocument, id: string, points: Point[], name: string): ProjectDocument {
+export function drawSpace(plan: Plan, id: string, points: Point[], name: string): Plan {
   const pts = area(points)
   const n = label(name)
-  return pts && n ? withPlan(doc, { spaces: [...doc.existingPlan.spaces, { id, points: pts, name: n }] }) : doc
+  return pts && n ? withPlan(plan, { spaces: [...plan.spaces, { id, points: pts, name: n }] }) : plan
 }
 
-export function setSpaceName(doc: ProjectDocument, id: string, name: string): ProjectDocument {
+export function setSpaceName(plan: Plan, id: string, name: string): Plan {
   const n = label(name)
-  return n ? withPlan(doc, { spaces: doc.existingPlan.spaces.map((s) => (s.id === id ? { ...s, name: n } : s)) }) : doc
+  return n ? withPlan(plan, { spaces: plan.spaces.map((s) => (s.id === id ? { ...s, name: n } : s)) }) : plan
 }
 
 // Area-weighted centroid. ponytail: can fall outside a strongly L- or U-shaped area; use a pole of inaccessibility then.
@@ -762,18 +758,18 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
 }
 
 // A material is trimmed; a blank one clears it.
-export function setCountertopMaterial(doc: ProjectDocument, id: string, material: string): ProjectDocument {
+export function setCountertopMaterial(plan: Plan, id: string, material: string): Plan {
   const m = material.trim()
   const set = (t: Countertop): Countertop => {
     const next: Countertop = { ...t, material: m }
     if (!m) delete next.material
     return next
   }
-  return withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? set(t) : t)) })
+  return withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? set(t) : t)) })
 }
 
-export function setCountertopHeight(doc: ProjectDocument, id: string, height: number): ProjectDocument {
-  return isPositive(height) ? withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? { ...t, height } : t)) }) : doc
+export function setCountertopHeight(plan: Plan, id: string, height: number): Plan {
+  return isPositive(height) ? withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? { ...t, height } : t)) }) : plan
 }
 
 function detached(u: UtilityPoint): UtilityPoint {
@@ -781,19 +777,19 @@ function detached(u: UtilityPoint): UtilityPoint {
   return rest
 }
 
-function updateUtilityPoint(doc: ProjectDocument, id: string, change: (u: UtilityPoint) => UtilityPoint): ProjectDocument {
-  const list = doc.existingPlan.utilityPoints
-  return list.some((u) => u.id === id) ? withPlan(doc, { utilityPoints: list.map((u) => (u.id === id ? change(u) : u)) }) : doc
+function updateUtilityPoint(plan: Plan, id: string, change: (u: UtilityPoint) => UtilityPoint): Plan {
+  const list = plan.utilityPoints
+  return list.some((u) => u.id === id) ? withPlan(plan, { utilityPoints: list.map((u) => (u.id === id ? change(u) : u)) }) : plan
 }
 
 // A Utility Point serves at most one Appliance or Fixture; linking it again moves the link.
-export function linkUtilityPoint(doc: ProjectDocument, id: string, servedId: string): ProjectDocument {
-  if (!servedElements(doc.existingPlan).some((b) => b.id === servedId)) return doc
-  return updateUtilityPoint(doc, id, (u) => ({ ...u, servedId }))
+export function linkUtilityPoint(plan: Plan, id: string, servedId: string): Plan {
+  if (!servedElements(plan).some((b) => b.id === servedId)) return plan
+  return updateUtilityPoint(plan, id, (u) => ({ ...u, servedId }))
 }
 
-export function detachUtilityPoint(doc: ProjectDocument, id: string): ProjectDocument {
-  return updateUtilityPoint(doc, id, detached)
+export function detachUtilityPoint(plan: Plan, id: string): Plan {
+  return updateUtilityPoint(plan, id, detached)
 }
 
 // Everything a Utility Point can serve.
@@ -804,10 +800,10 @@ export const utilityPointsOf = (plan: Plan, servedId: string) => plan.utilityPoi
 export type UtilitySettings = { height?: number; rating?: string }
 
 // A rating is trimmed, never blank, and only for electrical points.
-export function setUtilityPoint(doc: ProjectDocument, id: string, { height, rating }: UtilitySettings): ProjectDocument {
-  const u = doc.existingPlan.utilityPoints.find((u) => u.id === id)
-  if (!u || (height !== undefined && !isHeight(height))) return doc
+export function setUtilityPoint(plan: Plan, id: string, { height, rating }: UtilitySettings): Plan {
+  const u = plan.utilityPoints.find((u) => u.id === id)
+  if (!u || (height !== undefined && !isHeight(height))) return plan
   const r = rating === undefined ? u.rating : label(rating)
-  if (rating !== undefined && (!r || u.rating === undefined)) return doc
-  return updateUtilityPoint(doc, id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
+  if (rating !== undefined && (!r || u.rating === undefined)) return plan
+  return updateUtilityPoint(plan, id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
 }

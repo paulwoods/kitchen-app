@@ -21,8 +21,7 @@ import {
   joinWalls,
   labelAt,
   moveElement,
-  correctExistingPlan,
-  onProposedPlan,
+  editPlan,
   proposedPlan,
   placeElement,
   snap,
@@ -137,8 +136,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   }
 
   // Runs a command on the plan this screen shows.
-  const edit = <A extends unknown[]>(cmd: (d: ProjectDocument, ...args: A) => ProjectDocument, ...args: A) =>
-    readOnly ? project : (screen === 'proposed' ? onProposedPlan : correctExistingPlan)(project, (d) => cmd(d, ...args))
+  const edit = <A extends unknown[]>(cmd: (p: Plan, ...args: A) => Plan, ...args: A) =>
+    readOnly ? project : editPlan(project, screen === 'proposed' ? 'proposed' : 'existing', (p) => cmd(p, ...args))
   const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
   const changeDrawing = readOnly ? changePlan(shown) : undefined
   const plan = changeDrawing?.plan ?? (screen === 'proposed' ? proposedPlan(shown) : shown.existingPlan)
@@ -577,7 +576,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                     <button
                       disabled={!!j.refused}
                       onClick={() => {
-                        const next = edit(joinWalls, wall.id, j.end)
+                        const next = joinWalls(project, wall.id, j.end)
                         record(next)
                         if (!next.existingPlan.walls.some((w) => w.id === wall.id)) setSelected(j.otherId) // the other Wall was kept
                       }}

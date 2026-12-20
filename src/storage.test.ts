@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { addPermit } from './domain/permits.ts'
-import { createProject, drawWall, duplicateProject, moveElement, onProposedPlan, placeElement, renameProject } from './domain/project.ts'
+import { editPlan, createProject, drawWall, duplicateProject, moveElement, placeElement, renameProject } from './domain/project.ts'
 import { editTask } from './domain/tasks.ts'
 import { exportProject, importProject } from './storage.ts'
 
 const IN = 16
-let doc = placeElement(drawWall(createProject('p1', 'Kitchen'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
-doc = onProposedPlan(doc, (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
+let doc = editPlan(createProject('p1', 'Kitchen'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
+doc = editPlan(doc, 'proposed', (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
 doc = addPermit(editTask(doc, 'relocate:s1/Plumber rough-in', { status: 'done', start: '2027-01-04' }), { id: 'pm', type: 'plumbing', fee: 12500, changeIds: ['relocate:s1'] })
 doc = { ...doc, contingency: 10 }
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, drawWall, moveElement, onProposedPlan, placeElement } from './project.ts'
+import { editPlan, createProject, drawWall, moveElement, placeElement } from './project.ts'
 import { deleteTask, editTask, keepTask, tasks } from './tasks.ts'
 import { acceptQuote, addQuote, addSubcontractor, quoteMismatches, quotes, whyNotAccept, withdrawQuote } from './subcontractors.ts'
 
 const IN = 16
 // A sink moved 18" along its Wall: plumber rough-in, Inspection and plumber finish Tasks.
-const base = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
-const moved = onProposedPlan(base, (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
+const base = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
+const moved = editPlan(base, 'proposed', (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
 const [ROUGH, INSPECTION, FINISH] = ['relocate:s1/Plumber rough-in', 'relocate:s1/Inspection', 'relocate:s1/Plumber finish']
 
 // Two plumbers quote: Acme for all three Tasks, Bolt for the plumbing only, and Bolt again for the Inspection alone.
@@ -37,7 +37,7 @@ describe('at most one accepted Quote per Task', () => {
 
   it('an Orphaned Task kept in its own right stays covered by its accepted Quote', () => {
     const doc = acceptQuote(quoted, 'q3')
-    const back = onProposedPlan(doc, (d) => moveElement(d, 's1', { x: -18 * IN, y: 0 })) // the Relocate is gone
+    const back = editPlan(doc, 'proposed', (d) => moveElement(d, 's1', { x: -18 * IN, y: 0 })) // the Relocate is gone
     const kept = keepTask(back, INSPECTION)
     const rival = addQuote(kept, { id: 'q9', subcontractorId: 'acme', price: 1, taskIds: [`manual:${INSPECTION}`] })
     expect(whyNotAccept(rival, 'q9')).toBe('Bolt\'s accepted Quote already covers Inspection.')
@@ -54,7 +54,7 @@ describe('assigning Subcontractors to Tasks', () => {
   it('accepting a Quote assigns its Subcontractor to its Tasks, and the assignment outlasts later edits', () => {
     const doc = acceptQuote(quoted, 'q2')
     expect(assigned(doc)).toEqual({ [ROUGH]: 'bolt', [INSPECTION]: undefined, [FINISH]: 'bolt' })
-    const later = onProposedPlan(doc, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
+    const later = editPlan(doc, 'proposed', (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
     expect(assigned(later)[ROUGH]).toBe('bolt')
   })
 

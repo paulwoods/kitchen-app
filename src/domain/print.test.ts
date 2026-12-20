@@ -6,7 +6,7 @@ import { printLayout } from './print.ts'
 // A rectangle of Walls, w by h feet, from the origin.
 const room = (w: number, h: number) => {
   const c = [{ x: 0, y: 0 }, { x: w * FOOT, y: 0 }, { x: w * FOOT, y: h * FOOT }, { x: 0, y: h * FOOT }]
-  return c.reduce((d, p, i) => drawWall(d, `w${i}`, p, c[(i + 1) % 4]), createProject('p', 'k')).existingPlan
+  return c.reduce((plan, p, i) => drawWall(plan, `w${i}`, p, c[(i + 1) % 4]), createProject('p', 'k').existingPlan)
 }
 
 describe('printLayout', () => {
@@ -32,8 +32,7 @@ describe('printLayout', () => {
   })
 
   it('takes in whatever is drawn outside the Walls', () => {
-    const doc = { ...createProject('p', 'k'), existingPlan: room(20, 12) }
-    const plan = drawSpace(placeElement(doc, 'u', 'outlet', { x: 30 * FOOT, y: 6 * FOOT }), 's', [{ x: 0, y: 0 }, { x: 0, y: -10 * FOOT }, { x: 5 * FOOT, y: 0 }], 'Pantry').existingPlan
+    const plan = drawSpace(placeElement(room(20, 12), 'u', 'outlet', { x: 30 * FOOT, y: 6 * FOOT }), 's', [{ x: 0, y: 0 }, { x: 0, y: -10 * FOOT }, { x: 5 * FOOT, y: 0 }], 'Pantry')
     expect(printLayout(plan).view).toEqual({ x: -4 * FOOT, y: -14 * FOOT, w: 38 * FOOT, h: 30 * FOOT }) // at 1/8", 4 feet to spare
   })
 

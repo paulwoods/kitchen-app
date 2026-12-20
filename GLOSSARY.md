@@ -18,6 +18,10 @@ _Avoid_: Job, remodel, renovation
 A 2D, to-scale, top-down plan of the kitchen as it stands before the Project. Editing it (including deleting a Plan Element) only corrects the record of what exists; it never produces a Change. A correction is carried into the Proposed Plan wherever the Proposed Plan has not been changed (ADR-0004).
 _Avoid_: Current plan, before plan, as-built
 
+**Correction**:
+An edit to the Existing Plan that fixes the record of what exists. It never produces a Change, and it is carried into the Proposed Plan wherever that plan is untouched (ADR-0004).
+_Avoid_: Fix, adjustment
+
 **Proposed Plan**:
 A 2D, to-scale, top-down plan of the kitchen as the Owner-Builder intends it to be when the Project is finished. It starts as a copy of the Existing Plan.
 _Avoid_: New plan, after plan, design

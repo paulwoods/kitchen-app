@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, deleteElement, drawWall, moveElement, onProposedPlan, placeElement, setUtilityPoint } from './project.ts'
+import { editPlan, createProject, deleteElement, drawWall, moveElement, placeElement, setUtilityPoint } from './project.ts'
 import { addPermit, decidePermit, deletePermit, gateWarnings, inspectionTaskId, permitSuggestions, recordInspection, type Permit } from './permits.ts'
 import { editTask, tasks } from './tasks.ts'
 
 const IN = 16
 // The Existing Plan: one Wall, an outlet, a drain, a gas point, a register and a fridge.
-let existing = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
-existing = placeElement(existing, 'o1', 'outlet', { x: 20 * IN, y: 60 * IN })
-existing = placeElement(existing, 'd1', 'drain', { x: 60 * IN, y: 60 * IN })
-existing = placeElement(existing, 'g1', 'gas', { x: 80 * IN, y: 60 * IN })
-existing = placeElement(existing, 'h1', 'hvac-register', { x: 100 * IN, y: 60 * IN })
-existing = placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 100 * IN })
+let existing = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'o1', 'outlet', { x: 20 * IN, y: 60 * IN }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'd1', 'drain', { x: 60 * IN, y: 60 * IN }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'g1', 'gas', { x: 80 * IN, y: 60 * IN }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'h1', 'hvac-register', { x: 100 * IN, y: 60 * IN }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 100 * IN }))
 const suggested = (doc: typeof existing) => permitSuggestions(doc).map((s) => `${s.changeId}: ${s.type}${s.decision ? ` (${s.decision})` : ''}`)
 
 describe('Permit suggestions', () => {
   it('Wall removal, Utility Point Add or Relocate and a circuit-rating Modify each suggest a Permit type', () => {
-    const doc = onProposedPlan(existing, (d) => {
+    const doc = editPlan(existing, 'proposed', (d) => {
       let x = deleteElement(d, 'w1')
       x = setUtilityPoint(x, 'o1', { rating: '240 V 30 A' })
       x = moveElement(x, 'd1', { x: 16 * IN, y: 0 })
@@ -34,7 +34,7 @@ describe('Permit suggestions', () => {
   })
 
   it('other Changes suggest none', () => {
-    const doc = onProposedPlan(existing, (d) => {
+    const doc = editPlan(existing, 'proposed', (d) => {
       let x = deleteElement(d, 'f1')
       x = deleteElement(x, 'o1')
       x = setUtilityPoint(x, 'd1', { height: 2 * IN })
@@ -44,7 +44,7 @@ describe('Permit suggestions', () => {
   })
 
   it('remember whether the Owner-Builder confirmed or dismissed each, by Change', () => {
-    let doc = onProposedPlan(existing, (d) => moveElement(deleteElement(d, 'w1'), 'd1', { x: 16 * IN, y: 0 }))
+    let doc = editPlan(existing, 'proposed', (d) => moveElement(deleteElement(d, 'w1'), 'd1', { x: 16 * IN, y: 0 }))
     doc = decidePermit(decidePermit(doc, 'remove:w1', 'confirmed'), 'relocate:d1', 'dismissed')
     expect(suggested(doc)).toEqual(['remove:w1: building (confirmed)', 'relocate:d1: plumbing (dismissed)'])
     expect(decidePermit(doc, 'remove:f1', 'confirmed')).toBe(doc)
@@ -52,7 +52,7 @@ describe('Permit suggestions', () => {
 })
 
 describe('Permits and their Inspections', () => {
-  const removed = onProposedPlan(existing, (d) => deleteElement(d, 'w1'))
+  const removed = editPlan(existing, 'proposed', (d) => deleteElement(d, 'w1'))
   const permit: Permit = { id: 'pm', type: 'building', number: 'B-1', fee: 25000, changeIds: ['remove:w1'] }
   const withPermit = addPermit(removed, permit)
 
@@ -78,7 +78,7 @@ describe('Permits and their Inspections', () => {
 
 describe('the Inspection gate', () => {
   const closeUp = 'remove:w1/Close up'
-  let doc = addPermit(onProposedPlan(existing, (d) => deleteElement(d, 'w1')), { id: 'pm', type: 'building', changeIds: ['remove:w1'] })
+  let doc = addPermit(editPlan(existing, 'proposed', (d) => deleteElement(d, 'w1')), { id: 'pm', type: 'building', changeIds: ['remove:w1'] })
   doc = editTask(doc, closeUp, { start: '2027-03-10' })
   const rough = inspectionTaskId('pm', 'rough-in')
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
 
 // An Existing Plan with one Wall and a sink in front of it.
-const existing = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
+const existing = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
 
 describe('the Proposed Plan', () => {
   it('starts as a copy of the Existing Plan, keeping every Plan Element id', () => {
@@ -13,13 +13,13 @@ describe('the Proposed Plan', () => {
   })
 
   it('is edited without touching the Existing Plan', () => {
-    const p = onProposedPlan(existing, (d) => deleteElement(d, 's1'))
+    const p = editPlan(existing, 'proposed', (d) => deleteElement(d, 's1'))
     expect(proposedPlan(p).fixtures).toEqual([])
     expect(p.existingPlan.fixtures.map((f) => f.id)).toEqual(['s1'])
   })
 
   it('an edit the domain refuses leaves the document as it was', () => {
-    expect(onProposedPlan(existing, (d) => deleteElement(d, 'nope'))).toBe(existing)
+    expect(editPlan(existing, 'proposed', (d) => deleteElement(d, 'nope'))).toBe(existing)
   })
 })
 
@@ -29,51 +29,51 @@ describe('Changes worked out from the two plans', () => {
   })
 
   it('a Plan Element only in the Existing Plan is a Remove', () => {
-    const p = onProposedPlan(existing, (d) => deleteElement(d, 's1'))
+    const p = editPlan(existing, 'proposed', (d) => deleteElement(d, 's1'))
     expect(changes(p)).toEqual([{ id: 'remove:s1', kind: 'remove', elementId: 's1', elementKind: 'sink' }])
   })
 
   it('a Plan Element only in the Proposed Plan is an Add', () => {
-    const p = onProposedPlan(existing, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
+    const p = editPlan(existing, 'proposed', (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
     expect(changes(p)).toEqual([{ id: 'add:f1', kind: 'add', elementId: 'f1', elementKind: 'fridge' }])
   })
 
   it('cutting a new Opening into an existing Wall is an Opening Add, not a Wall change', () => {
-    const p = onProposedPlan(existing, (d) => placeElement(d, 'o1', 'cased-opening', { x: 60 * IN, y: 0 }))
+    const p = editPlan(existing, 'proposed', (d) => placeElement(d, 'o1', 'cased-opening', { x: 60 * IN, y: 0 }))
     expect(changes(p)).toEqual([{ id: 'add:o1', kind: 'add', elementId: 'o1', elementKind: 'cased-opening' }])
   })
 
   it('the same Plan Element in a new position is a Relocate, not a Remove plus an Add', () => {
-    const p = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    const p = editPlan(existing, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
     expect(changes(p)).toEqual([{ id: 'relocate:s1', kind: 'relocate', elementId: 's1', elementKind: 'sink' }])
   })
 
   it('a moved Wall is a Relocate', () => {
-    const p = onProposedPlan(existing, (d) => moveElement(d, 'w1', { x: 0, y: 12 * IN }))
+    const p = editPlan(existing, 'proposed', (d) => moveElement(d, 'w1', { x: 0, y: 12 * IN }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:w1'])
   })
 })
 
 describe('the Space of a Change', () => {
   // Kitchen covers the sink; Dining lies beyond it.
-  const kitchen = drawSpace(existing, 'k', [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }, { x: 0, y: 120 * IN }], 'Kitchen')
-  const spaced = drawSpace(kitchen, 'd', [{ x: 120 * IN, y: 0 }, { x: 240 * IN, y: 0 }, { x: 240 * IN, y: 120 * IN }, { x: 120 * IN, y: 120 * IN }], 'Dining')
+  const kitchen = editPlan(existing, 'existing', (p) => drawSpace(p, 'k', [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }, { x: 0, y: 120 * IN }], 'Kitchen'))
+  const spaced = editPlan(kitchen, 'existing', (p) => drawSpace(p, 'd', [{ x: 120 * IN, y: 0 }, { x: 240 * IN, y: 0 }, { x: 240 * IN, y: 120 * IN }, { x: 120 * IN, y: 120 * IN }], 'Dining'))
 
   it('a Remove is in the Space the element stood in', () => {
-    const p = onProposedPlan(spaced, (d) => deleteElement(d, 's1'))
+    const p = editPlan(spaced, 'proposed', (d) => deleteElement(d, 's1'))
     expect(changes(p)[0].space).toBe('Kitchen')
   })
 
   it('an Add or Relocate is in the Space the element now stands in', () => {
-    const p = onProposedPlan(spaced, (d) => placeElement(moveElement(d, 's1', { x: 120 * IN, y: 0 }), 'f1', 'fridge', { x: 200 * IN, y: 60 * IN }))
+    const p = editPlan(spaced, 'proposed', (d) => placeElement(moveElement(d, 's1', { x: 120 * IN, y: 0 }), 'f1', 'fridge', { x: 200 * IN, y: 60 * IN }))
     expect(changes(p).map((c) => [c.id, c.space])).toEqual([['relocate:s1', 'Dining'], ['add:f1', 'Dining']])
   })
 
   it('follows the Proposed Plan\'s own Spaces, which may be reshaped without a Change', () => {
-    expect(changes(onProposedPlan(spaced, (d) => setSpaceName(d, 'k', 'Great room')))).toEqual([])
-    const p = onProposedPlan(spaced, (d) => setSpaceName(deleteElement(d, 's1'), 'k', 'Great room'))
+    expect(changes(editPlan(spaced, 'proposed', (d) => setSpaceName(d, 'k', 'Great room')))).toEqual([])
+    const p = editPlan(spaced, 'proposed', (d) => setSpaceName(deleteElement(d, 's1'), 'k', 'Great room'))
     expect(changes(p)[0].space).toBe('Kitchen')
-    const q = onProposedPlan(spaced, (d) => setSpaceName(moveElement(d, 's1', { x: 12 * IN, y: 0 }), 'k', 'Great room'))
+    const q = editPlan(spaced, 'proposed', (d) => setSpaceName(moveElement(d, 's1', { x: 12 * IN, y: 0 }), 'k', 'Great room'))
     expect(changes(q)[0].space).toBe('Great room')
   })
 })
@@ -81,22 +81,22 @@ describe('the Space of a Change', () => {
 
 describe('correcting the Existing Plan never produces a Change', () => {
   // The Proposed Plan has been edited, so it is stored separately: the sink is moved.
-  const forked = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+  const forked = editPlan(existing, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
 
   it('a Plan Element added to the Existing Plan is in the Proposed Plan too', () => {
-    const p = correctExistingPlan(forked, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
+    const p = editPlan(forked, 'existing', (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
     expect(proposedPlan(p).appliances.map((a) => a.id)).toEqual(['f1'])
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1'])
   })
 
   it('a Plan Element deleted from the Existing Plan goes from the Proposed Plan too, if untouched there', () => {
-    const p = correctExistingPlan(forked, (d) => deleteElement(d, 'w1'))
+    const p = editPlan(forked, 'existing', (d) => deleteElement(d, 'w1'))
     expect(proposedPlan(p).walls).toEqual([])
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1'])
   })
 
   it('before the Proposed Plan is edited, it simply follows the Existing Plan', () => {
-    const p = correctExistingPlan(existing, (d) => deleteElement(d, 's1'))
+    const p = editPlan(existing, 'existing', (d) => deleteElement(d, 's1'))
     expect(p.proposedPlan).toBeUndefined()
     expect(proposedPlan(p).fixtures).toEqual([])
   })
@@ -104,32 +104,32 @@ describe('correcting the Existing Plan never produces a Change', () => {
 
 describe('moving or resizing in the Existing Plan: untouched follows, edited stays', () => {
   // The Proposed Plan has been edited (a fridge added), so it is stored apart; the Wall and sink are untouched in it.
-  const forked = onProposedPlan(existing, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
+  const forked = editPlan(existing, 'proposed', (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
   const ids = (p: ProjectDocument) => changes(p).map((c) => c.id)
 
   it('an untouched Plan Element takes the correction, so no Change appears', () => {
-    const p = correctExistingPlan(forked, (d) => moveElement(d, 's1', { x: -2 * IN, y: 0 }))
+    const p = editPlan(forked, 'existing', (d) => moveElement(d, 's1', { x: -2 * IN, y: 0 }))
     expect(proposedPlan(p).fixtures[0].position).toEqual(p.existingPlan.fixtures[0].position)
     expect(ids(p)).toEqual(['add:f1'])
   })
 
   it('a Plan Element moved in the Proposed Plan stays where it was put', () => {
-    const moved = onProposedPlan(forked, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
-    const p = correctExistingPlan(moved, (d) => moveElement(d, 's1', { x: -2 * IN, y: 0 }))
+    const moved = editPlan(forked, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    const p = editPlan(moved, 'existing', (d) => moveElement(d, 's1', { x: -2 * IN, y: 0 }))
     expect(proposedPlan(p).fixtures[0].position).toEqual(proposedPlan(moved).fixtures[0].position)
     expect(ids(p)).toEqual(['relocate:s1', 'add:f1'])
   })
 
   it('goes field by field: a moved sink still takes a corrected width', () => {
-    const moved = onProposedPlan(forked, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
-    const p = correctExistingPlan(moved, (d) => setBoxSize(d, 's1', { width: 30 * IN }))
+    const moved = editPlan(forked, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    const p = editPlan(moved, 'existing', (d) => setBoxSize(d, 's1', { width: 30 * IN }))
     expect(proposedPlan(p).fixtures[0]).toMatchObject({ width: 30 * IN, position: proposedPlan(moved).fixtures[0].position })
   })
 
   it('a corrected Wall carries its Cabinets, each keeping its own place along the Wall', () => {
-    const withCabinet = correctExistingPlan(forked, (d) => placeElement(d, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }))
-    const slid = onProposedPlan(withCabinet, (d) => moveElement(d, 'c1', { x: 24 * IN, y: 0 }))
-    const p = correctExistingPlan(slid, (d) => moveElement(d, 'w1', { x: 0, y: 6 * IN }))
+    const withCabinet = editPlan(forked, 'existing', (d) => placeElement(d, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }))
+    const slid = editPlan(withCabinet, 'proposed', (d) => moveElement(d, 'c1', { x: 24 * IN, y: 0 }))
+    const p = editPlan(slid, 'existing', (d) => moveElement(d, 'w1', { x: 0, y: 6 * IN }))
     const [before, after] = [proposedPlan(slid).cabinets[0], proposedPlan(p).cabinets[0]]
     expect(after.wall).toEqual(before.wall)
     expect(after.position).toEqual({ x: before.position.x, y: before.position.y + 6 * IN })
@@ -137,40 +137,40 @@ describe('moving or resizing in the Existing Plan: untouched follows, edited sta
   })
 
   it('a Plan Element edited in the Proposed Plan stays there when deleted from the Existing Plan, as an Add', () => {
-    const moved = onProposedPlan(forked, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
-    const p = correctExistingPlan(moved, (d) => deleteElement(d, 's1'))
+    const moved = editPlan(forked, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    const p = editPlan(moved, 'existing', (d) => deleteElement(d, 's1'))
     expect(proposedPlan(p).fixtures).toEqual(proposedPlan(moved).fixtures)
     expect(ids(p)).toEqual(['add:f1', 'add:s1'])
   })
 
   it('a deleted Wall takes its Openings from the Proposed Plan too, edited or not', () => {
-    const door = correctExistingPlan(forked, (d) => placeElement(d, 'o1', 'door', { x: 60 * IN, y: 0 }))
-    const slid = onProposedPlan(door, (d) => moveElement(d, 'o1', { x: 12 * IN, y: 0 }))
-    const p = correctExistingPlan(slid, (d) => deleteElement(d, 'w1'))
+    const door = editPlan(forked, 'existing', (d) => placeElement(d, 'o1', 'door', { x: 60 * IN, y: 0 }))
+    const slid = editPlan(door, 'proposed', (d) => moveElement(d, 'o1', { x: 12 * IN, y: 0 }))
+    const p = editPlan(slid, 'existing', (d) => deleteElement(d, 'w1'))
     expect(proposedPlan(p).walls).toEqual([])
     expect(proposedPlan(p).openings).toEqual([])
   })
 
   it('a Utility Point whose Served Element is gone from the Proposed Plan is detached there', () => {
-    const drain = correctExistingPlan(forked, (d) => linkUtilityPoint(placeElement(d, 'u1', 'drain', { x: 60 * IN, y: 70 * IN }), 'u1', 's1'))
-    const p = correctExistingPlan(drain, (d) => deleteElement(d, 's1'))
+    const drain = editPlan(forked, 'existing', (d) => linkUtilityPoint(placeElement(d, 'u1', 'drain', { x: 60 * IN, y: 70 * IN }), 'u1', 's1'))
+    const p = editPlan(drain, 'existing', (d) => deleteElement(d, 's1'))
     expect(proposedPlan(p).utilityPoints[0].servedId).toBeUndefined()
   })
 
   it('Spaces follow the same rule: a new one is added, an untouched one renamed, an edited one kept', () => {
     const square = [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }, { x: 0, y: 120 * IN }]
-    const drawn = correctExistingPlan(forked, (d) => drawSpace(d, 'k', square, 'Kitchn'))
+    const drawn = editPlan(forked, 'existing', (d) => drawSpace(d, 'k', square, 'Kitchn'))
     expect(proposedPlan(drawn).spaces.map((x) => x.name)).toEqual(['Kitchn'])
-    expect(proposedPlan(correctExistingPlan(drawn, (d) => setSpaceName(d, 'k', 'Kitchen'))).spaces[0].name).toBe('Kitchen')
-    const merged = onProposedPlan(drawn, (d) => setSpaceName(d, 'k', 'Great room'))
-    expect(proposedPlan(correctExistingPlan(merged, (d) => setSpaceName(d, 'k', 'Kitchen'))).spaces[0].name).toBe('Great room')
+    expect(proposedPlan(editPlan(drawn, 'existing', (d) => setSpaceName(d, 'k', 'Kitchen'))).spaces[0].name).toBe('Kitchen')
+    const merged = editPlan(drawn, 'proposed', (d) => setSpaceName(d, 'k', 'Great room'))
+    expect(proposedPlan(editPlan(merged, 'existing', (d) => setSpaceName(d, 'k', 'Kitchen'))).spaces[0].name).toBe('Great room')
   })
 })
 
 
 describe('Modify: the same Plan Element with different properties', () => {
   it('lists each property that differs', () => {
-    const p = onProposedPlan(existing, (d) => setBoxSize(d, 's1', { width: 36 * IN, height: 10 * IN }))
+    const p = editPlan(existing, 'proposed', (d) => setBoxSize(d, 's1', { width: 36 * IN, height: 10 * IN }))
     expect(changes(p)).toEqual([{
       id: 'modify:s1', kind: 'modify', elementId: 's1', elementKind: 'sink',
       differences: [{ property: 'width', before: 33 * IN, after: 36 * IN }, { property: 'height', before: 9 * IN, after: 10 * IN }],
@@ -178,35 +178,35 @@ describe('Modify: the same Plan Element with different properties', () => {
   })
 
   it('refacing a Cabinet is a Modify of its finish', () => {
-    const oak = placeElement(existing, 'c1', 'island', { x: 60 * IN, y: 100 * IN })
-    const base = setBoxFinish(oak, 'c1', '  oak ')
+    const oak = editPlan(existing, 'existing', (p) => placeElement(p, 'c1', 'island', { x: 60 * IN, y: 100 * IN }))
+    const base = editPlan(oak, 'existing', (p) => setBoxFinish(p, 'c1', '  oak '))
     expect(base.existingPlan.cabinets[0].finish).toBe('oak')
-    const p = onProposedPlan(base, (d) => setBoxFinish(d, 'c1', 'painted white'))
+    const p = editPlan(base, 'proposed', (d) => setBoxFinish(d, 'c1', 'painted white'))
     expect(changes(p)[0].differences).toEqual([{ property: 'finish', before: 'oak', after: 'painted white' }])
-    expect(proposedPlan(onProposedPlan(base, (d) => setBoxFinish(d, 'c1', ' '))).cabinets[0].finish).toBeUndefined()
+    expect(proposedPlan(editPlan(base, 'proposed', (d) => setBoxFinish(d, 'c1', ' '))).cabinets[0].finish).toBeUndefined()
   })
 
   it('a kept item moved and resized has both a Relocate and a Modify', () => {
-    const p = onProposedPlan(existing, (d) => setBoxSize(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', { width: 36 * IN }))
+    const p = editPlan(existing, 'proposed', (d) => setBoxSize(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', { width: 36 * IN }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'modify:s1'])
   })
 
   it('a deeper Cabinet against a Wall keeps its back there: a Modify, not a Relocate', () => {
-    const withCabinet = placeElement(existing, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN })
-    const p = onProposedPlan(withCabinet, (d) => setBoxSize(d, 'c1', { depth: 30 * IN }))
+    const withCabinet = editPlan(existing, 'existing', (p) => placeElement(p, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }))
+    const p = editPlan(withCabinet, 'proposed', (d) => setBoxSize(d, 'c1', { depth: 30 * IN }))
     expect(changes(p).map((c) => c.id)).toEqual(['modify:c1'])
   })
 
   it('so is a deeper Appliance against a Wall', () => {
-    const withFridge = placeElement(existing, 'f1', 'fridge', { x: 90 * IN, y: 12 * IN })
-    const p = onProposedPlan(withFridge, (d) => setBoxSize(d, 'f1', { depth: 24 * IN }))
+    const withFridge = editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge', { x: 90 * IN, y: 12 * IN }))
+    const p = editPlan(withFridge, 'proposed', (d) => setBoxSize(d, 'f1', { depth: 24 * IN }))
     expect(changes(p).map((c) => c.id)).toEqual(['modify:f1'])
   })
 
   it('an upgraded circuit rating and a new Flooring material are Modifies', () => {
     const square = [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }]
-    const base = drawFlooring(placeElement(existing, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }), 'fl', square, 'Vinyl')
-    const p = onProposedPlan(base, (d) => setFlooringMaterial(setUtilityPoint(d, 'u1', { rating: '240 V 30 A' }), 'fl', 'Oak'))
+    const base = editPlan(existing, 'existing', (p) => drawFlooring(placeElement(p, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }), 'fl', square, 'Vinyl'))
+    const p = editPlan(base, 'proposed', (d) => setFlooringMaterial(setUtilityPoint(d, 'u1', { rating: '240 V 30 A' }), 'fl', 'Oak'))
     expect(changes(p).map((c) => [c.id, c.differences])).toEqual([
       ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
       ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
@@ -215,27 +215,27 @@ describe('Modify: the same Plan Element with different properties', () => {
 })
 
 describe('a new countertop surface on a kept Countertop', () => {
-  const counter = setCountertopMaterial(
-    drawCountertop(placeElement(existing, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }), 't1', [{ x: 18 * IN, y: 0 }, { x: 42 * IN, y: 0 }, { x: 42 * IN, y: 26 * IN }, { x: 18 * IN, y: 26 * IN }]),
+  const counter = editPlan(existing, 'existing', (p) => setCountertopMaterial(
+    drawCountertop(placeElement(p, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }), 't1', [{ x: 18 * IN, y: 0 }, { x: 42 * IN, y: 0 }, { x: 42 * IN, y: 26 * IN }, { x: 18 * IN, y: 26 * IN }]),
     't1',
     'Laminate',
-  )
+  ))
 
   it('is a Modify of its material', () => {
-    const p = onProposedPlan(counter, (d) => setCountertopMaterial(d, 't1', 'Quartz'))
+    const p = editPlan(counter, 'proposed', (d) => setCountertopMaterial(d, 't1', 'Quartz'))
     expect(changes(p).map((c) => [c.id, c.differences])).toEqual([['modify:t1', [{ property: 'material', before: 'Laminate', after: 'Quartz' }]]])
   })
 
   it('corrected in the Existing Plan, it is no Change', () => {
-    const p = onProposedPlan(counter, (d) => moveElement(d, 's1', { x: 12 * IN, y: 0 }))
-    expect(changes(correctExistingPlan(p, (d) => setCountertopMaterial(d, 't1', 'Granite'))).map((c) => c.id)).toEqual(['relocate:s1'])
+    const p = editPlan(counter, 'proposed', (d) => moveElement(d, 's1', { x: 12 * IN, y: 0 }))
+    expect(changes(editPlan(p, 'existing', (d) => setCountertopMaterial(d, 't1', 'Granite'))).map((c) => c.id)).toEqual(['relocate:s1'])
   })
 })
 
 describe('an Opening that a shortened Wall refits is its own Change (ADR-0001)', () => {
   // A 32" door centred 100" along a 120" Wall.
-  const door = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 100 * IN, y: 0 })
-  const shortened = (doc: ProjectDocument, length: number) => onProposedPlan(doc, (d) => setWallLength(d, 'w1', length))
+  const door = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 100 * IN, y: 0 }))
+  const shortened = (doc: ProjectDocument, length: number) => editPlan(doc, 'proposed', (d) => setWallLength(d, 'w1', length))
 
   it('slid back inside the Wall, it is a Relocate and no Modify', () => {
     expect(changes(shortened(door, 60 * IN)).map((c) => c.id)).toEqual(['modify:w1', 'relocate:o1'])
@@ -248,7 +248,7 @@ describe('an Opening that a shortened Wall refits is its own Change (ADR-0001)',
   })
 
   it('still fitting where it stands, it has no Change', () => {
-    const near = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 20 * IN, y: 0 })
+    const near = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 20 * IN, y: 0 }))
     expect(changes(shortened(near, 60 * IN)).map((c) => c.id)).toEqual(['modify:w1'])
   })
 })
@@ -256,12 +256,12 @@ describe('an Opening that a shortened Wall refits is its own Change (ADR-0001)',
 describe('Utility Points following their Served Element', () => {
   // A place to put a Utility Point that serves the sink.
   const serving = (doc: ProjectDocument, id: string, kind: 'drain' | 'water-supply', x: number) =>
-    linkUtilityPoint(placeElement(doc, id, kind, { x, y: 70 * IN }), id, 's1')
+    editPlan(doc, 'existing', (p) => linkUtilityPoint(placeElement(p, id, kind, { x, y: 70 * IN }), id, 's1'))
   // The sink, served by its drain and two supplies, each linked to it.
   const served = serving(serving(serving(existing, 'drain', 'drain', 60 * IN), 'hot', 'water-supply', 64 * IN), 'cold', 'water-supply', 68 * IN)
 
   it('moving the sink 4 ft left relocates its drain and its supplies too', () => {
-    const p = onProposedPlan(served, (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    const p = editPlan(served, 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:hot', 'relocate:cold'])
     expect(proposedPlan(p).utilityPoints.map((u) => u.position)).toEqual([
       { x: 12 * IN, y: 70 * IN },
@@ -271,7 +271,7 @@ describe('Utility Points following their Served Element', () => {
   })
 
   it('turning the sink turns its drain and its supplies with it', () => {
-    const p = onProposedPlan(served, (d) => setBoxSize(d, 's1', { angle: 90 }))
+    const p = editPlan(served, 'proposed', (d) => setBoxSize(d, 's1', { angle: 90 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:hot', 'relocate:cold'])
     // Each was below the sink's centre; a quarter turn clockwise (screen y grows down) takes that to its left.
     expect(proposedPlan(p).utilityPoints.map((u) => u.position)).toEqual([
@@ -282,15 +282,15 @@ describe('Utility Points following their Served Element', () => {
   })
 
   it('a Utility Point detached in the Proposed Plan stays where it is when the sink moves', () => {
-    const p = onProposedPlan(onProposedPlan(served, (d) => detachUtilityPoint(d, 'hot')), (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    const p = editPlan(editPlan(served, 'proposed', (d) => detachUtilityPoint(d, 'hot')), 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:cold'])
     expect(proposedPlan(p).utilityPoints.find((u) => u.id === 'hot')).toMatchObject({ position: { x: 64 * IN, y: 70 * IN } })
   })
 })
 
 describe('Replace: a new Plan Element in place of an existing one', () => {
-  const fridge = linkUtilityPoint(placeElement(placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), 'u1', 'outlet', { x: 100 * IN, y: 80 * IN }), 'u1', 'f1')
-  const swapped = onProposedPlan(fridge, (d) => replaceElement(d, 'f1', 'f2'))
+  const fridge = editPlan(existing, 'existing', (p) => linkUtilityPoint(placeElement(placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), 'u1', 'outlet', { x: 100 * IN, y: 80 * IN }), 'u1', 'f1'))
+  const swapped = editPlan(fridge, 'proposed', (d) => replaceElement(d, 'f1', 'f2'))
 
   it('is one Replace, not a Remove plus an Add', () => {
     expect(changes(swapped)).toEqual([{ id: 'replace:f1', kind: 'replace', elementId: 'f2', elementKind: 'fridge', replaces: 'f1' }])
@@ -303,12 +303,12 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
   })
 
   it('stands alone: moving or resizing the replacement is no Relocate or Modify', () => {
-    const p = onProposedPlan(swapped, (d) => setBoxFinish(moveElement(d, 'f2', { x: 12 * IN, y: 0 }), 'f2', 'stainless'))
+    const p = editPlan(swapped, 'proposed', (d) => setBoxFinish(moveElement(d, 'f2', { x: 12 * IN, y: 0 }), 'f2', 'stainless'))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:u1', 'replace:f1']) // its outlet follows it, as its own Relocate
   })
 
   it('corrected in the Existing Plan, the original takes its replacement and the Utility Points with it', () => {
-    const p = correctExistingPlan(swapped, (d) => moveElement(d, 'f1', { x: -6 * IN, y: 0 }))
+    const p = editPlan(swapped, 'existing', (d) => moveElement(d, 'f1', { x: -6 * IN, y: 0 }))
     const [f1, f2] = [p.existingPlan.appliances[0], proposedPlan(p).appliances[0]]
     expect(f2).toMatchObject({ id: 'f2', replaces: 'f1', position: f1.position })
     expect(proposedPlan(p).utilityPoints[0]).toMatchObject({ position: p.existingPlan.utilityPoints[0].position, servedId: 'f2' })
@@ -316,48 +316,48 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
   })
 
   it('a field edited on the replacement keeps what the Owner-Builder chose', () => {
-    const wider = onProposedPlan(swapped, (d) => setBoxSize(d, 'f2', { width: 42 * IN }))
-    const p = correctExistingPlan(wider, (d) => setBoxSize(moveElement(d, 'f1', { x: -6 * IN, y: 0 }), 'f1', { width: 33 * IN }))
+    const wider = editPlan(swapped, 'proposed', (d) => setBoxSize(d, 'f2', { width: 42 * IN }))
+    const p = editPlan(wider, 'existing', (d) => setBoxSize(moveElement(d, 'f1', { x: -6 * IN, y: 0 }), 'f1', { width: 33 * IN }))
     expect(proposedPlan(p).appliances[0]).toMatchObject({ width: 42 * IN, position: p.existingPlan.appliances[0].position })
   })
 
   it('the replacement stays, as an Add, when its original is deleted from the Existing Plan', () => {
-    const p = correctExistingPlan(swapped, (d) => deleteElement(d, 'f1'))
+    const p = editPlan(swapped, 'existing', (d) => deleteElement(d, 'f1'))
     expect(proposedPlan(p).appliances.map((a) => a.id)).toEqual(['f2'])
     expect(changes(p).map((c) => c.id)).toEqual(['add:f2'])
   })
 
   it('replacing the replacement still replaces the original, under the same Change id', () => {
-    const p = onProposedPlan(swapped, (d) => replaceElement(d, 'f2', 'f3'))
+    const p = editPlan(swapped, 'proposed', (d) => replaceElement(d, 'f2', 'f3'))
     expect(changes(p).map((c) => [c.id, c.elementId, c.replaces])).toEqual([['replace:f1', 'f3', 'f1']])
   })
 
   it('replacing an added item is still just an Add', () => {
-    const p = onProposedPlan(existing, (d) => replaceElement(placeElement(d, 'd1', 'dishwasher', { x: 30 * IN, y: 60 * IN }), 'd1', 'd2'))
+    const p = editPlan(existing, 'proposed', (d) => replaceElement(placeElement(d, 'd1', 'dishwasher', { x: 30 * IN, y: 60 * IN }), 'd1', 'd2'))
     expect(changes(p).map((c) => c.id)).toEqual(['add:d2'])
   })
 
   it('a Wall cannot be replaced, only removed or modified', () => {
-    expect(onProposedPlan(existing, (d) => replaceElement(d, 'w1', 'w2'))).toBe(existing)
+    expect(editPlan(existing, 'proposed', (d) => replaceElement(d, 'w1', 'w2'))).toBe(existing)
   })
 })
 
 describe('the Change Plan', () => {
   it('draws a removed Plan Element as a ghost where it stood', () => {
-    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => deleteElement(d, 's1')))
+    const { plan, marks, arrows } = changePlan(editPlan(existing, 'proposed', (d) => deleteElement(d, 's1')))
     expect(plan.fixtures.map((f) => f.id)).toEqual(['s1'])
     expect(marks.get('s1')).toBe('remove ghost')
     expect(arrows).toEqual([])
   })
 
   it('marks an added Plan Element', () => {
-    const { marks } = changePlan(onProposedPlan(existing, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN })))
+    const { marks } = changePlan(editPlan(existing, 'proposed', (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN })))
     expect(marks.get('f1')).toBe('add')
     expect(marks.has('s1')).toBe(false)
   })
 
   it('draws a relocated Plan Element as a ghost where it stood, with an arrow to where it is now', () => {
-    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))
+    const { plan, marks, arrows } = changePlan(editPlan(existing, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))
     expect(plan.fixtures.map((f) => f.id)).toEqual(['s1', 's1@was'])
     expect(marks.get('s1@was')).toBe('relocate ghost')
     expect(marks.get('s1')).toBe('relocate')
@@ -371,16 +371,16 @@ describe('the Change Plan', () => {
       { x: 80 * IN, y: 40 * IN },
       { x: 0, y: 40 * IN },
     ]
-    let d = placeElement(existing, 'c1', 'base-cabinet', { x: 20 * IN, y: 20 * IN })
-    d = drawCountertop(d, 't1', run)
-    const { marks, arrows } = changePlan(onProposedPlan(d, (x) => moveElement(x, 't1', { x: 24 * IN, y: 0 })))
+    let d = editPlan(existing, 'existing', (p) => placeElement(p, 'c1', 'base-cabinet', { x: 20 * IN, y: 20 * IN }))
+    d = editPlan(d, 'existing', (p) => drawCountertop(p, 't1', run))
+    const { marks, arrows } = changePlan(editPlan(d, 'proposed', (x) => moveElement(x, 't1', { x: 24 * IN, y: 0 })))
     expect(marks.get('t1')).toBe('relocate')
     expect(arrows).toEqual([{ id: 't1', from: { x: 40 * IN, y: 20 * IN }, to: { x: 64 * IN, y: 20 * IN } }])
   })
 
   it('draws the Plan Element a replacement stands in for as a ghost, and the replacement bold', () => {
     const { plan, marks, arrows } = changePlan(
-      onProposedPlan(placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), (d) => replaceElement(d, 'f1', 'f2')),
+      editPlan(editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN })), 'proposed', (d) => replaceElement(d, 'f1', 'f2')),
     )
     expect(plan.appliances.map((a) => a.id)).toEqual(['f2', 'f1'])
     expect(marks.get('f1')).toBe('replace ghost')
@@ -389,7 +389,7 @@ describe('the Change Plan', () => {
   })
 
   it('marks a modified Plan Element where it is, in place', () => {
-    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => setBoxSize(d, 's1', { width: 36 * IN })))
+    const { plan, marks, arrows } = changePlan(editPlan(existing, 'proposed', (d) => setBoxSize(d, 's1', { width: 36 * IN })))
     expect(plan.fixtures.map((f) => f.id)).toEqual(['s1'])
     expect(marks.get('s1')).toBe('modify')
     expect(arrows).toEqual([])
@@ -405,27 +405,27 @@ describe('the Change Plan', () => {
 
 describe('a box\'s own name', () => {
   it('is trimmed, and a blank one clears it', () => {
-    const named = setBoxName(existing, 's1', '  Prep sink ')
+    const named = editPlan(existing, 'existing', (p) => setBoxName(p, 's1', '  Prep sink '))
     expect(named.existingPlan.fixtures[0].name).toBe('Prep sink')
-    expect(setBoxName(named, 's1', '  ').existingPlan.fixtures[0].name).toBeUndefined()
+    expect(editPlan(named, 'existing', (p) => setBoxName(p, 's1', '  ')).existingPlan.fixtures[0].name).toBeUndefined()
   })
 
   it('renaming makes no Change, and does not alter a Change\'s snapshot', () => {
-    expect(changes(onProposedPlan(existing, (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual([])
-    const moved = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
-    expect(changeSnapshots(onProposedPlan(moved, (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual(changeSnapshots(moved))
+    expect(changes(editPlan(existing, 'proposed', (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual([])
+    const moved = editPlan(existing, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    expect(changeSnapshots(editPlan(moved, 'proposed', (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual(changeSnapshots(moved))
   })
 
   it('a Change carries its Plan Element\'s name: a Remove its Existing Plan name, others their Proposed Plan name', () => {
-    const named = setBoxName(existing, 's1', 'Prep sink')
-    expect(changes(onProposedPlan(named, (d) => deleteElement(d, 's1')))[0].name).toBe('Prep sink')
-    const p = onProposedPlan(named, (d) => setBoxName(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', 'Bar sink'))
+    const named = editPlan(existing, 'existing', (p) => setBoxName(p, 's1', 'Prep sink'))
+    expect(changes(editPlan(named, 'proposed', (d) => deleteElement(d, 's1')))[0].name).toBe('Prep sink')
+    const p = editPlan(named, 'proposed', (d) => setBoxName(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', 'Bar sink'))
     expect(changes(p)[0]).toMatchObject({ kind: 'relocate', name: 'Bar sink' })
-    expect(changes(onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))[0].name).toBeUndefined()
+    expect(changes(editPlan(existing, 'proposed', (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))[0].name).toBeUndefined()
   })
 
   it('a replacement keeps the name', () => {
-    const p = onProposedPlan(setBoxName(existing, 's1', 'Prep sink'), (d) => replaceElement(d, 's1', 's2'))
+    const p = editPlan(editPlan(existing, 'existing', (p) => setBoxName(p, 's1', 'Prep sink')), 'proposed', (d) => replaceElement(d, 's1', 's2'))
     expect(proposedPlan(p).fixtures[0]).toMatchObject({ id: 's2', name: 'Prep sink' })
     expect(changes(p)[0]).toMatchObject({ kind: 'replace', name: 'Prep sink' })
   })

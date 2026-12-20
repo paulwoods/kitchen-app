@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addPayment, budget, setAllowance, setContingency, type CostLine } from './budget.ts'
 import { addPermit } from './permits.ts'
-import { createProject, deleteElement, drawWall, moveElement, onProposedPlan, placeElement, replaceElement } from './project.ts'
+import { editPlan, createProject, deleteElement, drawWall, moveElement, placeElement, replaceElement } from './project.ts'
 import { editPurchase } from './purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
 import { addTask } from './tasks.ts'
@@ -9,11 +9,11 @@ import { addTask } from './tasks.ts'
 const IN = 16
 // Three Changes: the sink moves (plumber rough-in, Inspection, finish), the fridge is replaced (a Purchase) and the
 // Wall comes out.
-let existing = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
-existing = placeElement(existing, 's1', 'sink', { x: 60 * IN, y: 60 * IN })
-existing = placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 100 * IN })
+let existing = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
+existing = editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 100 * IN }))
 const plan = addSubcontractor(
-  onProposedPlan(existing, (d) => deleteElement(replaceElement(moveElement(d, 's1', { x: 18 * IN, y: 0 }), 'f1', 'f2'), 'w1')),
+  editPlan(existing, 'proposed', (d) => deleteElement(replaceElement(moveElement(d, 's1', { x: 18 * IN, y: 0 }), 'f1', 'f2'), 'w1')),
   { id: 'acme', name: 'Acme', contact: '', trades: ['plumber', 'demo'] },
 )
 const [SINK, FRIDGE, WALL] = ['relocate:s1', 'replace:f1', 'remove:w1']
