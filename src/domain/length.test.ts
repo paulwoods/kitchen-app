@@ -20,12 +20,13 @@ describe('parseLength', () => {
   })
 })
 
-describe('formatLength', () => {
+describe('formatLength shows inches to 1/16", like a tape measure', () => {
   it.each([
-    [1992, `10' 4 1/2"`],
-    [1920, `10' 0"`],
-    [3, `0' 0 3/16"`],
-    [588, `3' 0 3/4"`],
+    [1992, `124 1/2"`],
+    [1920, `120"`],
+    [3, `3/16"`],
+    [588, `36 3/4"`],
+    [0, `0"`],
   ])('formats %i as %s', (sixteenths, text) => {
     expect(formatLength(sixteenths)).toBe(text)
   })

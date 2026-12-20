@@ -1,4 +1,4 @@
-// Lengths are stored as whole sixteenths of an inch (ponytail: imperial only; metric is a display concern later).
+// Lengths are stored as whole sixteenths of an inch and shown in inches (ponytail: imperial only; metric is a display concern later).
 export const INCH = 16
 export const FOOT = 12 * INCH
 
@@ -16,15 +16,17 @@ export function parseLength(text: string, min = 1): number | null {
   return Number.isFinite(sixteenths) && sixteenths >= min ? sixteenths : null
 }
 
+// Inches with a fraction reduced to 1/16": 124 1/2", 36", 3/16", 0".
 export function formatLength(sixteenths: number): string {
   const s = Math.round(sixteenths)
-  const feet = Math.floor(s / FOOT)
-  const inches = Math.floor((s % FOOT) / INCH)
+  const inches = Math.floor(s / INCH)
   let num = s % INCH
   let den = INCH
   while (num && num % 2 === 0) {
     num /= 2
     den /= 2
   }
-  return `${feet}' ${inches}${num ? ` ${num}/${den}` : ''}"`
+  const whole = inches || !num ? String(inches) : '' // a bare fraction below an inch, but 0" for zero
+  const fraction = num ? `${num}/${den}` : ''
+  return `${[whole, fraction].filter(Boolean).join(' ')}"`
 }
