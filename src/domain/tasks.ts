@@ -12,14 +12,18 @@ export const TRADES = [
 ] as const
 export type Trade = (typeof TRADES)[number]
 
+export const STATUSES = ['not started', 'in progress', 'blocked', 'done'] as const
+export type Status = (typeof STATUSES)[number]
+
 // One unit of work. Most are generated from a Change and linked to it by `changeId`; the rest were added by hand.
 // An Orphaned Task (`orphaned`) belongs to a Change that no longer exists; it is flagged, never silently deleted.
-export type Task = { id: string; name: string; trade: Trade; phase: Phase; changeId?: string; orphaned?: true }
+// `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it.
+export type Task = { id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; changeId?: string; orphaned?: true }
 
 // What the Owner-Builder made of a Task, as the Project document stores it: an edited or hand-added Task as it now
 // reads, or `null` for a generated Task deleted. An edited one is keyed by the generated Task's id; one added by
 // hand, or an Orphaned Task kept, by an id of its own.
-export type TaskOverride = { name: string; trade: Trade; phase: Phase }
+export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string }
 export type TaskOverrides = Record<string, TaskOverride | null>
 
 const HAND_ADDED = 'manual:'
@@ -112,14 +116,14 @@ export function tasks(doc: ProjectDocument): Task[] {
   const own = Object.entries(overrides).flatMap(([id, o]): Task[] => {
     if (!o || generated(doc, id)) return []
     const mine = id.startsWith(HAND_ADDED)
-    return [{ id, ...o, ...(mine ? {} : { changeId: id.slice(0, id.lastIndexOf('/')), orphaned: true }) }]
+    return [{ id, status: 'not started', ...o, ...(mine ? {} : { changeId: id.slice(0, id.lastIndexOf('/')), orphaned: true }) }]
   })
   return [
     ...changes(doc).flatMap((c) =>
       steps(c, doc).map((step): Task | null => {
         const id = stepId(c, step)
         const o = overrides[id]
-        return o === null ? null : { id, ...step, changeId: c.id, ...o }
+        return o === null ? null : { id, ...step, status: 'not started', changeId: c.id, ...o }
       }),
     ).filter((t): t is Task => t !== null),
     ...own,
@@ -128,11 +132,12 @@ export function tasks(doc: ProjectDocument): Task[] {
 
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
+const asOverride = ({ name, trade, phase, status, start, end }: Task): TaskOverride => ({ name, trade, phase, status, start, end })
 
 // Edits a Task (its name, Trade or Phase); an unknown Task leaves the document as it was.
 export function editTask(doc: ProjectDocument, id: string, change: Partial<TaskOverride>): ProjectDocument {
   const t = task(doc, id)
-  return t ? withOverrides(doc, { [id]: { name: t.name, trade: t.trade, phase: t.phase, ...change } }) : doc
+  return t ? withOverrides(doc, { [id]: { ...asOverride(t), ...change } }) : doc
 }
 
 // Deletes a Task: a generated one is deleted for as long as its Change keeps generating it, the others are removed.
@@ -154,5 +159,18 @@ export function keepTask(doc: ProjectDocument, id: string): ProjectDocument {
   if (!t?.orphaned) return doc
   const overrides = { ...doc.taskOverrides }
   delete overrides[id]
-  return { ...doc, taskOverrides: { ...overrides, [HAND_ADDED + id]: { name: t.name, trade: t.trade, phase: t.phase } } }
+  return { ...doc, taskOverrides: { ...overrides, [HAND_ADDED + id]: asOverride(t) } }
+}
+
+// The Tasks scheduled out of Phase order: each Task, keyed by id, that starts before a Task of an earlier Phase for
+// the same Change, mapped to that Task. Only a warning: nothing stops the Owner-Builder saving such a schedule.
+export function phaseOrderWarnings(doc: ProjectDocument): Map<string, Task> {
+  const all = tasks(doc).filter((t) => t.changeId && t.start)
+  const rank = (t: Task) => PHASES.indexOf(t.phase)
+  const warnings = new Map<string, Task>()
+  for (const t of all) {
+    const before = all.find((u) => u.changeId === t.changeId && rank(u) < rank(t) && t.start! < u.start!)
+    if (before) warnings.set(t.id, before)
+  }
+  return warnings
 }

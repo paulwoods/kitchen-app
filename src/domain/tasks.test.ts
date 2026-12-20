@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type ProjectDocument, createProject, deleteElement, drawWall, moveElement, onProposedPlan, placeElement, replaceElement, setBoxSize, setWallLoadBearing } from './project.ts'
-import { PHASES, addTask, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
+import { PHASES, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
 
 const IN = 16
 const wall = (loadBearing: boolean) => setWallLoadBearing(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w1', loadBearing)
@@ -79,6 +79,13 @@ describe("the Owner-Builder's say over the Tasks", () => {
     expect(tasks(later).find((t) => t.id === 'relocate:s1/Inspection')?.trade).toBe('owner-builder')
   })
 
+  it('a Task is not started until scheduled, then keeps its dates and status', () => {
+    expect(tasks(moved)[0]).toMatchObject({ status: 'not started' })
+    const scheduled = editTask(moved, 'relocate:s1/Inspection', { start: '2027-03-01', end: '2027-03-02', status: 'blocked' })
+    const later = onProposedPlan(scheduled, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
+    expect(tasks(later).find((t) => t.id === 'relocate:s1/Inspection')).toMatchObject({ start: '2027-03-01', end: '2027-03-02', status: 'blocked', trade: 'building authority' })
+  })
+
   it('a deleted Task stays deleted', () => {
     const later = onProposedPlan(deleteTask(moved, 'relocate:s1/Plumber rough-in'), (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
     expect(ids(later)).not.toContain('relocate:s1/Plumber rough-in')
@@ -135,5 +142,28 @@ describe('Orphaned Tasks', () => {
     const mine = editTask(removed, 'remove:w1/Inspection', { trade: 'owner-builder' })
     const simpler = { ...onProposedPlan(wall(false), (d) => deleteElement(d, 'w1')), taskOverrides: mine.taskOverrides }
     expect(tasks(simpler).find((t) => t.id === 'remove:w1/Inspection')).toMatchObject({ trade: 'owner-builder', orphaned: true })
+  })
+})
+
+describe('the Phase-order warning', () => {
+  // A load-bearing Wall taken out: engineer and permit (planning), Remove Wall (demo), Framing (rough-in), and so on.
+  const removed = onProposedPlan(wall(true), (d) => deleteElement(d, 'w1'))
+  const on = (doc: ProjectDocument, id: string, start: string) => editTask(doc, `remove:w1/${id}`, { start })
+  const warned = (doc: ProjectDocument) => [...phaseOrderWarnings(doc)].map(([id, before]) => `${id} < ${before.name}`)
+
+  it("flags a Task scheduled before a Task of an earlier Phase for the same Change", () => {
+    const doc = on(on(on(removed, 'Remove Wall', '2027-03-10'), 'Framing', '2027-03-08'), 'Permit', '2027-03-01')
+    expect(warned(doc)).toEqual(['remove:w1/Framing < Remove Wall'])
+  })
+
+  it('is silent while Tasks are in Phase order, on the same day, or not yet scheduled', () => {
+    expect(warned(on(on(removed, 'Remove Wall', '2027-03-10'), 'Framing', '2027-03-10'))).toEqual([])
+    expect(warned(on(removed, 'Framing', '2027-03-01'))).toEqual([])
+  })
+
+  it('ignores Tasks of other Changes and Tasks added by hand', () => {
+    const other = onProposedPlan(on(removed, 'Framing', '2027-03-10'), (d) => placeElement(d, 'c1', 'base-cabinet', { x: 30 * IN, y: 30 * IN }))
+    const doc = addTask(editTask(other, 'add:c1/Install Base', { start: '2027-03-01' }), 'early', { name: 'Order', trade: 'owner-builder', phase: 'planning', start: '2027-03-20' })
+    expect(warned(doc)).toEqual([])
   })
 })

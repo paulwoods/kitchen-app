@@ -1,20 +1,37 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { newId } from './id.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
-import { PHASES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, type Phase, type TaskOverride, type Trade } from './domain/tasks.ts'
+import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, phaseOrderWarnings, tasks, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { Link, projectPath, SCREENS, SCREEN_TITLES } from './router.ts'
+
+// A date committed once the Owner-Builder leaves the field (or presses Enter), not on every keystroke: half-typed
+// years would otherwise re-sort the list under them and each fill an Undo step. Keyed by value so Undo shows through.
+function DateInput({ label, value, onCommit }: { label: string; value?: string; onCommit: (v: string | undefined) => void }) {
+  return (
+    <input
+      key={value}
+      type="date"
+      aria-label={label}
+      defaultValue={value ?? ''}
+      onBlur={(e) => e.target.value !== (value ?? '') && onCommit(e.target.value || undefined)}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    />
+  )
+}
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s[0].toUpperCase() + s.slice(1))
 
-// The Tasks of the Project, grouped by Phase in order: every Task can have its Trade and Phase changed or be
-// deleted, Tasks can be added by hand, and an Orphaned Task can be kept or discarded.
+// The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
+// scheduled, have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
+// can be kept or discarded. A Task scheduled out of Phase order is flagged, never refused.
 export function TaskScreen({ project, onChange }: Props) {
   const [history, setHistory] = useState(() => startHistory(project))
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
   const shown = history.present
   const all = tasks(shown)
+  const warnings = phaseOrderWarnings(shown)
   const run = (cmd: (d: ProjectDocument) => ProjectDocument) => {
     const next = cmd(shown)
     if (next === shown) return
@@ -64,7 +81,8 @@ export function TaskScreen({ project, onChange }: Props) {
       <main className="tasks">
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
-          const group = all.filter((t) => t.phase === phase)
+          // Undated Tasks go last; the sort is stable, so they keep their template order.
+          const group = all.filter((t) => t.phase === phase).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
           return (
             group.length > 0 && (
               <section key={phase}>
@@ -74,6 +92,20 @@ export function TaskScreen({ project, onChange }: Props) {
                     <li key={t.id} className={t.orphaned ? 'task orphaned' : 'task'}>
                       <b>{t.name}</b>
                       {t.orphaned && <span className="note">Orphaned: its Change is gone.</span>}
+                      {warnings.has(t.id) && (
+                        <span className="note warning">
+                          Starts before {warnings.get(t.id)!.name} ({titled(warnings.get(t.id)!.phase)}).
+                        </span>
+                      )}
+                      <DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
+                      <DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />
+                      <select aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>
+                        {STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {titled(st)}
+                          </option>
+                        ))}
+                      </select>
                       <select aria-label={`Trade for ${t.name}`} value={t.trade} onChange={(e) => run((d) => editTask(d, t.id, { trade: e.target.value as Trade }))}>
                         {TRADES.map((trade) => (
                           <option key={trade} value={trade}>
