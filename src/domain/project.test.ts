@@ -205,9 +205,15 @@ describe('Cabinets snap to Walls', () => {
     expect(c.angle).toBe(180)
   })
 
-  it('stays inside the corner where the Wall meets the next one', () => {
+  it('stops at the face of a thicker Wall meeting it in a corner', () => {
+    const corner = setWallThickness(drawWall(room, 'w0', { x: 0, y: 96 * IN }, { x: 0, y: 0 }), 'w0', 8 * IN)
+    const [c] = placeElement(corner, 'c1', 'base-cabinet', { x: 14 * IN, y: 10 * IN }).existingPlan.cabinets
+    expect(c.position.x).toBe(4 * IN + 12 * IN)
+  })
+
+  it('runs right to the end of a Wall where nothing meets it', () => {
     const [c] = placeElement(room, 'c1', 'base-cabinet', { x: 3 * IN, y: 10 * IN }).existingPlan.cabinets
-    expect(c.position.x).toBe(face + 12 * IN)
+    expect(c.position.x).toBe(12 * IN)
   })
 
   it('a Wall Cabinet snaps the same way, hung above the floor', () => {
@@ -299,5 +305,60 @@ describe('a Cabinet in a corner', () => {
     expect(onB.existingPlan.cabinets[0].angle).toBe(90)
     expect(setBoxSize(onB, 'c1', { height: 36 * IN }).existingPlan.cabinets[0]).toMatchObject({ angle: 90, position: onB.existingPlan.cabinets[0].position })
     expect(moveElement(onB, 'c1', { x: 0, y: -IN }).existingPlan.cabinets[0].angle).toBe(90)
+  })
+})
+
+describe('a Cabinet follows the Wall it is attached to', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const flush = 2 * IN + 4 + 12 * IN
+  const p = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 20 * IN })
+
+  it('moves with its Wall', () => {
+    const [c] = moveElement(p, 'w1', { x: 10 * IN, y: 24 * IN }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 60 * IN, y: 24 * IN + flush })
+  })
+
+  it('turns with its Wall, keeping its back to the face', () => {
+    const [c] = setWallAngle(p, 'w1', 90).existingPlan.cabinets
+    expect(c).toMatchObject({ angle: 90, position: { x: -flush, y: 50 * IN } })
+  })
+
+  it('stays against the face when the Wall gets thicker', () => {
+    const [c] = setWallThickness(p, 'w1', 6 * IN).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 50 * IN, y: 15 * IN })
+  })
+
+  it('slides back inside a shortened Wall without changing width, centred if the Wall is too short', () => {
+    expect(setWallLength(p, 'w1', 40 * IN).existingPlan.cabinets[0]).toMatchObject({ width: 24 * IN, position: { x: 28 * IN, y: flush } })
+    expect(setWallLength(p, 'w1', 20 * IN).existingPlan.cabinets[0]).toMatchObject({ width: 24 * IN, position: { x: 10 * IN, y: flush } })
+  })
+
+  it('stays where it is, free-standing, when its Wall is deleted', () => {
+    const before = p.existingPlan.cabinets[0]
+    const [c] = deleteElement(p, 'w1').existingPlan.cabinets
+    expect(c.position).toEqual(before.position)
+    expect(c.wall).toBeUndefined()
+    // ...and no longer follows anything: a new Wall drawn later doesn't move it
+    expect(drawWall(deleteElement(p, 'w1'), 'w2', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }).existingPlan.cabinets[0].position).toEqual(before.position)
+  })
+
+  it('comes loose when dragged out of reach of its Wall', () => {
+    const [c] = moveElement(p, 'c1', { x: 0, y: 60 * IN }).existingPlan.cabinets
+    expect(c.wall).toBeUndefined()
+    expect(moveElement(moveElement(p, 'c1', { x: 0, y: 60 * IN }), 'w1', { x: 0, y: 12 * IN }).existingPlan.cabinets[0].position).toEqual(c.position)
+  })
+})
+
+describe('an Opening stops at a corner', () => {
+  it('cannot run into the Wall meeting its own', () => {
+    const corner = drawWall(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN })
+    const [o] = placeElement(corner, 'o1', 'door', { x: 119 * IN, y: 0 }).existingPlan.openings
+    expect(o.offset).toBe(88 * IN - (2 * IN + 4))
+  })
+
+  it('is pulled clear when a Wall is drawn to meet its end', () => {
+    const p = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 119 * IN, y: 0 })
+    const [o] = drawWall(p, 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN }).existingPlan.openings
+    expect(o.offset).toBe(88 * IN - (2 * IN + 4))
   })
 })

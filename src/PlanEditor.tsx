@@ -310,7 +310,7 @@ export function PlanEditor({ project, onChange }: Props) {
               {lengthField('Depth', box.depth, (v) => setBoxSize(project, box.id, { depth: v }))}
               {lengthField('Height', box.height, (v) => setBoxSize(project, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => setBoxSize(project, box.id, { elevation: v }), 0)}
-              {angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
+              {!('wall' in box && box.wall) && angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
               {deleteButton(BOXES[box.kind].label)}
             </>
           ) : (
