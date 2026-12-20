@@ -1,0 +1,131 @@
+# Kitchen Remodel
+
+Helps a homeowner plan and run their own kitchen remodel, from a floor plan of the existing kitchen through to finished work, acting as their own general contractor.
+
+## Language
+
+**Owner-Builder**:
+The homeowner who plans the remodel and acts as its general contractor, hiring and coordinating trades themselves.
+_Avoid_: User, customer, client, GC
+
+**Project**:
+One kitchen remodel undertaken by an Owner-Builder.
+_Avoid_: Job, remodel, renovation
+
+## Plans
+
+**Existing Plan**:
+A 2D, to-scale, top-down plan of the kitchen as it stands before the Project.
+_Avoid_: Current plan, before plan, as-built
+
+**Proposed Plan**:
+A 2D, to-scale, top-down plan of the kitchen as the Owner-Builder intends it to be when the Project is finished. It starts as a copy of the Existing Plan.
+_Avoid_: New plan, after plan, design
+
+**Space**:
+A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches.
+_Avoid_: Room, zone, area
+
+**Plan Element**:
+Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixture, flooring area or Utility Point.
+_Avoid_: Object, item, component, shape
+
+**Wall**:
+A Plan Element with length and thickness, marked as load-bearing or not.
+
+**Opening**:
+A door, window or cased opening that sits within a Wall.
+_Avoid_: Hole, gap
+
+**Cabinet**:
+A box of casework: Base, Wall, Tall, or an Island.
+_Avoid_: Unit, cupboard
+
+**Countertop**:
+One continuous run of counter surface spanning one or more Cabinets, bought and installed as a single piece.
+_Avoid_: Counter, slab
+
+**Flooring**:
+An area of the plan covered by one floor material.
+
+**Appliance**:
+A range, cooktop, wall oven, fridge, dishwasher, microwave or hood.
+
+**Fixture**:
+A sink or faucet.
+
+**Utility Point**:
+A point where a utility service reaches the kitchen: a plumbing supply or drain, an electrical outlet, switch or light, a gas line, or an HVAC register.
+_Avoid_: MEP, rough-in point, connection
+
+**Served Element**:
+The Appliance or Fixture a Utility Point is linked to, such as the sink a drain serves. A linked Utility Point moves with its Served Element unless the Owner-Builder detaches it.
+
+**Change**:
+One difference between the Existing Plan and the Proposed Plan, such as a wall removed, a cabinet added or a sink moved. Changes are worked out from the two plans, never entered directly.
+_Avoid_: Change order, modification, edit
+
+**Change Plan**:
+A view of the plan that overlays every Change on one drawing: removed items dashed, added items bold, relocated items with an arrow.
+_Avoid_: Demo plan, diff view, overlay
+
+**Change Kind**:
+Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** (in the Existing Plan only), **Relocate** (the same item in a new position), **Replace** (the Owner-Builder swaps an existing item for a new one in the same role) or **Modify** (the same item in the same place with different properties, such as refaced cabinets or an upgraded circuit). An item keeps its identity across both plans, so a moved sink is a Relocate, not a Remove plus an Add. A kept item may have both a Relocate and a Modify; Add, Remove and Replace always stand alone.
+_Avoid_: Demo (for Remove), move, swap
+
+## Running the Project
+
+**Task**:
+One unit of work in the Project, done by one Trade in one Phase. Most Tasks are generated from a Change and stay linked to it; the Owner-Builder can also add Tasks by hand.
+_Avoid_: Job, step, to-do, work item
+
+**Orphaned Task**:
+A Task whose Change no longer exists because the Owner-Builder edited the Proposed Plan. It is flagged for the Owner-Builder to keep or discard, never silently deleted.
+
+**Trade**:
+A kind of skilled work, such as plumber, electrician, HVAC, framer, drywall, cabinet installer, countertop fabricator, flooring or engineer. The Owner-Builder can be the Trade for a Task they do themselves.
+_Avoid_: Sub (for the kind of work), contractor
+
+**Phase**:
+A stage of the Project that Tasks are grouped into, in order, such as planning, demo, rough-in, inspection, close-up, install and finish.
+_Avoid_: Stage, step, milestone
+
+**Subcontractor**:
+A person or company the Owner-Builder hires to do Tasks, working in one or more Trades.
+_Avoid_: Sub, contractor, vendor, worker
+
+**Quote**:
+A Subcontractor's priced offer to do a specific set of Tasks. The Owner-Builder accepts at most one Quote for any given Task.
+_Avoid_: Bid, estimate, proposal
+
+**Purchase**:
+A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
+_Avoid_: Order, material, line item
+
+**Lead Time**:
+How long a Purchase takes to arrive once ordered.
+
+**Permit**:
+Approval from the local building authority to carry out a set of Changes: building, plumbing, electrical or mechanical. The app suggests which Changes likely need one; the Owner-Builder decides.
+
+**Inspection**:
+A Task in which the building authority checks work under a Permit, with a result of pending, passed or failed. An Inspection is a gate: close-up Tasks covering the same Changes should not start until it passes; the app warns but does not prevent it.
+_Avoid_: Check, review, sign-off
+
+## Money
+
+**Budget**:
+The Project's expected cost (accepted Quotes, Purchase prices, Permit fees and Allowances, plus Contingency) set against its actual cost (Payments). It is derived, never typed in, and rolls up per Change.
+_Avoid_: Estimate, cost sheet
+
+**Allowance**:
+A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives.
+_Avoid_: Placeholder, guess
+
+**Contingency**:
+A percentage of the expected cost held back for surprises.
+_Avoid_: Buffer, reserve
+
+**Payment**:
+Money actually paid to a Subcontractor, supplier or building authority against a Quote, Purchase or Permit, such as a deposit or progress payment.
+_Avoid_: Expense, transaction, invoice
