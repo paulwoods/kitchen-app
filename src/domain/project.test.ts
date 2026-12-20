@@ -752,10 +752,20 @@ describe('joining two in-line Walls on the Existing Plan', () => {
     expect(wallJoins(reversed, 'b')).toEqual([{ end: 'end', otherId: 'a' }])
   })
 
-  it('offers nothing for a corner, a gap, a Wall doubling back over this one, or one off the line', () => {
+  it('closes a gap between their ends no wider than the Wall is thick, as under a Wall crossing there', () => {
+    // 144" and 33" Walls drawn short of the 4 1/2" Wall across them: 3" between their ends
+    let d = drawWall(createProject('p', 'k'), 'a', { x: 0, y: 23 * IN }, { x: 0, y: 167 * IN })
+    d = drawWall(d, 'b', { x: 0, y: 170 * IN }, { x: 0, y: 203 * IN })
+    d = drawWall(d, 'x', { x: -240 * IN, y: 169 * IN }, { x: 0, y: 169 * IN })
+    expect(wallJoins(d, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+    expect(wallJoins(d, 'b')).toEqual([{ end: 'start', otherId: 'a' }])
+    expect(joinWalls(d, 'b', 'start').existingPlan.walls.find((w) => w.id === 'a')).toMatchObject({ start: { x: 0, y: 23 * IN }, length: 180 * IN })
+  })
+
+  it('offers nothing for a corner, a gap wider than the Wall is thick, a Wall doubling back over this one, or one off the line', () => {
     const base = drawWall(createProject('p', 'k'), 'a', { x: 0, y: 0 }, { x: 0, y: 144 * IN })
     const corner = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 33 * IN, y: 144 * IN })
-    const gap = drawWall(base, 'b', { x: 0, y: 145 * IN }, { x: 0, y: 177 * IN })
+    const gap = drawWall(base, 'b', { x: 0, y: 149 * IN }, { x: 0, y: 177 * IN })
     const back = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 0, y: 100 * IN })
     // within 1/2° but its far end a whole inch off the line
     const skew = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: IN, y: 288 * IN })

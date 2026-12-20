@@ -162,11 +162,14 @@ export function setWallLoadBearing(doc: ProjectDocument, id: string, loadBearing
 
 export type WallJoin = { end: 'start' | 'end'; otherId: string; refused?: string }
 
-// Points within 1/16" of each other touch, e.g. where two Walls meet.
-const touches = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) <= 1
+const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
 
-// Each end of a Wall where another Wall carries straight on from it: ends touching, directions the same or opposite
-// (within 1/2°) and its far end on this Wall's centreline (within 1/16"), running on past this end, not back over it.
+// Points within 1/16" of each other touch, e.g. where two Walls meet.
+const touches = (p: Point, q: Point) => distance(p, q) <= 1
+
+// Each end of a Wall where another Wall carries straight on from it: directions the same or opposite (within 1/2°),
+// both its ends on this Wall's centreline (within 1/16") and its near end no further from this end than the Wall is
+// thick, so a gap hidden under a Wall crossing there still joins; it runs on past this end, not back over it.
 export function wallJoins(doc: ProjectDocument, id: string): WallJoin[] {
   const plan = doc.existingPlan
   const w = plan.walls.find((w) => w.id === id)
@@ -176,23 +179,27 @@ export function wallJoins(doc: ProjectDocument, id: string): WallJoin[] {
     const other = plan.walls.find((o) => {
       if (o.id === id) return false
       const turn = (((o.angle - w.angle) % 180) + 180) % 180
-      const far = [o.start, wallEnd(o)].find((q) => !touches(q, at))
-      if (Math.min(turn, 180 - turn) > 0.5 || !far || !(touches(o.start, at) || touches(wallEnd(o), at))) return false
-      const { along, across } = wallFrame(w, far)
-      if (Math.abs(across) > 1) return false
+      const [near, far] = nearEndFirst(o, at)
+      if (Math.min(turn, 180 - turn) > 0.5 || distance(near, at) > w.thickness) return false
+      if ([near, far].some((q) => Math.abs(wallFrame(w, q).across) > 1)) return false
+      const { along } = wallFrame(w, far)
       return end === 'start' ? along < 0 : along > w.length
     })
     return other ? [{ end, otherId: other.id, ...refusal(doc, joining(w, other, at)) }] : []
   })
 }
 
-// Two in-line Walls meeting `at`, as one: the Wall joined at its own end keeps its id and start; if neither is (two
-// starts meet), `a` is kept and starts from the other's far end.
+// A Wall's two ends, the one nearer `at` first.
+const nearEndFirst = (w: Wall, at: Point) => (distance(w.start, at) <= distance(wallEnd(w), at) ? [w.start, wallEnd(w)] : [wallEnd(w), w.start])
+
+// Two in-line Walls joining at `at` (`a`'s end there), as one running far end to far end, across any gap: the Wall
+// joined at its own end keeps its id and start; if neither is (two starts meet), `a` is kept and starts from the
+// other's far end.
 function joining(a: Wall, b: Wall, at: Point) {
-  const endsAt = (w: Wall) => touches(wallEnd(w), at)
-  const farOf = (w: Wall) => (endsAt(w) ? w.start : wallEnd(w))
+  const endsAt = (w: Wall) => nearEndFirst(w, at)[0] !== w.start
+  const farOf = (w: Wall) => nearEndFirst(w, at)[1]
   const [kept, gone, start] = endsAt(a) ? [a, b, a.start] : endsAt(b) ? [b, a, b.start] : [a, b, wallEnd(b)]
-  const wall: Wall = { ...kept, start, length: Math.round(Math.hypot(farOf(a).x - farOf(b).x, farOf(a).y - farOf(b).y)) }
+  const wall: Wall = { ...kept, start, length: Math.round(distance(farOf(a), farOf(b))) }
   return { kept, gone, wall }
 }
 
