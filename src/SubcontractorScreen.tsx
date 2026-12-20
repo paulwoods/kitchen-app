@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
-import { TRADES, tasks, type Trade } from './domain/tasks.ts'
+import { PHASES, TRADES, tasks, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { money, titled, useScreen } from './useScreen.tsx'
 
@@ -11,12 +12,13 @@ const HIRED = TRADES.filter((t) => t !== 'owner-builder')
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
 // Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
-// acceptance withdrawn).
+// acceptance withdrawn). One Subcontractor's Tasks print as a sheet to hand them.
 export function SubcontractorScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'subcontractors')
   const [sub, setSub] = useState({ name: '', contact: '', trades: [] as Trade[] })
   const [quote, setQuote] = useState({ subcontractorId: '', price: '', taskIds: [] as string[] })
   const [refusal, setRefusal] = useState<{ id: string; reason: string }>()
+  const [sheet, setSheet] = useState<string | null>(null) // the Subcontractor whose Tasks are printing
   const subs = subcontractors(shown)
   const affected = affectedQuotes(shown)
   const all = tasks(shown)
@@ -36,6 +38,39 @@ export function SubcontractorScreen({ project, onChange }: Props) {
     if (!reason) run((d) => acceptQuote(d, q.id))
   }
 
+  // Shows the sheet only while the browser prints it.
+  const printTasks = (id: string) => {
+    addEventListener('afterprint', () => setSheet(null), { once: true })
+    flushSync(() => setSheet(id))
+    print()
+  }
+  const sheetSub = subs.find((s) => s.id === sheet)
+  if (sheetSub) {
+    const theirs = all
+      .filter((t) => t.subcontractorId === sheetSub.id)
+      .sort((a, b) => PHASES.indexOf(a.phase) - PHASES.indexOf(b.phase) || (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+    return (
+      <div className="editor">
+        {header}
+        <main className="tasks">
+          <h2>Tasks for {sheetSub.name}</h2>
+          <p>{[sheetSub.contact, sheetSub.trades.map(titled).join(', ')].filter(Boolean).join(' · ')}</p>
+          {!theirs.length && <p>No Tasks assigned.</p>}
+          <table className="purchases">
+            <thead>
+              <tr><th>Phase</th><th>Task</th><th>Start</th><th>End</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {theirs.map((t) => (
+                <tr key={t.id}><td>{titled(t.phase)}</td><td>{t.name}</td><td>{t.start}</td><td>{t.end}</td><td>{titled(t.status)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="editor">
       {header}
@@ -48,6 +83,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
               <b>{s.name}</b>
               <span>{s.contact}</span>
               <span>{s.trades.map(titled).join(', ')}</span>
+              <button onClick={() => printTasks(s.id)}>Print Tasks</button>
             </li>
           ))}
         </ul>

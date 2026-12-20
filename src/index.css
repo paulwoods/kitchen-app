@@ -134,3 +134,18 @@ button[aria-pressed='true'] { font-weight: bold; }
 .home li { display: flex; gap: 6px; align-items: center; padding: 4px 0; }
 .home li input { flex: 1; }
 .home .import { display: block; margin: 12px 0; }
+
+/* Printing: the page as it is, less the controls. A Plan prints whole and to scale (PlanEditor sizes it in inches). */
+.scale { margin: 0 0 8px; }
+@page { size: letter landscape; margin: 0.5in; }
+@media print {
+  .editor { display: block; height: auto; }
+  .editor header { border: 0; padding: 0; }
+  .editor header > :not(h1), .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
+  .workspace { display: block; }
+  .workspace svg { flex: none; background: none; }
+  .workspace aside { width: auto; border: 0; padding: 0; }
+  .workspace aside > :not(.changes) { display: none; }
+  .tasks { overflow: visible; padding: 0; }
+  input, select { border: 0; padding: 0; background: none; appearance: none; }
+}

@@ -40,6 +40,7 @@ export function BudgetScreen({ project, onChange }: Props) {
     <div className="editor">
       {header}
       <main className="tasks">
+        <button onClick={() => print()}>Print Budget summary</button>
         <label>
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />

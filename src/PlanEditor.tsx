@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
 import { changePlan, changes, WAS, type Change, type Difference } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
+import { HOME_VIEW, printLayout } from './domain/print.ts'
 import {
   BOXES,
   DEFAULT_WALL_THICKNESS,
@@ -51,13 +53,11 @@ import {
   type Wall,
 } from './domain/project.ts'
 
-// The view opens on 30' x 20'; zoom is held between these widths of plan.
-const WIDTH = 30 * FOOT
-const HEIGHT = 20 * FOOT
+// The view opens on HOME_VIEW; zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
 const MAX_VIEW = 300 * FOOT
 type View = { x: number; y: number; w: number; h: number }
-const HOME_VIEW: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT }
+const CSS_PX_PER_INCH = 96
 type ClientPoint = { clientX: number; clientY: number }
 type Pan = { clientX: number; clientY: number; view: View; scale: number }
 
@@ -107,6 +107,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [view, setView] = useState(HOME_VIEW)
   const [pan, setPan] = useState<Pan | null>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
+  const [printing, setPrinting] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
 
   // Every edit is recorded here so it can be undone. (PlanEditor is keyed by Project, so history is per Project.)
@@ -124,8 +125,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setSelected(null)
     onChange(h.present)
   }
-  // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
-  const upp = Math.max(view.w / size.w, view.h / size.h)
 
   // Runs a command on the plan this screen shows.
   const edit = <A extends unknown[]>(cmd: (d: ProjectDocument, ...args: A) => ProjectDocument, ...args: A) =>
@@ -149,6 +148,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
   const linked = focus ? utilityPointsOf(plan, focus.id) : []
   const preview = start && cursor ? measureWall(start, cursor) : null
+  // Printed, the whole plan is drawn to scale, sized in CSS inches.
+  const layout = printing ? printLayout(plan) : null
+  const shownView = layout?.view ?? view
+  const paper = layout?.paper
+  // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
+  const upp = paper ? shownView.w / (paper.w * CSS_PX_PER_INCH) : Math.max(view.w / size.w, view.h / size.h)
 
   const removeSelected = () => {
     if (!selected) return
@@ -180,6 +185,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   useEffect(() => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // The Print button and the browser's own Print both switch to the print layout, synchronously, before the page is laid out.
+  useEffect(() => {
+    const before = () => flushSync(() => (setPrinting(true), setSelected(null)))
+    const after = () => setPrinting(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
   }, [])
 
   // A screen position in plan units, unsnapped.
@@ -381,7 +398,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
           Reset view
         </button>
+        <button onClick={() => print()} title="The whole plan, to scale, with dimensions">
+          Print
+        </button>
       </header>
+      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>}
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
@@ -405,7 +426,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         )}
         <svg
           ref={svgRef}
-          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          viewBox={`${shownView.x} ${shownView.y} ${shownView.w} ${shownView.h}`}
+          style={paper ? { width: `${paper.w}in`, height: `${paper.h}in` } : undefined}
           preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
           onPointerDown={onPointerDown}
@@ -431,7 +453,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               </marker>
             )}
           </defs>
-          <rect x={view.x} y={view.y} width={size.w * upp} height={size.h * upp} fill="url(#grid)" />
+          <rect x={shownView.x} y={shownView.y} width={layout ? shownView.w : size.w * upp} height={layout ? shownView.h : size.h * upp} fill="url(#grid)" />
           {plan.spaces.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
