@@ -745,7 +745,11 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
 // A material is trimmed; a blank one clears it.
 export function setCountertopMaterial(doc: ProjectDocument, id: string, material: string): ProjectDocument {
   const m = material.trim()
-  const set = ({ material: _, ...t }: Countertop): Countertop => (m ? { ...t, material: m } : t)
+  const set = (t: Countertop): Countertop => {
+    const next: Countertop = { ...t, material: m }
+    if (!m) delete next.material
+    return next
+  }
   return withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? set(t) : t)) })
 }
 
