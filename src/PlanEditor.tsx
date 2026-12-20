@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
 import { newId } from './id.ts'
 import { Link } from './router.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
@@ -37,19 +37,20 @@ export function PlanEditor({ project, onChange }: Props) {
     setSelected(null)
   }
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setStart(null)
-      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
-      const modified = e.metaKey || e.ctrlKey || e.altKey
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && wall) {
-        e.preventDefault()
-        removeSelected()
-      }
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') setStart(null)
+    const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
+    const modified = e.metaKey || e.ctrlKey || e.altKey
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && wall) {
+      e.preventDefault()
+      removeSelected()
     }
+  })
+
+  useEffect(() => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [])
 
   const toPlan = (e: MouseEvent<SVGSVGElement>): Point => {
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
@@ -96,6 +97,7 @@ export function PlanEditor({ project, onChange }: Props) {
           preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
           onMouseMove={(e) => setCursor(toPlan(e))}
+          onMouseLeave={() => setCursor(null)}
           className={mode}
         >
           <defs>
