@@ -494,8 +494,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}
               />
               <text x={b.position.x} y={b.position.y} dominantBaseline="middle" className="label">
-                {BOXES[b.kind].label}
-                {` ${formatLength(b.width)}`}
+                {/* name above, width below, centred on the box so they stay inside it */}
+                <tspan x={b.position.x} dy="-0.6em">{BOXES[b.kind].label}</tspan>
+                <tspan x={b.position.x} dy="1.2em">{formatLength(b.width)}</tspan>
               </text>
             </g>
           ))}
