@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { addPermit } from './domain/permits.ts'
+import { createProject, drawWall, duplicateProject, moveElement, onProposedPlan, placeElement, renameProject } from './domain/project.ts'
+import { editTask } from './domain/tasks.ts'
+import { exportProject, importProject } from './storage.ts'
+
+const IN = 16
+let doc = placeElement(drawWall(createProject('p1', 'Kitchen'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
+doc = onProposedPlan(doc, (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
+doc = addPermit(editTask(doc, 'relocate:s1/Plumber rough-in', { status: 'done', start: '2027-01-04' }), { id: 'pm', type: 'plumbing', fee: 12500, changeIds: ['relocate:s1'] })
+doc = { ...doc, contingency: 10 }
+
+describe('JSON export and import', () => {
+  it('export then import yields an equal Project document', () => {
+    expect(importProject(exportProject(doc))).toEqual(doc)
+  })
+
+  it('an invalid file is rejected with a clear error', () => {
+    expect(() => importProject('not json')).toThrow('not a JSON file')
+    expect(() => importProject('[1, 2]')).toThrow('not a Kitchen Remodel Project')
+    expect(() => importProject(JSON.stringify({ ...doc, name: '' }))).toThrow('not a Kitchen Remodel Project')
+    expect(() => importProject(JSON.stringify({ ...doc, existingPlan: { walls: 'none' } }))).toThrow('not a Kitchen Remodel Project')
+    expect(() => importProject(JSON.stringify({ ...doc, proposedPlan: { walls: [{ length: 3 }] } }))).toThrow('not a Kitchen Remodel Project')
+    expect(() => importProject(JSON.stringify({ ...doc, permits: {} }))).toThrow('not a Kitchen Remodel Project')
+  })
+
+  it('a file saved before newer Plan fields existed gets their defaults', () => {
+    const old = { id: 'p2', name: 'Old', existingPlan: { walls: [{ id: 'w1', start: { x: 0, y: 0 }, length: 160, angle: 0, thickness: 72 }] } }
+    expect(importProject(JSON.stringify(old)).existingPlan).toEqual({ ...createProject('', '').existingPlan, walls: [{ ...old.existingPlan.walls[0], loadBearing: false }] })
+  })
+})
+
+describe('managing Projects', () => {
+  it('a duplicate copies the whole Project document under a new id and name', () => {
+    expect(duplicateProject(doc, 'p2', 'Kitchen (island)')).toEqual({ ...doc, id: 'p2', name: 'Kitchen (island)' })
+  })
+
+  it('a Project is renamed, never to a blank name', () => {
+    expect(renameProject(doc, '  Galley  ').name).toBe('Galley')
+    expect(renameProject(doc, '  ')).toBe(doc)
+  })
+})

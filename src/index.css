@@ -5,7 +5,7 @@ button[aria-pressed='true'] { background: #222; color: #fff; }
 input { font: inherit; padding: 4px 6px; }
 input[aria-invalid='true'] { outline: 2px solid #c00; }
 
-.home { max-width: 480px; margin: 48px auto; }
+.home { max-width: 720px; margin: 48px auto; }
 .home form { display: flex; gap: 8px; }
 .home ul { padding-left: 0; list-style: none; }
 .link { background: none; border: none; color: #0645ad; text-decoration: underline; padding: 4px 0; }
@@ -130,3 +130,7 @@ button[aria-pressed='true'] { font-weight: bold; }
 
 .note.affected { color: #fff; background: #b00020; padding: 1px 6px; border-radius: 3px; font-weight: bold; }
 .task.affected, .purchases tr.affected { outline: 2px solid #b00020; }
+
+.home li { display: flex; gap: 6px; align-items: center; padding: 4px 0; }
+.home li input { flex: 1; }
+.home .import { display: block; margin: 12px 0; }

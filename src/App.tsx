@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { createProject, type ProjectDocument } from './domain/project.ts'
+import { createProject, duplicateProject, renameProject, type ProjectDocument } from './domain/project.ts'
+import { BlurInput } from './BlurInput.tsx'
 import { newId } from './id.ts'
-import { loadProjects, saveProject } from './storage.ts'
+import { deleteProject, exportProject, importProject, loadProjects, saveProject } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
@@ -23,6 +24,7 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   useEffect(() => {
     loadProjects()
@@ -55,6 +57,33 @@ export default function App() {
     saveProject(p)
       .then(() => setStorageError(null))
       .catch((e) => setStorageError(`Not saved: ${e}`))
+  }
+
+  const remove = (id: string) => {
+    setDeleting(null)
+    setProjects((ps) => (ps ?? []).filter((q) => q.id !== id))
+    deleteProject(id)
+      .then(() => setStorageError(null))
+      .catch((e) => setStorageError(`Not deleted: ${e}`))
+  }
+
+  // Downloads a Project document as a JSON file named after it.
+  const download = (p: ProjectDocument) => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([exportProject(p)], { type: 'application/json' }))
+    a.download = `${p.name.replace(/[^\w -]+/g, '_')}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  // An imported Project is added alongside the others, never over one: it takes a new id if its own is taken.
+  const upload = async (file: File) => {
+    try {
+      const p = importProject(await file.text())
+      save(projects?.some((q) => q.id === p.id) ? { ...p, id: newId() } : p)
+    } catch (e) {
+      setStorageError(`Could not import ${file.name}: ${e instanceof Error ? e.message : e}`)
+    }
   }
 
   const banner = storageError && (
@@ -114,10 +143,29 @@ export default function App() {
         <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
         <button>New Project</button>
       </form>
+      <label className="import">
+        Import a Project (JSON file){' '}
+        <input type="file" accept="application/json,.json" onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = '' // so the same file can be chosen again
+          if (file) upload(file)
+        }} />
+      </label>
       <ul>
         {projects.map((p) => (
           <li key={p.id}>
-            <Link href={projectPath(p.id)}>{p.name}</Link>
+            <BlurInput label={`Name of ${p.name}`} value={p.name} onCommit={(v) => v && renameProject(p, v) !== p && save(renameProject(p, v))} />
+            <Link href={projectPath(p.id)}>Open</Link>
+            <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>
+            <button onClick={() => download(p)}>Export</button>
+            {deleting === p.id ? (
+              <>
+                <button className="danger" onClick={() => remove(p.id)}>Delete for good</button>
+                <button onClick={() => setDeleting(null)}>Keep</button>
+              </>
+            ) : (
+              <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
+            )}
           </li>
         ))}
       </ul>

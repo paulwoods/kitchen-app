@@ -102,6 +102,15 @@ export function createProject(id: string, name: string): ProjectDocument {
   return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], flooring: [], spaces: [], utilityPoints: [] } }
 }
 
+// Renames a Project; a blank name is refused.
+export function renameProject(doc: ProjectDocument, name: string): ProjectDocument {
+  return name.trim() ? { ...doc, name: name.trim() } : doc
+}
+
+// The whole Project document under a new id and name, to try another design beside it. Documents are never changed in
+// place, so the copy can share everything with the original.
+export const duplicateProject = (doc: ProjectDocument, id: string, name: string): ProjectDocument => ({ ...doc, id, name })
+
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
