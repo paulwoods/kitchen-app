@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
 import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
-import { changes, correctExistingPlan, type Change } from './domain/changes.ts'
+import { changes, type Change } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
@@ -16,6 +16,7 @@ import {
   drawWall,
   measureWall,
   moveElement,
+  correctExistingPlan,
   onProposedPlan,
   proposedPlan,
   placeElement,

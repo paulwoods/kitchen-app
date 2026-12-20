@@ -310,6 +310,54 @@ export function placeElement(doc: ProjectDocument, id: string, kind: ElementKind
 
 const withPlan = (doc: ProjectDocument, change: Partial<Plan>): ProjectDocument => ({ ...doc, existingPlan: { ...doc.existingPlan, ...change } })
 
+// Runs a command on the Existing Plan. Editing it only corrects the record, so once the Proposed Plan is stored apart
+// the correction is carried into it wherever it is untouched: the correction never shows up as a Change.
+export function correctExistingPlan(doc: ProjectDocument, edit: (d: ProjectDocument) => ProjectDocument): ProjectDocument {
+  const next = edit(doc)
+  if (!doc.proposedPlan || next === doc) return next
+  return { ...next, proposedPlan: carryCorrection(doc.existingPlan, next.existingPlan, doc.proposedPlan) }
+}
+
+const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
+type Entry = { id: string } & Record<string, unknown>
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+// Untouched follows, edited stays, field by field: each field the Proposed Plan still has as `before` takes its
+// value from `after`. A new Plan Element or Space is always added. An Opening can't outlive its Wall, and a Utility
+// Point whose Served Element is gone is detached.
+function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
+  const merged = Object.fromEntries(
+    PLAN_KEYS.map((key) => {
+      const was = new Map((before[key] as Entry[]).map((e) => [e.id, e]))
+      const now = new Map((after[key] as Entry[]).map((e) => [e.id, e]))
+      const kept = (proposed[key] as Entry[]).flatMap((e): Entry[] => {
+        const [b, a] = [was.get(e.id), now.get(e.id)]
+        if (!b) return [e]
+        if (a) return [mergeFields(b, a, e)]
+        return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
+      })
+      const added = (after[key] as Entry[]).filter((e) => !was.has(e.id) && !kept.some((k) => k.id === e.id))
+      return [key, [...kept, ...added]]
+    }),
+  ) as unknown as Plan
+  const walls = new Set(merged.walls.map((w) => w.id))
+  const served = new Set(servedElements(merged).map((b) => b.id))
+  return refit({
+    ...merged,
+    openings: merged.openings.filter((o) => walls.has(o.wallId)),
+    utilityPoints: merged.utilityPoints.map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)),
+  })
+}
+
+const untouched = (before: Entry, proposed: Entry) =>
+  [...new Set([...Object.keys(before), ...Object.keys(proposed)])].every((f) => same(proposed[f], before[f]))
+
+function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
+  const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
+  const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
+  return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
+}
+
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
 export function moveElement(doc: ProjectDocument, id: string, by: Point): ProjectDocument {
   const plan = doc.existingPlan
