@@ -15,7 +15,7 @@ _Avoid_: Job, remodel, renovation
 ## Plans
 
 **Existing Plan**:
-A 2D, to-scale, top-down plan of the kitchen as it stands before the Project.
+A 2D, to-scale, top-down plan of the kitchen as it stands before the Project. Editing it (including deleting a Plan Element) only corrects the record of what exists; it never produces a Change.
 _Avoid_: Current plan, before plan, as-built
 
 **Proposed Plan**:
