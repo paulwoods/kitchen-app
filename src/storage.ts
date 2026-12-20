@@ -1,32 +1,47 @@
 import type { ProjectDocument } from './domain/project.ts'
 import { checkProject } from './domain/projectFile.ts'
 
-// Storage adapter: Project documents in IndexedDB (ADR-0002). One object store, keyed by Project id.
-const STORE = 'projects'
+// Projects live on the server, in Postgres (ADR-0005). Each save names the version it started from.
+// ponytail: a failed save only rejects; retry and conflict handling come later (#40).
 
-let db: Promise<IDBDatabase> | undefined
-function open(): Promise<IDBDatabase> {
-  db ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('kitchen-app', 1)
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' })
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-  db.catch(() => (db = undefined)) // allow a retry after a failed open
-  return db
-}
+// The server's version of each Project this tab last loaded or saved; 0 for one not on the server yet.
+const versions = new Map<string, number>()
 
-// Resolves only once the transaction has committed, so aborts (e.g. quota exceeded) are reported.
-async function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const tx = (await open()).transaction(STORE, mode)
-  const req = op(tx.objectStore(STORE))
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve(req.result)
-    tx.onabort = tx.onerror = () => reject(tx.error ?? req.error)
-  })
+async function ok(response: Response) {
+  if (!response.ok) throw new Error(`the server answered ${response.status}`)
+  return response
 }
 
 // Stored Projects get the defaults for fields added since they were saved.
-export const loadProjects = () => run<ProjectDocument[]>('readonly', (s) => s.getAll()).then((ps) => ps.map((p) => checkProject(p)))
-export const saveProject = (p: ProjectDocument) => run('readwrite', (s) => s.put(p))
-export const deleteProject = (id: string) => run('readwrite', (s) => s.delete(id))
+export async function loadProjects(): Promise<ProjectDocument[]> {
+  const rows: { version: number; project: unknown }[] = await (await ok(await fetch('/api/projects'))).json()
+  return rows.map(({ version, project }) => {
+    const p = checkProject(project)
+    versions.set(p.id, version)
+    return p
+  })
+}
+
+// Saves and deletes go one at a time, so each names the version the one before it returned.
+let queue: Promise<unknown> = Promise.resolve()
+const enqueue = <T>(op: () => Promise<T>): Promise<T> => {
+  const next = queue.catch(() => {}).then(op)
+  queue = next
+  return next
+}
+
+export const saveProject = (p: ProjectDocument) =>
+  enqueue(async () => {
+    const response = await ok(await fetch(`/api/projects/${encodeURIComponent(p.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: versions.get(p.id) ?? 0, project: p }),
+    }))
+    versions.set(p.id, (await response.json()).version)
+  })
+
+export const deleteProject = (id: string) =>
+  enqueue(async () => {
+    await ok(await fetch(`/api/projects/${encodeURIComponent(id)}?version=${versions.get(id) ?? 0}`, { method: 'DELETE' }))
+    versions.delete(id)
+  })

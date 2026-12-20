@@ -101,10 +101,7 @@ export default function App() {
       return (
         <main className="home">
           <h1>Project not found</h1>
-          <p>
-            Projects are stored in this browser only. A bookmark opened on another device, or after clearing browser
-            data, won't find them; use Export/Import to move a Project between browsers.
-          </p>
+          <p>This Project has been deleted, or the link is wrong.</p>
           <Link href="/">← All Projects</Link>
         </main>
       )

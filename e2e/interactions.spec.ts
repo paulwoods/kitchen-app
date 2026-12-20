@@ -1,9 +1,8 @@
 import { expect } from '@playwright/test'
-import { test, seedProject, projectPath, planToClient } from './fixtures'
+import { test, projectPath, planToClient } from './fixtures'
 
-test('the Select tool inspects a Wall and a box', async ({ page }) => {
-  await seedProject(page)
-  await page.goto(projectPath('existing'))
+test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
   await expect(page.locator('.workspace svg').first()).toBeVisible()
   // The first gapped Wall sits in clear plan at x 80..944, y 1920: its centre selects it.
   const at = await planToClient(page, 512, 1920)
@@ -14,9 +13,8 @@ test('the Select tool inspects a Wall and a box', async ({ page }) => {
   await expect(page.locator('aside h2')).toBeVisible()
 })
 
-test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/Redo round-trips it', async ({ page }) => {
-  await seedProject(page)
-  await page.goto(projectPath('existing'))
+test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/Redo round-trips it', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
   const walls = page.locator('.workspace svg line.wall')
   const before = 9 // the fixture's 7 real Walls + the gapped pair (a bare count() races the mount)
   await expect(walls).toHaveCount(before)
@@ -50,9 +48,8 @@ test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
 })
 
-test('two in-line Walls with a gap join into one', async ({ page }) => {
-  await seedProject(page)
-  await page.goto(projectPath('existing'))
+test('two in-line Walls with a gap join into one', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
   const walls = page.locator('.workspace svg line.wall')
   await expect(walls).toHaveCount(9) // 7 real Walls + the gapped pair
   const at = await planToClient(page, 512, 1920)
@@ -69,9 +66,8 @@ test('two in-line Walls with a gap join into one', async ({ page }) => {
   await expect(walls).toHaveCount(9)
 })
 
-test('rotating a free-standing box rotates its label', async ({ page }) => {
-  await seedProject(page)
-  await page.goto(projectPath('proposed'))
+test('rotating a free-standing box rotates its label', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
   await expect(page.locator('.workspace svg').first()).toBeVisible()
   const box = page.locator('g.box.fridge')
   const before = await box.locator('text').first().getAttribute('transform')
@@ -82,9 +78,8 @@ test('rotating a free-standing box rotates its label', async ({ page }) => {
   await expect.poll(() => box.locator('text').first().getAttribute('transform')).not.toBe(before)
 })
 
-test('a Wall deleted on the Proposed Plan comes back with Restore', async ({ page }) => {
-  await seedProject(page)
-  await page.goto(projectPath('proposed'))
+test('a Wall deleted on the Proposed Plan comes back with Restore', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
   const walls = page.locator('.workspace svg line.wall')
   await expect(walls).toHaveCount(8) // the fixture's Proposed Plan has already removed one of its 9 Walls
   const removeWall = page.locator('.changes li', { hasText: /Remove\s+Wall/ })

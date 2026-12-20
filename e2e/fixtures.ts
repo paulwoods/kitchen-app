@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 // JSON import attributes aren't passed through consistently, so read the fixture the plain way.
@@ -8,25 +9,7 @@ const fixture = JSON.parse(readFileSync(new URL('./kitchen-project.json', import
 // (864 + 48-unit gap + 384 on the same centreline at y=1920) that the Join button offers on.
 export const GAP_A = 'e2e00000-0000-4000-8000-000000000001'
 export const GAP_B = 'e2e00000-0000-4000-8000-000000000002'
-export const projectPath = (screen = '') => `/projects/${fixture.id}/${screen}`.replace(/\/$/, '')
-
-// Puts the fixture into the app's IndexedDB store; call before `goto`, so loadProjects sees it at once.
-export async function seedProject(page: Page) {
-  await page.goto('/')
-  await page.evaluate((doc) => {
-    return new Promise<void>((resolve, reject) => {
-      const req = indexedDB.open('kitchen-app', 1)
-      req.onupgradeneeded = () => req.result.createObjectStore('projects', { keyPath: 'id' })
-      req.onsuccess = () => {
-        const tx = req.result.transaction('projects', 'readwrite')
-        tx.objectStore('projects').put(doc)
-        tx.oncomplete = () => resolve()
-        tx.onerror = tx.onabort = () => reject(tx.error)
-      }
-      req.onerror = () => reject(req.error)
-    })
-  }, fixture)
-}
+export const projectPath = (id: string, screen = '') => `/projects/${id}/${screen}`.replace(/\/$/, '')
 
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
 // a plan point straight to client pixels; the app's own toSvg() does the reverse). Fonts are awaited first:
@@ -42,8 +25,17 @@ export async function planToClient(page: Page, x: number, y: number) {
   )
 }
 
-// Fails every test that hit a console error or an uncaught exception.
-export const test = base.extend<{ errors: string[] }>({
+// `projectId`: the fixture saved through the API under a fresh id, so parallel tests never share a Project; deleted after.
+// `errors` fails every test that hit a console error or an uncaught exception.
+export const test = base.extend<{ projectId: string; errors: string[] }>({
+  projectId: async ({ request }, provide) => {
+    const id = randomUUID()
+    expect((await request.put(`/api/projects/${id}`, { data: { version: 0, project: { ...fixture, id } } })).ok()).toBe(true)
+    await provide(id)
+    const rows: { version: number; project: { id: string } }[] = await (await request.get('/api/projects')).json()
+    const version = rows.find((r) => r.project.id === id)?.version
+    if (version) await request.delete(`/api/projects/${id}?version=${version}`)
+  },
   errors: [
     async ({ page }, use) => {
       const errors: string[] = []
