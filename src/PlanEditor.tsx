@@ -91,7 +91,7 @@ const CLOSE = 3 * 16
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc: ProjectDocument }
-type Props = { project: ProjectDocument; screen: Screen; onChange: (p: ProjectDocument) => void }
+type Props = { project: ProjectDocument; screen: Exclude<Screen, 'tasks'>; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
   const readOnly = screen === 'change-plan' // the Change Plan draws the Changes; it cannot be edited

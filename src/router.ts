@@ -1,9 +1,9 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 
 // ponytail: hand-rolled router; every route is `/` or `/projects/:id/:screen`. Switch to a library if that stops holding.
-export const SCREENS = ['existing', 'proposed', 'change-plan'] as const
+export const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks'] as const
 export type Screen = (typeof SCREENS)[number]
-export const SCREEN_TITLES: Record<Screen, string> = { existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan' }
+export const SCREEN_TITLES: Record<Screen, string> = { existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', tasks: 'Tasks' }
 
 export type Route =
   | { name: 'list' }

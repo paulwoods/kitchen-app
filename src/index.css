@@ -81,6 +81,16 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .change.modify { color: #b26a00; }
 .changes .differences { padding-left: 1em; font-size: 0.9em; }
 .changes .pick { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.tasks { flex: 1; overflow-y: auto; padding: 8px 24px 24px; }
+.tasks h2 { font-size: 12px; text-transform: uppercase; color: #666; margin: 18px 0 4px; }
+.tasks ul { margin: 0; padding: 0; list-style: none; }
+.task { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid #eee; }
+.task b { flex: 1; }
+.task.orphaned { background: #fff8e1; }
+.task .note { color: #b26a00; }
+.tasks form { display: flex; gap: 8px; margin-top: 18px; }
+.tasks form input { flex: 1; }
+.editor header .gap { flex: 1; }
 .changes li.active { border-left: 3px solid #1565c0; padding-left: 6px; margin-left: -9px; }
 /* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
 .change-plan .add { --change: #1a7f37; } .change-plan .remove { --change: #c62828; } .change-plan .relocate { --change: #1565c0; }

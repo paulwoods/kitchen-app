@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { type ProjectDocument, createProject, deleteElement, drawWall, moveElement, onProposedPlan, placeElement, replaceElement, setBoxSize, setWallLoadBearing } from './project.ts'
+import { PHASES, addTask, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
+
+const IN = 16
+const wall = (loadBearing: boolean) => setWallLoadBearing(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w1', loadBearing)
+const listed = (doc: ReturnType<typeof wall>) => tasks(doc).map((t) => `${t.phase}: ${t.name} (${t.trade})`)
+
+describe('Tasks generated from a Change', () => {
+  it('removing a Wall that is not load-bearing yields a simpler set', () => {
+    expect(listed(onProposedPlan(wall(false), (d) => deleteElement(d, 'w1')))).toEqual([
+      'demo: Remove Wall (demo)',
+      'close-up: Close up (drywall)',
+      'finish: Finish (painter)',
+    ])
+  })
+
+  it('removing a load-bearing Wall yields engineer, permit, framing and inspection Tasks', () => {
+    expect(listed(onProposedPlan(wall(true), (d) => deleteElement(d, 'w1')))).toEqual([
+      'planning: Structural engineer (engineer)',
+      'planning: Permit (owner-builder)',
+      'demo: Remove Wall (demo)',
+      'rough-in: Framing (framer)',
+      'inspection: Inspection (building authority)',
+      'close-up: Close up (drywall)',
+      'finish: Finish (painter)',
+    ])
+  })
+
+  it('relocating a sink yields plumber rough-in, inspection and plumber finish Tasks', () => {
+    const p = placeElement(wall(false), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
+    expect(listed(onProposedPlan(p, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))).toEqual([
+      'rough-in: Plumber rough-in (plumber)',
+      'inspection: Inspection (building authority)',
+      'finish: Plumber finish (plumber)',
+    ])
+  })
+
+  // [what changes, the Tasks it yields]
+  const cases: [string, (base: ReturnType<typeof wall>) => ReturnType<typeof wall>, string[]][] = [
+    ['an added Wall', (b) => onProposedPlan(b, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN })), ['rough-in: Framing (framer)', 'close-up: Close up (drywall)', 'finish: Finish (painter)']],
+    ['a load-bearing Wall added', (b) => onProposedPlan(b, (d) => setWallLoadBearing(drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }), 'w2', true)), ['planning: Structural engineer (engineer)', 'planning: Permit (owner-builder)', 'rough-in: Framing (framer)', 'inspection: Inspection (building authority)', 'close-up: Close up (drywall)', 'finish: Finish (painter)']],
+    ['a sink moved in', (b) => onProposedPlan(b, (d) => placeElement(d, 's1', 'sink', { x: 60 * IN, y: 60 * IN })), ['rough-in: Plumber rough-in (plumber)', 'inspection: Inspection (building authority)', 'install: Install Sink (plumber)', 'finish: Plumber finish (plumber)']],
+    ['a Base placed', (b) => onProposedPlan(b, (d) => placeElement(d, 'c1', 'base-cabinet', { x: 30 * IN, y: 30 * IN })), ['install: Install Base (cabinet installer)']],
+    ['an Outlet placed', (b) => onProposedPlan(b, (d) => placeElement(d, 'o1', 'outlet', { x: 30 * IN, y: 30 * IN })), ['rough-in: Electrician rough-in (electrician)', 'inspection: Inspection (building authority)', 'finish: Electrician finish (electrician)']],
+    ['a sink removed', (b) => onProposedPlan(placeElement(b, 's1', 'sink', { x: 60 * IN, y: 60 * IN }), (d) => deleteElement(d, 's1')), ['demo: Remove Sink (plumber)']],
+    ['a Base removed', (b) => onProposedPlan(placeElement(b, 'c1', 'base-cabinet', { x: 30 * IN, y: 30 * IN }), (d) => deleteElement(d, 'c1')), ['demo: Remove Base (cabinet installer)']],
+    ['a Wall moved', (b) => onProposedPlan(b, (d) => moveElement(d, 'w1', { x: 0, y: 16 * IN })), ['rough-in: Move Wall (framer)']],
+    ['a Wall made load-bearing', (b) => onProposedPlan(b, (d) => setWallLoadBearing(d, 'w1', true)), ['planning: Structural engineer (engineer)', 'planning: Permit (owner-builder)', 'rough-in: Change Wall (framer)', 'inspection: Inspection (building authority)', 'close-up: Close up (drywall)', 'finish: Finish (painter)']],
+    ['a sink replaced', (b) => onProposedPlan(placeElement(b, 's1', 'sink', { x: 60 * IN, y: 60 * IN }), (d) => replaceElement(d, 's1', 's2')), ['demo: Remove Sink (plumber)', 'rough-in: Plumber rough-in (plumber)', 'inspection: Inspection (building authority)', 'install: Install Sink (plumber)', 'finish: Plumber finish (plumber)']],
+    ['an HVAC register relocated', (b) => onProposedPlan(placeElement(b, 'h1', 'hvac-register', { x: 60 * IN, y: 60 * IN }), (d) => moveElement(d, 'h1', { x: 16 * IN, y: 0 })), ['rough-in: HVAC rough-in (hvac)', 'inspection: Inspection (building authority)', 'finish: HVAC finish (hvac)']],
+    ['a sink resized', (b) => onProposedPlan(placeElement(b, 's1', 'sink', { x: 60 * IN, y: 60 * IN }), (d) => setBoxSize(d, 's1', { width: 30 * IN })), ['rough-in: Change Sink (plumber)']],
+    ['a Fridge replaced', (b) => onProposedPlan(placeElement(b, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), (d) => replaceElement(d, 'f1', 'f2')), ['demo: Remove Fridge (appliance installer)', 'install: Install Fridge (appliance installer)']],
+  ]
+  it.each(cases)('%s has its own Tasks', (_, change, expected) => {
+    expect(listed(change(wall(false)))).toEqual(expected)
+  })
+  it('Phases run in a fixed order', () => {
+    expect(PHASES).toEqual(['planning', 'demo', 'rough-in', 'inspection', 'close-up', 'install', 'finish'])
+  })
+})
+
+// The sink in front of a Wall, moved 18" along it in the Proposed Plan: its Relocate generates three Tasks.
+const existing = placeElement(wall(false), 's1', 'sink', { x: 60 * IN, y: 60 * IN })
+const moved = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 18 * IN, y: 0 }))
+const ids = (doc: ProjectDocument) => tasks(doc).map((t) => t.id)
+
+describe("the Owner-Builder's say over the Tasks", () => {
+  it('a Task keeps its identity however often the Tasks are worked out again', () => {
+    expect(ids(moved)).toEqual(['relocate:s1/Plumber rough-in', 'relocate:s1/Inspection', 'relocate:s1/Plumber finish'])
+    const later = onProposedPlan(onProposedPlan(moved, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN })), (d) => deleteElement(d, 'w2'))
+    expect(ids(later).filter((id) => id.startsWith('relocate:s1'))).toEqual(ids(moved))
+  })
+
+  it('an edited Task keeps the edit, and the Owner-Builder can be its Trade', () => {
+    const edited = editTask(moved, 'relocate:s1/Inspection', { trade: 'owner-builder' })
+    expect(tasks(edited).find((t) => t.id === 'relocate:s1/Inspection')).toMatchObject({ name: 'Inspection', trade: 'owner-builder', phase: 'inspection' })
+    const later = onProposedPlan(edited, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
+    expect(tasks(later).find((t) => t.id === 'relocate:s1/Inspection')?.trade).toBe('owner-builder')
+  })
+
+  it('a deleted Task stays deleted', () => {
+    const later = onProposedPlan(deleteTask(moved, 'relocate:s1/Plumber rough-in'), (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
+    expect(ids(later)).not.toContain('relocate:s1/Plumber rough-in')
+  })
+
+  it('a Task added by hand is kept, linked to no Change', () => {
+    const added = addTask(moved, 'tiles', { name: 'Order tiles', trade: 'owner-builder', phase: 'planning' })
+    const [task] = tasks(added).filter((t) => t.name === 'Order tiles')
+    expect(task).toMatchObject({ id: 'manual:tiles', trade: 'owner-builder', phase: 'planning' })
+    expect(task.changeId).toBeUndefined()
+    const later = onProposedPlan(added, (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
+    expect(ids(later)).toContain(task.id)
+  })
+})
+
+describe('Orphaned Tasks', () => {
+  // The sink put back where it was in the Existing Plan: its Relocate is gone, and with it its Tasks.
+  const back = (doc: ProjectDocument) => onProposedPlan(doc, (d) => moveElement(d, 's1', { x: -18 * IN, y: 0 }))
+
+  it('a Task the Owner-Builder changed is flagged when its Change is gone, and keeps the change', () => {
+    const orphan = tasks(back(editTask(moved, 'relocate:s1/Plumber rough-in', { trade: 'owner-builder' }))).find((t) => t.id === 'relocate:s1/Plumber rough-in')
+    expect(orphan).toMatchObject({ name: 'Plumber rough-in', trade: 'owner-builder', phase: 'rough-in', changeId: 'relocate:s1', orphaned: true })
+    expect(ids(moved)).toContain('relocate:s1/Plumber rough-in') // and nothing was lost from the document
+  })
+
+  it('a generated Task the Owner-Builder left alone goes with its Change', () => {
+    expect(ids(back(moved))).not.toContain('relocate:s1/Inspection')
+  })
+
+  it('can be kept as a Task in its own right, which then outlives further edits', () => {
+    const kept = keepTask(back(editTask(moved, 'relocate:s1/Plumber rough-in', { trade: 'owner-builder' })), 'relocate:s1/Plumber rough-in')
+    const keptTask = tasks(kept).find((t) => t.trade === 'owner-builder')
+    expect(keptTask).toMatchObject({ id: 'manual:relocate:s1/Plumber rough-in', name: 'Plumber rough-in' })
+    expect(keptTask?.changeId).toBeUndefined()
+    expect(tasks(onProposedPlan(kept, (d) => deleteElement(d, 's1'))).some((t) => t.trade === 'owner-builder' && t.name === 'Plumber rough-in')).toBe(true)
+  })
+
+  it('can be discarded', () => {
+    const orphaned = back(editTask(moved, 'relocate:s1/Plumber rough-in', { trade: 'owner-builder' }))
+    expect(tasks(deleteTask(orphaned, 'relocate:s1/Plumber rough-in')).some((t) => t.id === 'relocate:s1/Plumber rough-in')).toBe(false)
+  })
+  it('is keyed by its step, so an edit stays with its Task when the Change comes to yield different steps', () => {
+    const removed = onProposedPlan(wall(false), (d) => deleteElement(d, 'w1'))
+    const mine = editTask(removed, 'remove:w1/Remove Wall', { trade: 'owner-builder' })
+    // The Wall turns out to be load-bearing: engineer, permit and inspection Tasks are added around the rest.
+    const later = onProposedPlan(setWallLoadBearing(wall(true), 'w1', true), (d) => deleteElement(d, 'w1'))
+    const bearing = { ...later, taskOverrides: mine.taskOverrides }
+    expect(tasks(bearing).find((t) => t.id === 'remove:w1/Remove Wall')).toMatchObject({ trade: 'owner-builder', phase: 'demo' })
+    expect(tasks(bearing).find((t) => t.id === 'remove:w1/Structural engineer')?.trade).toBe('engineer')
+  })
+
+  it('an edited Task is flagged when its Change stops generating it, and keeps the edit', () => {
+    const removed = onProposedPlan(setWallLoadBearing(wall(true), 'w1', true), (d) => deleteElement(d, 'w1'))
+    const mine = editTask(removed, 'remove:w1/Inspection', { trade: 'owner-builder' })
+    const simpler = { ...onProposedPlan(wall(false), (d) => deleteElement(d, 'w1')), taskOverrides: mine.taskOverrides }
+    expect(tasks(simpler).find((t) => t.id === 'remove:w1/Inspection')).toMatchObject({ trade: 'owner-builder', orphaned: true })
+  })
+})

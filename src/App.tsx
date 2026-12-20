@@ -3,6 +3,7 @@ import { createProject, type ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { loadProjects, saveProject } from './storage.ts'
 import { PlanEditor } from './PlanEditor.tsx'
+import { TaskScreen } from './TaskScreen.tsx'
 import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath } from './router.ts'
 
 const APP = 'Kitchen Remodel'
@@ -76,7 +77,11 @@ export default function App() {
     return (
       <>
         {banner}
-        <PlanEditor key={`${project.id}/${route.screen}`} project={project} screen={route.screen} onChange={save} />
+        {route.screen === 'tasks' ? (
+          <TaskScreen key={project.id} project={project} onChange={save} />
+        ) : (
+          <PlanEditor key={`${project.id}/${route.screen}`} project={project} screen={route.screen} onChange={save} />
+        )}
       </>
     )
   }
