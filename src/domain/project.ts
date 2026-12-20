@@ -4,23 +4,49 @@ import { INCH } from './length.ts'
 export type Point = { x: number; y: number }
 
 // A Wall is stored as start + typed length + angle, so typed measurements stay authoritative.
-export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number }
+export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number; loadBearing: boolean }
 
-export type Plan = { walls: Wall[] }
+export type OpeningKind = 'door' | 'window' | 'cased-opening'
+// An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
+export type Opening = { id: string; kind: OpeningKind; wallId: string; offset: number; width: number; height: number; sillHeight: number }
+
+export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island'
+export type ApplianceKind = 'range' | 'cooktop' | 'wall-oven' | 'fridge' | 'dishwasher' | 'microwave' | 'hood'
+export type FixtureKind = 'sink' | 'faucet'
+export type BoxKind = CabinetKind | ApplianceKind | FixtureKind
+
+// Cabinets, Appliances and Fixtures are boxes: `position` is the centre, width runs along `angle`, the back faces
+// away from the front (front is clockwise of the width direction), `elevation` is the height of its bottom off the floor.
+type BoxOf<K extends BoxKind> = {
+  id: string
+  kind: K
+  position: Point
+  angle: number
+  width: number
+  depth: number
+  height: number
+  elevation: number
+}
+export type Cabinet = BoxOf<CabinetKind>
+export type Appliance = BoxOf<ApplianceKind>
+export type Fixture = BoxOf<FixtureKind>
+export type Box = Cabinet | Appliance | Fixture
+
+export type Plan = { walls: Wall[]; openings: Opening[]; cabinets: Cabinet[]; appliances: Appliance[]; fixtures: Fixture[] }
 
 export type ProjectDocument = { id: string; name: string; existingPlan: Plan }
 
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
 
 export function createProject(id: string, name: string): ProjectDocument {
-  return { id, name, existingPlan: { walls: [] } }
+  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [] } }
 }
 
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
 // The Wall that clicking `from` then `to` creates; null when both corners snap to the same point.
-export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thickness'> | null {
+export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thickness' | 'loadBearing'> | null {
   const a = snapPoint(from)
   const b = snapPoint(to)
   const dx = b.x - a.x
@@ -32,7 +58,7 @@ export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thicknes
 export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Point): ProjectDocument {
   const measured = measureWall(from, to)
   if (!measured) return doc
-  const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS }
+  const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
   return { ...doc, existingPlan: { ...doc.existingPlan, walls: [...doc.existingPlan.walls, wall] } }
 }
 
@@ -49,7 +75,14 @@ function updateWall(doc: ProjectDocument, id: string, change: Partial<Wall>): Pr
 }
 
 export function setWallLength(doc: ProjectDocument, id: string, length: number): ProjectDocument {
-  return isPositive(length) ? updateWall(doc, id, { length }) : doc
+  if (!isPositive(length)) return doc
+  const next = updateWall(doc, id, { length })
+  const openings = next.existingPlan.openings.map((o) => {
+    if (o.wallId !== id) return o
+    const width = Math.min(o.width, length)
+    return { ...o, width, offset: clamp(o.offset, 0, length - width) }
+  })
+  return withPlan(next, { openings })
 }
 
 export function setWallAngle(doc: ProjectDocument, id: string, angle: number): ProjectDocument {
@@ -60,8 +93,182 @@ export function setWallThickness(doc: ProjectDocument, id: string, thickness: nu
   return isPositive(thickness) ? updateWall(doc, id, { thickness }) : doc
 }
 
-// Deleting from the Existing Plan corrects the record; it is not a Remove Change.
-export function deleteWall(doc: ProjectDocument, id: string): ProjectDocument {
-  const walls = doc.existingPlan.walls.filter((w) => w.id !== id)
-  return walls.length === doc.existingPlan.walls.length ? doc : { ...doc, existingPlan: { ...doc.existingPlan, walls } }
+export function setWallLoadBearing(doc: ProjectDocument, id: string, loadBearing: boolean): ProjectDocument {
+  return updateWall(doc, id, { loadBearing })
+}
+
+// Deleting from the Existing Plan corrects the record; it is not a Remove Change. A Wall takes its Openings with it.
+export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument {
+  const plan = doc.existingPlan
+  const next: Plan = {
+    ...plan,
+    walls: plan.walls.filter((w) => w.id !== id),
+    openings: plan.openings.filter((o) => o.id !== id && o.wallId !== id),
+    cabinets: plan.cabinets.filter((b) => b.id !== id),
+    appliances: plan.appliances.filter((b) => b.id !== id),
+    fixtures: plan.fixtures.filter((b) => b.id !== id),
+  }
+  const changed = (['walls', 'openings', 'cabinets', 'appliances', 'fixtures'] as const).some((k) => next[k].length !== plan[k].length)
+  return changed ? { ...doc, existingPlan: next } : doc
+}
+
+export const OPENINGS: Record<OpeningKind, { label: string; width: number; height: number; sillHeight: number }> = {
+  door: { label: 'Door', width: 32 * INCH, height: 80 * INCH, sillHeight: 0 },
+  window: { label: 'Window', width: 36 * INCH, height: 48 * INCH, sillHeight: 36 * INCH },
+  'cased-opening': { label: 'Cased opening', width: 36 * INCH, height: 80 * INCH, sillHeight: 0 },
+}
+
+// How far from a Wall's face a drop still counts as "on" it.
+const REACH = 24 * INCH
+
+// Where p sits relative to a Wall: `along` from its start, `across` its centreline (+ is clockwise of its direction).
+function wallFrame(w: Wall, p: Point) {
+  const rad = (w.angle * Math.PI) / 180
+  const dx = p.x - w.start.x
+  const dy = p.y - w.start.y
+  return { along: dx * Math.cos(rad) + dy * Math.sin(rad), across: -dx * Math.sin(rad) + dy * Math.cos(rad) }
+}
+
+// The Wall nearest p within reach; a Wall that `prefer` picks wins over nearer ones while it is in reach.
+function nearestWall(plan: Plan, p: Point, prefer: (w: Wall) => boolean = () => false): Wall | undefined {
+  let best: Wall | undefined
+  let bestDist = Infinity
+  for (const w of plan.walls) {
+    const { along, across } = wallFrame(w, p)
+    const beyond = along < 0 ? -along : along > w.length ? along - w.length : 0
+    const dist = Math.hypot(beyond, across)
+    if (dist > w.thickness / 2 + REACH) continue
+    const better = !best || (prefer(w) ? !prefer(best) || dist < bestDist : !prefer(best) && dist < bestDist)
+    if (better) [best, bestDist] = [w, dist]
+  }
+  return best
+}
+
+// The plan point `along` a Wall from its start and `across` its centreline: the inverse of wallFrame.
+export function wallPoint(w: Wall, along: number, across = 0): Point {
+  const rad = (w.angle * Math.PI) / 180
+  return { x: w.start.x + along * Math.cos(rad) - across * Math.sin(rad), y: w.start.y + along * Math.sin(rad) + across * Math.cos(rad) }
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+// Offset that centres an Opening of `width` on `along`, kept inside the Wall.
+const fitOffset = (w: Wall, along: number, width: number) => clamp(snap(along - width / 2), 0, w.length - width)
+
+const box = (group: BoxGroup, label: string, w: number, d: number, h: number, elevation = 0) =>
+  ({ group, label, width: w * INCH, depth: d * INCH, height: h * INCH, elevation: elevation * INCH })
+type BoxGroup = 'cabinets' | 'appliances' | 'fixtures'
+
+// Starting sizes for each kind of box; every one is editable once placed.
+export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
+  'base-cabinet': box('cabinets', 'Base', 24, 24, 34.5),
+  'wall-cabinet': box('cabinets', 'Wall', 30, 12, 30, 54),
+  'tall-cabinet': box('cabinets', 'Tall', 24, 24, 84),
+  island: box('cabinets', 'Island', 48, 36, 34.5),
+  range: box('appliances', 'Range', 30, 26, 36),
+  cooktop: box('appliances', 'Cooktop', 30, 21, 4, 36),
+  'wall-oven': box('appliances', 'Wall oven', 30, 24, 50, 20),
+  fridge: box('appliances', 'Fridge', 36, 30, 70),
+  dishwasher: box('appliances', 'Dishwasher', 24, 24, 34),
+  microwave: box('appliances', 'Microwave', 30, 15, 17, 66),
+  hood: box('appliances', 'Hood', 30, 20, 18, 66),
+  sink: box('fixtures', 'Sink', 33, 22, 9, 27),
+  faucet: box('fixtures', 'Faucet', 2, 2, 14, 36),
+}
+
+const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet']
+
+// Where a box dropped at `at` ends up: wall Cabinets back onto the nearest Wall's face, everything else stays put.
+// A placed Cabinet keeps to the Wall it backs onto while in reach, so one in a corner doesn't flip to the other Wall.
+function positionBox(plan: Plan, b: Pick<Box, 'kind' | 'angle' | 'width' | 'depth'>, at: Point, placed = true): Pick<Box, 'position' | 'angle'> {
+  const backsOnto = (w: Wall) => placed && (b.angle === w.angle || b.angle === (w.angle + 180) % 360)
+  const w = SNAPS_TO_WALL.includes(b.kind) ? nearestWall(plan, at, backsOnto) : undefined
+  if (!w) return { position: snapPoint(at), angle: b.angle }
+  const { along, across } = wallFrame(w, at)
+  // Inset by half the Wall's thickness at each end, so a Cabinet stops at the inside of a corner.
+  // ponytail: assumes the meeting Wall is as thick as this one; measure the actual corner if mixed thicknesses matter.
+  const lo = w.thickness / 2 + b.width / 2
+  const hi = w.length - lo
+  const a = lo > hi ? w.length / 2 : clamp(snap(along), lo, hi)
+  const side = across >= 0 ? 1 : -1
+  const off = side * (w.thickness / 2 + b.depth / 2)
+  const p = wallPoint(w, a, off)
+  const position = { x: Math.round(p.x), y: Math.round(p.y) }
+  return { position, angle: side > 0 ? w.angle : (w.angle + 180) % 360 }
+}
+
+export type ElementKind = OpeningKind | BoxKind
+
+// Drops a new Opening, Cabinet, Appliance or Fixture from the palette onto the Existing Plan.
+export function placeElement(doc: ProjectDocument, id: string, kind: ElementKind, at: Point): ProjectDocument {
+  const plan = doc.existingPlan
+  if (kind in OPENINGS) {
+    const w = nearestWall(plan, at)
+    if (!w) return doc
+    const { label: _, ...size } = OPENINGS[kind as OpeningKind]
+    const width = Math.min(size.width, w.length)
+    const opening: Opening = { id, kind: kind as OpeningKind, wallId: w.id, ...size, width, offset: fitOffset(w, wallFrame(w, at).along, width) }
+    return withPlan(doc, { openings: [...plan.openings, opening] })
+  }
+  const { group, label: _, ...size } = BOXES[kind as BoxKind]
+  const b = { id, kind: kind as BoxKind, ...size, angle: 0 }
+  const placed = { ...b, ...positionBox(plan, b, at, false) } as Box
+  return withPlan(doc, { [group]: [...plan[group], placed] })
+}
+
+const withPlan = (doc: ProjectDocument, change: Partial<Plan>): ProjectDocument => ({ ...doc, existingPlan: { ...doc.existingPlan, ...change } })
+
+// Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
+export function moveElement(doc: ProjectDocument, id: string, by: Point): ProjectDocument {
+  const plan = doc.existingPlan
+  const opening = plan.openings.find((o) => o.id === id)
+  if (opening) {
+    const w = plan.walls.find((w) => w.id === opening.wallId)!
+    const rad = (w.angle * Math.PI) / 180
+    const along = opening.offset + opening.width / 2 + by.x * Math.cos(rad) + by.y * Math.sin(rad)
+    const offset = fitOffset(w, along, opening.width)
+    return withPlan(doc, { openings: plan.openings.map((o) => (o.id === id ? { ...o, offset } : o)) })
+  }
+  const wall = plan.walls.find((w) => w.id === id)
+  if (wall) return updateWall(doc, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
+  return updateBox(doc, id, (b) => positionBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y }))
+}
+
+// Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the document as it was.
+function updateBox(doc: ProjectDocument, id: string, change: (b: Box) => Partial<Box>): ProjectDocument {
+  const plan = doc.existingPlan
+  for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
+    const list: Box[] = plan[group]
+    if (list.some((b) => b.id === id)) return withPlan(doc, { [group]: list.map((b) => (b.id === id ? { ...b, ...change(b) } : b)) })
+  }
+  return doc
+}
+
+const isHeight = (v: number) => Number.isFinite(v) && v >= 0
+
+export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevation' | 'angle'>>
+
+// Typed sizes are applied, then the placement rule re-runs so a Cabinet stays flush with its Wall.
+export function setBoxSize(doc: ProjectDocument, id: string, size: BoxSize): ProjectDocument {
+  const { width = 1, depth = 1, height = 1, elevation = 0, angle = 0 } = size
+  if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return doc
+  if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
+  return updateBox(doc, id, (b) => {
+    const next = { ...b, ...size }
+    return { ...next, ...positionBox(doc.existingPlan, next, next.position) }
+  })
+}
+
+export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
+
+// A new width keeps the Opening centred where it was; it must still fit within its Wall.
+export function setOpeningSize(doc: ProjectDocument, id: string, size: OpeningSize): ProjectDocument {
+  const plan = doc.existingPlan
+  const o = plan.openings.find((o) => o.id === id)
+  const w = o && plan.walls.find((w) => w.id === o.wallId)
+  if (!o || !w) return doc
+  const { width = o.width, height = o.height, sillHeight = o.sillHeight } = size
+  if (!isPositive(width) || width > w.length || !isPositive(height) || !isHeight(sillHeight)) return doc
+  const offset = fitOffset(w, o.offset + o.width / 2, width)
+  return withPlan(doc, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
 }

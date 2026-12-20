@@ -30,3 +30,16 @@ describe('formatLength', () => {
     expect(formatLength(sixteenths)).toBe(text)
   })
 })
+
+describe('parsing heights off the floor', () => {
+  it('accepts zero when asked to', () => {
+    expect(parseLength('0', 0)).toBe(0)
+    expect(parseLength('0"', 0)).toBe(0)
+    expect(parseLength('0')).toBeNull()
+  })
+
+  it('never reads a blank as a zero height', () => {
+    expect(parseLength('', 0)).toBeNull()
+    expect(parseLength('"', 0)).toBeNull()
+  })
+})

@@ -1,47 +1,82 @@
-import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
 import { Link } from './router.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import {
+  BOXES,
   DEFAULT_WALL_THICKNESS,
-  deleteWall,
+  OPENINGS,
+  deleteElement,
   drawWall,
   measureWall,
+  moveElement,
+  placeElement,
   snap,
+  setBoxSize,
+  setOpeningSize,
   setWallAngle,
   setWallLength,
+  setWallLoadBearing,
   setWallThickness,
   wallEnd,
+  wallPoint,
+  type Box,
+  type ElementKind,
+  type Opening,
+  type OpeningKind,
   type Point,
   type ProjectDocument,
+  type Wall,
 } from './domain/project.ts'
 
 // ponytail: fixed 30' x 20' canvas; pan/zoom arrives with ticket #6.
 const WIDTH = 30 * FOOT
 const HEIGHT = 20 * FOOT
 
+const PALETTE: [string, ElementKind[]][] = [
+  ['Opening', ['door', 'window', 'cased-opening']],
+  ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island']],
+  ['Appliance', ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']],
+  ['Fixture', ['sink', 'faucet']],
+]
+const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
+const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES
+const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : BOXES[k]).label
+
+type Mode = 'draw' | 'select' | ElementKind // an ElementKind means "click the plan to place one"
+type Drag = { id: string; grab: Point; doc: ProjectDocument }
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, onChange }: Props) {
-  const [mode, setMode] = useState<'draw' | 'select'>('draw')
+  const [mode, setMode] = useState<Mode>('draw')
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const walls = project.existingPlan.walls
-  const wall = walls.find((w) => w.id === selected)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+
+  const plan = (drag?.doc ?? project).existingPlan // a drag shows its result live and saves once on release
+  const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
+  const wall = plan.walls.find((w) => w.id === selected)
+  const opening = plan.openings.find((o) => o.id === selected)
+  const box = boxes.find((b) => b.id === selected)
   const preview = start && cursor ? measureWall(start, cursor) : null
 
   const removeSelected = () => {
-    if (!wall) return
-    onChange(deleteWall(project, wall.id))
+    if (!selected) return
+    onChange(deleteElement(project, selected))
     setSelected(null)
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.key === 'Escape') setStart(null)
+    if (e.key === 'Escape') {
+      setStart(null)
+      if (mode !== 'draw') setMode('select')
+    }
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     const modified = e.metaKey || e.ctrlKey || e.altKey
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && wall) {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
       e.preventDefault()
       removeSelected()
     }
@@ -52,14 +87,25 @@ export function PlanEditor({ project, onChange }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const toPlan = (e: MouseEvent<SVGSVGElement>): Point => {
-    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
+  const toPlan = (e: { clientX: number; clientY: number }): Point => {
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgRef.current!.getScreenCTM()!.inverse())
     return { x: snap(pt.x), y: snap(pt.y) }
   }
 
+  const place = (kind: ElementKind, at: Point) => {
+    const id = newId()
+    const next = placeElement(project, id, kind, at)
+    if (next === project) return setNotice(`A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
+    onChange(next)
+    setNotice(null)
+    setMode('select')
+    setSelected(id)
+  }
+
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
-    if (mode !== 'draw') return setSelected(null)
     const p = toPlan(e)
+    if (mode === 'select') return
+    if (mode !== 'draw') return place(mode, p)
     if (start) {
       const next = drawWall(project, newId(), start, p)
       if (next !== project) onChange(next)
@@ -67,38 +113,113 @@ export function PlanEditor({ project, onChange }: Props) {
     setStart(p) // chain: the next Wall starts where this one ended
   }
 
+  // In Select mode, pressing an element selects it and starts dragging it.
+  const grab = (id: string) => (e: PointerEvent<SVGGElement>) => {
+    if (mode !== 'select') return
+    e.stopPropagation()
+    svgRef.current!.setPointerCapture(e.pointerId)
+    setSelected(id)
+    setDrag({ id, grab: toPlan(e), doc: project })
+  }
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const p = toPlan(e)
+    setCursor(p)
+    if (!drag) return
+    const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
+    setDrag({ ...drag, doc: by.x || by.y ? moveElement(project, drag.id, by) : project })
+  }
+
+  const onPointerUp = () => {
+    if (drag && drag.doc !== project) onChange(drag.doc)
+    setDrag(null)
+  }
+
+  const pickMode = (m: Mode) => {
+    setMode(m)
+    setStart(null)
+    setNotice(null)
+    if (m !== 'select') setSelected(null)
+  }
+
+  // Commits a document from the inspector; false (field flagged) when the domain refused the value.
+  const apply = (next: ProjectDocument) => next !== project && (onChange(next), true)
+  const lengthField = (label: string, value: number, set: (v: number) => ProjectDocument, min = 1) => (
+    <Field
+      key={`${selected}-${label}-${value}`}
+      label={label}
+      value={formatLength(value)}
+      commit={(t) => {
+        const v = parseLength(t, min)
+        return v !== null && apply(set(v))
+      }}
+    />
+  )
+  const angleField = (value: number, set: (v: number) => ProjectDocument) => (
+    <Field
+      key={`${selected}-angle-${value}`}
+      label="Angle (°)"
+      value={String(Math.round(value * 10) / 10)}
+      commit={(t) => {
+        const v = Number(t)
+        return t.trim() !== '' && Number.isFinite(v) && apply(set(v))
+      }}
+    />
+  )
+  const deleteButton = (what: string) => (
+    <button className="danger" onClick={removeSelected}>
+      Delete {what} <kbd>Del</kbd>
+    </button>
+  )
+
   return (
     <div className="editor">
       <header>
         <Link href="/">← Projects</Link>
         <h1>{project.name} — Existing Plan</h1>
-        <button
-          aria-pressed={mode === 'draw'}
-          onClick={() => {
-            setMode('draw')
-            setSelected(null)
-          }}
-        >
+        <button aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
         </button>
-        <button
-          aria-pressed={mode === 'select'}
-          onClick={() => {
-            setMode('select')
-            setStart(null)
-          }}
-        >
+        <button aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
         </button>
       </header>
       <div className="workspace">
+        <nav className="palette" aria-label="Palette">
+          {PALETTE.map(([group, kinds]) => (
+            <section key={group}>
+              <h2>{group}</h2>
+              {kinds.map((k) => (
+                <button
+                  key={k}
+                  draggable
+                  aria-pressed={mode === k}
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
+                  onClick={() => pickMode(mode === k ? 'select' : k)}
+                >
+                  {kindLabel(k)}
+                </button>
+              ))}
+            </section>
+          ))}
+        </nav>
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
-          onMouseMove={(e) => setCursor(toPlan(e))}
-          onMouseLeave={() => setCursor(null)}
-          className={mode}
+          onPointerDown={() => mode === 'select' && setSelected(null)}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => setDrag(null)}
+          onPointerLeave={() => setCursor(null)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            const kind = e.dataTransfer.getData('text/plain')
+            if (isElementKind(kind)) place(kind, toPlan(e))
+          }}
+          className={mode === 'draw' || mode === 'select' ? mode : 'place'}
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
@@ -106,17 +227,10 @@ export function PlanEditor({ project, onChange }: Props) {
             </pattern>
           </defs>
           <rect x={-WIDTH} y={-HEIGHT} width={3 * WIDTH} height={3 * HEIGHT} fill="url(#grid)" />
-          {walls.map((w) => {
+          {plan.walls.map((w) => {
             const end = wallEnd(w)
             return (
-              <g
-                key={w.id}
-                onClick={(e) => {
-                  if (mode !== 'select') return
-                  e.stopPropagation()
-                  setSelected(w.id)
-                }}
-              >
+              <g key={w.id} onPointerDown={grab(w.id)}>
                 <line
                   x1={w.start.x}
                   y1={w.start.y}
@@ -124,7 +238,7 @@ export function PlanEditor({ project, onChange }: Props) {
                   y2={end.y}
                   strokeWidth={w.thickness}
                   strokeLinecap="square"
-                  className={w.id === selected ? 'wall selected' : 'wall'}
+                  className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
                 />
                 <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness}>
                   {formatLength(w.length)}
@@ -132,6 +246,24 @@ export function PlanEditor({ project, onChange }: Props) {
               </g>
             )
           })}
+          {plan.openings.map((o) => {
+            const w = plan.walls.find((w) => w.id === o.wallId)
+            return w && <OpeningShape key={o.id} o={o} w={w} selected={o.id === selected} onPointerDown={grab(o.id)} />
+          })}
+          {boxes.map((b) => (
+            <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}`}>
+              <rect
+                x={-b.width / 2}
+                y={-b.depth / 2}
+                width={b.width}
+                height={b.depth}
+                transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}
+              />
+              <text x={b.position.x} y={b.position.y} dominantBaseline="middle" className="label">
+                {BOXES[b.kind].label}
+              </text>
+            </g>
+          ))}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
@@ -142,50 +274,76 @@ export function PlanEditor({ project, onChange }: Props) {
           )}
         </svg>
         <aside>
+          {notice && (
+            <p role="status" className="notice">
+              {notice}
+            </p>
+          )}
           {wall ? (
             <>
               <h2>Wall</h2>
-              <Field
-                key={`${wall.id}-l-${wall.length}`}
-                label="Length"
-                value={formatLength(wall.length)}
-                commit={(t) => {
-                  const v = parseLength(t)
-                  return v === null ? false : (onChange(setWallLength(project, wall.id, v)), true)
-                }}
-              />
-              <Field
-                key={`${wall.id}-a-${wall.angle}`}
-                label="Angle (°)"
-                value={String(Math.round(wall.angle * 10) / 10)}
-                commit={(t) => {
-                  const v = Number(t)
-                  return t.trim() === '' || !Number.isFinite(v) ? false : (onChange(setWallAngle(project, wall.id, v)), true)
-                }}
-              />
-              <Field
-                key={`${wall.id}-t-${wall.thickness}`}
-                label="Thickness"
-                value={formatLength(wall.thickness)}
-                commit={(t) => {
-                  const v = parseLength(t)
-                  return v === null ? false : (onChange(setWallThickness(project, wall.id, v)), true)
-                }}
-              />
-              <button className="danger" onClick={removeSelected}>
-                Delete Wall <kbd>Del</kbd>
-              </button>
+              {lengthField('Length', wall.length, (v) => setWallLength(project, wall.id, v))}
+              {angleField(wall.angle, (v) => setWallAngle(project, wall.id, v))}
+              {lengthField('Thickness', wall.thickness, (v) => setWallThickness(project, wall.id, v))}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={wall.loadBearing}
+                  onChange={(e) => onChange(setWallLoadBearing(project, wall.id, e.target.checked))}
+                />
+                Load-bearing
+              </label>
+              {deleteButton('Wall')}
+            </>
+          ) : opening ? (
+            <>
+              <h2>{OPENINGS[opening.kind].label}</h2>
+              {lengthField('Width', opening.width, (v) => setOpeningSize(project, opening.id, { width: v }))}
+              {lengthField('Height', opening.height, (v) => setOpeningSize(project, opening.id, { height: v }))}
+              {lengthField('Sill height', opening.sillHeight, (v) => setOpeningSize(project, opening.id, { sillHeight: v }), 0)}
+              {deleteButton(OPENINGS[opening.kind].label)}
+            </>
+          ) : box ? (
+            <>
+              <h2>{BOXES[box.kind].label}</h2>
+              {lengthField('Width', box.width, (v) => setBoxSize(project, box.id, { width: v }))}
+              {lengthField('Depth', box.depth, (v) => setBoxSize(project, box.id, { depth: v }))}
+              {lengthField('Height', box.height, (v) => setBoxSize(project, box.id, { height: v }))}
+              {lengthField('Height off floor', box.elevation, (v) => setBoxSize(project, box.id, { elevation: v }), 0)}
+              {angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
+              {deleteButton(BOXES[box.kind].label)}
             </>
           ) : (
             <p className="hint">
               {mode === 'draw'
                 ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
-                : 'Click a Wall to type its exact dimensions.'}
+                : mode === 'select'
+                  ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
+                  : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
             </p>
           )}
         </aside>
       </div>
     </div>
+  )
+}
+
+// An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
+function OpeningShape({ o, w, selected, onPointerDown }: { o: Opening; w: Wall; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+  const a = wallPoint(w, o.offset)
+  const b = wallPoint(w, o.offset + o.width)
+  const leaf = wallPoint(w, o.offset, o.width)
+  return (
+    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${selected ? ' selected' : ''}`}>
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
+      {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
+      {o.kind === 'door' && (
+        <>
+          <line x1={a.x} y1={a.y} x2={leaf.x} y2={leaf.y} strokeWidth={12} className="mark" />
+          <path d={`M ${b.x} ${b.y} A ${o.width} ${o.width} 0 0 1 ${leaf.x} ${leaf.y}`} strokeWidth={6} className="mark swing" />
+        </>
+      )}
+    </g>
   )
 }
 
@@ -207,7 +365,12 @@ function DimLabel({ from, to, angle, thickness, children }: { from: Point; to: P
 function Field({ label, value, commit }: { label: string; value: string; commit: (text: string) => boolean }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
-  const apply = () => text !== value && setBad(!commit(text))
+  const apply = () => {
+    if (text === value) return
+    const ok = commit(text)
+    setBad(!ok)
+    if (ok) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
+  }
   return (
     <label>
       {label}

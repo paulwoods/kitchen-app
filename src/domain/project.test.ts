@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, deleteWall, drawWall, measureWall, setWallAngle, setWallLength, setWallThickness, wallEnd } from './project.ts'
+import { createProject, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd } from './project.ts'
 
 const IN = 16
 
@@ -73,18 +73,34 @@ describe('typed Wall dimensions are authoritative', () => {
   })
 })
 
-describe('deleting a Wall corrects the Existing Plan', () => {
+describe('deleting a Plan Element corrects the Existing Plan', () => {
   const two = drawWall(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 96 * IN, y: 0 }), 'w2', { x: 96 * IN, y: 0 }, { x: 96 * IN, y: 48 * IN })
 
   it('removes only that Wall', () => {
-    const p = deleteWall(two, 'w1')
+    const p = deleteElement(two, 'w1')
     expect(p.existingPlan.walls.map((w) => w.id)).toEqual(['w2'])
     expect(p.existingPlan.walls[0]).toEqual(two.existingPlan.walls[1])
     expect(two.existingPlan.walls).toHaveLength(2)
   })
 
   it('ignores an unknown id', () => {
-    expect(deleteWall(two, 'nope')).toBe(two)
+    expect(deleteElement(two, 'nope')).toBe(two)
+  })
+
+  it('takes a Wall\'s Openings with it, leaving other Walls\' Openings', () => {
+    const p = placeElement(placeElement(two, 'o1', 'door', { x: 48 * IN, y: 0 }), 'o2', 'window', { x: 96 * IN, y: 24 * IN })
+    expect(deleteElement(p, 'w1').existingPlan.openings.map((o) => o.id)).toEqual(['o2'])
+  })
+
+  it('removes an Opening, Cabinet, Appliance or Fixture by id', () => {
+    let p = placeElement(two, 'o1', 'door', { x: 48 * IN, y: 0 })
+    p = placeElement(p, 'c1', 'island', { x: 48 * IN, y: 48 * IN })
+    p = placeElement(p, 'a1', 'fridge', { x: 20 * IN, y: 48 * IN })
+    p = placeElement(p, 'f1', 'sink', { x: 70 * IN, y: 48 * IN })
+    for (const id of ['o1', 'c1', 'a1', 'f1']) p = deleteElement(p, id)
+    const { openings, cabinets, appliances, fixtures, walls } = p.existingPlan
+    expect([openings, cabinets, appliances, fixtures]).toEqual([[], [], [], []])
+    expect(walls).toHaveLength(2)
   })
 })
 
@@ -105,5 +121,183 @@ describe('measuring a Wall before it is drawn', () => {
 
   it('has nothing to measure when both corners snap to the same point', () => {
     expect(measureWall({ x: 0, y: 0 }, { x: 5, y: 6 })).toBeNull()
+  })
+})
+
+describe('load-bearing Walls', () => {
+  const p = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 96 * IN, y: 0 })
+
+  it('a new Wall is not load-bearing', () => {
+    expect(p.existingPlan.walls[0].loadBearing).toBe(false)
+  })
+
+  it('a Wall can be marked load-bearing and back', () => {
+    const marked = setWallLoadBearing(p, 'w1', true)
+    expect(marked.existingPlan.walls[0].loadBearing).toBe(true)
+    expect(setWallLoadBearing(marked, 'w1', false).existingPlan.walls[0].loadBearing).toBe(false)
+  })
+})
+
+describe('Openings sit within a Wall', () => {
+  // A 10' Wall along the top, 4 1/2" thick.
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+
+  it('a door dropped on a Wall is centred on the drop point along it', () => {
+    const [o] = placeElement(room, 'o1', 'door', { x: 60 * IN, y: 3 * IN }).existingPlan.openings
+    expect(o).toMatchObject({ id: 'o1', kind: 'door', wallId: 'w1', offset: 44 * IN, width: 32 * IN })
+  })
+
+  it('an Opening dropped away from every Wall is not placed', () => {
+    expect(placeElement(room, 'o1', 'window', { x: 60 * IN, y: 60 * IN })).toBe(room)
+  })
+
+  it('an Opening never runs past the end of its Wall', () => {
+    const [o] = placeElement(room, 'o1', 'door', { x: 2 * IN, y: 0 }).existingPlan.openings
+    expect(o.offset).toBe(0)
+    const [o2] = placeElement(room, 'o2', 'door', { x: 119 * IN, y: 0 }).existingPlan.openings
+    expect(o2.offset).toBe(88 * IN)
+  })
+})
+
+describe('moving an Opening', () => {
+  const room = placeElement(
+    drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }),
+    'o1', 'door', { x: 60 * IN, y: 0 },
+  )
+
+  it('slides it along its Wall, ignoring any pull away from the Wall', () => {
+    const [o] = moveElement(room, 'o1', { x: 12 * IN, y: 50 * IN }).existingPlan.openings
+    expect(o).toMatchObject({ id: 'o1', wallId: 'w1', offset: 56 * IN })
+  })
+
+  it('stops at the end of its Wall', () => {
+    expect(moveElement(room, 'o1', { x: 200 * IN, y: 0 }).existingPlan.openings[0].offset).toBe(88 * IN)
+  })
+})
+
+describe('moving a Wall', () => {
+  const room = placeElement(
+    drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }),
+    'o1', 'door', { x: 60 * IN, y: 0 },
+  )
+
+  it('shifts it by the snapped distance, keeping its length, angle and Openings', () => {
+    const p = moveElement(room, 'w1', { x: 10 * IN + 3, y: 24 * IN - 2 })
+    expect(p.existingPlan.walls[0]).toMatchObject({ id: 'w1', start: { x: 10 * IN, y: 24 * IN }, length: 120 * IN, angle: 0 })
+    expect(p.existingPlan.openings).toEqual(room.existingPlan.openings)
+  })
+})
+
+describe('Cabinets snap to Walls', () => {
+  // A 10' Wall along the top, 4 1/2" thick; the room is below it.
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const face = 2 * IN + 4 // half the Wall's thickness
+
+  it('a Base Cabinet dropped near a Wall backs onto its face, front facing the room', () => {
+    const [c] = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN + 5, y: 20 * IN }).existingPlan.cabinets
+    expect(c).toMatchObject({ id: 'c1', kind: 'base-cabinet', width: 24 * IN, depth: 24 * IN, angle: 0 })
+    expect(c.position).toEqual({ x: 50 * IN, y: face + 12 * IN })
+  })
+
+  it('on the far side of the Wall it backs onto the other face, turned round', () => {
+    const [c] = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: -20 * IN }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 50 * IN, y: -(face + 12 * IN) })
+    expect(c.angle).toBe(180)
+  })
+
+  it('stays inside the corner where the Wall meets the next one', () => {
+    const [c] = placeElement(room, 'c1', 'base-cabinet', { x: 3 * IN, y: 10 * IN }).existingPlan.cabinets
+    expect(c.position.x).toBe(face + 12 * IN)
+  })
+
+  it('a Wall Cabinet snaps the same way, hung above the floor', () => {
+    const [c] = placeElement(room, 'c1', 'wall-cabinet', { x: 50 * IN, y: 10 * IN }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 50 * IN, y: face + 6 * IN })
+    expect(c.elevation).toBe(54 * IN)
+  })
+
+  it('a Cabinet dropped away from every Wall stays where it is dropped', () => {
+    const [c] = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 80 * IN + 3 }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 50 * IN, y: 80 * IN })
+  })
+
+  it('an Island is free-standing even right beside a Wall', () => {
+    const [c] = placeElement(room, 'c1', 'island', { x: 50 * IN, y: 20 * IN }).existingPlan.cabinets
+    expect(c).toMatchObject({ kind: 'island', position: { x: 50 * IN, y: 20 * IN }, angle: 0 })
+  })
+})
+
+describe('moving Cabinets, Appliances and Fixtures', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const flush = 2 * IN + 4 + 12 * IN
+  const withCabinet = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 20 * IN })
+
+  it('a Cabinet slid along its Wall stays flush with it', () => {
+    const [c] = moveElement(withCabinet, 'c1', { x: 10 * IN, y: 3 * IN }).existingPlan.cabinets
+    expect(c.position).toEqual({ x: 60 * IN, y: flush })
+  })
+
+  it('a Cabinet dragged out into the room leaves the Wall', () => {
+    const [c] = moveElement(withCabinet, 'c1', { x: 0, y: 60 * IN }).existingPlan.cabinets
+    expect(c).toMatchObject({ id: 'c1', position: { x: 50 * IN, y: 74 * IN }, angle: 0 })
+  })
+
+  it('an Appliance moves freely, even beside a Wall', () => {
+    const p = placeElement(room, 'a1', 'fridge', { x: 50 * IN, y: 80 * IN })
+    const [a] = moveElement(p, 'a1', { x: 5 * IN, y: -70 * IN }).existingPlan.appliances
+    expect(a).toMatchObject({ id: 'a1', position: { x: 55 * IN, y: 10 * IN } })
+  })
+})
+
+describe('typed sizes and heights', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const face = 2 * IN + 4
+
+  it('a Cabinet keeps its back to the Wall when its depth changes', () => {
+    const p = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 20 * IN })
+    const [c] = setBoxSize(p, 'c1', { depth: 12 * IN, height: 30 * IN }).existingPlan.cabinets
+    expect(c).toMatchObject({ depth: 12 * IN, height: 30 * IN, position: { x: 50 * IN, y: face + 6 * IN } })
+  })
+
+  it('heights off the floor can be zero, sizes cannot', () => {
+    const p = placeElement(room, 'a1', 'microwave', { x: 50 * IN, y: 80 * IN })
+    expect(setBoxSize(p, 'a1', { elevation: 0 }).existingPlan.appliances[0].elevation).toBe(0)
+    expect(setBoxSize(p, 'a1', { elevation: -1 })).toBe(p)
+    expect(setBoxSize(p, 'a1', { width: 0 })).toBe(p)
+    expect(setBoxSize(p, 'a1', { depth: NaN })).toBe(p)
+  })
+
+  it('an Island can be turned to any angle', () => {
+    const p = placeElement(room, 'i1', 'island', { x: 60 * IN, y: 80 * IN })
+    expect(setBoxSize(p, 'i1', { angle: 450 }).existingPlan.cabinets[0].angle).toBe(90)
+  })
+
+  it('a wider Opening grows about its centre and must still fit its Wall', () => {
+    const p = placeElement(room, 'o1', 'door', { x: 60 * IN, y: 0 })
+    const [o] = setOpeningSize(p, 'o1', { width: 36 * IN, height: 84 * IN }).existingPlan.openings
+    expect(o).toMatchObject({ offset: 42 * IN, width: 36 * IN, height: 84 * IN })
+    expect(setOpeningSize(p, 'o1', { width: 121 * IN })).toBe(p)
+    expect(setOpeningSize(p, 'o1', { sillHeight: 0 }).existingPlan.openings[0].sillHeight).toBe(0)
+  })
+})
+
+describe('Openings stay within a Wall whose length changes', () => {
+  const p = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 100 * IN, y: 0 })
+
+  it('a shorter Wall pulls its Openings back inside', () => {
+    expect(setWallLength(p, 'w1', 60 * IN).existingPlan.openings[0]).toMatchObject({ offset: 28 * IN, width: 32 * IN })
+    expect(setWallLength(p, 'w1', 20 * IN).existingPlan.openings[0]).toMatchObject({ offset: 0, width: 20 * IN })
+  })
+})
+
+describe('a Cabinet in a corner', () => {
+  // Walls meet at the top-right corner: A along the top, B down the right side.
+  const corner = drawWall(drawWall(createProject('p', 'k'), 'a', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'b', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN })
+  const onB = placeElement(corner, 'c1', 'base-cabinet', { x: 110 * IN, y: 14 * IN })
+
+  it('stays on its own Wall when edited or nudged', () => {
+    expect(onB.existingPlan.cabinets[0].angle).toBe(90)
+    expect(setBoxSize(onB, 'c1', { height: 36 * IN }).existingPlan.cabinets[0]).toMatchObject({ angle: 90, position: onB.existingPlan.cabinets[0].position })
+    expect(moveElement(onB, 'c1', { x: 0, y: -IN }).existingPlan.cabinets[0].angle).toBe(90)
   })
 })
