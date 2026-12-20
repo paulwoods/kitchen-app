@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { addPermit } from './domain/permits.ts'
-import { editPlan, createProject, drawWall, duplicateProject, moveElement, placeElement, renameProject } from './domain/project.ts'
-import { editTask } from './domain/tasks.ts'
-import { exportProject, importProject } from './storage.ts'
+import { addPermit } from './permits.ts'
+import { editPlan, createProject, drawWall, duplicateProject, moveElement, placeElement, renameProject } from './project.ts'
+import { editTask } from './tasks.ts'
+import { checkProject, exportProject, importProject } from './projectFile.ts'
 
 const IN = 16
 let doc = editPlan(createProject('p1', 'Kitchen'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
@@ -27,6 +27,19 @@ describe('JSON export and import', () => {
   it('a file saved before newer Plan fields existed gets their defaults', () => {
     const old = { id: 'p2', name: 'Old', existingPlan: { walls: [{ id: 'w1', start: { x: 0, y: 0 }, length: 160, angle: 0, thickness: 72 }] } }
     expect(importProject(JSON.stringify(old)).existingPlan).toEqual({ ...createProject('', '').existingPlan, walls: [{ ...old.existingPlan.walls[0], loadBearing: false }] })
+  })
+})
+
+describe('checking a Project document', () => {
+  it('a valid document passes unchanged', () => {
+    expect(checkProject(doc)).toEqual(doc)
+  })
+
+  it('a damaged document is refused', () => {
+    const { name: _, ...unnamed } = doc
+    expect(() => checkProject(unnamed)).toThrow('damaged')
+    expect(() => checkProject({ ...doc, existingPlan: { ...doc.existingPlan, walls: [{ length: 3 }] } })).toThrow('damaged')
+    expect(() => checkProject({ ...doc, contingency: -1 })).toThrow('damaged')
   })
 })
 
