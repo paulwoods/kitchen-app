@@ -23,7 +23,7 @@ function DateInput({ label, value, onCommit }: { label: string; value?: string; 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
-// scheduled, assigned a Subcontractor of its Trade, have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
+// scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order is flagged, never refused.
 export function TaskScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')

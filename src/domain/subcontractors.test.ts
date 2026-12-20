@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createProject, drawWall, moveElement, onProposedPlan, placeElement } from './project.ts'
-import { editTask, tasks } from './tasks.ts'
+import { deleteTask, editTask, keepTask, tasks } from './tasks.ts'
 import { acceptQuote, addQuote, addSubcontractor, quotes, whyNotAccept } from './subcontractors.ts'
 
 const IN = 16
@@ -28,6 +28,19 @@ describe('at most one accepted Quote per Task', () => {
     const doc = acceptQuote(quoted, 'q1')
     expect(acceptQuote(doc, 'q2')).toBe(doc)
     expect(whyNotAccept(doc, 'q2')).toBe("Acme Plumbing's accepted Quote already covers Plumber rough-in and Plumber finish.")
+  })
+
+  it('a Task that no longer exists stands in the way of no Quote', () => {
+    const doc = deleteTask(acceptQuote(quoted, 'q1'), INSPECTION)
+    expect(whyNotAccept(doc, 'q3')).toBeUndefined()
+  })
+
+  it('an Orphaned Task kept in its own right stays covered by its accepted Quote', () => {
+    const doc = acceptQuote(quoted, 'q3')
+    const back = onProposedPlan(doc, (d) => moveElement(d, 's1', { x: -18 * IN, y: 0 })) // the Relocate is gone
+    const kept = keepTask(back, INSPECTION)
+    const rival = addQuote(kept, { id: 'q9', subcontractorId: 'acme', price: 1, taskIds: [`manual:${INSPECTION}`] })
+    expect(whyNotAccept(rival, 'q9')).toBe('Bolt\'s accepted Quote already covers Inspection.')
   })
 
   it('Quotes covering different Tasks can both be accepted', () => {

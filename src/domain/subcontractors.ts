@@ -24,9 +24,12 @@ export function addQuote(doc: ProjectDocument, quote: Omit<Quote, 'accepted'>): 
 // Why a Quote can't be accepted: another accepted Quote already covers some of its Tasks. `undefined` if it can.
 export function whyNotAccept(doc: ProjectDocument, id: string): string | undefined {
   const q = quotes(doc).find((x) => x.id === id)
-  const rival = q && quotes(doc).find((x) => x.accepted && x.id !== id && x.taskIds.some((t) => q.taskIds.includes(t)))
-  if (!q || !rival) return undefined
-  const names = tasks(doc).filter((t) => rival.taskIds.includes(t.id) && q.taskIds.includes(t.id)).map((t) => t.name)
+  if (!q) return undefined
+  // Only Tasks that still exist count: a deleted one can't be paid for twice.
+  const shared = (x: Quote) => tasks(doc).filter((t) => x.taskIds.includes(t.id) && q.taskIds.includes(t.id))
+  const rival = quotes(doc).find((x) => x.accepted && x.id !== id && shared(x).length)
+  if (!rival) return undefined
+  const names = shared(rival).map((t) => t.name)
   const who = subcontractors(doc).find((s) => s.id === rival.subcontractorId)?.name
   return `${who}'s accepted Quote already covers ${new Intl.ListFormat('en').format(names)}.`
 }

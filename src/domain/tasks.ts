@@ -160,7 +160,9 @@ export function keepTask(doc: ProjectDocument, id: string): ProjectDocument {
   if (!t?.orphaned) return doc
   const overrides = { ...doc.taskOverrides }
   delete overrides[id]
-  return { ...doc, taskOverrides: { ...overrides, [HAND_ADDED + id]: asOverride(t) } }
+  // Quotes follow the Task to its new id, so its accepted Quote still covers it.
+  const quotes = doc.quotes?.map((q) => ({ ...q, taskIds: q.taskIds.map((x) => (x === id ? HAND_ADDED + id : x)) }))
+  return { ...doc, taskOverrides: { ...overrides, [HAND_ADDED + id]: asOverride(t) }, ...(quotes && { quotes }) }
 }
 
 // The Tasks scheduled out of Phase order: each Task, keyed by id, that starts before a Task of an earlier Phase for
