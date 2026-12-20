@@ -1,10 +1,17 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
+import type { Change } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
+import { label } from './domain/tasks.ts'
 import { Link, projectPath, SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
 
 // A Trade, Phase or status as a heading or option reads it.
 export const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s === 'hvac' ? 'HVAC' : s[0].toUpperCase() + s.slice(1))
+// e.g. "Remove Wall (Kitchen)"
+export const changeName = (c: Change) => `${titled(c.kind)} ${label(c.elementKind)}${c.space ? ` (${c.space})` : ''}`
+export const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+// Dollars typed in, to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.
+export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
 
 // What a screen that isn't a Plan shares: an undo history of the Project document, Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y)
 // outside form fields, and the header with the screen links and Undo/Redo. `run` applies a command and saves it.

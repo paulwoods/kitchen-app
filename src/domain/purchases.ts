@@ -6,7 +6,8 @@ export const PURCHASE_STATUSES = ['needed', 'ordered', 'delivered', 'returned'] 
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number]
 
 // What the Owner-Builder recorded of a Purchase, as the Project document stores it, keyed by its Change id. Prices
-// are in cents, Lead Time in days and dates `YYYY-MM-DD`.
+// are in cents, Lead Time in days and dates `YYYY-MM-DD`. `quoteId` is a Quote whose price includes it, so the
+// Budget leaves its own price out once that Quote is accepted.
 export type PurchaseDetails = {
   status?: PurchaseStatus
   item?: string
@@ -16,6 +17,7 @@ export type PurchaseDetails = {
   leadTime?: number
   expected?: string
   delivered?: string
+  quoteId?: string
 }
 
 // A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.

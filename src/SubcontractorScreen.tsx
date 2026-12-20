@@ -3,10 +3,9 @@ import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { TRADES, tasks, type Trade } from './domain/tasks.ts'
-import { titled, useScreen } from './useScreen.tsx'
+import { money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const HIRED = TRADES.filter((t) => t !== 'owner-builder')
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the

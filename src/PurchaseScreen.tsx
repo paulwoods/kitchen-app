@@ -1,19 +1,19 @@
 import { BlurInput } from './BlurInput.tsx'
 import type { ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
-import { titled, useScreen } from './useScreen.tsx'
+import { quotes, subcontractors } from './domain/subcontractors.ts'
+import { cents, money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
-// works it out from the order date and Lead Time.
+// works it out from the order date and Lead Time. A Purchase a Quote's price includes is marked covered by it.
 export function PurchaseScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const all = purchases(shown)
   const set = (changeId: string, details: PurchaseDetails) => run((d) => editPurchase(d, changeId, details))
-  // Dollars to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.
-  const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
+  const subs = subcontractors(shown)
   const whole = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(v))))
 
   return (
@@ -25,7 +25,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
           <table className="purchases">
             <thead>
               <tr>
-                <th>Purchase</th><th>Item (model/SKU)</th><th>Supplier</th><th>Price ($)</th><th>Status</th><th>Ordered</th><th>Lead Time (days)</th><th>Expected</th><th>Delivered</th>
+                <th>Purchase</th><th>Item (model/SKU)</th><th>Supplier</th><th>Price ($)</th><th>Status</th><th>Ordered</th><th>Lead Time (days)</th><th>Expected</th><th>Delivered</th><th>Covered by Quote</th>
               </tr>
             </thead>
             <tbody>
@@ -55,6 +55,16 @@ export function PurchaseScreen({ project, onChange }: Props) {
                     {!p.expected && expectedDelivery(p) && <small> due {expectedDelivery(p)}</small>}
                   </td>
                   <td><BlurInput label={`Delivery of ${p.name}`} type="date" value={p.delivered} onCommit={(delivered) => set(p.changeId, { delivered })} /></td>
+                  <td>
+                    <select aria-label={`Quote covering ${p.name}`} value={p.quoteId ?? ''} onChange={(e) => set(p.changeId, { quoteId: e.target.value || undefined })}>
+                      <option value="">None</option>
+                      {quotes(shown).map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {subs.find((s) => s.id === q.subcontractorId)?.name}, {money.format(q.price / 100)}{q.accepted ? ' (accepted)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                 </tr>
               ))}
             </tbody>

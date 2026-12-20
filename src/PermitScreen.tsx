@@ -6,14 +6,11 @@ import {
   type InspectionResult, type PermitType,
 } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { label, tasks } from './domain/tasks.ts'
+import { tasks } from './domain/tasks.ts'
 import { newId } from './id.ts'
-import { titled, useScreen } from './useScreen.tsx'
+import { cents, changeName, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
-
-// e.g. "Remove Wall (Kitchen)"
-const changeName = (c: Change) => `${titled(c.kind)} ${label(c.elementKind)}${c.space ? ` (${c.space})` : ''}`
 
 // The Permits the Changes probably need, each confirmed or dismissed by the Owner-Builder, and the Permits they
 // record: type, number, dates, fee, the Changes covered and the result of each Inspection. A new Permit starts out
@@ -25,7 +22,6 @@ export function PermitScreen({ project, onChange }: Props) {
   const suggestions = permitSuggestions(shown)
   const recorded = permits(shown)
   const scheduled = tasks(shown)
-  const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
   const named = (id: string) => all.find((c) => c.id === id)
 
   const create = () => {
