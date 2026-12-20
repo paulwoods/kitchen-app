@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength } from './project.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -211,6 +211,24 @@ describe('Modify: the same Plan Element with different properties', () => {
       ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
       ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
     ])
+  })
+})
+
+describe('a new countertop surface on a kept Countertop', () => {
+  const counter = setCountertopMaterial(
+    drawCountertop(placeElement(existing, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN }), 't1', [{ x: 18 * IN, y: 0 }, { x: 42 * IN, y: 0 }, { x: 42 * IN, y: 26 * IN }, { x: 18 * IN, y: 26 * IN }]),
+    't1',
+    'Laminate',
+  )
+
+  it('is a Modify of its material', () => {
+    const p = onProposedPlan(counter, (d) => setCountertopMaterial(d, 't1', 'Quartz'))
+    expect(changes(p).map((c) => [c.id, c.differences])).toEqual([['modify:t1', [{ property: 'material', before: 'Laminate', after: 'Quartz' }]]])
+  })
+
+  it('corrected in the Existing Plan, it is no Change', () => {
+    const p = onProposedPlan(counter, (d) => moveElement(d, 's1', { x: 12 * IN, y: 0 }))
+    expect(changes(correctExistingPlan(p, (d) => setCountertopMaterial(d, 't1', 'Granite'))).map((c) => c.id)).toEqual(['relocate:s1'])
   })
 })
 

@@ -31,6 +31,7 @@ import {
   setBoxFinish,
   replaceElement,
   setCountertopHeight,
+  setCountertopMaterial,
   setFlooringMaterial,
   setOpeningSize,
   setSpaceName,
@@ -637,6 +638,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {spaceLine(countertop.id)}
               <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
               {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
+              {textField('Material', countertop.material ?? '', (t) => edit(setCountertopMaterial, countertop.id, t))}
               {elementActions('Countertop')}
             </>
           ) : flooring ? (

@@ -45,7 +45,7 @@ export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
 
 // Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
-export type Countertop = { id: string; replaces?: string; points: Point[]; height: number } // height: the counter top, off the floor
+export type Countertop = { id: string; replaces?: string; points: Point[]; height: number; material?: string } // height: the counter top, off the floor; material: e.g. "quartz", so a new surface is a Modify
 export type Flooring = { id: string; replaces?: string; points: Point[]; material: string }
 export type Space = { id: string; points: Point[]; name: string }
 
@@ -736,6 +736,13 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
     if (holding.length) return holding.reduce((a, b) => (Math.abs(signedArea(b.points)) < Math.abs(signedArea(a.points)) ? b : a))
   }
   return undefined
+}
+
+// A material is trimmed; a blank one clears it.
+export function setCountertopMaterial(doc: ProjectDocument, id: string, material: string): ProjectDocument {
+  const m = material.trim()
+  const set = ({ material: _, ...t }: Countertop): Countertop => (m ? { ...t, material: m } : t)
+  return withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? set(t) : t)) })
 }
 
 export function setCountertopHeight(doc: ProjectDocument, id: string, height: number): ProjectDocument {

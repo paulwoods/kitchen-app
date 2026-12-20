@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, wallPoint, onProposedPlan, correctExistingPlan, proposedPlan } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, wallPoint, onProposedPlan, correctExistingPlan, proposedPlan } from './project.ts'
 import { changes } from './changes.ts'
 import type { ProjectDocument } from './project.ts'
 
@@ -628,6 +628,14 @@ describe('selecting, moving, editing and deleting areas', () => {
   it('a Countertop\'s height can be typed; it must be above the floor', () => {
     expect(setCountertopHeight(p, 't1', 42 * IN).existingPlan.countertops[0].height).toBe(42 * IN)
     expect(setCountertopHeight(p, 't1', 0)).toBe(p)
+  })
+
+  it('a Countertop\'s material is optional: typed text is trimmed, a blank one clears it', () => {
+    const quartz = setCountertopMaterial(p, 't1', '  Quartz ')
+    expect(p.existingPlan.countertops[0].material).toBeUndefined()
+    expect(quartz.existingPlan.countertops[0].material).toBe('Quartz')
+    expect(setCountertopMaterial(quartz, 't1', '  ').existingPlan.countertops[0]).not.toHaveProperty('material')
+    expect(setCountertopMaterial(p, 'nope', 'Quartz').existingPlan).toEqual(p.existingPlan)
   })
 
   it('deletes each by id', () => {
