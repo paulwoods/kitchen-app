@@ -1,4 +1,5 @@
 import { INCH } from './length.ts'
+import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
@@ -64,7 +65,7 @@ export type Plan = {
 
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
-// `quotes` and `purchaseDetails` (keyed by Change id) until the first is recorded.
+// `quotes`, `purchaseDetails` and `permitDecisions` (both keyed by Change id) and `permits` until the first is recorded.
 export type ProjectDocument = {
   id: string
   name: string
@@ -74,6 +75,8 @@ export type ProjectDocument = {
   subcontractors?: Subcontractor[]
   quotes?: Quote[]
   purchaseDetails?: Record<string, PurchaseDetails>
+  permitDecisions?: Record<string, PermitDecision>
+  permits?: Permit[]
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).

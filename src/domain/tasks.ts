@@ -1,5 +1,6 @@
 import { changes, type Change, type PlanElementKind } from './changes.ts'
 import { BOXES, OPENINGS, UTILITIES, type BoxKind, type OpeningKind, type ProjectDocument, type UtilityKind } from './project.ts'
+import type { Permit } from './permits.ts'
 
 // The Phases a Project runs through, in order.
 export const PHASES = ['planning', 'demo', 'rough-in', 'inspection', 'close-up', 'install', 'finish'] as const
@@ -15,11 +16,21 @@ export type Trade = (typeof TRADES)[number]
 export const STATUSES = ['not started', 'in progress', 'blocked', 'done'] as const
 export type Status = (typeof STATUSES)[number]
 
+// Every Permit's Inspections, and what each can come to.
+export const INSPECTIONS = ['rough-in', 'framing', 'final'] as const
+export type InspectionKind = (typeof INSPECTIONS)[number]
+export const INSPECTION_RESULTS = ['pending', 'passed', 'failed'] as const
+export type InspectionResult = (typeof INSPECTION_RESULTS)[number]
+export type InspectionRecord = { result: InspectionResult; notes?: string }
+
 // One unit of work. Most are generated from a Change and linked to it by `changeId`; the rest were added by hand.
 // An Orphaned Task (`orphaned`) belongs to a Change that no longer exists; it is flagged, never silently deleted.
 // `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it; `subcontractorId`
-// is who does it, once assigned.
-export type Task = { id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; subcontractorId?: string; changeId?: string; orphaned?: true }
+// is who does it, once assigned. An Inspection is a Task of the Permit `permitId`, with its `inspection` result.
+export type Task = {
+  id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; subcontractorId?: string; changeId?: string; orphaned?: true
+  permitId?: string; inspection?: InspectionRecord & { kind: InspectionKind }
+}
 
 // What the Owner-Builder made of a Task, as the Project document stores it: an edited or hand-added Task as it now
 // reads, or `null` for a generated Task deleted. An edited one is keyed by the generated Task's id; one added by
@@ -28,8 +39,23 @@ export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: 
 export type TaskOverrides = Record<string, TaskOverride | null>
 
 const HAND_ADDED = 'manual:'
-// Whether a Task id is one the templates generate for the Project's Changes as they stand.
-const generated = (doc: ProjectDocument, id: string) => changes(doc).some((c) => steps(c, doc).some((s) => stepId(c, s) === id))
+export const inspectionTaskId = (permitId: string, kind: InspectionKind) => `permit:${permitId}/${kind}`
+// The Inspection Tasks of every Permit, before the Owner-Builder's edits.
+const inspectionTasks = (doc: ProjectDocument): Task[] =>
+  (doc.permits ?? []).flatMap((p: Permit) =>
+    INSPECTIONS.map((kind) => ({
+      id: inspectionTaskId(p.id, kind),
+      name: `${p.type[0].toUpperCase()}${p.type.slice(1)} ${kind} inspection`,
+      trade: 'building authority',
+      phase: 'inspection',
+      status: 'not started',
+      permitId: p.id,
+      inspection: { kind, result: 'pending', ...p.inspections?.[kind] },
+    })),
+  )
+// Whether a Task id is one the templates generate for the Project's Changes and Permits as they stand.
+const generated = (doc: ProjectDocument, id: string) =>
+  changes(doc).some((c) => steps(c, doc).some((s) => stepId(c, s) === id)) || inspectionTasks(doc).some((t) => t.id === id)
 // ponytail: a Task is keyed by its step's name, so step names must stay unique within one Change's template.
 const stepId = (c: Change, s: Step) => `${c.id}/${s.name}`
 
@@ -109,7 +135,7 @@ const steps = (c: Change, doc: ProjectDocument): Step[] => {
   }
 }
 
-// Every Task of the Project: what the templates generate for its Changes, with the Owner-Builder's edits and
+// Every Task of the Project: what the templates generate for its Changes and the Inspections of its Permits, with the Owner-Builder's edits and
 // deletions applied, then the Tasks added by hand and the Orphaned Tasks. Generated Tasks are derived from the
 // Changes, never stored, and keyed by the Change id plus their template step, so a Task keeps its identity however
 // often the Changes are recomputed.
@@ -128,6 +154,7 @@ export function tasks(doc: ProjectDocument): Task[] {
         return o === null ? null : { id, ...step, status: 'not started', changeId: c.id, ...o }
       }),
     ).filter((t): t is Task => t !== null),
+    ...inspectionTasks(doc).flatMap((t) => (overrides[t.id] === null ? [] : [{ ...t, ...overrides[t.id] }])),
     ...own,
   ]
 }

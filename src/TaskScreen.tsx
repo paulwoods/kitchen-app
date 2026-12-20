@@ -5,13 +5,15 @@ import type { ProjectDocument } from './domain/project.ts'
 import { quoteMismatches, subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
+import { gateWarnings } from './domain/permits.ts'
 import { titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
-// can be kept or discarded. A Task scheduled out of Phase order is flagged, never refused.
+// can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
+// Inspection it waits on has passed is flagged, never refused. An Inspection shows its result.
 export function TaskScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
@@ -20,6 +22,7 @@ export function TaskScreen({ project, onChange }: Props) {
   const subs = subcontractors(shown)
   const mismatches = quoteMismatches(shown)
   const late = deliveryWarnings(shown)
+  const gated = gateWarnings(shown)
 
   return (
     <div className="editor">
@@ -44,6 +47,8 @@ export function TaskScreen({ project, onChange }: Props) {
                         </span>
                       )}
                       {late.has(t.id) && <span className="note warning">Starts before its {late.get(t.id)!.name} is expected ({expectedDelivery(late.get(t.id)!)}).</span>}
+                      {gated.has(t.id) && <span className="note warning">Starts before the rough-in inspection of its {titled(gated.get(t.id)!.type)} Permit has passed.</span>}
+                      {t.inspection && <span className={`note ${t.inspection.result}`}>{titled(t.inspection.result)}{t.inspection.notes && `: ${t.inspection.notes}`}</span>}
                       {mismatches.has(t.id) && (
                         <span className="note warning">Its accepted Quote is from {subs.find((s) => s.id === mismatches.get(t.id)!.subcontractorId)?.name}.</span>
                       )}

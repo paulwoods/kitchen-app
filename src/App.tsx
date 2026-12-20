@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createProject, type ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { loadProjects, saveProject } from './storage.ts'
+import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
@@ -83,6 +84,8 @@ export default function App() {
           <TaskScreen key={project.id} project={project} onChange={save} />
         ) : route.screen === 'purchases' ? (
           <PurchaseScreen key={project.id} project={project} onChange={save} />
+        ) : route.screen === 'permits' ? (
+          <PermitScreen key={project.id} project={project} onChange={save} />
         ) : route.screen === 'subcontractors' ? (
           <SubcontractorScreen key={project.id} project={project} onChange={save} />
         ) : (

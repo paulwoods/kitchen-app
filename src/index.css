@@ -116,3 +116,13 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .purchases input { width: 100%; box-sizing: border-box; }
 .purchases tr.delivered { background: #e8f5e9; }
 .purchases tr.returned { color: #888; }
+
+.permit { border-top: 1px solid #ddd; padding: 8px 0 16px; }
+.permit .fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.permit .fields label, .permit fieldset label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+.permit fieldset { margin: 8px 0; border: 1px solid #eee; }
+.purchases tr.passed, .task .note.passed { background: #e8f5e9; color: inherit; }
+.purchases tr.failed { background: #fdecea; }
+.task .note.failed { color: #b00020; }
+.task.dismissed { color: #888; }
+button[aria-pressed='true'] { font-weight: bold; }
