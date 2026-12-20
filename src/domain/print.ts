@@ -8,13 +8,16 @@ const SCALES = [
   { label: `1/8" = 1'-0"`, inchesPerFoot: 0.125 },
   { label: `1/16" = 1'-0"`, inchesPerFoot: 0.0625 },
 ]
-// ponytail: landscape Letter less 1/2" margins, the drawing's share of it; take the page size from the user if A4 or tabloid matter.
-const PAGE = { w: 10, h: 6.5 }
+// ponytail: Letter less 1/2" margins, the drawing's share of it (the title takes the rest); take the paper size from the
+// user if A4 or tabloid matter.
+const PAGES = { landscape: { w: 10, h: 6.5 }, portrait: { w: 7.5, h: 9 } }
+type Orientation = keyof typeof PAGES
 const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside its Walls
 // The 30' x 20' sheet the plan editor opens on, and an empty plan prints.
 export const HOME_VIEW = { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT }
 
-// The part of a plan to print, framed with a margin, the scale it prints at and its size on paper, in inches.
+// The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
+// the page turns: landscape, unless portrait prints the plan at a larger scale.
 export function printLayout(plan: Plan) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls).
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
@@ -30,12 +33,13 @@ export function printLayout(plan: Plan) {
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   // ponytail: a plan too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.
-  const layouts = SCALES.map((scale) => {
+  const layouts = SCALES.flatMap((scale) => (['landscape', 'portrait'] as const).map((orientation: Orientation) => {
     const m = (MARGIN / scale.inchesPerFoot) * FOOT
     const x = Math.min(...xs) - m
     const y = Math.min(...ys) - m
     const view = points.length ? { x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y } : HOME_VIEW
-    return { view, scale, paper: { w: (view.w / FOOT) * scale.inchesPerFoot, h: (view.h / FOOT) * scale.inchesPerFoot } }
-  })
-  return layouts.find((l) => l.paper.w <= PAGE.w && l.paper.h <= PAGE.h) ?? layouts.at(-1)!
+    return { view, scale, orientation, paper: { w: (view.w / FOOT) * scale.inchesPerFoot, h: (view.h / FOOT) * scale.inchesPerFoot } }
+  }))
+  const fits = (l: (typeof layouts)[number]) => l.paper.w <= PAGES[l.orientation].w && l.paper.h <= PAGES[l.orientation].h
+  return layouts.find(fits) ?? layouts.findLast((l) => l.orientation === 'landscape')!
 }

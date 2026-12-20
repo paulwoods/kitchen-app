@@ -402,6 +402,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           Print
         </button>
       </header>
+      {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
       {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>}
       <div className="workspace">
         {!readOnly && (
@@ -481,7 +482,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           })}
           {plan.openings.map((o) => {
             const w = plan.walls.find((w) => w.id === (o.id.endsWith(WAS) ? o.wallId + WAS : o.wallId))
-            return w && <OpeningShape key={o.id} o={o} w={w} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab(o.id)} />
+            return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab(o.id)} />
           })}
           {boxes.map((b) => (
             <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
@@ -494,6 +495,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               />
               <text x={b.position.x} y={b.position.y} dominantBaseline="middle" className="label">
                 {BOXES[b.kind].label}
+                {BOXES[b.kind].group === 'cabinets' && ` ${formatLength(b.width)}`}
               </text>
             </g>
           ))}
@@ -657,7 +659,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
-function OpeningShape({ o, w, className, selected, onPointerDown }: { o: Opening; w: Wall; className?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+// Its width is labelled on the side of the Wall away from the Wall's own length.
+function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Opening; w: Wall; upp: number; className?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
   const a = wallPoint(w, o.offset)
   const b = wallPoint(w, o.offset + o.width)
   const leaf = wallPoint(w, o.offset, o.width)
@@ -671,6 +674,9 @@ function OpeningShape({ o, w, className, selected, onPointerDown }: { o: Opening
           <path d={`M ${b.x} ${b.y} A ${o.width} ${o.width} 0 0 1 ${leaf.x} ${leaf.y}`} strokeWidth={6} className="mark swing" />
         </>
       )}
+      <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
+        {formatLength(o.width)}
+      </DimLabel>
     </g>
   )
 }

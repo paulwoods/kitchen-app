@@ -14,6 +14,7 @@ describe('printLayout', () => {
     expect(printLayout(room(20, 12))).toEqual({
       view: { x: -2 * FOOT, y: -2 * FOOT, w: 24 * FOOT, h: 16 * FOOT },
       scale: { label: `1/4" = 1'-0"`, inchesPerFoot: 0.25 },
+      orientation: 'landscape',
       paper: { w: 6, h: 4 },
     })
   })
@@ -40,7 +41,18 @@ describe('printLayout', () => {
     expect(printLayout(createProject('p', 'k').existingPlan)).toEqual({
       view: { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT },
       scale: { label: `1/4" = 1'-0"`, inchesPerFoot: 0.25 },
+      orientation: 'landscape',
       paper: { w: 7.5, h: 5 },
     })
+  })
+
+  it('turns to portrait when a tall plan prints larger that way', () => {
+    const { scale, orientation } = printLayout(room(12, 30))
+    expect(orientation).toBe('portrait')
+    expect(scale.label).toBe(`1/4" = 1'-0"`)
+  })
+
+  it('stays landscape when both ways print at the same scale', () => {
+    expect(printLayout(room(20, 12)).orientation).toBe('landscape')
   })
 })
