@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
 import { changes, changePlan } from './changes.ts'
 
 const IN = 16
@@ -205,6 +205,30 @@ describe('Modify: the same Plan Element with different properties', () => {
       ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
       ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
     ])
+  })
+})
+
+describe('Utility Points following their Served Element', () => {
+  // A place to put a Utility Point that serves the sink.
+  const serving = (doc: ProjectDocument, id: string, kind: 'drain' | 'water-supply', x: number) =>
+    linkUtilityPoint(placeElement(doc, id, kind, { x, y: 70 * IN }), id, 's1')
+  // The sink, served by its drain and two supplies, each linked to it.
+  const served = serving(serving(serving(existing, 'drain', 'drain', 60 * IN), 'hot', 'water-supply', 64 * IN), 'cold', 'water-supply', 68 * IN)
+
+  it('moving the sink 4 ft left relocates its drain and its supplies too', () => {
+    const p = onProposedPlan(served, (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:hot', 'relocate:cold'])
+    expect(proposedPlan(p).utilityPoints.map((u) => u.position)).toEqual([
+      { x: 12 * IN, y: 70 * IN },
+      { x: 16 * IN, y: 70 * IN },
+      { x: 20 * IN, y: 70 * IN },
+    ])
+  })
+
+  it('a Utility Point detached in the Proposed Plan stays where it is when the sink moves', () => {
+    const p = onProposedPlan(onProposedPlan(served, (d) => detachUtilityPoint(d, 'hot')), (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:cold'])
+    expect(proposedPlan(p).utilityPoints.find((u) => u.id === 'hot')).toMatchObject({ position: { x: 64 * IN, y: 70 * IN } })
   })
 })
 
