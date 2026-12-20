@@ -37,7 +37,8 @@ const stepId = (c: Change, s: Step) => `${c.id}/${s.name}`
 type Step = { name: string; trade: Trade; phase: Phase }
 const is = <K extends string>(kind: string, kinds: Record<string, unknown>): kind is K => kind in kinds
 
-const label = (k: PlanElementKind): string =>
+// What a Plan Element type is called, as Tasks and Purchases name it.
+export const label = (k: PlanElementKind): string =>
   k === 'wall' ? 'Wall'
   : k === 'countertop' ? 'Countertop'
   : k === 'flooring' ? 'Flooring'

@@ -3,6 +3,7 @@ import { createProject, type ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { loadProjects, saveProject } from './storage.ts'
 import { PlanEditor } from './PlanEditor.tsx'
+import { PurchaseScreen } from './PurchaseScreen.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
 import { TaskScreen } from './TaskScreen.tsx'
 import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath } from './router.ts'
@@ -80,6 +81,8 @@ export default function App() {
         {banner}
         {route.screen === 'tasks' ? (
           <TaskScreen key={project.id} project={project} onChange={save} />
+        ) : route.screen === 'purchases' ? (
+          <PurchaseScreen key={project.id} project={project} onChange={save} />
         ) : route.screen === 'subcontractors' ? (
           <SubcontractorScreen key={project.id} project={project} onChange={save} />
         ) : (

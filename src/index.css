@@ -110,3 +110,9 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .quotes td { border: 1px solid #ddd; padding: 8px 12px; vertical-align: top; min-width: 160px; }
 .quotes td.accepted { background: #e8f5e9; }
 .quotes .note { color: #b26a00; max-width: 240px; margin: 6px 0 0; }
+.purchases { border-collapse: collapse; width: 100%; }
+.purchases th, .purchases td { border-bottom: 1px solid #eee; padding: 4px 6px; text-align: left; }
+.purchases thead th { font-size: 12px; color: #666; font-weight: normal; }
+.purchases input { width: 100%; box-sizing: border-box; }
+.purchases tr.delivered { background: #e8f5e9; }
+.purchases tr.returned { color: #888; }

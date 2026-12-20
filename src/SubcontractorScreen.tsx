@@ -28,7 +28,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
     groups.set(key, [...(groups.get(key) ?? []), q])
   }
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
-  const price = Math.round(Number(quote.price) * 100)
+  const price = Math.round(Number(`${quote.price}e2`)) // shift the decimal in the string: 1.005 * 100 < 100.5
   const accept = (q: Quote) => {
     const reason = whyNotAccept(shown, q.id)
     setRefusal(reason ? { id: q.id, reason } : undefined)

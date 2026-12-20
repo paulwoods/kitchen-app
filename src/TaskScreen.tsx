@@ -3,22 +3,9 @@ import { newId } from './id.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, phaseOrderWarnings, tasks, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { quoteMismatches, subcontractors } from './domain/subcontractors.ts'
+import { BlurInput } from './BlurInput.tsx'
+import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
 import { titled, useScreen } from './useScreen.tsx'
-
-// A date committed once the Owner-Builder leaves the field (or presses Enter), not on every keystroke: half-typed
-// years would otherwise re-sort the list under them and each fill an Undo step. Keyed by value so Undo shows through.
-function DateInput({ label, value, onCommit }: { label: string; value?: string; onCommit: (v: string | undefined) => void }) {
-  return (
-    <input
-      key={value}
-      type="date"
-      aria-label={label}
-      defaultValue={value ?? ''}
-      onBlur={(e) => e.target.value !== (value ?? '') && onCommit(e.target.value || undefined)}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-    />
-  )
-}
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -32,6 +19,7 @@ export function TaskScreen({ project, onChange }: Props) {
   const warnings = phaseOrderWarnings(shown)
   const subs = subcontractors(shown)
   const mismatches = quoteMismatches(shown)
+  const late = deliveryWarnings(shown)
 
   return (
     <div className="editor">
@@ -55,11 +43,12 @@ export function TaskScreen({ project, onChange }: Props) {
                           Starts before {warnings.get(t.id)!.name} ({titled(warnings.get(t.id)!.phase)}).
                         </span>
                       )}
+                      {late.has(t.id) && <span className="note warning">Starts before its {late.get(t.id)!.name} is expected ({expectedDelivery(late.get(t.id)!)}).</span>}
                       {mismatches.has(t.id) && (
                         <span className="note warning">Its accepted Quote is from {subs.find((s) => s.id === mismatches.get(t.id)!.subcontractorId)?.name}.</span>
                       )}
-                      <DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
-                      <DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />
+                      <BlurInput type="date" label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
+                      <BlurInput type="date" label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />
                       <select aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>
                         {STATUSES.map((st) => (
                           <option key={st} value={st}>
