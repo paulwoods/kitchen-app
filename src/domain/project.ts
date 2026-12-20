@@ -554,7 +554,52 @@ function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
-const REPLACEABLE = ['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'utilityPoints'] as const
+// Why a Plan Element can't be restored to the Proposed Plan, if it can't: only one on the Existing Plan that the
+// Proposed Plan removed (not replaced) can be, and an Opening only once its Wall is back. Spaces are not Plan Elements.
+export function restoreRefusal(doc: ProjectDocument, id: string): string | undefined {
+  const proposed = proposedPlan(doc)
+  const key = PLAN_KEYS.find((k) => k !== 'spaces' && doc.existingPlan[k].some((e) => e.id === id))
+  const there = (e: { id: string; replaces?: string }) => e.id === id || e.replaces === id
+  if (!key || PLAN_KEYS.some((k) => (proposed[k] as Entry[]).some(there))) return 'Only a Plan Element removed from the Proposed Plan can be restored'
+  const o = doc.existingPlan.openings.find((o) => o.id === id)
+  if (o && !proposed.walls.some((w) => w.id === o.wallId)) return 'Restore its Wall first'
+  return undefined
+}
+
+// Puts a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, cancelling its Remove.
+// A Wall brings back its missing Openings; what the removal knocked loose and is otherwise untouched since (a box
+// left free-standing, a Utility Point left detached) is reconnected as the Existing Plan has it.
+export function restoreElement(doc: ProjectDocument, id: string): ProjectDocument {
+  if (restoreRefusal(doc, id)) return doc
+  const was = doc.existingPlan
+  return editPlan(doc, 'proposed', (plan) => {
+    const missing = (e: { id: string }) => !(PLAN_KEYS.some((k) => (plan[k] as Entry[]).some((x) => x.id === e.id)))
+    const back = Object.fromEntries(
+      PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (k === 'openings' && e.wallId === id)))]]),
+    ) as unknown as Plan
+    // `e` as the Existing Plan has it, if the removal knocked it loose from `id` (`freed`) and nothing else changed it.
+    const reconnect = <E extends { id: string }>(e: E, olds: E[], loose: (old: E) => boolean, freed: (old: E) => E): E => {
+      const old = olds.find((x) => x.id === e.id)
+      return old && loose(old) && same(e, freed(old)) ? old : e
+    }
+    const unhung = <B extends Cabinet | Appliance>(b: B): B => {
+      const { wall: _, ...free } = b
+      return free as B
+    }
+    const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, unhung)
+    const served = new Set(servedElements(back).map((b) => b.id))
+    return refit({
+      ...back,
+      cabinets: back.cabinets.map(rehang(was.cabinets)),
+      appliances: back.appliances.map(rehang(was.appliances)),
+      utilityPoints: back.utilityPoints
+        .map((u) => reconnect(u, was.utilityPoints, (old) => old.servedId === id, detached))
+        .map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)), // a restored one whose Served Element is still removed
+    })
+  })
+}
+
+const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'utilityPoints'] as const
 
 // Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
 // same place, carrying a "replaced by" link (`replaces`) back to the original, and takes over its Utility Points.

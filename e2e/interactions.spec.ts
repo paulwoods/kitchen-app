@@ -81,3 +81,21 @@ test('rotating a free-standing box rotates its label', async ({ page }) => {
   await angle.press('Enter')
   await expect.poll(() => box.locator('text').first().getAttribute('transform')).not.toBe(before)
 })
+
+test('a Wall deleted on the Proposed Plan comes back with Restore', async ({ page }) => {
+  await seedProject(page)
+  await page.goto(projectPath('proposed'))
+  const walls = page.locator('.workspace svg line.wall')
+  await expect(walls).toHaveCount(8) // the fixture's Proposed Plan has already removed one of its 9 Walls
+  const removeWall = page.locator('.changes li', { hasText: /Remove\s+Wall/ })
+  await expect(removeWall).toHaveCount(1)
+  const at = await planToClient(page, 512, 1920) // the first gapped Wall
+  await page.mouse.click(at.x, at.y)
+  await page.keyboard.press('Delete')
+  await expect(walls).toHaveCount(7)
+  await expect(removeWall).toHaveCount(2)
+  await removeWall.first().getByRole('button', { name: 'Restore' }).click()
+  await removeWall.first().getByRole('button', { name: 'Restore' }).click()
+  await expect(walls).toHaveCount(9)
+  await expect(removeWall).toHaveCount(0)
+})

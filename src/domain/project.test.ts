@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -932,5 +932,68 @@ describe('joining two in-line Walls on the Existing Plan', () => {
     expect(c.position.y).toBe(144 * IN)
     const [split] = placeElement(pair, 'c1', 'base-cabinet', { x: 20 * IN, y: 144 * IN }).cabinets
     expect(split.position.y).not.toBe(144 * IN) // before the join it is pushed to one side
+  })
+})
+
+describe('restoring a Plan Element removed from the Proposed Plan', () => {
+  // A Wall with a door in it, a Base Cabinet and a fridge against it, and an outlet serving the fridge.
+  let plan = drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 160 * IN, y: 0 })
+  plan = placeElement(plan, 'd1', 'door', { x: 70 * IN, y: 0 })
+  plan = placeElement(plan, 'c1', 'base-cabinet', { x: 20 * IN, y: 12 * IN })
+  plan = placeElement(plan, 'f1', 'fridge', { x: 130 * IN, y: 20 * IN })
+  plan = linkUtilityPoint(placeElement(plan, 'u1', 'outlet', { x: 130 * IN, y: 50 * IN }), 'u1', 'f1')
+  const existing = project(plan)
+  const removed = (id: string) => editPlan(existing, 'proposed', (p) => deleteElement(p, id))
+
+  it('brings it back as it stands on the Existing Plan, cancelling its Remove', () => {
+    const d = removed('c1')
+    expect(changes(d).map((c) => c.id)).toEqual(['remove:c1'])
+    const back = restoreElement(d, 'c1')
+    expect(proposedPlan(back).cabinets).toEqual(plan.cabinets)
+    expect(changes(back)).toEqual([])
+  })
+
+  it('brings a Wall back with its Openings, and re-attaches what stood against it', () => {
+    const d = removed('w1')
+    expect(proposedPlan(d).cabinets[0].wall).toBeUndefined()
+    const back = restoreElement(d, 'w1')
+    expect(proposedPlan(back).openings).toEqual(plan.openings)
+    expect(proposedPlan(back).cabinets).toEqual(plan.cabinets)
+    expect(proposedPlan(back).appliances).toEqual(plan.appliances)
+    expect(changes(back)).toEqual([])
+  })
+
+  it('leaves alone what the Owner-Builder has moved since', () => {
+    const d = editPlan(removed('w1'), 'proposed', (p) => moveElement(p, 'c1', { x: 0, y: 24 * IN }))
+    const moved = proposedPlan(d).cabinets[0]
+    expect(proposedPlan(restoreElement(d, 'w1')).cabinets[0]).toEqual(moved)
+  })
+
+  it('relinks the Utility Points a Served Element left detached, unless they have been moved', () => {
+    const d = removed('f1')
+    expect(proposedPlan(d).utilityPoints[0].servedId).toBeUndefined()
+    const back = restoreElement(d, 'f1')
+    expect(proposedPlan(back).utilityPoints).toEqual(plan.utilityPoints)
+    expect(changes(back)).toEqual([])
+    const nudged = editPlan(d, 'proposed', (p) => moveElement(p, 'u1', { x: 6 * IN, y: 0 }))
+    expect(proposedPlan(restoreElement(nudged, 'f1')).utilityPoints[0].servedId).toBeUndefined()
+  })
+
+  it('restores an Opening only once its Wall is back', () => {
+    const d = removed('w1')
+    expect(restoreRefusal(d, 'd1')).toBe('Restore its Wall first')
+    expect(restoreElement(d, 'd1')).toBe(d)
+    const door = removed('d1')
+    expect(restoreRefusal(door, 'd1')).toBeUndefined()
+    expect(changes(restoreElement(door, 'd1'))).toEqual([])
+  })
+
+  it('refuses what was not removed: an element still there, one only ever on the Proposed Plan, or one replaced', () => {
+    const added = editPlan(existing, 'proposed', (p) => deleteElement(placeElement(p, 's1', 'sink', { x: 60 * IN, y: 60 * IN }), 's1'))
+    const replaced = editPlan(existing, 'proposed', (p) => replaceElement(p, 'f1', 'f2'))
+    for (const [d, id] of [[existing, 'c1'], [added, 's1'], [replaced, 'f1']] as const) {
+      expect(restoreRefusal(d, id)).toBe('Only a Plan Element removed from the Proposed Plan can be restored')
+      expect(restoreElement(d, id)).toBe(d)
+    }
   })
 })

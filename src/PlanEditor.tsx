@@ -19,6 +19,8 @@ import {
   measureWall,
   wallJoins,
   joinWalls,
+  restoreElement,
+  restoreRefusal,
   labelAt,
   moveElement,
   editPlan,
@@ -684,6 +686,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               ghosts={readOnly}
               active={readOnly ? selected?.split(WAS)[0] : undefined}
               onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSelected(id))}
+              restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
             />
           )}
         </aside>
@@ -813,9 +816,19 @@ const differenceText = (d: Difference) => `${PROPERTY_LABELS[d.property] ?? d.pr
 const elementLabel = (k: Change['elementKind']) =>
   k === 'wall' ? 'Wall' : k === 'countertop' ? 'Countertop' : k === 'flooring' ? 'Flooring' : kindLabel(k)
 
+function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
+  return (
+    <button className="restore" disabled={!!restore.refusal(id)} onClick={() => restore.run(id)}>
+      Restore
+    </button>
+  )
+}
+
 // Every Change, grouped by Space; clicking one selects its Plan Element (a removed one is no longer on this plan,
-// unless `ghosts`: then one is drawn, and the Change of the selected element (`active`) is highlighted).
-function ChangeList({ changes, onSelect, ghosts, active }: { changes: Change[]; onSelect: (id: string) => void; ghosts?: boolean; active?: string }) {
+// unless `ghosts`: then one is drawn, and the Change of the selected element (`active`) is highlighted). With `restore`,
+// a Remove offers to Restore its Plan Element (the button first, so it floats right of the text), or says why it can't yet.
+type Restore = { refusal: (id: string) => string | undefined; run: (id: string) => void }
+function ChangeList({ changes, onSelect, ghosts, active, restore }: { changes: Change[]; onSelect: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore }) {
   const group = (c: Change) => c.space ?? 'No Space'
   const spaces = [...new Set(changes.map(group))]
   return (
@@ -828,8 +841,10 @@ function ChangeList({ changes, onSelect, ghosts, active }: { changes: Change[]; 
           <ul>
             {changes.filter((c) => group(c) === space).map((c) => (
               <li key={c.id} className={active && (c.elementId === active || c.replaces === active) ? 'active' : undefined}>
+                {c.kind === 'remove' && restore && <RestoreButton id={c.elementId} restore={restore} />}
                 <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
                 {c.kind === 'remove' && !ghosts ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
+                {c.kind === 'remove' && restore?.refusal(c.elementId) && <span className="hint refusal">{restore.refusal(c.elementId)}</span>}
                 {c.differences && (
                   <ul className="differences">
                     {c.differences.map((d) => <li key={d.property}>{differenceText(d)}</li>)}

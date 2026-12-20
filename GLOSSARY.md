@@ -26,6 +26,10 @@ _Avoid_: Fix, adjustment
 A 2D, to-scale, top-down plan of the kitchen as the Owner-Builder intends it to be when the Project is finished. It starts as a copy of the Existing Plan.
 _Avoid_: New plan, after plan, design
 
+**Restore**:
+Putting a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, which cancels its Remove Change. Its Openings and any links the removal broke come back with it, unless the Owner-Builder has since edited them. Only a Plan Element on the Existing Plan can be restored.
+_Avoid_: Undelete, undo, revert
+
 **Space**:
 A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches. Each plan has its own Spaces: the Proposed Plan's start as a copy of the Existing Plan's and can be reshaped, e.g. Kitchen and Dining merged into one Space once the wall between them comes out. A Space is not a Plan Element: reshaping, renaming or merging Spaces never produces a Change; it only changes how Changes are grouped.
 _Avoid_: Room, zone, area
