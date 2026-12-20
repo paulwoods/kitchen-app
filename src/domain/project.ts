@@ -53,3 +53,9 @@ export function setWallAngle(doc: ProjectDocument, id: string, angle: number): P
 export function setWallThickness(doc: ProjectDocument, id: string, thickness: number): ProjectDocument {
   return isPositive(thickness) ? updateWall(doc, id, { thickness }) : doc
 }
+
+// Deleting from the Existing Plan corrects the record; it is not a Remove Change.
+export function deleteWall(doc: ProjectDocument, id: string): ProjectDocument {
+  const walls = doc.existingPlan.walls.filter((w) => w.id !== id)
+  return walls.length === doc.existingPlan.walls.length ? doc : { ...doc, existingPlan: { ...doc.existingPlan, walls } }
+}

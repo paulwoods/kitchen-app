@@ -26,3 +26,5 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .preview { stroke: #1565c0; stroke-dasharray: 24 16; }
 .dim { font-size: 112px; text-anchor: middle; fill: #555; pointer-events: none; }
 .error { margin: 0; padding: 6px 12px; background: #fdecea; color: #b00020; }
+.danger { color: #b00020; }
+.danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.7; }

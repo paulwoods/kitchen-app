@@ -3,6 +3,7 @@ import { newId } from './id.ts'
 import { Link } from './router.ts'
 import { FOOT, INCH, formatLength, parseLength } from './domain/length.ts'
 import {
+  deleteWall,
   drawWall,
   setWallAngle,
   setWallLength,
@@ -27,11 +28,25 @@ export function PlanEditor({ project, onChange }: Props) {
   const walls = project.existingPlan.walls
   const wall = walls.find((w) => w.id === selected)
 
+  const removeSelected = () => {
+    if (!wall) return
+    onChange(deleteWall(project, wall.id))
+    setSelected(null)
+  }
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setStart(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStart(null)
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
+      const modified = e.metaKey || e.ctrlKey || e.altKey
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && wall) {
+        e.preventDefault()
+        removeSelected()
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  })
 
   const toPlan = (e: MouseEvent<SVGSVGElement>): Point => {
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
@@ -53,7 +68,13 @@ export function PlanEditor({ project, onChange }: Props) {
       <header>
         <Link href="/">← Projects</Link>
         <h1>{project.name} — Existing Plan</h1>
-        <button aria-pressed={mode === 'draw'} onClick={() => setMode('draw')}>
+        <button
+          aria-pressed={mode === 'draw'}
+          onClick={() => {
+            setMode('draw')
+            setSelected(null)
+          }}
+        >
           Draw Walls
         </button>
         <button
@@ -153,6 +174,9 @@ export function PlanEditor({ project, onChange }: Props) {
                   return v === null ? false : (onChange(setWallThickness(project, wall.id, v)), true)
                 }}
               />
+              <button className="danger" onClick={removeSelected}>
+                Delete Wall <kbd>Del</kbd>
+              </button>
             </>
           ) : (
             <p className="hint">

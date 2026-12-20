@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, drawWall, setWallAngle, setWallLength, setWallThickness, wallEnd } from './project.ts'
+import { createProject, deleteWall, drawWall, setWallAngle, setWallLength, setWallThickness, wallEnd } from './project.ts'
 
 const IN = 16
 
@@ -70,5 +70,20 @@ describe('typed Wall dimensions are authoritative', () => {
     expect(setWallThickness(drawn, 'w1', -1)).toBe(drawn)
     expect(setWallLength(drawn, 'w1', Infinity)).toBe(drawn)
     expect(setWallThickness(drawn, 'w1', NaN)).toBe(drawn)
+  })
+})
+
+describe('deleting a Wall corrects the Existing Plan', () => {
+  const two = drawWall(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 96 * IN, y: 0 }), 'w2', { x: 96 * IN, y: 0 }, { x: 96 * IN, y: 48 * IN })
+
+  it('removes only that Wall', () => {
+    const p = deleteWall(two, 'w1')
+    expect(p.existingPlan.walls.map((w) => w.id)).toEqual(['w2'])
+    expect(p.existingPlan.walls[0]).toEqual(two.existingPlan.walls[1])
+    expect(two.existingPlan.walls).toHaveLength(2)
+  })
+
+  it('ignores an unknown id', () => {
+    expect(deleteWall(two, 'nope')).toBe(two)
   })
 })
