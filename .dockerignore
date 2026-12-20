@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+dist-server
+test-results
+playwright-report
+.playwright-mcp

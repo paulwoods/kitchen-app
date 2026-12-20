@@ -18,6 +18,17 @@ npm test           # unit tests (Vitest)
 npm run e2e        # browser tests (Playwright), against the dev server and Postgres
 npm run typecheck
 npm run lint
+npm run build      # production build: the app into dist/, the server into dist-server/
+npm start          # serve both, on $PORT (default 8080)
 ```
 
-The app is React and TypeScript, built with Vite. Domain logic lives in `src/domain/` as pure functions with tests alongside; the screens are in `src/`. The Projects API (`server/api.ts`) runs inside Vite's dev server and creates its one table on first use.
+The app is React and TypeScript, built with Vite. Domain logic lives in `src/domain/` as pure functions with tests alongside; the screens are in `src/`. The Projects API (`server/api.ts`) runs inside Vite's dev server and creates its one table on first use. In production `server/index.ts` serves the built app and the same API.
+
+## Docker
+
+The `Dockerfile` builds the app and the server and runs them with Node on port 8080, connecting to Postgres from the `PG*` variables:
+
+```sh
+docker build -t paulwoods/kitchen-app:<version> .
+docker run -p 8080:8080 -e PGHOST=... -e PGPORT=... -e PGUSER=... -e PGPASSWORD=... -e PGDATABASE=... paulwoods/kitchen-app:<version>
+```

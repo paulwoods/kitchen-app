@@ -13,6 +13,9 @@ const api: Plugin = {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), api],
-})
+  // The server build bundles pg in, so the image needs no node_modules; public/ belongs to the app's build only.
+  ssr: isSsrBuild ? { noExternal: true } : {},
+  build: { copyPublicDir: !isSsrBuild },
+}))
