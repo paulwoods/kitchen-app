@@ -41,6 +41,10 @@ export type Countertop = { id: string; points: Point[]; height: number } // heig
 export type Flooring = { id: string; points: Point[]; material: string }
 export type Space = { id: string; points: Point[]; name: string }
 
+export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register'
+// `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
+export type UtilityPoint = { id: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
+
 export type Plan = {
   walls: Wall[]
   openings: Opening[]
@@ -50,6 +54,7 @@ export type Plan = {
   countertops: Countertop[]
   flooring: Flooring[]
   spaces: Space[]
+  utilityPoints: UtilityPoint[]
 }
 
 export type ProjectDocument = { id: string; name: string; existingPlan: Plan }
@@ -57,7 +62,7 @@ export type ProjectDocument = { id: string; name: string; existingPlan: Plan }
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
 
 export function createProject(id: string, name: string): ProjectDocument {
-  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], flooring: [], spaces: [] } }
+  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], flooring: [], spaces: [], utilityPoints: [] } }
 }
 
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
@@ -109,7 +114,7 @@ export function setWallLoadBearing(doc: ProjectDocument, id: string, loadBearing
 }
 
 // Deleting from the Existing Plan corrects the record; it is not a Remove Change. A Wall takes its Openings with it
-// and leaves its Cabinets where they stand.
+// and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
 export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument {
   const plan = doc.existingPlan
   const next: Plan = refit({
@@ -122,8 +127,9 @@ export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument
     countertops: plan.countertops.filter((a) => a.id !== id),
     flooring: plan.flooring.filter((a) => a.id !== id),
     spaces: plan.spaces.filter((a) => a.id !== id),
+    utilityPoints: plan.utilityPoints.filter((u) => u.id !== id).map((u) => (u.servedId === id ? detached(u) : u)),
   })
-  const keys = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces'] as const
+  const keys = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
   const changed = keys.some((k) => next[k].length !== plan[k].length)
   return changed ? { ...doc, existingPlan: next } : doc
 }
@@ -251,11 +257,30 @@ function placeBox(plan: Plan, b: Box, at: Point): Box {
   return attachTo(plan, free as Cabinet, w, snap(along), across >= 0 ? 1 : -1)
 }
 
-export type ElementKind = OpeningKind | BoxKind
+const utility = (group: UtilityGroup, label: string, height: number, rating?: string) => ({ group, label, height: height * INCH, rating })
+type UtilityGroup = 'plumbing' | 'electrical' | 'gas' | 'hvac'
 
-// Drops a new Opening, Cabinet, Appliance or Fixture from the palette onto the Existing Plan.
+// Starting heights (off the floor) and ratings for each kind of Utility Point; every one is editable once placed.
+export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
+  'water-supply': utility('plumbing', 'Water supply', 20),
+  drain: utility('plumbing', 'Drain', 18),
+  outlet: utility('electrical', 'Outlet', 44, '120 V 20 A'),
+  switch: utility('electrical', 'Switch', 48, '120 V 15 A'),
+  light: utility('electrical', 'Light', 96, '120 V 15 A'),
+  gas: utility('gas', 'Gas', 6),
+  'hvac-register': utility('hvac', 'HVAC register', 0),
+}
+
+export type ElementKind = OpeningKind | BoxKind | UtilityKind
+
+// Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto the Existing Plan.
 export function placeElement(doc: ProjectDocument, id: string, kind: ElementKind, at: Point): ProjectDocument {
   const plan = doc.existingPlan
+  if (kind in UTILITIES) {
+    const { group: _, label: __, rating, ...rest } = UTILITIES[kind as UtilityKind]
+    const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...(rating && { rating }) }
+    return withPlan(doc, { utilityPoints: [...plan.utilityPoints, u] })
+  }
   if (kind in OPENINGS) {
     const w = nearestWall(plan, at)
     if (!w) return doc
@@ -291,7 +316,20 @@ export function moveElement(doc: ProjectDocument, id: string, by: Point): Projec
     const shift = (q: Point) => snapPoint({ x: q.x + by.x, y: q.y + by.y })
     return withPlan(doc, { [key]: list.map((a) => (a.id === id ? { ...a, points: a.points.map(shift) } : a)) })
   }
-  return updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y }))
+  if (plan.utilityPoints.some((u) => u.id === id))
+    return updateUtilityPoint(doc, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
+  return carryUtilityPoints(doc, updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })), id)
+}
+
+// A moved Served Element takes its linked Utility Points with it, by the same offset.
+function carryUtilityPoints(before: ProjectDocument, after: ProjectDocument, id: string): ProjectDocument {
+  const from = servedElements(before.existingPlan).find((b) => b.id === id)
+  const to = servedElements(after.existingPlan).find((b) => b.id === id)
+  if (!from || !to) return after
+  const dx = to.position.x - from.position.x
+  const dy = to.position.y - from.position.y
+  const carried = after.existingPlan.utilityPoints.map((u) => (u.servedId === id ? { ...u, position: { x: u.position.x + dx, y: u.position.y + dy } } : u))
+  return withPlan(after, { utilityPoints: carried })
 }
 
 // Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the document as it was.
@@ -421,6 +459,8 @@ function referencePoints(plan: Plan, id: string): Point[] {
   if (o) return offFaces(plan.walls.find((w) => w.id === o.wallId)!, o.offset + o.width / 2)
   const box: Box | undefined = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
   if (box) return [box.position]
+  const u = plan.utilityPoints.find((u) => u.id === id)
+  if (u) return [u.position]
   const a = [...plan.countertops, ...plan.flooring].find((a) => a.id === id)
   return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
 }
@@ -436,4 +476,40 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
 
 export function setCountertopHeight(doc: ProjectDocument, id: string, height: number): ProjectDocument {
   return isPositive(height) ? withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? { ...t, height } : t)) }) : doc
+}
+
+function detached(u: UtilityPoint): UtilityPoint {
+  const { servedId: _, ...rest } = u
+  return rest
+}
+
+function updateUtilityPoint(doc: ProjectDocument, id: string, change: (u: UtilityPoint) => UtilityPoint): ProjectDocument {
+  const list = doc.existingPlan.utilityPoints
+  return list.some((u) => u.id === id) ? withPlan(doc, { utilityPoints: list.map((u) => (u.id === id ? change(u) : u)) }) : doc
+}
+
+// A Utility Point serves at most one Appliance or Fixture; linking it again moves the link.
+export function linkUtilityPoint(doc: ProjectDocument, id: string, servedId: string): ProjectDocument {
+  if (!servedElements(doc.existingPlan).some((b) => b.id === servedId)) return doc
+  return updateUtilityPoint(doc, id, (u) => ({ ...u, servedId }))
+}
+
+export function detachUtilityPoint(doc: ProjectDocument, id: string): ProjectDocument {
+  return updateUtilityPoint(doc, id, detached)
+}
+
+// Everything a Utility Point can serve.
+export const servedElements = (plan: Plan): (Appliance | Fixture)[] => [...plan.appliances, ...plan.fixtures]
+
+export const utilityPointsOf = (plan: Plan, servedId: string) => plan.utilityPoints.filter((u) => u.servedId === servedId)
+
+export type UtilitySettings = { height?: number; rating?: string }
+
+// A rating is trimmed, never blank, and only for electrical points.
+export function setUtilityPoint(doc: ProjectDocument, id: string, { height, rating }: UtilitySettings): ProjectDocument {
+  const u = doc.existingPlan.utilityPoints.find((u) => u.id === id)
+  if (!u || (height !== undefined && !isHeight(height))) return doc
+  const r = rating === undefined ? u.rating : label(rating)
+  if (rating !== undefined && (!r || u.rating === undefined)) return doc
+  return updateUtilityPoint(doc, id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
 }

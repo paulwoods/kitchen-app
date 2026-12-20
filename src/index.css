@@ -58,3 +58,14 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .space-of { margin: -4px 0 10px; color: #666; }
 .workspace svg.panning { cursor: grabbing; }
 .workspace svg { touch-action: none; }
+.utility circle { stroke-width: 8; fill: #fff; }
+.utility .mark { font-size: 96px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+.plumbing circle { stroke: #1e88e5; } .plumbing .mark { fill: #1e88e5; }
+.electrical circle { stroke: #ef6c00; } .electrical .mark { fill: #ef6c00; }
+.gas circle { stroke: #c62828; } .gas .mark { fill: #c62828; }
+.hvac circle { stroke: #2e7d32; } .hvac .mark { fill: #2e7d32; }
+.utility.linked circle { fill: #e3f2fd; stroke-width: 16; }
+.utility.selected circle { stroke: #1565c0; stroke-width: 20; }
+.select .utility { cursor: move; }
+.link { stroke: #1565c0; stroke-dasharray: 6 4; pointer-events: none; }
+.workspace aside select { font: inherit; padding: 4px 6px; }

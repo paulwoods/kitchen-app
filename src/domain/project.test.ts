@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements } from './project.ts'
 
 const IN = 16
 
@@ -506,5 +506,77 @@ describe('the Space of an L-shaped Countertop', () => {
     const L = [{ x: 0, y: 0 }, { x: 96 * IN, y: 0 }, { x: 96 * IN, y: 24 * IN }, { x: 24 * IN, y: 24 * IN }, { x: 24 * IN, y: 96 * IN }, { x: 0, y: 96 * IN }]
     p = drawCountertop(p, 't1', L)
     expect(spaceOf(p.existingPlan, 't1')?.name).toBe('Kitchen')
+  })
+})
+
+describe('Utility Points', () => {
+  let p = placeElement(createProject('p', 'k'), 's1', 'sink', { x: 60 * IN, y: 12 * IN })
+  p = placeElement(p, 'r1', 'range', { x: 120 * IN, y: 12 * IN })
+  p = placeElement(p, 'c1', 'base-cabinet', { x: 0, y: 60 * IN })
+  p = placeElement(p, 'd1', 'drain', { x: 60 * IN + 3, y: 20 * IN })
+  const withDrain = p
+  const point = (doc: typeof p, id = 'd1') => doc.existingPlan.utilityPoints.find((u) => u.id === id)!
+
+  it('are placed anywhere, snapped to the inch, unlinked, with their kind\'s starting height', () => {
+    expect(point(withDrain)).toMatchObject({ id: 'd1', kind: 'drain', position: { x: 60 * IN, y: 20 * IN }, height: 18 * IN })
+    expect(point(withDrain).servedId).toBeUndefined()
+  })
+
+  it('electrical points carry a rating; others do not', () => {
+    const q = placeElement(withDrain, 'o1', 'outlet', { x: 0, y: 0 })
+    expect(point(q, 'o1').rating).toBe('120 V 20 A')
+    expect(point(q).rating).toBeUndefined()
+  })
+
+  it('link to one Served Element and detach again', () => {
+    const linked = linkUtilityPoint(withDrain, 'd1', 's1')
+    expect(point(linked).servedId).toBe('s1')
+    expect(utilityPointsOf(linked.existingPlan, 's1').map((u) => u.id)).toEqual(['d1'])
+    const relinked = linkUtilityPoint(linked, 'd1', 'r1')
+    expect(point(relinked).servedId).toBe('r1')
+    expect(utilityPointsOf(relinked.existingPlan, 's1')).toEqual([])
+    const detached = detachUtilityPoint(relinked, 'd1')
+    expect(point(detached).servedId).toBeUndefined()
+    expect(utilityPointsOf(detached.existingPlan, 'r1')).toEqual([])
+  })
+
+  it('serve only Appliances and Fixtures', () => {
+    expect(linkUtilityPoint(withDrain, 'd1', 'c1')).toBe(withDrain)
+    expect(linkUtilityPoint(withDrain, 'd1', 'nope')).toBe(withDrain)
+    expect(linkUtilityPoint(withDrain, 'nope', 's1')).toBe(withDrain)
+  })
+
+  it('are detached when their Served Element is deleted', () => {
+    const p = deleteElement(linkUtilityPoint(withDrain, 'd1', 's1'), 's1')
+    expect(point(p).servedId).toBeUndefined()
+  })
+
+  it('can be moved and deleted', () => {
+    expect(point(moveElement(withDrain, 'd1', { x: 10 * IN, y: 0 })).position).toEqual({ x: 70 * IN, y: 20 * IN })
+    expect(deleteElement(withDrain, 'd1').existingPlan.utilityPoints).toEqual([])
+  })
+
+  it('take a typed height and rating', () => {
+    const q = placeElement(withDrain, 'o1', 'outlet', { x: 0, y: 0 })
+    expect(point(setUtilityPoint(q, 'o1', { height: 42 * IN, rating: ' 240 V 50 A ' }), 'o1')).toMatchObject({ height: 42 * IN, rating: '240 V 50 A' })
+    expect(setUtilityPoint(q, 'o1', { height: -1 })).toBe(q)
+    expect(setUtilityPoint(q, 'o1', { rating: '  ' })).toBe(q)
+    expect(setUtilityPoint(q, 'd1', { rating: '120 V' })).toBe(q) // a drain has no rating
+  })
+
+  it('move with their Served Element; detached points stay put', () => {
+    let q = placeElement(withDrain, 'w1', 'water-supply', { x: 66 * IN, y: 20 * IN })
+    q = moveElement(linkUtilityPoint(q, 'd1', 's1'), 's1', { x: -48 * IN, y: 0 })
+    expect(point(q).position).toEqual({ x: 12 * IN, y: 20 * IN })
+    expect(point(q, 'w1').position).toEqual({ x: 66 * IN, y: 20 * IN })
+  })
+
+  it('Served Elements are the Appliances and Fixtures', () => {
+    expect(servedElements(withDrain.existingPlan).map((b) => b.id)).toEqual(['r1', 's1'])
+  })
+
+  it('are in the Space they sit in', () => {
+    const q = drawSpace(withDrain, 'k', rect(0, 0, 200, 200), 'Kitchen')
+    expect(spaceOf(q.existingPlan, 'd1')?.name).toBe('Kitchen')
   })
 })

@@ -28,6 +28,13 @@ import {
   setWallThickness,
   wallEnd,
   wallPoint,
+  UTILITIES,
+  detachUtilityPoint,
+  linkUtilityPoint,
+  setUtilityPoint,
+  utilityPointsOf,
+  servedElements,
+  type Plan,
   spaceOf,
   type Box,
   type ElementKind,
@@ -53,10 +60,21 @@ const PALETTE: [string, ElementKind[]][] = [
   ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island']],
   ['Appliance', ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']],
   ['Fixture', ['sink', 'faucet']],
+  ['Utility', ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register']],
 ]
 const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
-const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES
-const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : BOXES[k]).label
+const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES || k in UTILITIES
+const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
+
+// What a Utility Point shows on the plan: one letter in a circle, coloured by its trade.
+const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
+const UTILITY_R = 5 * 16 // 5" radius
+
+// A Served Element's name, numbered when the plan has more than one of its kind ("Sink 2").
+function servedName(plan: Plan, b: Box) {
+  const same = servedElements(plan).filter((o) => o.kind === b.kind)
+  return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : BOXES[b.kind].label
+}
 
 // Areas are drawn corner by corner; Flooring and Spaces take their material or name before they are finished.
 const AREA_TOOLS = { countertop: 'Countertop', flooring: 'Flooring', space: 'Space' } as const
@@ -110,6 +128,11 @@ export function PlanEditor({ project, onChange }: Props) {
   const countertop = plan.countertops.find((t) => t.id === selected)
   const flooring = plan.flooring.find((f) => f.id === selected)
   const space = plan.spaces.find((s) => s.id === selected)
+  const utilityPoint = plan.utilityPoints.find((u) => u.id === selected)
+  const served = servedElements(plan)
+  // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
+  const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? selected))
+  const linked = focus ? utilityPointsOf(plan, focus.id) : []
   const preview = start && cursor ? measureWall(start, cursor) : null
 
   const removeSelected = () => {
@@ -418,6 +441,22 @@ export function PlanEditor({ project, onChange }: Props) {
           {plan.countertops.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="countertop" selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
+          {focus &&
+            linked.map((u) => (
+              <line key={u.id} x1={focus.position.x} y1={focus.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            ))}
+          {plan.utilityPoints.map((u) => (
+            <g
+              key={u.id}
+              onPointerDown={grab(u.id)}
+              className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${linked.includes(u) ? ' linked' : ''}`}
+            >
+              <circle cx={u.position.x} cy={u.position.y} r={UTILITY_R} />
+              <text x={u.position.x} y={u.position.y} dominantBaseline="central" className="mark">
+                {UTILITY_MARKS[u.kind]}
+              </text>
+            </g>
+          ))}
           {corners.length > 0 && (
             <polyline points={[...corners, ...(cursor ? [cursor] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
@@ -464,14 +503,39 @@ export function PlanEditor({ project, onChange }: Props) {
             </>
           ) : box ? (
             <>
-              <h2>{BOXES[box.kind].label}</h2>
+              <h2>{servedName(plan, box)}</h2>
               {spaceLine(box.id)}
               {lengthField('Width', box.width, (v) => setBoxSize(project, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => setBoxSize(project, box.id, { depth: v }))}
               {lengthField('Height', box.height, (v) => setBoxSize(project, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => setBoxSize(project, box.id, { elevation: v }), 0)}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
+              {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {deleteButton(BOXES[box.kind].label)}
+            </>
+          ) : utilityPoint ? (
+            <>
+              <h2>{UTILITIES[utilityPoint.kind].label}</h2>
+              {spaceLine(utilityPoint.id)}
+              <label>
+                Serves
+                <select
+                  value={utilityPoint.servedId ?? ''}
+                  onChange={(e) =>
+                    record(e.target.value ? linkUtilityPoint(project, utilityPoint.id, e.target.value) : detachUtilityPoint(project, utilityPoint.id))
+                  }
+                >
+                  <option value="">Nothing (detached)</option>
+                  {served.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {servedName(plan, b)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {lengthField('Height off floor', utilityPoint.height, (v) => setUtilityPoint(project, utilityPoint.id, { height: v }), 0)}
+              {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => setUtilityPoint(project, utilityPoint.id, { rating: t }))}
+              {deleteButton(UTILITIES[utilityPoint.kind].label)}
             </>
           ) : countertop ? (
             <>
