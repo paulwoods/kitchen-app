@@ -17,6 +17,8 @@ import {
   drawSpace,
   drawWall,
   measureWall,
+  wallJoins,
+  joinWalls,
   labelAt,
   moveElement,
   correctExistingPlan,
@@ -563,6 +565,22 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 />
                 Load-bearing
               </label>
+              {screen === 'existing' &&
+                wallJoins(project, wall.id).map((j, _, all) => (
+                  <p key={j.end}>
+                    <button
+                      disabled={!!j.refused}
+                      onClick={() => {
+                        const next = edit(joinWalls, wall.id, j.end)
+                        record(next)
+                        if (!next.existingPlan.walls.some((w) => w.id === wall.id)) setSelected(j.otherId) // the other Wall was kept
+                      }}
+                    >
+                      Join with in-line Wall{all.length > 1 ? ` at ${j.end}` : ''}
+                    </button>
+                    {j.refused && <span className="hint"> {j.refused}</span>}
+                  </p>
+                ))}
               {elementActions('Wall')}
             </>
           ) : opening ? (

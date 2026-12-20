@@ -1,4 +1,4 @@
-import { INCH } from './length.ts'
+import { INCH, formatLength } from './length.ts'
 import type { Payment } from './budget.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
@@ -160,6 +160,84 @@ export function setWallLoadBearing(doc: ProjectDocument, id: string, loadBearing
   return updateWall(doc, id, { loadBearing })
 }
 
+export type WallJoin = { end: 'start' | 'end'; otherId: string; refused?: string }
+
+// Points within 1/16" of each other touch, e.g. where two Walls meet.
+const touches = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) <= 1
+
+// Each end of a Wall where another Wall carries straight on from it: ends touching, directions the same or opposite
+// (within 1/2°) and its far end on this Wall's centreline (within 1/16"), running on past this end, not back over it.
+export function wallJoins(doc: ProjectDocument, id: string): WallJoin[] {
+  const plan = doc.existingPlan
+  const w = plan.walls.find((w) => w.id === id)
+  if (!w) return []
+  return (['start', 'end'] as const).flatMap((end): WallJoin[] => {
+    const at = end === 'start' ? w.start : wallEnd(w)
+    const other = plan.walls.find((o) => {
+      if (o.id === id) return false
+      const turn = (((o.angle - w.angle) % 180) + 180) % 180
+      const far = [o.start, wallEnd(o)].find((q) => !touches(q, at))
+      if (Math.min(turn, 180 - turn) > 0.5 || !far || !(touches(o.start, at) || touches(wallEnd(o), at))) return false
+      const { along, across } = wallFrame(w, far)
+      if (Math.abs(across) > 1) return false
+      return end === 'start' ? along < 0 : along > w.length
+    })
+    return other ? [{ end, otherId: other.id, ...refusal(doc, joining(w, other, at)) }] : []
+  })
+}
+
+// Two in-line Walls meeting `at`, as one: the Wall joined at its own end keeps its id and start; if neither is (two
+// starts meet), `a` is kept and starts from the other's far end.
+function joining(a: Wall, b: Wall, at: Point) {
+  const endsAt = (w: Wall) => touches(wallEnd(w), at)
+  const farOf = (w: Wall) => (endsAt(w) ? w.start : wallEnd(w))
+  const [kept, gone, start] = endsAt(a) ? [a, b, a.start] : endsAt(b) ? [b, a, b.start] : [a, b, wallEnd(b)]
+  const wall: Wall = { ...kept, start, length: Math.round(Math.hypot(farOf(a).x - farOf(b).x, farOf(a).y - farOf(b).y)) }
+  return { kept, gone, wall }
+}
+
+// Why two in-line Walls can't be joined, if they can't. The join is carried into the Proposed Plan field by field
+// (ADR-0004), which only holds if the Proposed Plan left both Walls, and all it re-measures, as they are.
+function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof joining>): { refused?: string } {
+  if (kept.thickness !== gone.thickness) return { refused: `Thickness differs: ${formatLength(kept.thickness)} vs ${formatLength(gone.thickness)}` }
+  if (kept.loadBearing !== gone.loadBearing) return { refused: 'Only one of these Walls is load-bearing' }
+  const proposed = doc.proposedPlan
+  if (!proposed) return {}
+  const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
+  const hung = (p: Plan, wallId: string) =>
+    [...p.openings.filter((o) => o.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId)]
+      .sort((x, y) => x.id.localeCompare(y.id))
+  const changed = [gone, kept].find((w) => {
+    if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
+    return remeasured.includes(w) && !same(hung(doc.existingPlan, w.id), hung(proposed, w.id))
+  })
+  return changed ? { refused: `The Proposed Plan has changed the ${formatLength(changed.length)} Wall or something on it` } : {}
+}
+
+// Joins a Wall with the in-line Wall at its `end` into one Wall: a correction, never a Change.
+export function joinWalls(doc: ProjectDocument, id: string, end: WallJoin['end']): ProjectDocument {
+  const join = wallJoins(doc, id).find((j) => j.end === end)
+  if (!join || join.refused) return doc
+  const plan = doc.existingPlan
+  const [a, b] = [id, join.otherId].map((i) => plan.walls.find((w) => w.id === i)!)
+  const { kept, gone, wall: joined } = joining(a, b, end === 'start' ? a.start : wallEnd(a))
+  // What hangs off either Wall is re-measured along the joined one from where it stands, on the same face.
+  const old = (wallId: string) => (wallId === a.id ? a : wallId === b.id ? b : undefined)
+  const along = (w: Wall, at: number) => Math.round(wallFrame(joined, wallPoint(w, at)).along)
+  const openings = plan.openings.map((o) => {
+    const w = old(o.wallId)
+    return w ? { ...o, wallId: joined.id, offset: along(w, o.offset + o.width / 2) - o.width / 2 } : o
+  })
+  const rehome = <B extends Cabinet | Appliance>(x: B): B => {
+    const w = x.wall && old(x.wall.wallId)
+    if (!w || !x.wall) return x
+    const side = Math.cos(((w.angle - joined.angle) * Math.PI) / 180) > 0 ? x.wall.side : (-x.wall.side as 1 | -1)
+    return { ...x, wall: { wallId: joined.id, along: along(w, x.wall.along), side } }
+  }
+  const walls = plan.walls.flatMap((w) => (w === kept ? [joined] : w === gone ? [] : [w]))
+  return withPlan(doc, refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) }))
+}
+
 // Deleting from the Existing Plan corrects the record; it is not a Remove Change. A Wall takes its Openings with it
 // and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
 export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument {
@@ -230,7 +308,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 // The stretch of a Wall clear of the Walls meeting its ends (ends within 1/16" touch): from `start` to `end` along it.
 function clearSpan(plan: Plan, w: Wall) {
   const meeting = (p: Point) =>
-    plan.walls.find((o) => o.id !== w.id && [o.start, wallEnd(o)].some((q) => Math.hypot(q.x - p.x, q.y - p.y) <= 1))
+    plan.walls.find((o) => o.id !== w.id && [o.start, wallEnd(o)].some((q) => touches(q, p)))
   const atStart = meeting(w.start)
   const atEnd = meeting(wallEnd(w))
   return { start: atStart ? atStart.thickness / 2 : 0, end: w.length - (atEnd ? atEnd.thickness / 2 : 0) }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, wallPoint, onProposedPlan, correctExistingPlan, proposedPlan } from './project.ts'
+import { changes } from './changes.ts'
 import type { ProjectDocument } from './project.ts'
 
 const IN = 16
@@ -733,5 +734,119 @@ describe('a box\'s label sits just inside its front edge', () => {
 
   it('stays centred on a box too shallow to hold it', () => {
     expect(labelAt(at('faucet', 0).fixtures[0])).toEqual({ x: 50 * IN, y: 50 * IN })
+  })
+})
+
+describe('joining two in-line Walls on the Existing Plan', () => {
+  // A 144" Wall down the screen, then a 33" Wall carrying straight on from its end.
+  const pair = drawWall(drawWall(createProject('p', 'k'), 'a', { x: 0, y: 0 }, { x: 0, y: 144 * IN }), 'b', { x: 0, y: 144 * IN }, { x: 0, y: 177 * IN })
+
+  it('offers a join at each end where an in-line Wall touches it', () => {
+    expect(wallJoins(pair, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+    expect(wallJoins(pair, 'b')).toEqual([{ end: 'start', otherId: 'a' }])
+  })
+
+  it('counts a Wall drawn the other way', () => {
+    const reversed = drawWall(drawWall(createProject('p', 'k'), 'a', { x: 0, y: 0 }, { x: 0, y: 144 * IN }), 'b', { x: 0, y: 177 * IN }, { x: 0, y: 144 * IN })
+    expect(wallJoins(reversed, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+    expect(wallJoins(reversed, 'b')).toEqual([{ end: 'end', otherId: 'a' }])
+  })
+
+  it('offers nothing for a corner, a gap, a Wall doubling back over this one, or one off the line', () => {
+    const base = drawWall(createProject('p', 'k'), 'a', { x: 0, y: 0 }, { x: 0, y: 144 * IN })
+    const corner = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 33 * IN, y: 144 * IN })
+    const gap = drawWall(base, 'b', { x: 0, y: 145 * IN }, { x: 0, y: 177 * IN })
+    const back = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 0, y: 100 * IN })
+    // within 1/2° but its far end a whole inch off the line
+    const skew = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: IN, y: 288 * IN })
+    for (const doc of [corner, gap, back, skew]) expect(wallJoins(doc, 'a')).toEqual([])
+  })
+
+  it('joins into one Wall: the one joined at its end keeps its id and start, with the combined length', () => {
+    for (const from of ['a', 'b']) {
+      const [w, ...rest] = joinWalls(pair, from, from === 'a' ? 'end' : 'start').existingPlan.walls
+      expect(rest).toEqual([])
+      expect(w).toMatchObject({ id: 'a', start: { x: 0, y: 0 }, angle: 90, length: 177 * IN })
+    }
+  })
+
+  it('keeps the far end of a Wall drawn the other way', () => {
+    const facing = drawWall(drawWall(createProject('p', 'k'), 'a', { x: 0, y: 144 * IN }, { x: 0, y: 0 }), 'b', { x: 0, y: 144 * IN }, { x: 0, y: 177 * IN })
+    const [w, ...rest] = joinWalls(facing, 'a', 'start').existingPlan.walls
+    expect(rest).toEqual([])
+    expect(w).toMatchObject({ id: 'a', start: { x: 0, y: 177 * IN }, angle: 270, length: 177 * IN })
+  })
+
+  it('ignores an end with nothing to join', () => {
+    expect(joinWalls(pair, 'a', 'start')).toBe(pair)
+  })
+
+  it('moves the absorbed Wall\'s Openings and attached boxes onto the kept Wall, where they already stood', () => {
+    const facing = drawWall(drawWall(createProject('p', 'k'), 'a', { x: 0, y: 144 * IN }, { x: 0, y: 0 }), 'b', { x: 0, y: 144 * IN }, { x: 0, y: 177 * IN })
+    for (const [doc, end] of [[pair, 'end'], [facing, 'start']] as const) {
+      let d = placeElement(doc, 'd1', 'door', { x: 0, y: 160 * IN })
+      d = placeElement(d, 'c1', 'base-cabinet', { x: 20 * IN, y: 160 * IN })
+      d = placeElement(d, 'c2', 'base-cabinet', { x: 20 * IN, y: 60 * IN })
+      const centre = (p: ProjectDocument) => {
+        const o = p.existingPlan.openings[0]
+        const c = wallPoint(p.existingPlan.walls.find((w) => w.id === o.wallId)!, o.offset + o.width / 2)
+        return { x: Math.round(c.x) || 0, y: Math.round(c.y) || 0 }
+      }
+      const joined = joinWalls(d, 'a', end)
+      expect(joined.existingPlan.openings[0]).toMatchObject({ wallId: 'a', width: d.existingPlan.openings[0].width })
+      expect(centre(joined)).toEqual(centre(d))
+      expect(joined.existingPlan.cabinets.map((c) => c.wall?.wallId)).toEqual(['a', 'a'])
+      expect(joined.existingPlan.cabinets.map((c) => [c.position, c.angle])).toEqual(d.existingPlan.cabinets.map((c) => [c.position, c.angle]))
+    }
+  })
+
+  it('refuses, saying why, when thickness or load-bearing differ', () => {
+    const thick = setWallThickness(pair, 'b', 6 * IN)
+    expect(wallJoins(thick, 'a')).toEqual([{ end: 'end', otherId: 'b', refused: 'Thickness differs: 4 1/2" vs 6"' }])
+    expect(joinWalls(thick, 'a', 'end')).toBe(thick)
+    const bearing = setWallLoadBearing(pair, 'a', true)
+    expect(wallJoins(bearing, 'b')).toEqual([{ end: 'start', otherId: 'a', refused: 'Only one of these Walls is load-bearing' }])
+  })
+
+  it('refuses when the Proposed Plan has changed either Wall or anything on the absorbed one', () => {
+    const furnished = placeElement(placeElement(pair, 'c1', 'base-cabinet', { x: 20 * IN, y: 160 * IN }), 'c2', 'base-cabinet', { x: 20 * IN, y: 60 * IN })
+    const said = 'The Proposed Plan has changed the 33" Wall or something on it'
+    for (const edit of [
+      (d: ProjectDocument) => setWallThickness(d, 'b', 6 * IN),
+      (d: ProjectDocument) => deleteElement(d, 'b'),
+      (d: ProjectDocument) => moveElement(d, 'c1', { x: 0, y: 4 * IN }),
+      (d: ProjectDocument) => placeElement(d, 'd1', 'door', { x: 0, y: 160 * IN }),
+    ]) {
+      const edited = onProposedPlan(furnished, edit)
+      expect(wallJoins(edited, 'a')).toEqual([{ end: 'end', otherId: 'b', refused: said }])
+    }
+    const keptWall = onProposedPlan(furnished, (d) => setWallLength(d, 'a', 140 * IN))
+    expect(wallJoins(keptWall, 'a')[0].refused).toBe('The Proposed Plan has changed the 144" Wall or something on it')
+  })
+
+  it('still joins when the Proposed Plan changed only what the join leaves in place', () => {
+    const furnished = placeElement(drawWall(pair, 'x', { x: 0, y: 144 * IN }, { x: 96 * IN, y: 144 * IN }), 'c2', 'base-cabinet', { x: 20 * IN, y: 60 * IN })
+    const edited = onProposedPlan(furnished, (d) => moveElement(deleteElement(d, 'x'), 'c2', { x: 0, y: 4 * IN }))
+    expect(wallJoins(edited, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+  })
+
+  it('is a correction: no Change, and an untouched Proposed Plan is joined too', () => {
+    // The Wall across the end of the pair comes out in the Proposed Plan, leaving the pair in line.
+    let d = drawWall(pair, 'x', { x: 0, y: 144 * IN }, { x: 96 * IN, y: 144 * IN })
+    d = onProposedPlan(placeElement(d, 'c1', 'base-cabinet', { x: 20 * IN, y: 170 * IN }), (p) => deleteElement(p, 'x'))
+    expect(d.existingPlan.cabinets[0].wall?.wallId).toBe('b')
+    const before = changes(d)
+    const joined = correctExistingPlan(d, (p) => joinWalls(p, 'a', 'end'))
+    expect(changes(joined)).toEqual(before)
+    expect(proposedPlan(joined).walls.map((w) => [w.id, w.length])).toEqual([['a', 177 * IN]])
+    expect(proposedPlan(joined).cabinets[0].wall?.wallId).toBe('a')
+  })
+
+  it('lets a box sit across where the two Walls met', () => {
+    const joined = joinWalls(pair, 'a', 'end')
+    const [c] = placeElement(joined, 'c1', 'base-cabinet', { x: 20 * IN, y: 144 * IN }).existingPlan.cabinets
+    expect(c.position.y).toBe(144 * IN)
+    const [split] = placeElement(pair, 'c1', 'base-cabinet', { x: 20 * IN, y: 144 * IN }).existingPlan.cabinets
+    expect(split.position.y).not.toBe(144 * IN) // before the join it is pushed to one side
   })
 })

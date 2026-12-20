@@ -9,3 +9,4 @@ We rejected shifting the Proposed Plan by the same amount as the correction, bec
 - Cabinets, Appliances and Openings attached to a Wall are placed by Wall, distance along it and side, not by floor position, so a corrected Wall carries its attached items and each keeps the distance along it that the Proposed Plan gave it.
 - An Opening cannot outlive its Wall: a Wall deleted from both plans takes even an edited Opening with it. A Utility Point whose Served Element is gone from the Proposed Plan is detached there.
 - An edited item's Change is now measured from the corrected Existing Plan, e.g. a sink moved in the Proposed Plan still reads as a Relocate after its Existing position is nudged.
+- A correction that re-measures items along a Wall can't be carried field by field once the Proposed Plan has edited them. So joining two in-line Walls into one is refused while the Proposed Plan has changed either Wall, or anything on a Wall whose items the join re-measures.
