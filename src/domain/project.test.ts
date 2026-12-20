@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, deleteWall, drawWall, setWallAngle, setWallLength, setWallThickness, wallEnd } from './project.ts'
+import { createProject, deleteWall, drawWall, measureWall, setWallAngle, setWallLength, setWallThickness, wallEnd } from './project.ts'
 
 const IN = 16
 
@@ -85,5 +85,25 @@ describe('deleting a Wall corrects the Existing Plan', () => {
 
   it('ignores an unknown id', () => {
     expect(deleteWall(two, 'nope')).toBe(two)
+  })
+})
+
+describe('measuring a Wall before it is drawn', () => {
+  it('gives the snapped length and angle the drawn Wall will have', () => {
+    const from = { x: 3, y: -2 }
+    const to = { x: 36 * IN + 5, y: 48 * IN - 4 }
+    expect(measureWall(from, to)).toEqual({ start: { x: 0, y: 0 }, length: 60 * IN, angle: expect.closeTo(53.13, 2) })
+    const [w] = drawWall(createProject('p', 'k'), 'w1', from, to).existingPlan.walls
+    expect(measureWall(from, to)).toEqual({ start: w.start, length: w.length, angle: w.angle })
+  })
+
+  it('measures angles clockwise on screen from pointing right', () => {
+    expect(measureWall({ x: 0, y: 0 }, { x: 0, y: 10 * IN })?.angle).toBe(90)
+    expect(measureWall({ x: 0, y: 0 }, { x: -10 * IN, y: 0 })?.angle).toBe(180)
+    expect(measureWall({ x: 0, y: 0 }, { x: 0, y: -10 * IN })?.angle).toBe(270)
+  })
+
+  it('has nothing to measure when both corners snap to the same point', () => {
+    expect(measureWall({ x: 0, y: 0 }, { x: 5, y: 6 })).toBeNull()
   })
 })

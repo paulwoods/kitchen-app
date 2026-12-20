@@ -16,17 +16,23 @@ export function createProject(id: string, name: string): ProjectDocument {
   return { id, name, existingPlan: { walls: [] } }
 }
 
-const snap = (v: number) => Math.round(v / INCH) * INCH
+export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
-export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Point): ProjectDocument {
+// The Wall that clicking `from` then `to` creates; null when both corners snap to the same point.
+export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thickness'> | null {
   const a = snapPoint(from)
   const b = snapPoint(to)
   const dx = b.x - a.x
   const dy = b.y - a.y
-  if (dx === 0 && dy === 0) return doc
-  const angle = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
-  const wall: Wall = { id, start: a, length: Math.round(Math.hypot(dx, dy)), angle, thickness: DEFAULT_WALL_THICKNESS }
+  if (dx === 0 && dy === 0) return null
+  return { start: a, length: Math.round(Math.hypot(dx, dy)), angle: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360 }
+}
+
+export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Point): ProjectDocument {
+  const measured = measureWall(from, to)
+  if (!measured) return doc
+  const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS }
   return { ...doc, existingPlan: { ...doc.existingPlan, walls: [...doc.existingPlan.walls, wall] } }
 }
 

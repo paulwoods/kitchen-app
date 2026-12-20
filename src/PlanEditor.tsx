@@ -1,10 +1,13 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { newId } from './id.ts'
 import { Link } from './router.ts'
-import { FOOT, INCH, formatLength, parseLength } from './domain/length.ts'
+import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import {
+  DEFAULT_WALL_THICKNESS,
   deleteWall,
   drawWall,
+  measureWall,
+  snap,
   setWallAngle,
   setWallLength,
   setWallThickness,
@@ -16,7 +19,6 @@ import {
 // ponytail: fixed 30' x 20' canvas; pan/zoom arrives with ticket #6.
 const WIDTH = 30 * FOOT
 const HEIGHT = 20 * FOOT
-const snap = (v: number) => Math.round(v / INCH) * INCH
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -27,6 +29,7 @@ export function PlanEditor({ project, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const walls = project.existingPlan.walls
   const wall = walls.find((w) => w.id === selected)
+  const preview = start && cursor ? measureWall(start, cursor) : null
 
   const removeSelected = () => {
     if (!wall) return
@@ -103,12 +106,6 @@ export function PlanEditor({ project, onChange }: Props) {
           <rect x={-WIDTH} y={-HEIGHT} width={3 * WIDTH} height={3 * HEIGHT} fill="url(#grid)" />
           {walls.map((w) => {
             const end = wallEnd(w)
-            // label sits beside the Wall, offset along its normal
-            const rad = (w.angle * Math.PI) / 180
-            const off = w.thickness / 2 + 80
-            const lx = (w.start.x + end.x) / 2 + Math.sin(rad) * off
-            const ly = (w.start.y + end.y) / 2 - Math.cos(rad) * off
-            const readable = w.angle > 90 && w.angle <= 270 ? w.angle - 180 : w.angle // never upside down
             return (
               <g
                 key={w.id}
@@ -127,20 +124,19 @@ export function PlanEditor({ project, onChange }: Props) {
                   strokeLinecap="square"
                   className={w.id === selected ? 'wall selected' : 'wall'}
                 />
-                <text
-                  x={lx}
-                  y={ly}
-                  transform={`rotate(${readable} ${lx} ${ly})`}
-                  dominantBaseline="middle"
-                  className="dim"
-                >
+                <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness}>
                   {formatLength(w.length)}
-                </text>
+                </DimLabel>
               </g>
             )
           })}
-          {mode === 'draw' && start && cursor && (
-            <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
+          {mode === 'draw' && start && cursor && preview && (
+            <>
+              <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
+              <DimLabel from={start} to={cursor} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS}>
+                {`${formatLength(preview.length)} · ${Math.round(preview.angle) % 360}°`}
+              </DimLabel>
+            </>
           )}
         </svg>
         <aside>
@@ -188,6 +184,20 @@ export function PlanEditor({ project, onChange }: Props) {
         </aside>
       </div>
     </div>
+  )
+}
+
+// Dimension label beside a Wall, offset along its normal and never upside down.
+function DimLabel({ from, to, angle, thickness, children }: { from: Point; to: Point; angle: number; thickness: number; children: string }) {
+  const rad = (angle * Math.PI) / 180
+  const off = thickness / 2 + 80
+  const x = (from.x + to.x) / 2 + Math.sin(rad) * off
+  const y = (from.y + to.y) / 2 - Math.cos(rad) * off
+  const readable = angle > 90 && angle <= 270 ? angle - 180 : angle
+  return (
+    <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim">
+      {children}
+    </text>
   )
 }
 
