@@ -399,14 +399,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {name}
           </button>
         ))}
+        <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
+          Reset view
+        </button>
         <button hidden={readOnly} disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
           Undo
         </button>
         <button hidden={readOnly} disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
           Redo
-        </button>
-        <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
-          Reset view
         </button>
         <button onClick={() => print()} title="The whole plan, to scale, with dimensions">
           Print
