@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { newId } from './id.ts'
+import { Link } from './router.ts'
 import { FOOT, INCH, formatLength, parseLength } from './domain/length.ts'
 import {
   drawWall,
@@ -16,9 +17,9 @@ const WIDTH = 30 * FOOT
 const HEIGHT = 20 * FOOT
 const snap = (v: number) => Math.round(v / INCH) * INCH
 
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void; onClose: () => void }
+type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
-export function PlanEditor({ project, onChange, onClose }: Props) {
+export function PlanEditor({ project, onChange }: Props) {
   const [mode, setMode] = useState<'draw' | 'select'>('draw')
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
@@ -50,7 +51,7 @@ export function PlanEditor({ project, onChange, onClose }: Props) {
   return (
     <div className="editor">
       <header>
-        <button onClick={onClose}>← Projects</button>
+        <Link href="/">← Projects</Link>
         <h1>{project.name} — Existing Plan</h1>
         <button aria-pressed={mode === 'draw'} onClick={() => setMode('draw')}>
           Draw Walls

@@ -1,0 +1,44 @@
+import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+
+// ponytail: hand-rolled router; every route is `/` or `/projects/:id/:screen`. Switch to a library if that stops holding.
+export const SCREENS = ['existing'] as const
+export type Screen = (typeof SCREENS)[number]
+export const SCREEN_TITLES: Record<Screen, string> = { existing: 'Existing Plan' }
+
+export type Route =
+  | { name: 'list' }
+  | { name: 'project'; projectId: string; screen: Screen }
+  | { name: 'redirect'; to: string }
+
+export const projectPath = (projectId: string, screen: Screen = 'existing') =>
+  `/projects/${encodeURIComponent(projectId)}/${screen}`
+
+export function parseRoute(path: string): Route {
+  if (path === '/') return { name: 'list' }
+  const m = /^\/projects\/([^/]+)(?:\/([^/]*))?\/?$/.exec(path)
+  if (!m) return { name: 'redirect', to: '/' }
+  const projectId = decodeURIComponent(m[1])
+  const screen = SCREENS.find((s) => s === m[2])
+  return screen ? { name: 'project', projectId, screen } : { name: 'redirect', to: projectPath(projectId) }
+}
+
+export function navigate(to: string, { replace = false } = {}) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', to)
+  dispatchEvent(new PopStateEvent('popstate'))
+}
+
+const subscribe = (cb: () => void) => {
+  addEventListener('popstate', cb)
+  return () => removeEventListener('popstate', cb)
+}
+export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname)
+
+// A real <a href> (bookmarkable, middle-click opens a tab) that navigates in-app on a plain click.
+export function Link({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    navigate(href)
+  }
+  return createElement('a', { href, onClick, ...rest })
+}

@@ -3,6 +3,9 @@ import { createProject, type ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { loadProjects, saveProject } from './storage.ts'
 import { PlanEditor } from './PlanEditor.tsx'
+import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath } from './router.ts'
+
+const APP = 'Kitchen Remodel'
 
 // Loaded Projects first, then any this session touched (which are newer than the snapshot).
 const mergeById = (loaded: ProjectDocument[], session: ProjectDocument[] | null) => [
@@ -11,8 +14,8 @@ const mergeById = (loaded: ProjectDocument[], session: ProjectDocument[] | null)
 ]
 
 export default function App() {
+  const route = parseRoute(usePath())
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
-  const [project, setProject] = useState<ProjectDocument | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
 
@@ -25,13 +28,29 @@ export default function App() {
       })
   }, [])
 
-  // Autosave every change to the open Project.
+  const redirectTo = route.name === 'redirect' ? route.to : null
   useEffect(() => {
-    if (!project) return
-    saveProject(project)
+    if (redirectTo) navigate(redirectTo, { replace: true })
+  }, [redirectTo])
+
+  const project = route.name === 'project' ? projects?.find((p) => p.id === route.projectId) : undefined
+
+  useEffect(() => {
+    document.title =
+      route.name === 'project'
+        ? project
+          ? `${project.name} — ${SCREEN_TITLES[route.screen]} · ${APP}`
+          : `Project not found · ${APP}`
+        : APP
+  })
+
+  // Every change to a Project is saved straight away.
+  const save = (p: ProjectDocument) => {
+    setProjects((ps) => [...(ps ?? []).filter((q) => q.id !== p.id), p])
+    saveProject(p)
       .then(() => setStorageError(null))
       .catch((e) => setStorageError(`Not saved: ${e}`))
-  }, [project])
+  }
 
   const banner = storageError && (
     <p role="alert" className="error">
@@ -39,47 +58,52 @@ export default function App() {
     </p>
   )
 
-  if (project)
+  if (redirectTo) return null
+  if (projects === null) return <p className="home">Loading…</p>
+
+  if (route.name === 'project') {
+    if (!project)
+      return (
+        <main className="home">
+          <h1>Project not found</h1>
+          <p>
+            Projects are stored in this browser only. A bookmark opened on another device, or after clearing browser
+            data, won't find them; use Export/Import to move a Project between browsers.
+          </p>
+          <Link href="/">← All Projects</Link>
+        </main>
+      )
     return (
       <>
         {banner}
-        <PlanEditor
-          project={project}
-          onChange={setProject}
-          onClose={() => {
-            setProjects((ps) => [...(ps ?? []).filter((p) => p.id !== project.id), project])
-            setProject(null)
-          }}
-        />
+        <PlanEditor key={project.id} project={project} onChange={save} />
       </>
     )
+  }
 
   return (
     <main className="home">
-      <h1>Kitchen Remodel</h1>
+      <h1>{APP}</h1>
       {banner}
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (name.trim()) setProject(createProject(newId(), name.trim()))
+          if (!name.trim()) return
+          const p = createProject(newId(), name.trim())
+          save(p)
+          navigate(projectPath(p.id))
         }}
       >
         <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
         <button>New Project</button>
       </form>
-      {projects === null ? (
-        <p>Loading…</p>
-      ) : (
-        <ul>
-          {projects.map((p) => (
-            <li key={p.id}>
-              <button className="link" onClick={() => setProject(p)}>
-                {p.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul>
+        {projects.map((p) => (
+          <li key={p.id}>
+            <Link href={projectPath(p.id)}>{p.name}</Link>
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
