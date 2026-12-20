@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
-import { changes } from './changes.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
+import { changes, changePlan } from './changes.ts'
 
 const IN = 16
 
@@ -239,5 +239,66 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
 
   it('a Wall cannot be replaced, only removed or modified', () => {
     expect(onProposedPlan(existing, (d) => replaceElement(d, 'w1', 'w2'))).toBe(existing)
+  })
+})
+
+describe('the Change Plan', () => {
+  it('draws a removed Plan Element as a ghost where it stood', () => {
+    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => deleteElement(d, 's1')))
+    expect(plan.fixtures.map((f) => f.id)).toEqual(['s1'])
+    expect(marks.get('s1')).toBe('remove ghost')
+    expect(arrows).toEqual([])
+  })
+
+  it('marks an added Plan Element', () => {
+    const { marks } = changePlan(onProposedPlan(existing, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN })))
+    expect(marks.get('f1')).toBe('add')
+    expect(marks.has('s1')).toBe(false)
+  })
+
+  it('draws a relocated Plan Element as a ghost where it stood, with an arrow to where it is now', () => {
+    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))
+    expect(plan.fixtures.map((f) => f.id)).toEqual(['s1', 's1@was'])
+    expect(marks.get('s1@was')).toBe('relocate ghost')
+    expect(marks.get('s1')).toBe('relocate')
+    expect(arrows).toEqual([{ id: 's1', from: { x: 60 * IN, y: 60 * IN }, to: { x: 84 * IN, y: 60 * IN } }])
+  })
+
+  it('draws an arrow from the middle of a relocated Countertop, whatever Cabinets lie under it', () => {
+    const run = [
+      { x: 0, y: 0 },
+      { x: 80 * IN, y: 0 },
+      { x: 80 * IN, y: 40 * IN },
+      { x: 0, y: 40 * IN },
+    ]
+    let d = placeElement(existing, 'c1', 'base-cabinet', { x: 20 * IN, y: 20 * IN })
+    d = drawCountertop(d, 't1', run)
+    const { marks, arrows } = changePlan(onProposedPlan(d, (x) => moveElement(x, 't1', { x: 24 * IN, y: 0 })))
+    expect(marks.get('t1')).toBe('relocate')
+    expect(arrows).toEqual([{ id: 't1', from: { x: 40 * IN, y: 20 * IN }, to: { x: 64 * IN, y: 20 * IN } }])
+  })
+
+  it('draws the Plan Element a replacement stands in for as a ghost, and the replacement bold', () => {
+    const { plan, marks, arrows } = changePlan(
+      onProposedPlan(placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), (d) => replaceElement(d, 'f1', 'f2')),
+    )
+    expect(plan.appliances.map((a) => a.id)).toEqual(['f2', 'f1'])
+    expect(marks.get('f1')).toBe('replace ghost')
+    expect(marks.get('f2')).toBe('replace')
+    expect(arrows).toEqual([])
+  })
+
+  it('marks a modified Plan Element where it is, in place', () => {
+    const { plan, marks, arrows } = changePlan(onProposedPlan(existing, (d) => setBoxSize(d, 's1', { width: 36 * IN })))
+    expect(plan.fixtures.map((f) => f.id)).toEqual(['s1'])
+    expect(marks.get('s1')).toBe('modify')
+    expect(arrows).toEqual([])
+  })
+
+  it('draws nothing special while the plans match', () => {
+    const { plan, marks, arrows } = changePlan(existing)
+    expect(plan).toEqual(existing.existingPlan)
+    expect([...marks]).toEqual([])
+    expect(arrows).toEqual([])
   })
 })

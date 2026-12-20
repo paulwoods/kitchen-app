@@ -537,7 +537,7 @@ function centroid(pts: Point[]): Point {
 // Openings) are looked up just off each face instead of on its centreline. ponytail: a Wall between two Spaces takes
 // the one off its clockwise face; it belongs to both, so give it both if Change grouping by Space needs that.
 // A Countertop goes by the Cabinets it spans, since the middle of an L-shaped run can lie outside it.
-function referencePoints(plan: Plan, id: string): Point[] {
+export function referencePoints(plan: Plan, id: string): Point[] {
   const offFaces = (w: Wall, along: number) => [1, -1].map((side) => wallPoint(w, along, side * (w.thickness / 2 + INCH)))
   const wall = plan.walls.find((w) => w.id === id)
   if (wall) return offFaces(wall, wall.length / 2)

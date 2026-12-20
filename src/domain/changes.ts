@@ -1,4 +1,4 @@
-import { proposedPlan, spaceOf, type ElementKind, type Plan, type ProjectDocument } from './project.ts'
+import { proposedPlan, referencePoints, spaceOf, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -82,4 +82,54 @@ export function changes(doc: ProjectDocument): Change[] {
       .filter((e) => !inBefore.has(e.id))
       .map((e) => (isReplace(e) ? change('replace', e, { replaces: e.replaces }) : change('add', e))),
   ]
+}
+
+// What the Change Plan draws: the Proposed Plan with, still where each stood in the Existing Plan, every Plan
+// Element gone from it as a ghost (its id kept; a relocated one is a second ghost named `<id>@was`); `marks`, the
+// classes to draw each id with (its Change Kinds, and `ghost`); and an arrow per Relocate. Derived, never stored.
+export const WAS = '@was'
+export type Arrow = { id: string; from: Point; to: Point }
+export type ChangePlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[] }
+
+export function changePlan(doc: ProjectDocument): ChangePlan {
+  const proposed = proposedPlan(doc)
+  const was = doc.existingPlan
+  const all = changes(doc)
+  const relocated = new Set(all.filter((c) => c.kind === 'relocate').map((c) => c.elementId))
+  const marks = new Map<string, string>()
+  // ponytail: a ghost keeps its old placing and knows nothing of the Proposed Plan: a ghost Wall has no Openings,
+  // and a ghost Opening is drawn on its Wall's ghost (the PlanEditor looks that up by `id + WAS`), which a removed
+  // Wall keeps as its own id; draw the Existing Plan's own Openings there if that misleads.
+  // The Proposed Plan's Plan Elements, then its ghosts.
+  const withGhosts = <T extends { id: string }>(before: T[], now: T[]): T[] => [
+    ...now,
+    ...before.flatMap((e) => {
+      const kept = now.some((n) => n.id === e.id)
+      return kept && !relocated.has(e.id) ? [] : [{ ...e, id: kept ? e.id + WAS : e.id }]
+    }).map((e) => ((marks.set(e.id, 'ghost'), e))),
+  ]
+  const plan: Plan = {
+    ...proposed,
+    walls: withGhosts(was.walls, proposed.walls),
+    openings: withGhosts(was.openings, proposed.openings),
+    cabinets: withGhosts(was.cabinets, proposed.cabinets),
+    appliances: withGhosts(was.appliances, proposed.appliances),
+    fixtures: withGhosts(was.fixtures, proposed.fixtures),
+    countertops: withGhosts(was.countertops, proposed.countertops),
+    flooring: withGhosts(was.flooring, proposed.flooring),
+    utilityPoints: withGhosts(was.utilityPoints, proposed.utilityPoints),
+  }
+  // A Countertop or Flooring anchors at its middle: `referencePoints` lists the Cabinets under it first, for
+  // looking up its Space, and a Countertop can move while they stay.
+  const anchor = (plan: Plan, id: string) => referencePoints(plan, id).at(-1)
+  const arrows = all.flatMap((c): Arrow[] => {
+    if (c.kind !== 'relocate') return []
+    const from = anchor(was, c.elementId)
+    const to = anchor(proposed, c.elementId)
+    return from && to && (from.x !== to.x || from.y !== to.y) ? [{ id: c.elementId, from, to }] : []
+  })
+  for (const c of all) {
+    for (const id of [c.elementId, ...(c.replaces ? [c.replaces] : []), ...(c.kind === 'relocate' ? [c.elementId + WAS] : [])]) marks.set(id, `${c.kind} ${marks.get(id) ?? ''}`.trim())
+  }
+  return { plan, marks, arrows }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
 import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
-import { changes, type Change, type Difference } from './domain/changes.ts'
+import { changePlan, changes, WAS, type Change, type Difference } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
@@ -94,7 +94,8 @@ type Drag = { id: string; grab: Point; doc: ProjectDocument }
 type Props = { project: ProjectDocument; screen: Screen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
-  const [mode, setMode] = useState<Mode>('draw')
+  const readOnly = screen === 'change-plan' // the Change Plan draws the Changes; it cannot be edited
+  const [mode, setMode] = useState<Mode>(readOnly ? 'select' : 'draw')
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -128,20 +129,24 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   // Runs a command on the plan this screen shows.
   const edit = <A extends unknown[]>(cmd: (d: ProjectDocument, ...args: A) => ProjectDocument, ...args: A) =>
-    (screen === 'proposed' ? onProposedPlan : correctExistingPlan)(project, (d) => cmd(d, ...args))
+    readOnly ? project : (screen === 'proposed' ? onProposedPlan : correctExistingPlan)(project, (d) => cmd(d, ...args))
   const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
-  const plan = screen === 'proposed' ? proposedPlan(shown) : shown.existingPlan
+  const changeDrawing = readOnly ? changePlan(shown) : undefined
+  const plan = changeDrawing?.plan ?? (screen === 'proposed' ? proposedPlan(shown) : shown.existingPlan)
+  // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed or relocated one stood).
+  const changeClass = (id: string) => changeDrawing?.marks.get(id) ?? ''
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
-  const wall = plan.walls.find((w) => w.id === selected)
-  const opening = plan.openings.find((o) => o.id === selected)
-  const box = boxes.find((b) => b.id === selected)
-  const countertop = plan.countertops.find((t) => t.id === selected)
-  const flooring = plan.flooring.find((f) => f.id === selected)
-  const space = plan.spaces.find((s) => s.id === selected)
-  const utilityPoint = plan.utilityPoints.find((u) => u.id === selected)
+  const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
+  const wall = plan.walls.find((w) => w.id === picked)
+  const opening = plan.openings.find((o) => o.id === picked)
+  const box = boxes.find((b) => b.id === picked)
+  const countertop = plan.countertops.find((t) => t.id === picked)
+  const flooring = plan.flooring.find((f) => f.id === picked)
+  const space = plan.spaces.find((s) => s.id === picked)
+  const utilityPoint = plan.utilityPoints.find((u) => u.id === picked)
   const served = servedElements(plan)
   // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
-  const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? selected))
+  const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
   const linked = focus ? utilityPointsOf(plan, focus.id) : []
   const preview = start && cursor ? measureWall(start, cursor) : null
 
@@ -152,6 +157,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (readOnly) return
     if (e.key === 'Escape') {
       setStart(null)
       setCorners([])
@@ -355,21 +361,21 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </Link>
           ))}
         </nav>
-        <button aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
+        <button hidden={readOnly} aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
         </button>
         {Object.entries(AREA_TOOLS).map(([tool, name]) => (
-          <button key={tool} aria-pressed={mode === tool} onClick={() => pickMode(tool as AreaTool)}>
+          <button key={tool} hidden={readOnly} aria-pressed={mode === tool} onClick={() => pickMode(tool as AreaTool)}>
             {name}
           </button>
         ))}
-        <button aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
+        <button hidden={readOnly} aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
         </button>
-        <button disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
+        <button hidden={readOnly} disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
           Undo
         </button>
-        <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
+        <button hidden={readOnly} disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
           Redo
         </button>
         <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
@@ -377,24 +383,26 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         </button>
       </header>
       <div className="workspace">
-        <nav className="palette" aria-label="Palette">
-          {PALETTE.map(([group, kinds]) => (
-            <section key={group}>
-              <h2>{group}</h2>
-              {kinds.map((k) => (
-                <button
-                  key={k}
-                  draggable
-                  aria-pressed={mode === k}
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
-                  onClick={() => pickMode(mode === k ? 'select' : k)}
-                >
-                  {kindLabel(k)}
-                </button>
-              ))}
-            </section>
-          ))}
-        </nav>
+        {!readOnly && (
+          <nav className="palette" aria-label="Palette">
+            {PALETTE.map(([group, kinds]) => (
+              <section key={group}>
+                <h2>{group}</h2>
+                {kinds.map((k) => (
+                  <button
+                    key={k}
+                    draggable
+                    aria-pressed={mode === k}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
+                    onClick={() => pickMode(mode === k ? 'select' : k)}
+                  >
+                    {kindLabel(k)}
+                  </button>
+                ))}
+              </section>
+            ))}
+          </nav>
+        )}
         <svg
           ref={svgRef}
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
@@ -409,32 +417,37 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           onDrop={(e) => {
             e.preventDefault()
             const kind = e.dataTransfer.getData('text/plain')
-            if (isElementKind(kind)) place(kind, toPlan(e))
+            if (!readOnly && isElementKind(kind)) place(kind, toPlan(e))
           }}
-          className={pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}
+          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
               <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#c6dcf5" strokeWidth={6} />
             </pattern>
+            {readOnly && ( // a fixed on-screen size at any zoom
+              <marker id="arrow" viewBox="0 0 12 12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse" markerWidth={12 * upp} markerHeight={12 * upp}>
+                <path d="M 0 0 L 12 6 L 0 12 Z" fill="#1565c0" />
+              </marker>
+            )}
           </defs>
           <rect x={view.x} y={view.y} width={size.w * upp} height={size.h * upp} fill="url(#grid)" />
           {plan.spaces.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
           {plan.flooring.map((a) => (
-            <AreaShape key={a.id} points={a.points} kind="flooring" label={a.material} selected={a.id === selected} onPointerDown={grab(a.id)} />
+            <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
           {plan.walls.map((w) => {
             const end = wallEnd(w)
             return (
-              <g key={w.id} onPointerDown={grab(w.id)}>
+              <g key={w.id} onPointerDown={grab(w.id)} className={changeClass(w.id)}>
                 <line
                   x1={w.start.x}
                   y1={w.start.y}
                   x2={end.x}
                   y2={end.y}
-                  strokeWidth={w.thickness}
+                  strokeWidth={w.thickness + (changeClass(w.id) === 'add' ? 16 : 0)}
                   strokeLinecap="square"
                   className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
                 />
@@ -445,11 +458,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             )
           })}
           {plan.openings.map((o) => {
-            const w = plan.walls.find((w) => w.id === o.wallId)
-            return w && <OpeningShape key={o.id} o={o} w={w} selected={o.id === selected} onPointerDown={grab(o.id)} />
+            const w = plan.walls.find((w) => w.id === (o.id.endsWith(WAS) ? o.wallId + WAS : o.wallId))
+            return w && <OpeningShape key={o.id} o={o} w={w} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab(o.id)} />
           })}
           {boxes.map((b) => (
-            <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}`}>
+            <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
               <rect
                 x={-b.width / 2}
                 y={-b.depth / 2}
@@ -463,7 +476,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </g>
           ))}
           {plan.countertops.map((a) => (
-            <AreaShape key={a.id} points={a.points} kind="countertop" selected={a.id === selected} onPointerDown={grab(a.id)} />
+            <AreaShape key={a.id} points={a.points} kind="countertop" className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
           {focus &&
             linked.map((u) => (
@@ -473,13 +486,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <g
               key={u.id}
               onPointerDown={grab(u.id)}
-              className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${linked.includes(u) ? ' linked' : ''}`}
+              className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked.includes(u) ? ' linked' : ''}`}
             >
               <circle cx={u.position.x} cy={u.position.y} r={UTILITY_R} />
               <text x={u.position.x} y={u.position.y} dominantBaseline="central" className="mark">
                 {UTILITY_MARKS[u.kind]}
               </text>
             </g>
+          ))}
+          {changeDrawing?.arrows.map((a) => (
+            <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd="url(#arrow)" />
           ))}
           {corners.length > 0 && (
             <polyline points={[...corners, ...(cursor ? [cursor] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
@@ -595,14 +611,23 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </>
           ) : (
             <p className="hint">
-              {mode === 'draw'
+              {readOnly
+                ? 'Click a Plan Element to highlight its Change in the list.'
+                : mode === 'draw'
                 ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
                 : mode === 'select'
                   ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
                   : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
             </p>
           )}
-          {screen === 'proposed' && <ChangeList changes={changes(shown)} onSelect={(id) => (pickMode('select'), setSelected(id))} />}
+          {screen !== 'existing' && (
+            <ChangeList
+              changes={changes(shown)}
+              ghosts={readOnly}
+              active={readOnly ? selected?.split(WAS)[0] : undefined}
+              onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSelected(id))}
+            />
+          )}
         </aside>
       </div>
     </div>
@@ -610,12 +635,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
-function OpeningShape({ o, w, selected, onPointerDown }: { o: Opening; w: Wall; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+function OpeningShape({ o, w, className, selected, onPointerDown }: { o: Opening; w: Wall; className?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
   const a = wallPoint(w, o.offset)
   const b = wallPoint(w, o.offset + o.width)
   const leaf = wallPoint(w, o.offset, o.width)
   return (
-    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${selected ? ' selected' : ''}`}>
+    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
       {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
       {o.kind === 'door' && (
@@ -629,10 +654,10 @@ function OpeningShape({ o, w, selected, onPointerDown }: { o: Opening; w: Wall; 
 }
 
 // A Countertop, Flooring or Space: selected by its outline (and label), so clicks inside reach what sits on it.
-function AreaShape({ points, kind, label, selected, onPointerDown }: { points: Point[]; kind: AreaTool; label?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+function AreaShape({ points, kind, className, label, selected, onPointerDown }: { points: Point[]; kind: AreaTool; className?: string; label?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
   const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
   return (
-    <g onPointerDown={onPointerDown} className={`area ${kind}${selected ? ' selected' : ''}`}>
+    <g onPointerDown={onPointerDown} className={`area ${kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
       <polygon points={points.map((q) => `${q.x},${q.y}`).join(' ')} />
       {label && (
         <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
@@ -690,8 +715,9 @@ const differenceText = (d: Difference) => `${PROPERTY_LABELS[d.property] ?? d.pr
 const elementLabel = (k: Change['elementKind']) =>
   k === 'wall' ? 'Wall' : k === 'countertop' ? 'Countertop' : k === 'flooring' ? 'Flooring' : kindLabel(k)
 
-// Every Change, grouped by Space; clicking one selects its Plan Element (a removed one is no longer on this plan).
-function ChangeList({ changes, onSelect }: { changes: Change[]; onSelect: (id: string) => void }) {
+// Every Change, grouped by Space; clicking one selects its Plan Element (a removed one is no longer on this plan,
+// unless `ghosts`: then one is drawn, and the Change of the selected element (`active`) is highlighted).
+function ChangeList({ changes, onSelect, ghosts, active }: { changes: Change[]; onSelect: (id: string) => void; ghosts?: boolean; active?: string }) {
   const group = (c: Change) => c.space ?? 'No Space'
   const spaces = [...new Set(changes.map(group))]
   return (
@@ -703,9 +729,9 @@ function ChangeList({ changes, onSelect }: { changes: Change[]; onSelect: (id: s
           <h3>{space}</h3>
           <ul>
             {changes.filter((c) => group(c) === space).map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className={c.elementId === active || c.replaces === active ? 'active' : undefined}>
                 <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
-                {c.kind === 'remove' ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
+                {c.kind === 'remove' && !ghosts ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
                 {c.differences && (
                   <ul className="differences">
                     {c.differences.map((d) => <li key={d.property}>{differenceText(d)}</li>)}

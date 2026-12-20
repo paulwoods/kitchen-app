@@ -81,3 +81,15 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .change.modify { color: #b26a00; }
 .changes .differences { padding-left: 1em; font-size: 0.9em; }
 .changes .pick { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.changes li.active { border-left: 3px solid #1565c0; padding-left: 6px; margin-left: -9px; }
+/* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
+.change-plan .add { --change: #1a7f37; } .change-plan .remove { --change: #c62828; } .change-plan .relocate { --change: #1565c0; }
+.change-plan .replace { --change: #6a1b9a; } .change-plan .modify { --change: #b26a00; }
+.change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
+.change-plan .ghost { opacity: 0.5; }
+/* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
+.change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
+.change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
+.change-plan .add :is(rect, circle) { stroke-width: 16; }
+.change-plan .add :is(polygon, .mark):not(.swing) { stroke-width: 24; }
+.arrow { stroke: #1565c0; pointer-events: none; }
