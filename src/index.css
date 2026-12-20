@@ -24,7 +24,7 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .wall.selected { stroke: #1565c0; }
 .select .wall { cursor: pointer; }
 .preview { stroke: #1565c0; stroke-dasharray: 24 16; }
-.dim { font-size: 112px; text-anchor: middle; fill: #555; pointer-events: none; }
+.dim { text-anchor: middle; fill: #555; pointer-events: none; }
 .error { margin: 0; padding: 6px 12px; background: #fdecea; color: #b00020; }
 .danger { color: #b00020; }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.7; }
@@ -56,3 +56,5 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .space .area-label { font-weight: 600; fill: #ef6c00; }
 .select .area { cursor: move; }
 .space-of { margin: -4px 0 10px; color: #666; }
+.workspace svg.panning { cursor: grabbing; }
+.workspace svg { touch-action: none; }

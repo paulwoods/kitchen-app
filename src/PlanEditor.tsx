@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type Poin
 import { newId } from './id.ts'
 import { Link } from './router.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
+import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
   BOXES,
   DEFAULT_WALL_THICKNESS,
@@ -37,9 +38,15 @@ import {
   type Wall,
 } from './domain/project.ts'
 
-// ponytail: fixed 30' x 20' canvas; pan/zoom arrives with ticket #6.
+// The view opens on 30' x 20'; zoom is held between these widths of plan.
 const WIDTH = 30 * FOOT
 const HEIGHT = 20 * FOOT
+const MIN_VIEW = 2 * FOOT
+const MAX_VIEW = 300 * FOOT
+type View = { x: number; y: number; w: number; h: number }
+const HOME_VIEW: View = { x: 0, y: 0, w: WIDTH, h: HEIGHT }
+type ClientPoint = { clientX: number; clientY: number }
+type Pan = { clientX: number; clientY: number; view: View; scale: number }
 
 const PALETTE: [string, ElementKind[]][] = [
   ['Opening', ['door', 'window', 'cased-opening']],
@@ -71,7 +78,29 @@ export function PlanEditor({ project, onChange }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [corners, setCorners] = useState<Point[]>([])
   const [areaText, setAreaText] = useState('')
+  const [history, setHistory] = useState(() => startHistory(project))
+  const [view, setView] = useState(HOME_VIEW)
+  const [pan, setPan] = useState<Pan | null>(null)
+  const [size, setSize] = useState({ w: 1, h: 1 })
   const svgRef = useRef<SVGSVGElement>(null)
+
+  // Every edit is recorded here so it can be undone. (PlanEditor is keyed by Project, so history is per Project.)
+  const record = (next: ProjectDocument) => {
+    setHistory(commit(history, next))
+    onChange(next)
+  }
+  const travel = (step: typeof undo) => {
+    const h = step(history)
+    if (h === history) return
+    setHistory(h)
+    setDrag(null)
+    setStart(null)
+    setCorners([])
+    setSelected(null)
+    onChange(h.present)
+  }
+  // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
+  const upp = Math.max(view.w / size.w, view.h / size.h)
 
   const plan = (drag?.doc ?? project).existingPlan // a drag shows its result live and saves once on release
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
@@ -85,7 +114,7 @@ export function PlanEditor({ project, onChange }: Props) {
 
   const removeSelected = () => {
     if (!selected) return
-    onChange(deleteElement(project, selected))
+    record(deleteElement(project, selected))
     setSelected(null)
   }
 
@@ -98,6 +127,11 @@ export function PlanEditor({ project, onChange }: Props) {
     if (e.key === 'Enter' && isAreaTool(mode)) finishArea(mode)
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     const modified = e.metaKey || e.ctrlKey || e.altKey
+    const key = e.key.toLowerCase()
+    if ((e.metaKey || e.ctrlKey) && !typing && (key === 'z' || key === 'y')) {
+      e.preventDefault()
+      travel(key === 'y' || e.shiftKey ? redo : undo)
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
       e.preventDefault()
       removeSelected()
@@ -109,8 +143,31 @@ export function PlanEditor({ project, onChange }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const toPlan = (e: { clientX: number; clientY: number }): Point => {
-    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgRef.current!.getScreenCTM()!.inverse())
+  // A screen position in plan units, unsnapped.
+  const toSvg = (e: ClientPoint) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svgRef.current!.getScreenCTM()!.inverse())
+
+  // The wheel zooms about the cursor. Native listener: React's wheel handler is passive and can't stop page scroll.
+  const onWheel = useEffectEvent((e: WheelEvent) => {
+    e.preventDefault()
+    const p = toSvg(e)
+    setView((v) => {
+      const f = Math.min(Math.max(Math.exp(e.deltaY * 0.002), MIN_VIEW / v.w), MAX_VIEW / v.w)
+      return { x: p.x - (p.x - v.x) * f, y: p.y - (p.y - v.y) * f, w: v.w * f, h: v.h * f }
+    })
+  })
+  useEffect(() => {
+    const svg = svgRef.current!
+    svg.addEventListener('wheel', onWheel, { passive: false })
+    const resize = new ResizeObserver(() => setSize({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 }))
+    resize.observe(svg)
+    return () => {
+      svg.removeEventListener('wheel', onWheel)
+      resize.disconnect()
+    }
+  }, [])
+
+  const toPlan = (e: ClientPoint): Point => {
+    const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
 
@@ -118,7 +175,7 @@ export function PlanEditor({ project, onChange }: Props) {
     const id = newId()
     const next = placeElement(project, id, kind, at)
     if (next === project) return setNotice(`A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
-    onChange(next)
+    record(next)
     setNotice(null)
     setMode('select')
     setSelected(id)
@@ -139,7 +196,7 @@ export function PlanEditor({ project, onChange }: Props) {
           ? 'A Countertop needs at least three corners and must cover a Base Cabinet or Island.'
           : `${AREA_TOOLS[tool]} needs at least three corners and a ${tool === 'flooring' ? 'material' : 'name'}; press Enter when ready.`,
       )
-    onChange(next)
+    record(next)
     setCorners([])
     setNotice(null)
     setMode('select')
@@ -157,21 +214,39 @@ export function PlanEditor({ project, onChange }: Props) {
     if (mode !== 'draw') return place(mode, p)
     if (start) {
       const next = drawWall(project, newId(), start, p)
-      if (next !== project) onChange(next)
+      if (next !== project) record(next)
     }
     setStart(p) // chain: the next Wall starts where this one ended
   }
 
   // In Select mode, pressing an element selects it and starts dragging it.
   const grab = (id: string) => (e: PointerEvent<SVGGElement>) => {
-    if (mode !== 'select') return
+    if (mode !== 'select' || e.button !== 0) return
     e.stopPropagation()
     svgRef.current!.setPointerCapture(e.pointerId)
     setSelected(id)
     setDrag({ id, grab: toPlan(e), doc: project })
   }
 
+  // Middle-drag pans in any mode; in Select mode, so does dragging empty plan.
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (mode === 'select') {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // commit an inspector Field before it unmounts
+      setSelected(null)
+    }
+    if (e.button !== 1 && !(e.button === 0 && mode === 'select')) return
+    if (e.button === 1) e.preventDefault() // no middle-click autoscroll
+    svgRef.current!.setPointerCapture(e.pointerId)
+    setPan({ clientX: e.clientX, clientY: e.clientY, view, scale: upp })
+  }
+
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (pan)
+      return setView({
+        ...pan.view,
+        x: pan.view.x - (e.clientX - pan.clientX) * pan.scale,
+        y: pan.view.y - (e.clientY - pan.clientY) * pan.scale,
+      })
     const p = toPlan(e)
     setCursor(p)
     if (!drag) return
@@ -180,8 +255,9 @@ export function PlanEditor({ project, onChange }: Props) {
   }
 
   const onPointerUp = () => {
-    if (drag && drag.doc !== project) onChange(drag.doc)
+    if (drag && drag.doc !== project) record(drag.doc)
     setDrag(null)
+    setPan(null)
   }
 
   const pickMode = (m: Mode) => {
@@ -194,7 +270,7 @@ export function PlanEditor({ project, onChange }: Props) {
   }
 
   // Commits a document from the inspector; false (field flagged) when the domain refused the value.
-  const apply = (next: ProjectDocument) => next !== project && (onChange(next), true)
+  const apply = (next: ProjectDocument) => next !== project && (record(next), true)
   const lengthField = (label: string, value: number, set: (v: number) => ProjectDocument, min = 1) => (
     <Field
       key={`${selected}-${label}-${value}`}
@@ -243,6 +319,15 @@ export function PlanEditor({ project, onChange }: Props) {
         <button aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
         </button>
+        <button disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
+          Undo
+        </button>
+        <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
+          Redo
+        </button>
+        <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
+          Reset view
+        </button>
       </header>
       <div className="workspace">
         <nav className="palette" aria-label="Palette">
@@ -265,13 +350,13 @@ export function PlanEditor({ project, onChange }: Props) {
         </nav>
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
-          onPointerDown={() => mode === 'select' && setSelected(null)}
+          onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={() => setDrag(null)}
+          onPointerCancel={() => (setDrag(null), setPan(null))}
           onPointerLeave={() => setCursor(null)}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -279,14 +364,14 @@ export function PlanEditor({ project, onChange }: Props) {
             const kind = e.dataTransfer.getData('text/plain')
             if (isElementKind(kind)) place(kind, toPlan(e))
           }}
-          className={mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}
+          className={pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
               <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#d0d0d0" strokeWidth={6} />
             </pattern>
           </defs>
-          <rect x={-WIDTH} y={-HEIGHT} width={3 * WIDTH} height={3 * HEIGHT} fill="url(#grid)" />
+          <rect x={view.x} y={view.y} width={size.w * upp} height={size.h * upp} fill="url(#grid)" />
           {plan.spaces.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
@@ -306,7 +391,7 @@ export function PlanEditor({ project, onChange }: Props) {
                   strokeLinecap="square"
                   className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
                 />
-                <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness}>
+                <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>
                   {formatLength(w.length)}
                 </DimLabel>
               </g>
@@ -339,7 +424,7 @@ export function PlanEditor({ project, onChange }: Props) {
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
-              <DimLabel from={start} to={cursor} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS}>
+              <DimLabel from={start} to={cursor} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>
                 {`${formatLength(preview.length)} · ${Math.round(preview.angle) % 360}°`}
               </DimLabel>
             </>
@@ -362,7 +447,7 @@ export function PlanEditor({ project, onChange }: Props) {
                 <input
                   type="checkbox"
                   checked={wall.loadBearing}
-                  onChange={(e) => onChange(setWallLoadBearing(project, wall.id, e.target.checked))}
+                  onChange={(e) => record(setWallLoadBearing(project, wall.id, e.target.checked))}
                 />
                 Load-bearing
               </label>
@@ -468,15 +553,15 @@ function AreaShape({ points, kind, label, selected, onPointerDown }: { points: P
   )
 }
 
-// Dimension label beside a Wall, offset along its normal and never upside down.
-function DimLabel({ from, to, angle, thickness, children }: { from: Point; to: Point; angle: number; thickness: number; children: string }) {
+// Dimension label beside a Wall, offset along its normal and never upside down; a fixed on-screen size at any zoom.
+function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
   const rad = (angle * Math.PI) / 180
-  const off = thickness / 2 + 80
+  const off = thickness / 2 + 14 * upp
   const x = (from.x + to.x) / 2 + Math.sin(rad) * off
   const y = (from.y + to.y) / 2 - Math.cos(rad) * off
   const readable = angle > 90 && angle <= 270 ? angle - 180 : angle
   return (
-    <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim">
+    <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim" fontSize={15 * upp}>
       {children}
     </text>
   )
