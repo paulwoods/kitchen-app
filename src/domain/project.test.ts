@@ -728,12 +728,22 @@ describe('a box\'s label sits just inside its front edge', () => {
     setBoxSize(placeElement(room, 'b1', kind, { x: 50 * IN, y: 50 * IN }), 'b1', { angle }).existingPlan
 
   it('5" in from the front, whichever way the box faces', () => {
-    expect(labelAt(at('island', 0).cabinets[0])).toEqual({ x: 50 * IN, y: 63 * IN }) // 36" deep: front at 68"
-    expect(labelAt(at('island', 90).cabinets[0])).toEqual({ x: 37 * IN, y: 50 * IN }) // front faces left
+    expect(labelAt(at('island', 0).cabinets[0])).toMatchObject({ x: 50 * IN, y: 63 * IN }) // 36" deep: front at 68"
+    expect(labelAt(at('island', 90).cabinets[0])).toMatchObject({ x: 37 * IN, y: 50 * IN }) // front faces left
+  })
+
+  it('turns with the box, the foot of the text toward its front, but never upside down', () => {
+    const turn = (angle: number) => labelAt(at('island', angle).cabinets[0]).angle
+    expect([0, 45, 90, 270, 315].map(turn)).toEqual([0, 45, 90, 270, 315])
+    expect([135, 180, 225].map(turn)).toEqual([315, 0, 45]) // facing up the screen: turned round to read from below
+  })
+
+  it('leaves a Faucet\'s label flat', () => {
+    expect(labelAt(at('faucet', 90).fixtures[0]).angle).toBe(0)
   })
 
   it('stays centred on a box too shallow to hold it', () => {
-    expect(labelAt(at('faucet', 0).fixtures[0])).toEqual({ x: 50 * IN, y: 50 * IN })
+    expect(labelAt(at('faucet', 0).fixtures[0])).toMatchObject({ x: 50 * IN, y: 50 * IN })
   })
 })
 

@@ -494,7 +494,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab(o.id)} />
           })}
           {boxes.map((b) => {
-            const { x, y } = labelAt(b)
+            const { x, y, angle } = labelAt(b)
             return (
             <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
               <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
@@ -502,7 +502,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
                 {b.kind !== 'faucet' && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
               </g>
-              <text x={x} y={y} dominantBaseline="middle" className="label">
+              <text x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className="label">
                 {/* name above, width below, just inside the front so a box over this one leaves them clear */}
                 <tspan x={x} dy="-0.6em">{boxName(b)}</tspan>
                 <tspan x={x} dy="1.2em">{formatLength(b.width)}</tspan>
