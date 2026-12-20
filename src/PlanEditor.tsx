@@ -410,7 +410,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         </button>
       </header>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
-      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>}
+      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches. A heavy edge marks the front.</p>}
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
@@ -495,13 +495,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             const { x, y } = labelAt(b)
             return (
             <g key={b.id} onPointerDown={grab(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
-              <rect
-                x={-b.width / 2}
-                y={-b.depth / 2}
-                width={b.width}
-                height={b.depth}
-                transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}
-              />
+              <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
+                <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
+                {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
+                {b.kind !== 'faucet' && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
+              </g>
               <text x={x} y={y} dominantBaseline="middle" className="label">
                 {/* name above, width below, just inside the front so a box over this one leaves them clear */}
                 <tspan x={x} dy="-0.6em">{boxName(b)}</tspan>
@@ -587,6 +585,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
+              {box.kind !== 'faucet' && <p>The heavy edge is its front.</p>}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {elementActions(boxName(box))}
             </>
