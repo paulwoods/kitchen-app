@@ -5,6 +5,11 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
+  expect: {
+    // CI renders with the same font family (Noto Sans in the workflow) but a slightly different
+    // build than a desktop machine; pixel diffs sit near 1% there. Keep the headroom small.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.02 },
+  },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:5173/',

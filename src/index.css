@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.4 system-ui, sans-serif; color: #222; }
+body { margin: 0; font: 15px/1.4 "Noto Sans", system-ui, sans-serif; color: #222; }
 button { font: inherit; padding: 4px 10px; cursor: pointer; }
 button[aria-pressed='true'] { background: #222; color: #fff; }
 input { font: inherit; padding: 4px 6px; }
