@@ -23,7 +23,7 @@ A 2D, to-scale, top-down plan of the kitchen as the Owner-Builder intends it to 
 _Avoid_: New plan, after plan, design
 
 **Space**:
-A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches.
+A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches. Each plan has its own Spaces: the Proposed Plan's start as a copy of the Existing Plan's and can be reshaped, e.g. Kitchen and Dining merged into one Space once the wall between them comes out.
 _Avoid_: Room, zone, area
 
 **Plan Element**:
