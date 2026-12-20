@@ -368,7 +368,7 @@ export function PlanEditor({ project, onChange }: Props) {
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
-              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#d0d0d0" strokeWidth={6} />
+              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#c6dcf5" strokeWidth={6} />
             </pattern>
           </defs>
           <rect x={view.x} y={view.y} width={size.w * upp} height={size.h * upp} fill="url(#grid)" />
