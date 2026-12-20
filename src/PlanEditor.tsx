@@ -495,7 +495,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               />
               <text x={b.position.x} y={b.position.y} dominantBaseline="middle" className="label">
                 {BOXES[b.kind].label}
-                {BOXES[b.kind].group === 'cabinets' && ` ${formatLength(b.width)}`}
+                {` ${formatLength(b.width)}`}
               </text>
             </g>
           ))}
