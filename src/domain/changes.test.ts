@@ -197,6 +197,12 @@ describe('Modify: the same Plan Element with different properties', () => {
     expect(changes(p).map((c) => c.id)).toEqual(['modify:c1'])
   })
 
+  it('so is a deeper Appliance against a Wall', () => {
+    const withFridge = placeElement(existing, 'f1', 'fridge', { x: 90 * IN, y: 12 * IN })
+    const p = onProposedPlan(withFridge, (d) => setBoxSize(d, 'f1', { depth: 24 * IN }))
+    expect(changes(p).map((c) => c.id)).toEqual(['modify:f1'])
+  })
+
   it('an upgraded circuit rating and a new Flooring material are Modifies', () => {
     const square = [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }]
     const base = drawFlooring(placeElement(existing, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }), 'fl', square, 'Vinyl')

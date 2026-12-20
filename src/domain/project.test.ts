@@ -248,8 +248,8 @@ describe('moving Cabinets, Appliances and Fixtures', () => {
     expect(c).toMatchObject({ id: 'c1', position: { x: 50 * IN, y: 74 * IN }, angle: 0 })
   })
 
-  it('an Appliance moves freely, even beside a Wall', () => {
-    const p = placeElement(room, 'a1', 'fridge', { x: 50 * IN, y: 80 * IN })
+  it('a cooktop moves freely, even beside a Wall', () => {
+    const p = placeElement(room, 'a1', 'cooktop', { x: 50 * IN, y: 80 * IN })
     const [a] = moveElement(p, 'a1', { x: 5 * IN, y: -70 * IN }).existingPlan.appliances
     expect(a).toMatchObject({ id: 'a1', position: { x: 55 * IN, y: 10 * IN } })
   })
@@ -346,6 +346,58 @@ describe('a Cabinet follows the Wall it is attached to', () => {
     const [c] = moveElement(p, 'c1', { x: 0, y: 60 * IN }).existingPlan.cabinets
     expect(c.wall).toBeUndefined()
     expect(moveElement(moveElement(p, 'c1', { x: 0, y: 60 * IN }), 'w1', { x: 0, y: 12 * IN }).existingPlan.cabinets[0].position).toEqual(c.position)
+  })
+})
+
+describe('Appliances attach to Walls', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const face = 2 * IN + 4
+
+  it.each(['range', 'fridge', 'dishwasher', 'wall-oven', 'microwave', 'hood'] as const)('a %s dropped near a Wall seats against its face', (kind) => {
+    const [a] = placeElement(room, 'a1', kind, { x: 50 * IN, y: 20 * IN }).existingPlan.appliances
+    expect(a).toMatchObject({ angle: 0, position: { x: 50 * IN, y: face + a.depth / 2 }, wall: { wallId: 'w1', side: 1 } })
+  })
+
+  it('a cooktop sits in the Countertop, not against a Wall', () => {
+    const [a] = placeElement(room, 'a1', 'cooktop', { x: 50 * IN, y: 20 * IN }).existingPlan.appliances
+    expect(a).toMatchObject({ position: { x: 50 * IN, y: 20 * IN } })
+    expect('wall' in a).toBe(false)
+  })
+
+  const p = placeElement(room, 'a1', 'fridge', { x: 50 * IN, y: 20 * IN }) // 36" wide, 30" deep
+  const flush = face + 15 * IN
+
+  it('follows its Wall when the Wall is moved, turned, thickened or shortened', () => {
+    expect(moveElement(p, 'w1', { x: 10 * IN, y: 24 * IN }).existingPlan.appliances[0].position).toEqual({ x: 60 * IN, y: 24 * IN + flush })
+    expect(setWallAngle(p, 'w1', 90).existingPlan.appliances[0]).toMatchObject({ angle: 90, position: { x: -flush, y: 50 * IN } })
+    expect(setWallThickness(p, 'w1', 6 * IN).existingPlan.appliances[0].position).toEqual({ x: 50 * IN, y: 3 * IN + 15 * IN })
+    expect(setWallLength(p, 'w1', 40 * IN).existingPlan.appliances[0].position).toEqual({ x: 22 * IN, y: flush })
+    expect(setWallLength(p, 'w1', 200 * IN).existingPlan.appliances[0].position).toEqual({ x: 50 * IN, y: flush })
+  })
+
+  it('stays where it is, free-standing, when its Wall is deleted', () => {
+    const [a] = deleteElement(p, 'w1').existingPlan.appliances
+    expect(a.position).toEqual(p.existingPlan.appliances[0].position)
+    expect(a.wall).toBeUndefined()
+  })
+
+  it('keeps its back to the Wall, within its clear span and at its angle, whatever size is typed', () => {
+    expect(setBoxSize(p, 'a1', { depth: 24 * IN }).existingPlan.appliances[0]).toMatchObject({ depth: 24 * IN, angle: 0, position: { x: 50 * IN, y: face + 12 * IN } })
+    expect(setBoxSize(p, 'a1', { width: 110 * IN }).existingPlan.appliances[0].position).toEqual({ x: 55 * IN, y: flush })
+    expect(setBoxSize(p, 'a1', { angle: 45 }).existingPlan.appliances[0].angle).toBe(0)
+  })
+
+  it('in a corner, keeps to its own Wall while in reach', () => {
+    const corner = drawWall(room, 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN })
+    const onW2 = placeElement(corner, 'd1', 'dishwasher', { x: 110 * IN, y: 14 * IN })
+    expect(onW2.existingPlan.appliances[0]).toMatchObject({ angle: 90, wall: { wallId: 'w2' } })
+    expect(moveElement(onW2, 'd1', { x: 0, y: -IN }).existingPlan.appliances[0]).toMatchObject({ angle: 90, wall: { wallId: 'w2' } })
+  })
+
+  it('takes its linked Utility Points along when its Wall moves', () => {
+    const linked = linkUtilityPoint(placeElement(p, 'u1', 'outlet', { x: 50 * IN, y: 4 * IN }), 'u1', 'a1')
+    const moved = moveElement(linked, 'w1', { x: 10 * IN, y: 24 * IN }).existingPlan.utilityPoints[0]
+    expect(moved.position).toEqual({ x: 60 * IN, y: 28 * IN })
   })
 })
 

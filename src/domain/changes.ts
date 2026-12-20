@@ -24,8 +24,8 @@ const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wa
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
-// are sizes, not positions: an Opening is placed by its centre. A Cabinet against a Wall is placed by the middle of
-// its back, so a deeper Cabinet is a Modify, not a Relocate.
+// are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
+// middle of its back, so a deeper one is a Modify, not a Relocate.
 type Located = { id: string; kind: PlanElementKind; at: string; props: Record<string, unknown>; replaces?: string }
 function elements(plan: Plan): Located[] {
   const el = (e: { id: string; replaces?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
@@ -35,7 +35,7 @@ function elements(plan: Plan): Located[] {
     props: Object.fromEntries(Object.entries(e).filter(([k]) => !PLACING.has(k))),
     replaces: e.replaces,
   })
-  const backOf = (b: (typeof plan.cabinets)[number]) => {
+  const backOf = (b: (typeof plan.cabinets | typeof plan.appliances)[number]) => {
     if (!b.wall) return b.position
     const rad = (b.angle * Math.PI) / 180
     return { x: Math.round(b.position.x + (b.depth / 2) * Math.sin(rad)), y: Math.round(b.position.y - (b.depth / 2) * Math.cos(rad)) }
@@ -43,8 +43,8 @@ function elements(plan: Plan): Located[] {
   return [
     ...plan.walls.map((w) => el(w, 'wall', [w.start, w.angle])),
     ...plan.openings.map((o) => el(o, o.kind, [o.wallId, o.offset + o.width / 2])),
-    ...plan.cabinets.map((b) => el(b, b.kind, [backOf(b), b.angle])),
-    ...[...plan.appliances, ...plan.fixtures].map((b) => el(b, b.kind, [b.position, b.angle])),
+    ...[...plan.cabinets, ...plan.appliances].map((b) => el(b, b.kind, [backOf(b), b.angle])),
+    ...plan.fixtures.map((b) => el(b, b.kind, [b.position, b.angle])),
     ...plan.countertops.map((a) => el(a, 'countertop', a.points)),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
     ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),

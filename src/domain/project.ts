@@ -35,11 +35,11 @@ type BoxOf<K extends BoxKind> = {
   elevation: number
   finish?: string // e.g. "oak", "stainless": what it looks like, so refacing or a new colour is a Modify
 }
-// A Cabinet backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
+// A Cabinet or Appliance backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
 export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment }
-export type Appliance = BoxOf<ApplianceKind>
+export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
 
@@ -235,15 +235,16 @@ function fitOffset(plan: Plan, w: Wall, along: number, width: number) {
   return clamp(snap(along - width / 2), start, end - width)
 }
 
-// Seats a Cabinet against a Wall's face, kept within its clear span; centred, overhanging, if the span is too short.
-function attachTo(plan: Plan, c: Cabinet, w: Wall, along: number, side: 1 | -1): Cabinet {
+// Seats a Cabinet or Appliance against a Wall's face, kept within its clear span; centred, overhanging, if the span is
+// too short.
+function attachTo<B extends Cabinet | Appliance>(plan: Plan, b: B, w: Wall, along: number, side: 1 | -1): B {
   const { start, end } = clearSpan(plan, w)
-  const lo = start + c.width / 2
-  const hi = end - c.width / 2
+  const lo = start + b.width / 2
+  const hi = end - b.width / 2
   const a = lo > hi ? (start + end) / 2 : clamp(along, lo, hi)
-  const p = wallPoint(w, a, side * (w.thickness / 2 + c.depth / 2))
+  const p = wallPoint(w, a, side * (w.thickness / 2 + b.depth / 2))
   return {
-    ...c,
+    ...b,
     wall: { wallId: w.id, along: a, side },
     position: { x: Math.round(p.x), y: Math.round(p.y) },
     angle: side > 0 ? w.angle : (w.angle + 180) % 360,
@@ -251,7 +252,8 @@ function attachTo(plan: Plan, c: Cabinet, w: Wall, along: number, side: 1 | -1):
 }
 
 // Re-seats everything that hangs off a Wall after Walls change: Openings stay in their Wall's clear span (narrowed if
-// they no longer fit), attached Cabinets follow their Wall, and Cabinets whose Wall is gone stay put, free-standing.
+// they no longer fit), attached Cabinets and Appliances follow their Wall, and those whose Wall is gone stay put,
+// free-standing. An Appliance the Wall moves takes its linked Utility Points along.
 function refit(plan: Plan): Plan {
   const wallOf = (id: string) => plan.walls.find((w) => w.id === id)
   const openings = plan.openings.map((o) => {
@@ -259,14 +261,15 @@ function refit(plan: Plan): Plan {
     const width = Math.min(o.width, end - start)
     return { ...o, width, offset: clamp(o.offset, start, end - width) }
   })
-  const cabinets = plan.cabinets.map((c) => {
-    if (!c.wall) return c
-    const w = wallOf(c.wall.wallId)
-    if (w) return attachTo(plan, c, w, c.wall.along, c.wall.side)
-    const { wall: _, ...free } = c
-    return free
-  })
-  return { ...plan, openings, cabinets }
+  const follow = <B extends Cabinet | Appliance>(b: B): B => {
+    if (!b.wall) return b
+    const w = wallOf(b.wall.wallId)
+    if (w) return attachTo(plan, b, w, b.wall.along, b.wall.side)
+    const { wall: _, ...free } = b
+    return free as B // TypeScript can't see that B less its optional `wall` is still a B
+  }
+  const next = { ...plan, openings, cabinets: plan.cabinets.map(follow), appliances: plan.appliances.map(follow) }
+  return plan.appliances.reduce((p, a) => (a.wall ? carryUtilityPoints(plan, p, a.id) : p), next)
 }
 
 const box = (group: BoxGroup, label: string, w: number, d: number, h: number, elevation = 0) =>
@@ -290,10 +293,11 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   faucet: box('fixtures', 'Faucet', 2, 2, 14, 36),
 }
 
-const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet']
+// The cooktop sits in the Countertop and an Island stands free; neither attaches.
+const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'range', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']
 
-// Where a box dropped at `at` ends up: wall Cabinets attach to the nearest Wall, everything else stays put.
-// An attached Cabinet keeps to its Wall while in reach, so one in a corner doesn't flip to the other Wall.
+// Where a box dropped at `at` ends up: what backs onto a Wall attaches to the nearest one, everything else stays put.
+// An attached box keeps to its Wall while in reach, so one in a corner doesn't flip to the other Wall.
 function placeBox(plan: Plan, b: Box, at: Point): Box {
   const current = 'wall' in b ? b.wall?.wallId : undefined
   const w = SNAPS_TO_WALL.includes(b.kind) ? nearestWall(plan, at, (w) => w.id === current) : undefined
@@ -431,18 +435,18 @@ export function moveElement(doc: ProjectDocument, id: string, by: Point): Projec
 
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
 // its centre as it turns. (Cabinets are never Served Elements, so the lookup simply finds nothing for one.)
-function carryUtilityPoints(before: ProjectDocument, after: ProjectDocument, id: string): ProjectDocument {
-  const from = servedElements(before.existingPlan).find((b) => b.id === id)
-  const to = servedElements(after.existingPlan).find((b) => b.id === id)
+function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
+  const from = servedElements(before).find((b) => b.id === id)
+  const to = servedElements(after).find((b) => b.id === id)
   if (!from || !to) return after
   const turn = ((to.angle - from.angle) * Math.PI) / 180
-  const carried = after.existingPlan.utilityPoints.map((u) => {
+  const carried = after.utilityPoints.map((u) => {
     if (u.servedId !== id) return u
     const x = u.position.x - from.position.x
     const y = u.position.y - from.position.y
     return { ...u, position: snapPoint({ x: to.position.x + x * Math.cos(turn) - y * Math.sin(turn), y: to.position.y + x * Math.sin(turn) + y * Math.cos(turn) }) }
   })
-  return withPlan(after, { utilityPoints: carried })
+  return { ...after, utilityPoints: carried }
 }
 
 // Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the document as it was.
@@ -450,7 +454,7 @@ function updateBox(doc: ProjectDocument, id: string, change: (b: Box) => Box): P
   const plan = doc.existingPlan
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const list: Box[] = plan[group]
-    if (list.some((b) => b.id === id)) return carryUtilityPoints(doc, withPlan(doc, { [group]: list.map((b) => (b.id === id ? change(b) : b)) }), id)
+    if (list.some((b) => b.id === id)) return withPlan(doc, carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id))
   }
   return doc
 }
