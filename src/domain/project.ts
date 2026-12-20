@@ -115,10 +115,29 @@ export const duplicateProject = (doc: ProjectDocument, id: string, name: string)
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
-// The Wall that clicking `from` then `to` creates; null when both corners snap to the same point.
-export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thickness' | 'loadBearing'> | null {
-  const a = snapPoint(from)
-  const b = snapPoint(to)
+// A corner `at` of a Wall being drawn from `other`, moved onto one of `walls` no further than the new Wall is thick:
+// onto the nearest end, or failing that onto the nearest centreline it crosses, sliding along its own line from `other`
+// so its angle is kept. Never onto `other` itself, which would leave no Wall, e.g. one drawn on from another's end.
+// ponytail: the reach is the default thickness because every drawn Wall has it; use the Wall's own if that changes.
+function snapCorner(at: Point, other: Point, walls: Wall[]): Point {
+  const near = (qs: Point[]) =>
+    qs.filter((q) => distance(q, at) <= DEFAULT_WALL_THICKNESS && !touches(q, other)).sort((q, r) => distance(q, at) - distance(r, at))[0]
+  const crossings = walls.flatMap((w) => {
+    // The point `t` of the way from `other` to `at` that is on w's centreline, if it is between w's ends.
+    const [from, to] = [wallFrame(w, other), wallFrame(w, at)]
+    if (from.across === to.across) return [] // parallel: no crossing
+    const t = from.across / (from.across - to.across)
+    const along = from.along + t * (to.along - from.along)
+    if (along < 0 || along > w.length) return []
+    return [{ x: Math.round(other.x + t * (at.x - other.x)) || 0, y: Math.round(other.y + t * (at.y - other.y)) || 0 }]
+  })
+  return near(walls.flatMap((w) => [w.start, wallEnd(w)])) ?? near(crossings) ?? at
+}
+
+// The Wall that clicking `from` then `to` creates among `walls`; null when both corners snap to the same point.
+export function measureWall(from: Point, to: Point, walls: Wall[] = []): Omit<Wall, 'id' | 'thickness' | 'loadBearing'> | null {
+  const a = snapCorner(snapPoint(from), snapPoint(to), walls)
+  const b = snapCorner(snapPoint(to), a, walls)
   const dx = b.x - a.x
   const dy = b.y - a.y
   if (dx === 0 && dy === 0) return null
@@ -126,7 +145,7 @@ export function measureWall(from: Point, to: Point): Omit<Wall, 'id' | 'thicknes
 }
 
 export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Point): ProjectDocument {
-  const measured = measureWall(from, to)
+  const measured = measureWall(from, to, doc.existingPlan.walls)
   if (!measured) return doc
   const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
   return withPlan(doc, refit({ ...doc.existingPlan, walls: [...doc.existingPlan.walls, wall] }))
@@ -134,7 +153,7 @@ export function drawWall(doc: ProjectDocument, id: string, from: Point, to: Poin
 
 export function wallEnd(w: Wall): Point {
   const rad = (w.angle * Math.PI) / 180
-  return { x: Math.round(w.start.x + w.length * Math.cos(rad)), y: Math.round(w.start.y + w.length * Math.sin(rad)) }
+  return { x: Math.round(w.start.x + w.length * Math.cos(rad)) || 0, y: Math.round(w.start.y + w.length * Math.sin(rad)) || 0 } // || 0 turns -0 into 0
 }
 
 const isPositive = (v: number) => Number.isFinite(v) && v > 0

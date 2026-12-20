@@ -157,7 +157,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
   const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
   const linked = focus ? utilityPointsOf(plan, focus.id) : []
-  const preview = start && cursor ? measureWall(start, cursor) : null
+  const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
   const layout = printing ? printLayout(plan) : null
   const shownView = layout?.view ?? view

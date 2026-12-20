@@ -106,6 +106,58 @@ describe('deleting a Plan Element corrects the Existing Plan', () => {
   })
 })
 
+describe('a drawn Wall snaps its corners onto Walls within its thickness', () => {
+  const across = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 96 * IN, y: 0 })
+  const second = (from: { x: number; y: number }, to: { x: number; y: number }) => drawWall(across, 'w2', from, to).existingPlan.walls[1]
+
+  it('a corner drawn 1" from a Wall\'s end lands on that end', () => {
+    expect(second({ x: 97 * IN, y: IN }, { x: 97 * IN, y: 48 * IN }).start).toEqual({ x: 96 * IN, y: 0 })
+  })
+
+  it('a Wall drawn square to another and stopping 3" short of its centreline is lengthened to meet it', () => {
+    const w = second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: 3 * IN })
+    expect(w).toMatchObject({ start: { x: 48 * IN, y: 48 * IN }, length: 48 * IN, angle: 270 })
+  })
+
+  it('a Wall overshooting a crossing Wall\'s centreline by 3" is shortened to it', () => {
+    const w = second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: -3 * IN })
+    expect(w).toMatchObject({ length: 48 * IN, angle: 270 })
+  })
+
+  it('the start corner snaps onto a centreline the same way', () => {
+    expect(second({ x: 48 * IN, y: 2 * IN }, { x: 48 * IN, y: 48 * IN })).toMatchObject({ start: { x: 48 * IN, y: 0 }, length: 48 * IN })
+  })
+
+  it('a corner in reach of both an end and a centreline snaps to the end', () => {
+    expect(wallEnd(second({ x: 94 * IN, y: 48 * IN }, { x: 94 * IN, y: 2 * IN }))).toEqual({ x: 96 * IN, y: 0 })
+  })
+
+  it('a corner further than the Wall is thick from every Wall is only rounded to the inch', () => {
+    expect(wallEnd(second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN + 3, y: 5 * IN }))).toEqual({ x: 48 * IN, y: 5 * IN })
+  })
+
+  it('two in-line Walls drawn end to end meet exactly and join', () => {
+    const p = drawWall(across, 'w2', { x: 97 * IN, y: IN }, { x: 144 * IN, y: 0 })
+    expect(p.existingPlan.walls[1].start).toEqual({ x: 96 * IN, y: 0 })
+    expect(wallJoins(p, 'w1')).toEqual([{ end: 'end', otherId: 'w2' }])
+  })
+
+  it('a short Wall drawn on from another\'s end is kept, not snapped back onto its own start', () => {
+    expect(second({ x: 96 * IN, y: 0 }, { x: 96 * IN, y: 3 * IN })).toMatchObject({ start: { x: 96 * IN, y: 0 }, length: 3 * IN })
+  })
+
+  it('the preview measures the Wall that drawing will create', () => {
+    const [from, to] = [{ x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: 3 * IN }]
+    const { start, length, angle } = second(from, to)
+    expect(measureWall(from, to, across.existingPlan.walls)).toEqual({ start, length, angle })
+  })
+
+  it('a typed length never snaps', () => {
+    const p = drawWall(across, 'w2', { x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: 10 * IN })
+    expect(setWallLength(p, 'w2', 46 * IN).existingPlan.walls[1].length).toBe(46 * IN)
+  })
+})
+
 describe('measuring a Wall before it is drawn', () => {
   it('gives the snapped length and angle the drawn Wall will have', () => {
     const from = { x: 3, y: -2 }
