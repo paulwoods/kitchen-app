@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import type { Change } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
@@ -14,8 +14,9 @@ export const money = new Intl.NumberFormat('en-US', { style: 'currency', currenc
 export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
 
 // What a screen that isn't a Plan shares: an undo history of the Project document, Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y)
-// outside form fields, and the header with the screen links and Undo/Redo. `run` applies a command and saves it.
-export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocument) => void, screen: Screen) {
+// outside form fields, and the header with the screen links and Undo/Redo, then any `actions` of the screen's own. `run`
+// applies a command and saves it.
+export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocument) => void, screen: Screen, actions?: ReactNode) {
   const [history, setHistory] = useState(() => startHistory(project))
   const shown = history.present
   const run = (cmd: (d: ProjectDocument) => ProjectDocument) => {
@@ -62,6 +63,7 @@ export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocumen
       <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
         Redo
       </button>
+      {actions}
     </header>
   )
   return { shown, run, header }

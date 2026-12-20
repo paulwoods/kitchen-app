@@ -16,7 +16,7 @@ const $ = (c: number) => money.format(c / 100)
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded
 // against a Quote, Purchase or Permit.
 export function BudgetScreen({ project, onChange }: Props) {
-  const { shown, run, header } = useScreen(project, onChange, 'budget')
+  const { shown, run, header } = useScreen(project, onChange, 'budget', <button onClick={() => print()}>Print Budget summary</button>)
   const [draft, setDraft] = useState({ date: '', amount: '', payee: '', target: '' })
   const { total, byChange, unlinked } = budget(shown)
   const all = changes(shown)
@@ -40,7 +40,6 @@ export function BudgetScreen({ project, onChange }: Props) {
     <div className="editor">
       {header}
       <main className="tasks">
-        <button onClick={() => print()}>Print Budget summary</button>
         <label>
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
