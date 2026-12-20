@@ -225,6 +225,17 @@ describe('Utility Points following their Served Element', () => {
     ])
   })
 
+  it('turning the sink turns its drain and its supplies with it', () => {
+    const p = onProposedPlan(served, (d) => setBoxSize(d, 's1', { angle: 90 }))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:hot', 'relocate:cold'])
+    // Each was below the sink's centre; a quarter turn clockwise (screen y grows down) takes that to its left.
+    expect(proposedPlan(p).utilityPoints.map((u) => u.position)).toEqual([
+      { x: 50 * IN, y: 60 * IN },
+      { x: 50 * IN, y: 64 * IN },
+      { x: 50 * IN, y: 68 * IN },
+    ])
+  })
+
   it('a Utility Point detached in the Proposed Plan stays where it is when the sink moves', () => {
     const p = onProposedPlan(onProposedPlan(served, (d) => detachUtilityPoint(d, 'hot')), (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:cold'])

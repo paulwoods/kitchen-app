@@ -395,17 +395,22 @@ export function moveElement(doc: ProjectDocument, id: string, by: Point): Projec
   }
   if (plan.utilityPoints.some((u) => u.id === id))
     return updateUtilityPoint(doc, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
-  return carryUtilityPoints(doc, updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })), id)
+  return updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y }))
 }
 
-// A moved Served Element takes its linked Utility Points with it, by the same offset.
+// A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
+// its centre as it turns. (Cabinets are never Served Elements, so the lookup simply finds nothing for one.)
 function carryUtilityPoints(before: ProjectDocument, after: ProjectDocument, id: string): ProjectDocument {
   const from = servedElements(before.existingPlan).find((b) => b.id === id)
   const to = servedElements(after.existingPlan).find((b) => b.id === id)
   if (!from || !to) return after
-  const dx = to.position.x - from.position.x
-  const dy = to.position.y - from.position.y
-  const carried = after.existingPlan.utilityPoints.map((u) => (u.servedId === id ? { ...u, position: { x: u.position.x + dx, y: u.position.y + dy } } : u))
+  const turn = ((to.angle - from.angle) * Math.PI) / 180
+  const carried = after.existingPlan.utilityPoints.map((u) => {
+    if (u.servedId !== id) return u
+    const x = u.position.x - from.position.x
+    const y = u.position.y - from.position.y
+    return { ...u, position: snapPoint({ x: to.position.x + x * Math.cos(turn) - y * Math.sin(turn), y: to.position.y + x * Math.sin(turn) + y * Math.cos(turn) }) }
+  })
   return withPlan(after, { utilityPoints: carried })
 }
 
@@ -414,7 +419,7 @@ function updateBox(doc: ProjectDocument, id: string, change: (b: Box) => Box): P
   const plan = doc.existingPlan
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const list: Box[] = plan[group]
-    if (list.some((b) => b.id === id)) return withPlan(doc, { [group]: list.map((b) => (b.id === id ? change(b) : b)) })
+    if (list.some((b) => b.id === id)) return carryUtilityPoints(doc, withPlan(doc, { [group]: list.map((b) => (b.id === id ? change(b) : b)) }), id)
   }
   return doc
 }
