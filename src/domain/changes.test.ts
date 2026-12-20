@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize } from './project.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
 import { changes } from './changes.ts'
 
 const IN = 16
@@ -167,3 +167,77 @@ describe('moving or resizing in the Existing Plan: untouched follows, edited sta
   })
 })
 
+
+describe('Modify: the same Plan Element with different properties', () => {
+  it('lists each property that differs', () => {
+    const p = onProposedPlan(existing, (d) => setBoxSize(d, 's1', { width: 36 * IN, height: 10 * IN }))
+    expect(changes(p)).toEqual([{
+      id: 'modify:s1', kind: 'modify', elementId: 's1', elementKind: 'sink',
+      differences: [{ property: 'width', before: 33 * IN, after: 36 * IN }, { property: 'height', before: 9 * IN, after: 10 * IN }],
+    }])
+  })
+
+  it('refacing a Cabinet is a Modify of its finish', () => {
+    const oak = placeElement(existing, 'c1', 'island', { x: 60 * IN, y: 100 * IN })
+    const base = setBoxFinish(oak, 'c1', '  oak ')
+    expect(base.existingPlan.cabinets[0].finish).toBe('oak')
+    const p = onProposedPlan(base, (d) => setBoxFinish(d, 'c1', 'painted white'))
+    expect(changes(p)[0].differences).toEqual([{ property: 'finish', before: 'oak', after: 'painted white' }])
+    expect(proposedPlan(onProposedPlan(base, (d) => setBoxFinish(d, 'c1', ' '))).cabinets[0].finish).toBeUndefined()
+  })
+
+  it('a kept item moved and resized has both a Relocate and a Modify', () => {
+    const p = onProposedPlan(existing, (d) => setBoxSize(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', { width: 36 * IN }))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'modify:s1'])
+  })
+
+  it('a deeper Cabinet against a Wall keeps its back there: a Modify, not a Relocate', () => {
+    const withCabinet = placeElement(existing, 'c1', 'base-cabinet', { x: 30 * IN, y: 12 * IN })
+    const p = onProposedPlan(withCabinet, (d) => setBoxSize(d, 'c1', { depth: 30 * IN }))
+    expect(changes(p).map((c) => c.id)).toEqual(['modify:c1'])
+  })
+
+  it('an upgraded circuit rating and a new Flooring material are Modifies', () => {
+    const square = [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }]
+    const base = drawFlooring(placeElement(existing, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }), 'fl', square, 'Vinyl')
+    const p = onProposedPlan(base, (d) => setFlooringMaterial(setUtilityPoint(d, 'u1', { rating: '240 V 30 A' }), 'fl', 'Oak'))
+    expect(changes(p).map((c) => [c.id, c.differences])).toEqual([
+      ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
+      ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
+    ])
+  })
+})
+
+describe('Replace: a new Plan Element in place of an existing one', () => {
+  const fridge = linkUtilityPoint(placeElement(placeElement(existing, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), 'u1', 'outlet', { x: 100 * IN, y: 80 * IN }), 'u1', 'f1')
+  const swapped = onProposedPlan(fridge, (d) => replaceElement(d, 'f1', 'f2'))
+
+  it('is one Replace, not a Remove plus an Add', () => {
+    expect(changes(swapped)).toEqual([{ id: 'replace:f1', kind: 'replace', elementId: 'f2', elementKind: 'fridge', replaces: 'f1' }])
+  })
+
+  it('the new one starts where the old one stood, and takes over its Utility Points', () => {
+    const [f2] = proposedPlan(swapped).appliances
+    expect(f2).toMatchObject({ id: 'f2', replaces: 'f1', position: fridge.existingPlan.appliances[0].position })
+    expect(proposedPlan(swapped).utilityPoints[0].servedId).toBe('f2')
+  })
+
+  it('stands alone: moving or resizing the replacement is no Relocate or Modify', () => {
+    const p = onProposedPlan(swapped, (d) => setBoxFinish(moveElement(d, 'f2', { x: 12 * IN, y: 0 }), 'f2', 'stainless'))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:u1', 'replace:f1']) // its outlet follows it, as its own Relocate
+  })
+
+  it('replacing the replacement still replaces the original, under the same Change id', () => {
+    const p = onProposedPlan(swapped, (d) => replaceElement(d, 'f2', 'f3'))
+    expect(changes(p).map((c) => [c.id, c.elementId, c.replaces])).toEqual([['replace:f1', 'f3', 'f1']])
+  })
+
+  it('replacing an added item is still just an Add', () => {
+    const p = onProposedPlan(existing, (d) => replaceElement(placeElement(d, 'd1', 'dishwasher', { x: 30 * IN, y: 60 * IN }), 'd1', 'd2'))
+    expect(changes(p).map((c) => c.id)).toEqual(['add:d2'])
+  })
+
+  it('a Wall cannot be replaced, only removed or modified', () => {
+    expect(onProposedPlan(existing, (d) => replaceElement(d, 'w1', 'w2'))).toBe(existing)
+  })
+})

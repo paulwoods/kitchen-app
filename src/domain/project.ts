@@ -8,7 +8,7 @@ export type Wall = { id: string; start: Point; length: number; angle: number; th
 
 export type OpeningKind = 'door' | 'window' | 'cased-opening'
 // An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
-export type Opening = { id: string; kind: OpeningKind; wallId: string; offset: number; width: number; height: number; sillHeight: number }
+export type Opening = { id: string; replaces?: string; kind: OpeningKind; wallId: string; offset: number; width: number; height: number; sillHeight: number }
 
 export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island'
 export type ApplianceKind = 'range' | 'cooktop' | 'wall-oven' | 'fridge' | 'dishwasher' | 'microwave' | 'hood'
@@ -20,6 +20,7 @@ export type BoxKind = CabinetKind | ApplianceKind | FixtureKind
 // away from the front (front is clockwise of the width direction), `elevation` is the height of its bottom off the floor.
 type BoxOf<K extends BoxKind> = {
   id: string
+  replaces?: string
   kind: K
   position: Point
   angle: number
@@ -27,6 +28,7 @@ type BoxOf<K extends BoxKind> = {
   depth: number
   height: number
   elevation: number
+  finish?: string // e.g. "oak", "stainless": what it looks like, so refacing or a new colour is a Modify
 }
 // A Cabinet backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
@@ -37,13 +39,13 @@ export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
 
 // Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
-export type Countertop = { id: string; points: Point[]; height: number } // height: the counter top, off the floor
-export type Flooring = { id: string; points: Point[]; material: string }
+export type Countertop = { id: string; replaces?: string; points: Point[]; height: number } // height: the counter top, off the floor
+export type Flooring = { id: string; replaces?: string; points: Point[]; material: string }
 export type Space = { id: string; points: Point[]; name: string }
 
 export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register'
 // `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
-export type UtilityPoint = { id: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
+export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
 
 export type Plan = {
   walls: Wall[]
@@ -358,6 +360,20 @@ function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
+const REPLACEABLE = ['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'utilityPoints'] as const
+
+// Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
+// same place, carrying a "replaced by" link (`replaces`) back to the original, and takes over its Utility Points.
+// Replacing a replacement keeps the link to the original. Walls are removed or modified, never replaced.
+export function replaceElement(doc: ProjectDocument, id: string, newId: string): ProjectDocument {
+  const plan = doc.existingPlan
+  const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
+  if (!key) return doc
+  const swap = (e: Entry) => (e.id === id ? { ...e, id: newId, replaces: e.replaces ?? id } : e)
+  const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
+  return withPlan(doc, { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) })
+}
+
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
 export function moveElement(doc: ProjectDocument, id: string, by: Point): ProjectDocument {
   const plan = doc.existingPlan
@@ -414,6 +430,15 @@ export function setBoxSize(doc: ProjectDocument, id: string, size: BoxSize): Pro
   if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return doc
   if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
   return updateBox(doc, id, (b) => placeBox(doc.existingPlan, { ...b, ...size } as Box, b.position))
+}
+
+// A finish is trimmed; a blank one clears it.
+export function setBoxFinish(doc: ProjectDocument, id: string, finish: string): ProjectDocument {
+  const f = finish.trim()
+  return updateBox(doc, id, (b) => {
+    const { finish: _, ...rest } = b
+    return (f ? { ...rest, finish: f } : rest) as Box
+  })
 }
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>

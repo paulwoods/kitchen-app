@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
 import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
-import { changes, type Change } from './domain/changes.ts'
+import { changes, type Change, type Difference } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
@@ -22,6 +22,8 @@ import {
   placeElement,
   snap,
   setBoxSize,
+  setBoxFinish,
+  replaceElement,
   setCountertopHeight,
   setFlooringMaterial,
   setOpeningSize,
@@ -328,10 +330,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     <Field key={`${selected}-${label}-${value}`} label={label} value={value} commit={(t) => apply(set(t))} />
   )
   const spaceLine = (id: string) => <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
-  const deleteButton = (what: string) => (
-    <button className="danger" onClick={removeSelected}>
-      Delete {what} <kbd>Del</kbd>
-    </button>
+  const elementActions = (what: string) => (
+    <>
+      {screen === 'proposed' && !wall && !space && (
+        <button onClick={() => { const id = newId(); record(edit(replaceElement, selected!, id)); setSelected(id) }}>Replace {what}</button>
+      )}
+      <button className="danger" onClick={removeSelected}>
+        Delete {what} <kbd>Del</kbd>
+      </button>
+    </>
   )
 
   return (
@@ -507,7 +514,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 />
                 Load-bearing
               </label>
-              {deleteButton('Wall')}
+              {elementActions('Wall')}
             </>
           ) : opening ? (
             <>
@@ -516,7 +523,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
               {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
               {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
-              {deleteButton(OPENINGS[opening.kind].label)}
+              {elementActions(OPENINGS[opening.kind].label)}
             </>
           ) : box ? (
             <>
@@ -526,9 +533,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
+              {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
-              {deleteButton(BOXES[box.kind].label)}
+              {elementActions(BOXES[box.kind].label)}
             </>
           ) : utilityPoint ? (
             <>
@@ -552,7 +560,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               </label>
               {lengthField('Height off floor', utilityPoint.height, (v) => edit(setUtilityPoint, utilityPoint.id, { height: v }), 0)}
               {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => edit(setUtilityPoint, utilityPoint.id, { rating: t }))}
-              {deleteButton(UTILITIES[utilityPoint.kind].label)}
+              {elementActions(UTILITIES[utilityPoint.kind].label)}
             </>
           ) : countertop ? (
             <>
@@ -560,20 +568,20 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {spaceLine(countertop.id)}
               <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
               {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
-              {deleteButton('Countertop')}
+              {elementActions('Countertop')}
             </>
           ) : flooring ? (
             <>
               <h2>Flooring</h2>
               {spaceLine(flooring.id)}
               {textField('Material', flooring.material, (t) => edit(setFlooringMaterial, flooring.id, t))}
-              {deleteButton('Flooring')}
+              {elementActions('Flooring')}
             </>
           ) : space ? (
             <>
               <h2>Space</h2>
               {textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))}
-              {deleteButton('Space')}
+              {elementActions('Space')}
             </>
           ) : isAreaTool(mode) ? (
             <>
@@ -673,7 +681,12 @@ function Field({ label, value, commit }: { label: string; value: string; commit:
   )
 }
 
-const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate' } as const
+const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing' }
+const propertyValue = (v: Difference['before']) =>
+  v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
+// e.g. "finish: oak → painted white"
+const differenceText = (d: Difference) => `${PROPERTY_LABELS[d.property] ?? d.property}: ${propertyValue(d.before)} → ${propertyValue(d.after)}`
 const elementLabel = (k: Change['elementKind']) =>
   k === 'wall' ? 'Wall' : k === 'countertop' ? 'Countertop' : k === 'flooring' ? 'Flooring' : kindLabel(k)
 
@@ -693,6 +706,11 @@ function ChangeList({ changes, onSelect }: { changes: Change[]; onSelect: (id: s
               <li key={c.id}>
                 <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
                 {c.kind === 'remove' ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
+                {c.differences && (
+                  <ul className="differences">
+                    {c.differences.map((d) => <li key={d.property}>{differenceText(d)}</li>)}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
