@@ -13,27 +13,29 @@ export type Change = {
   kind: ChangeKind
   elementId: string
   elementKind: PlanElementKind
+  name?: string // the Plan Element's own name, if the Owner-Builder gave it one
   space?: string
   replaces?: string
   differences?: Difference[]
 }
 
-// Fields that place a Plan Element or link it, rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'servedId', 'replaces'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'servedId', 'replaces', 'name'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
 // middle of its back, so a deeper one is a Modify, not a Relocate.
-type Located = { id: string; kind: PlanElementKind; at: string; props: Record<string, unknown>; replaces?: string }
+type Located = { id: string; kind: PlanElementKind; at: string; props: Record<string, unknown>; replaces?: string; name?: string }
 function elements(plan: Plan): Located[] {
-  const el = (e: { id: string; replaces?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
+  const el = (e: { id: string; replaces?: string; name?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
     id: e.id,
     kind,
     at: JSON.stringify(at),
     props: Object.fromEntries(Object.entries(e).filter(([k]) => !PLACING.has(k))),
     replaces: e.replaces,
+    name: e.name,
   })
   const backOf = (b: (typeof plan.cabinets | typeof plan.appliances)[number]) => {
     if (!b.wall) return b.position
@@ -69,7 +71,8 @@ export function changes(doc: ProjectDocument): Change[] {
   const replaced = new Set([...after.values()].filter(isReplace).map((e) => e.replaces))
   const change = (kind: ChangeKind, e: Located, extra: Partial<Change> = {}): Change => {
     const space = spaceOf(kind === 'remove' ? doc.existingPlan : proposed, e.id)?.name
-    return { id: `${kind}:${extra.replaces ?? e.id}`, kind, elementId: e.id, elementKind: e.kind, ...(space && { space }), ...extra }
+    const name = (kind === 'remove' ? e : (after.get(e.id) ?? e)).name
+    return { id: `${kind}:${extra.replaces ?? e.id}`, kind, elementId: e.id, elementKind: e.kind, ...(name && { name }), ...(space && { space }), ...extra }
   }
   return [
     ...before.flatMap((e) => {
@@ -139,6 +142,7 @@ export function changePlan(doc: ProjectDocument): ChangePlan {
 // alters the Change shows.
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
-    Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string }[]))).find((e) => e.id === id)
-  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId)])]))
+    Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
+  const unnamed = (e?: { id: string; name?: string }) => e && { ...e, name: undefined } // a rename alters nothing done or ordered
+  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, unnamed(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))])]))
 }

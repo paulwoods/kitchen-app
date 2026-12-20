@@ -24,6 +24,7 @@ import {
   proposedPlan,
   placeElement,
   snap,
+  setBoxName,
   setBoxSize,
   setBoxFinish,
   replaceElement,
@@ -77,8 +78,13 @@ const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTI
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
 const UTILITY_R = 5 * 16 // 5" radius
 
-// A Served Element's name, numbered when the plan has more than one of its kind ("Sink 2").
+// A box's own name if it has one; otherwise its kind's.
+const boxName = (b: Box) => b.name ?? BOXES[b.kind].label
+
+// A box's own name if it has one; otherwise a Served Element's kind, numbered when the plan has more than one of its
+// kind ("Sink 2"), counting named ones too so numbers never shift on a rename.
 function servedName(plan: Plan, b: Box) {
+  if (b.name) return b.name
   const same = servedElements(plan).filter((o) => o.kind === b.kind)
   return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : BOXES[b.kind].label
 }
@@ -498,7 +504,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               />
               <text x={x} y={y} dominantBaseline="middle" className="label">
                 {/* name above, width below, just inside the front so a box over this one leaves them clear */}
-                <tspan x={x} dy="-0.6em">{BOXES[b.kind].label}</tspan>
+                <tspan x={x} dy="-0.6em">{boxName(b)}</tspan>
                 <tspan x={x} dy="1.2em">{formatLength(b.width)}</tspan>
               </text>
             </g>
@@ -573,6 +579,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           ) : box ? (
             <>
               <h2>{servedName(plan, box)}</h2>
+              {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
               {spaceLine(box.id)}
               {lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
@@ -581,7 +588,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
-              {elementActions(BOXES[box.kind].label)}
+              {elementActions(boxName(box))}
             </>
           ) : utilityPoint ? (
             <>

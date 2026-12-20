@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, replaceElement } from './project.ts'
-import { changes, changePlan } from './changes.ts'
+import { type ProjectDocument, correctExistingPlan, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement } from './project.ts'
+import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
 
@@ -341,5 +341,33 @@ describe('the Change Plan', () => {
     expect(plan).toEqual(existing.existingPlan)
     expect([...marks]).toEqual([])
     expect(arrows).toEqual([])
+  })
+})
+
+describe('a box\'s own name', () => {
+  it('is trimmed, and a blank one clears it', () => {
+    const named = setBoxName(existing, 's1', '  Prep sink ')
+    expect(named.existingPlan.fixtures[0].name).toBe('Prep sink')
+    expect(setBoxName(named, 's1', '  ').existingPlan.fixtures[0].name).toBeUndefined()
+  })
+
+  it('renaming makes no Change, and does not alter a Change\'s snapshot', () => {
+    expect(changes(onProposedPlan(existing, (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual([])
+    const moved = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+    expect(changeSnapshots(onProposedPlan(moved, (d) => setBoxName(d, 's1', 'Prep sink')))).toEqual(changeSnapshots(moved))
+  })
+
+  it('a Change carries its Plan Element\'s name: a Remove its Existing Plan name, others their Proposed Plan name', () => {
+    const named = setBoxName(existing, 's1', 'Prep sink')
+    expect(changes(onProposedPlan(named, (d) => deleteElement(d, 's1')))[0].name).toBe('Prep sink')
+    const p = onProposedPlan(named, (d) => setBoxName(moveElement(d, 's1', { x: 24 * IN, y: 0 }), 's1', 'Bar sink'))
+    expect(changes(p)[0]).toMatchObject({ kind: 'relocate', name: 'Bar sink' })
+    expect(changes(onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 })))[0].name).toBeUndefined()
+  })
+
+  it('a replacement keeps the name', () => {
+    const p = onProposedPlan(setBoxName(existing, 's1', 'Prep sink'), (d) => replaceElement(d, 's1', 's2'))
+    expect(proposedPlan(p).fixtures[0]).toMatchObject({ id: 's2', name: 'Prep sink' })
+    expect(changes(p)[0]).toMatchObject({ kind: 'replace', name: 'Prep sink' })
   })
 })

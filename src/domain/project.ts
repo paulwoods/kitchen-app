@@ -34,6 +34,7 @@ type BoxOf<K extends BoxKind> = {
   height: number
   elevation: number
   finish?: string // e.g. "oak", "stainless": what it looks like, so refacing or a new colour is a Modify
+  name?: string // the Owner-Builder's own name for it, e.g. "Prep sink", shown in place of its kind's: only a label, never a Change
 }
 // A Cabinet or Appliance backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
@@ -517,14 +518,16 @@ export function setBoxSize(doc: ProjectDocument, id: string, size: BoxSize): Pro
   return updateBox(doc, id, (b) => placeBox(doc.existingPlan, { ...b, ...size } as Box, b.position))
 }
 
-// A finish is trimmed; a blank one clears it.
-export function setBoxFinish(doc: ProjectDocument, id: string, finish: string): ProjectDocument {
-  const f = finish.trim()
+// A finish or name is trimmed; a blank one clears it.
+function setBoxText(doc: ProjectDocument, id: string, key: 'finish' | 'name', text: string): ProjectDocument {
+  const t = text.trim()
   return updateBox(doc, id, (b) => {
-    const { finish: _, ...rest } = b
-    return (f ? { ...rest, finish: f } : rest) as Box
+    const { [key]: _, ...rest } = b
+    return (t ? { ...rest, [key]: t } : rest) as Box
   })
 }
+export const setBoxFinish = (doc: ProjectDocument, id: string, finish: string) => setBoxText(doc, id, 'finish', finish)
+export const setBoxName = (doc: ProjectDocument, id: string, name: string) => setBoxText(doc, id, 'name', name)
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 
