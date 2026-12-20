@@ -496,8 +496,8 @@ type Entry = { id: string } & Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 // Untouched follows, edited stays, field by field: each field the Proposed Plan still has as `before` takes its
-// value from `after`. A new Plan Element or Space is always added. An Opening can't outlive its Wall, and a Utility
-// Point whose Served Element is gone is detached.
+// value from `after`; a replacement is merged against the original it `replaces`. A new Plan Element or Space is
+// always added. An Opening can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
@@ -505,7 +505,11 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
       const now = new Map((after[key] as Entry[]).map((e) => [e.id, e]))
       const kept = (proposed[key] as Entry[]).flatMap((e): Entry[] => {
         const [b, a] = [was.get(e.id), now.get(e.id)]
-        if (!b) return [e]
+        if (!b) {
+          // a replacement stands in for its original; one whose original is deleted stays, as an Add
+          const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
+          return [ob && oa ? mergeFields(ob, oa, e) : e]
+        }
         if (a) return [mergeFields(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
       })

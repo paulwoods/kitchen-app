@@ -307,6 +307,26 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:u1', 'replace:f1']) // its outlet follows it, as its own Relocate
   })
 
+  it('corrected in the Existing Plan, the original takes its replacement and the Utility Points with it', () => {
+    const p = correctExistingPlan(swapped, (d) => moveElement(d, 'f1', { x: -6 * IN, y: 0 }))
+    const [f1, f2] = [p.existingPlan.appliances[0], proposedPlan(p).appliances[0]]
+    expect(f2).toMatchObject({ id: 'f2', replaces: 'f1', position: f1.position })
+    expect(proposedPlan(p).utilityPoints[0]).toMatchObject({ position: p.existingPlan.utilityPoints[0].position, servedId: 'f2' })
+    expect(changes(p).map((c) => c.id)).toEqual(['replace:f1'])
+  })
+
+  it('a field edited on the replacement keeps what the Owner-Builder chose', () => {
+    const wider = onProposedPlan(swapped, (d) => setBoxSize(d, 'f2', { width: 42 * IN }))
+    const p = correctExistingPlan(wider, (d) => setBoxSize(moveElement(d, 'f1', { x: -6 * IN, y: 0 }), 'f1', { width: 33 * IN }))
+    expect(proposedPlan(p).appliances[0]).toMatchObject({ width: 42 * IN, position: p.existingPlan.appliances[0].position })
+  })
+
+  it('the replacement stays, as an Add, when its original is deleted from the Existing Plan', () => {
+    const p = correctExistingPlan(swapped, (d) => deleteElement(d, 'f1'))
+    expect(proposedPlan(p).appliances.map((a) => a.id)).toEqual(['f2'])
+    expect(changes(p).map((c) => c.id)).toEqual(['add:f2'])
+  })
+
   it('replacing the replacement still replaces the original, under the same Change id', () => {
     const p = onProposedPlan(swapped, (d) => replaceElement(d, 'f2', 'f3'))
     expect(changes(p).map((c) => [c.id, c.elementId, c.replaces])).toEqual([['replace:f1', 'f3', 'f1']])
