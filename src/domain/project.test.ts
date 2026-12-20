@@ -458,6 +458,37 @@ describe('Cabinets and Appliances snap end to end', () => {
   })
 })
 
+describe('overlapping drops are pushed out to touch their neighbour', () => {
+  const room = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const run = placeElement(room, 'c1', 'base-cabinet', { x: 50 * IN, y: 20 * IN }) // 38" to 62"
+  const xOf = (doc: ProjectDocument, id: string) => [...doc.existingPlan.cabinets, ...doc.existingPlan.appliances].find((b) => b.id === id)!.position.x
+
+  it('a dishwasher dropped half over a Base Cabinet ends up touching its nearer end', () => {
+    expect(xOf(placeElement(run, 'd1', 'dishwasher', { x: 60 * IN, y: 20 * IN }), 'd1')).toBe(74 * IN)
+    expect(xOf(placeElement(run, 'd1', 'dishwasher', { x: 40 * IN, y: 20 * IN }), 'd1')).toBe(26 * IN)
+  })
+
+  it('a dragged box is pushed out too', () => {
+    const p = placeElement(run, 'd1', 'dishwasher', { x: 90 * IN, y: 20 * IN })
+    expect(xOf(moveElement(p, 'd1', { x: -30 * IN, y: 0 }), 'd1')).toBe(74 * IN)
+  })
+
+  it('stays where it was dropped if the nearer end is blocked by another box', () => {
+    const pair = placeElement(run, 'c2', 'base-cabinet', { x: 74 * IN, y: 20 * IN }) // 62" to 86"
+    expect(xOf(placeElement(pair, 'd1', 'dishwasher', { x: 58 * IN, y: 20 * IN }), 'd1')).toBe(58 * IN)
+  })
+
+  it('stays where it was dropped if pushing out would go past the Wall\'s clear span', () => {
+    const fridgeAtEnd = placeElement(room, 'f1', 'fridge', { x: 20 * IN, y: 20 * IN }) // 2" to 38": 2" from the Wall's end
+    expect(xOf(placeElement(fridgeAtEnd, 'd1', 'dishwasher', { x: 16 * IN, y: 20 * IN }), 'd1')).toBe(16 * IN) // nearer end would put it at -10"
+  })
+
+  it('a hood over a range is not pushed out', () => {
+    const range = placeElement(room, 'r1', 'range', { x: 50 * IN, y: 20 * IN })
+    expect(xOf(placeElement(range, 'h1', 'hood', { x: 45 * IN, y: 20 * IN }), 'h1')).toBe(45 * IN)
+  })
+})
+
 describe('an Opening stops at a corner', () => {
   it('cannot run into the Wall meeting its own', () => {
     const corner = drawWall(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN })
