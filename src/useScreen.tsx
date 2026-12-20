@@ -1,0 +1,61 @@
+import { useEffect, useEffectEvent, useState } from 'react'
+import { commit, redo, startHistory, undo } from './domain/history.ts'
+import type { ProjectDocument } from './domain/project.ts'
+import { Link, projectPath, SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
+
+// A Trade, Phase or status as a heading or option reads it.
+export const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s === 'hvac' ? 'HVAC' : s[0].toUpperCase() + s.slice(1))
+
+// What a screen that isn't a Plan shares: an undo history of the Project document, Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y)
+// outside form fields, and the header with the screen links and Undo/Redo. `run` applies a command and saves it.
+export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocument) => void, screen: Screen) {
+  const [history, setHistory] = useState(() => startHistory(project))
+  const shown = history.present
+  const run = (cmd: (d: ProjectDocument) => ProjectDocument) => {
+    const next = cmd(shown)
+    if (next === shown) return
+    setHistory(commit(history, next))
+    onChange(next)
+  }
+  const travel = (step: typeof undo) => {
+    const h = step(history)
+    if (h === history) return
+    setHistory(h)
+    onChange(h.present)
+  }
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select')
+    if ((e.metaKey || e.ctrlKey) && !typing && ['z', 'y'].includes(e.key.toLowerCase())) {
+      e.preventDefault()
+      travel(e.key.toLowerCase() === 'y' || e.shiftKey ? redo : undo)
+    }
+  })
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const header = (
+    <header>
+      <Link href="/">← Projects</Link>
+      <h1>
+        {project.name} — {SCREEN_TITLES[screen]}
+      </h1>
+      <nav aria-label="Plans">
+        {SCREENS.map((s) => (
+          <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
+            {SCREEN_TITLES[s]}
+          </Link>
+        ))}
+      </nav>
+      <span className="gap" />
+      <button disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
+        Undo
+      </button>
+      <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
+        Redo
+      </button>
+    </header>
+  )
+  return { shown, run, header }
+}

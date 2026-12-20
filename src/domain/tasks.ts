@@ -17,13 +17,14 @@ export type Status = (typeof STATUSES)[number]
 
 // One unit of work. Most are generated from a Change and linked to it by `changeId`; the rest were added by hand.
 // An Orphaned Task (`orphaned`) belongs to a Change that no longer exists; it is flagged, never silently deleted.
-// `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it.
-export type Task = { id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; changeId?: string; orphaned?: true }
+// `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it; `subcontractorId`
+// is who does it, once assigned.
+export type Task = { id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; subcontractorId?: string; changeId?: string; orphaned?: true }
 
 // What the Owner-Builder made of a Task, as the Project document stores it: an edited or hand-added Task as it now
 // reads, or `null` for a generated Task deleted. An edited one is keyed by the generated Task's id; one added by
 // hand, or an Orphaned Task kept, by an id of its own.
-export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string }
+export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string; subcontractorId?: string }
 export type TaskOverrides = Record<string, TaskOverride | null>
 
 const HAND_ADDED = 'manual:'
@@ -132,7 +133,7 @@ export function tasks(doc: ProjectDocument): Task[] {
 
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
-const asOverride = ({ name, trade, phase, status, start, end }: Task): TaskOverride => ({ name, trade, phase, status, start, end })
+const asOverride = ({ name, trade, phase, status, start, end, subcontractorId }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId })
 
 // Edits a Task (its name, Trade or Phase); an unknown Task leaves the document as it was.
 export function editTask(doc: ProjectDocument, id: string, change: Partial<TaskOverride>): ProjectDocument {

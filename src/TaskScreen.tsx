@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
 import { newId } from './id.ts'
-import { commit, redo, startHistory, undo } from './domain/history.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, phaseOrderWarnings, tasks, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { Link, projectPath, SCREENS, SCREEN_TITLES } from './router.ts'
+import { subcontractors } from './domain/subcontractors.ts'
+import { titled, useScreen } from './useScreen.tsx'
 
 // A date committed once the Owner-Builder leaves the field (or presses Enter), not on every keystroke: half-typed
 // years would otherwise re-sort the list under them and each fill an Undo step. Keyed by value so Undo shows through.
@@ -21,63 +21,20 @@ function DateInput({ label, value, onCommit }: { label: string; value?: string; 
 }
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
-const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s[0].toUpperCase() + s.slice(1))
 
 // The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
-// scheduled, have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
+// scheduled, assigned a Subcontractor of its Trade, have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order is flagged, never refused.
 export function TaskScreen({ project, onChange }: Props) {
-  const [history, setHistory] = useState(() => startHistory(project))
+  const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
-  const shown = history.present
   const all = tasks(shown)
   const warnings = phaseOrderWarnings(shown)
-  const run = (cmd: (d: ProjectDocument) => ProjectDocument) => {
-    const next = cmd(shown)
-    if (next === shown) return
-    setHistory(commit(history, next))
-    onChange(next)
-  }
-  const travel = (step: typeof undo) => {
-    const h = step(history)
-    if (h === history) return
-    setHistory(h)
-    onChange(h.present)
-  }
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select')
-    if ((e.metaKey || e.ctrlKey) && !typing && ['z', 'y'].includes(e.key.toLowerCase())) {
-      e.preventDefault()
-      travel(e.key.toLowerCase() === 'y' || e.shiftKey ? redo : undo)
-    }
-  })
-  useEffect(() => {
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  const subs = subcontractors(shown)
 
   return (
     <div className="editor">
-      <header>
-        <Link href="/">← Projects</Link>
-        <h1>
-          {project.name} — {SCREEN_TITLES.tasks}
-        </h1>
-        <nav aria-label="Plans">
-          {SCREENS.map((s) => (
-            <Link key={s} href={projectPath(project.id, s)} aria-current={s === 'tasks' ? 'page' : undefined}>
-              {SCREEN_TITLES[s]}
-            </Link>
-          ))}
-        </nav>
-        <span className="gap" />
-        <button disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
-          Undo
-        </button>
-        <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
-          Redo
-        </button>
-      </header>
+      {header}
       <main className="tasks">
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
@@ -105,6 +62,16 @@ export function TaskScreen({ project, onChange }: Props) {
                             {titled(st)}
                           </option>
                         ))}
+                      </select>
+                      <select aria-label={`Subcontractor for ${t.name}`} value={t.subcontractorId ?? ''} onChange={(e) => run((d) => editTask(d, t.id, { subcontractorId: e.target.value || undefined }))}>
+                        <option value="">Unassigned</option>
+                        {subs
+                          .filter((sub) => sub.trades.includes(t.trade) || sub.id === t.subcontractorId)
+                          .map((sub) => (
+                            <option key={sub.id} value={sub.id}>
+                              {sub.name}
+                            </option>
+                          ))}
                       </select>
                       <select aria-label={`Trade for ${t.name}`} value={t.trade} onChange={(e) => run((d) => editTask(d, t.id, { trade: e.target.value as Trade }))}>
                         {TRADES.map((trade) => (

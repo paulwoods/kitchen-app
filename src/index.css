@@ -103,3 +103,10 @@ input[aria-invalid='true'] { outline: 2px solid #c00; }
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing) { stroke-width: 24; }
 .arrow { stroke: #1565c0; pointer-events: none; }
+.tasks form:has(fieldset) { flex-wrap: wrap; align-items: flex-start; }
+.picks { display: flex; flex-wrap: wrap; gap: 4px 12px; flex-basis: 100%; border: 1px solid #ddd; }
+.quotes { border-collapse: collapse; margin: 8px 0; }
+.quotes caption { text-align: left; color: #666; padding: 4px 0; white-space: nowrap; }
+.quotes td { border: 1px solid #ddd; padding: 8px 12px; vertical-align: top; min-width: 160px; }
+.quotes td.accepted { background: #e8f5e9; }
+.quotes .note { color: #b26a00; max-width: 240px; margin: 6px 0 0; }

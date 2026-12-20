@@ -1,4 +1,5 @@
 import { INCH } from './length.ts'
+import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
@@ -61,8 +62,17 @@ export type Plan = {
 }
 
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
-// `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any.
-export type ProjectDocument = { id: string; name: string; existingPlan: Plan; proposedPlan?: Plan; taskOverrides?: TaskOverrides }
+// `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`
+// and `quotes` until the first is recorded.
+export type ProjectDocument = {
+  id: string
+  name: string
+  existingPlan: Plan
+  proposedPlan?: Plan
+  taskOverrides?: TaskOverrides
+  subcontractors?: Subcontractor[]
+  quotes?: Quote[]
+}
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
 export const proposedPlan = (doc: ProjectDocument): Plan => doc.proposedPlan ?? doc.existingPlan
