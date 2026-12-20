@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
-import { Link } from './router.ts'
+import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
+import { changes, type Change } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
@@ -15,6 +16,8 @@ import {
   drawWall,
   measureWall,
   moveElement,
+  onProposedPlan,
+  proposedPlan,
   placeElement,
   snap,
   setBoxSize,
@@ -85,9 +88,9 @@ const CLOSE = 3 * 16
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc: ProjectDocument }
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
+type Props = { project: ProjectDocument; screen: Screen; onChange: (p: ProjectDocument) => void }
 
-export function PlanEditor({ project, onChange }: Props) {
+export function PlanEditor({ project, screen, onChange }: Props) {
   const [mode, setMode] = useState<Mode>('draw')
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
@@ -120,7 +123,11 @@ export function PlanEditor({ project, onChange }: Props) {
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
   const upp = Math.max(view.w / size.w, view.h / size.h)
 
-  const plan = (drag?.doc ?? project).existingPlan // a drag shows its result live and saves once on release
+  // Runs a command on the plan this screen shows.
+  const edit = <A extends unknown[]>(cmd: (d: ProjectDocument, ...args: A) => ProjectDocument, ...args: A) =>
+    screen === 'proposed' ? onProposedPlan(project, (d) => cmd(d, ...args)) : cmd(project, ...args)
+  const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
+  const plan = screen === 'proposed' ? proposedPlan(shown) : shown.existingPlan
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const wall = plan.walls.find((w) => w.id === selected)
   const opening = plan.openings.find((o) => o.id === selected)
@@ -137,7 +144,7 @@ export function PlanEditor({ project, onChange }: Props) {
 
   const removeSelected = () => {
     if (!selected) return
-    record(deleteElement(project, selected))
+    record(edit(deleteElement, selected))
     setSelected(null)
   }
 
@@ -196,7 +203,7 @@ export function PlanEditor({ project, onChange }: Props) {
 
   const place = (kind: ElementKind, at: Point) => {
     const id = newId()
-    const next = placeElement(project, id, kind, at)
+    const next = edit(placeElement, id, kind, at)
     if (next === project) return setNotice(`A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
     record(next)
     setNotice(null)
@@ -208,10 +215,10 @@ export function PlanEditor({ project, onChange }: Props) {
     const id = newId()
     const next =
       tool === 'countertop'
-        ? drawCountertop(project, id, corners)
+        ? edit(drawCountertop, id, corners)
         : tool === 'flooring'
-          ? drawFlooring(project, id, corners, areaText)
-          : drawSpace(project, id, corners, areaText)
+          ? edit(drawFlooring, id, corners, areaText)
+          : edit(drawSpace, id, corners, areaText)
     // The domain refused; say what each kind of area needs rather than guessing which rule failed.
     if (next === project)
       return setNotice(
@@ -236,7 +243,7 @@ export function PlanEditor({ project, onChange }: Props) {
     }
     if (mode !== 'draw') return place(mode, p)
     if (start) {
-      const next = drawWall(project, newId(), start, p)
+      const next = edit(drawWall, newId(), start, p)
       if (next !== project) record(next)
     }
     setStart(p) // chain: the next Wall starts where this one ended
@@ -274,7 +281,7 @@ export function PlanEditor({ project, onChange }: Props) {
     setCursor(p)
     if (!drag) return
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
-    setDrag({ ...drag, doc: by.x || by.y ? moveElement(project, drag.id, by) : project })
+    setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : project })
   }
 
   const onPointerUp = () => {
@@ -288,7 +295,7 @@ export function PlanEditor({ project, onChange }: Props) {
     setStart(null)
     setCorners([])
     setNotice(null)
-    setAreaText(m === 'space' && !project.existingPlan.spaces.length ? 'Kitchen' : '')
+    setAreaText(m === 'space' && !plan.spaces.length ? 'Kitchen' : '')
     if (m !== 'select') setSelected(null)
   }
 
@@ -330,7 +337,16 @@ export function PlanEditor({ project, onChange }: Props) {
     <div className="editor">
       <header>
         <Link href="/">← Projects</Link>
-        <h1>{project.name} — Existing Plan</h1>
+        <h1>
+          {project.name} — {SCREEN_TITLES[screen]}
+        </h1>
+        <nav aria-label="Plans">
+          {SCREENS.map((s) => (
+            <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
+              {SCREEN_TITLES[s]}
+            </Link>
+          ))}
+        </nav>
         <button aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
         </button>
@@ -479,14 +495,14 @@ export function PlanEditor({ project, onChange }: Props) {
             <>
               <h2>Wall</h2>
               {spaceLine(wall.id)}
-              {lengthField('Length', wall.length, (v) => setWallLength(project, wall.id, v))}
-              {angleField(wall.angle, (v) => setWallAngle(project, wall.id, v))}
-              {lengthField('Thickness', wall.thickness, (v) => setWallThickness(project, wall.id, v))}
+              {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
+              {angleField(wall.angle, (v) => edit(setWallAngle, wall.id, v))}
+              {lengthField('Thickness', wall.thickness, (v) => edit(setWallThickness, wall.id, v))}
               <label className="check">
                 <input
                   type="checkbox"
                   checked={wall.loadBearing}
-                  onChange={(e) => record(setWallLoadBearing(project, wall.id, e.target.checked))}
+                  onChange={(e) => record(edit(setWallLoadBearing, wall.id, e.target.checked))}
                 />
                 Load-bearing
               </label>
@@ -496,20 +512,20 @@ export function PlanEditor({ project, onChange }: Props) {
             <>
               <h2>{OPENINGS[opening.kind].label}</h2>
               {spaceLine(opening.id)}
-              {lengthField('Width', opening.width, (v) => setOpeningSize(project, opening.id, { width: v }))}
-              {lengthField('Height', opening.height, (v) => setOpeningSize(project, opening.id, { height: v }))}
-              {lengthField('Sill height', opening.sillHeight, (v) => setOpeningSize(project, opening.id, { sillHeight: v }), 0)}
+              {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
+              {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
+              {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
               {deleteButton(OPENINGS[opening.kind].label)}
             </>
           ) : box ? (
             <>
               <h2>{servedName(plan, box)}</h2>
               {spaceLine(box.id)}
-              {lengthField('Width', box.width, (v) => setBoxSize(project, box.id, { width: v }))}
-              {lengthField('Depth', box.depth, (v) => setBoxSize(project, box.id, { depth: v }))}
-              {lengthField('Height', box.height, (v) => setBoxSize(project, box.id, { height: v }))}
-              {lengthField('Height off floor', box.elevation, (v) => setBoxSize(project, box.id, { elevation: v }), 0)}
-              {!('wall' in box && box.wall) && angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
+              {lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
+              {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
+              {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
+              {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
+              {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {deleteButton(BOXES[box.kind].label)}
             </>
@@ -522,7 +538,7 @@ export function PlanEditor({ project, onChange }: Props) {
                 <select
                   value={utilityPoint.servedId ?? ''}
                   onChange={(e) =>
-                    record(e.target.value ? linkUtilityPoint(project, utilityPoint.id, e.target.value) : detachUtilityPoint(project, utilityPoint.id))
+                    record(e.target.value ? edit(linkUtilityPoint, utilityPoint.id, e.target.value) : edit(detachUtilityPoint, utilityPoint.id))
                   }
                 >
                   <option value="">Nothing (detached)</option>
@@ -533,8 +549,8 @@ export function PlanEditor({ project, onChange }: Props) {
                   ))}
                 </select>
               </label>
-              {lengthField('Height off floor', utilityPoint.height, (v) => setUtilityPoint(project, utilityPoint.id, { height: v }), 0)}
-              {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => setUtilityPoint(project, utilityPoint.id, { rating: t }))}
+              {lengthField('Height off floor', utilityPoint.height, (v) => edit(setUtilityPoint, utilityPoint.id, { height: v }), 0)}
+              {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => edit(setUtilityPoint, utilityPoint.id, { rating: t }))}
               {deleteButton(UTILITIES[utilityPoint.kind].label)}
             </>
           ) : countertop ? (
@@ -542,20 +558,20 @@ export function PlanEditor({ project, onChange }: Props) {
               <h2>Countertop</h2>
               {spaceLine(countertop.id)}
               <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
-              {lengthField('Counter height', countertop.height, (v) => setCountertopHeight(project, countertop.id, v))}
+              {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
               {deleteButton('Countertop')}
             </>
           ) : flooring ? (
             <>
               <h2>Flooring</h2>
               {spaceLine(flooring.id)}
-              {textField('Material', flooring.material, (t) => setFlooringMaterial(project, flooring.id, t))}
+              {textField('Material', flooring.material, (t) => edit(setFlooringMaterial, flooring.id, t))}
               {deleteButton('Flooring')}
             </>
           ) : space ? (
             <>
               <h2>Space</h2>
-              {textField('Name', space.name, (t) => setSpaceName(project, space.id, t))}
+              {textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))}
               {deleteButton('Space')}
             </>
           ) : isAreaTool(mode) ? (
@@ -577,6 +593,7 @@ export function PlanEditor({ project, onChange }: Props) {
                   : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
             </p>
           )}
+          {screen === 'proposed' && <ChangeList changes={changes(shown)} onSelect={(id) => (pickMode('select'), setSelected(id))} />}
         </aside>
       </div>
     </div>
@@ -652,5 +669,34 @@ function Field({ label, value, commit }: { label: string; value: string; commit:
         onKeyDown={(e) => e.key === 'Enter' && apply()}
       />
     </label>
+  )
+}
+
+const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate' } as const
+const elementLabel = (k: Change['elementKind']) =>
+  k === 'wall' ? 'Wall' : k === 'countertop' ? 'Countertop' : k === 'flooring' ? 'Flooring' : kindLabel(k)
+
+// Every Change, grouped by Space; clicking one selects its Plan Element (a removed one is no longer on this plan).
+function ChangeList({ changes, onSelect }: { changes: Change[]; onSelect: (id: string) => void }) {
+  const group = (c: Change) => c.space ?? 'No Space'
+  const spaces = [...new Set(changes.map(group))]
+  return (
+    <section className="changes">
+      <h2>Changes</h2>
+      {!changes.length && <p className="hint">None yet: edit the Proposed Plan.</p>}
+      {spaces.map((space) => (
+        <section key={space}>
+          <h3>{space}</h3>
+          <ul>
+            {changes.filter((c) => group(c) === space).map((c) => (
+              <li key={c.id}>
+                <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
+                {c.kind === 'remove' ? elementLabel(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{elementLabel(c.elementKind)}</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
   )
 }

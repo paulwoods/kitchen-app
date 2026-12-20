@@ -57,7 +57,20 @@ export type Plan = {
   utilityPoints: UtilityPoint[]
 }
 
-export type ProjectDocument = { id: string; name: string; existingPlan: Plan }
+// `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
+export type ProjectDocument = { id: string; name: string; existingPlan: Plan; proposedPlan?: Plan }
+
+// The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
+export const proposedPlan = (doc: ProjectDocument): Plan => doc.proposedPlan ?? doc.existingPlan
+
+// Every command below edits `doc.existingPlan`; this runs one on the Proposed Plan instead. A refused edit returns
+// `doc` itself, as the commands do. ponytail: relies on every command reading and writing only `existingPlan`; make
+// commands take a Plan if one ever needs both plans.
+export function onProposedPlan(doc: ProjectDocument, edit: (d: ProjectDocument) => ProjectDocument): ProjectDocument {
+  const plan = proposedPlan(doc)
+  const edited = edit({ ...doc, existingPlan: plan }).existingPlan
+  return edited === plan ? doc : { ...doc, proposedPlan: edited }
+}
 
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
 

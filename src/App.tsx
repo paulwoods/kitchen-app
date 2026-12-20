@@ -76,7 +76,7 @@ export default function App() {
     return (
       <>
         {banner}
-        <PlanEditor key={project.id} project={project} onChange={save} />
+        <PlanEditor key={`${project.id}/${route.screen}`} project={project} screen={route.screen} onChange={save} />
       </>
     )
   }
