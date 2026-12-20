@@ -6,20 +6,28 @@ import {
   BOXES,
   DEFAULT_WALL_THICKNESS,
   OPENINGS,
+  cabinetsUnder,
   deleteElement,
+  drawCountertop,
+  drawFlooring,
+  drawSpace,
   drawWall,
   measureWall,
   moveElement,
   placeElement,
   snap,
   setBoxSize,
+  setCountertopHeight,
+  setFlooringMaterial,
   setOpeningSize,
+  setSpaceName,
   setWallAngle,
   setWallLength,
   setWallLoadBearing,
   setWallThickness,
   wallEnd,
   wallPoint,
+  spaceOf,
   type Box,
   type ElementKind,
   type Opening,
@@ -43,7 +51,14 @@ const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
 const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : BOXES[k]).label
 
-type Mode = 'draw' | 'select' | ElementKind // an ElementKind means "click the plan to place one"
+// Areas are drawn corner by corner; Flooring and Spaces take their material or name before they are finished.
+const AREA_TOOLS = { countertop: 'Countertop', flooring: 'Flooring', space: 'Space' } as const
+type AreaTool = keyof typeof AREA_TOOLS
+const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
+// Within this of the first corner, a click closes the area.
+const CLOSE = 3 * 16
+
+type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc: ProjectDocument }
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -54,6 +69,8 @@ export function PlanEditor({ project, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [corners, setCorners] = useState<Point[]>([])
+  const [areaText, setAreaText] = useState('')
   const svgRef = useRef<SVGSVGElement>(null)
 
   const plan = (drag?.doc ?? project).existingPlan // a drag shows its result live and saves once on release
@@ -61,6 +78,9 @@ export function PlanEditor({ project, onChange }: Props) {
   const wall = plan.walls.find((w) => w.id === selected)
   const opening = plan.openings.find((o) => o.id === selected)
   const box = boxes.find((b) => b.id === selected)
+  const countertop = plan.countertops.find((t) => t.id === selected)
+  const flooring = plan.flooring.find((f) => f.id === selected)
+  const space = plan.spaces.find((s) => s.id === selected)
   const preview = start && cursor ? measureWall(start, cursor) : null
 
   const removeSelected = () => {
@@ -72,8 +92,10 @@ export function PlanEditor({ project, onChange }: Props) {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       setStart(null)
+      setCorners([])
       if (mode !== 'draw') setMode('select')
     }
+    if (e.key === 'Enter' && isAreaTool(mode)) finishArea(mode)
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     const modified = e.metaKey || e.ctrlKey || e.altKey
     if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
@@ -102,9 +124,36 @@ export function PlanEditor({ project, onChange }: Props) {
     setSelected(id)
   }
 
+  function finishArea(tool: AreaTool) {
+    const id = newId()
+    const next =
+      tool === 'countertop'
+        ? drawCountertop(project, id, corners)
+        : tool === 'flooring'
+          ? drawFlooring(project, id, corners, areaText)
+          : drawSpace(project, id, corners, areaText)
+    // The domain refused; say what each kind of area needs rather than guessing which rule failed.
+    if (next === project)
+      return setNotice(
+        tool === 'countertop'
+          ? 'A Countertop needs at least three corners and must cover a Base Cabinet or Island.'
+          : `${AREA_TOOLS[tool]} needs at least three corners and a ${tool === 'flooring' ? 'material' : 'name'}; press Enter when ready.`,
+      )
+    onChange(next)
+    setCorners([])
+    setNotice(null)
+    setMode('select')
+    setSelected(id)
+  }
+
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     const p = toPlan(e)
     if (mode === 'select') return
+    if (isAreaTool(mode)) {
+      const first = corners[0]
+      if (corners.length >= 3 && Math.hypot(p.x - first.x, p.y - first.y) <= CLOSE) return finishArea(mode)
+      return setCorners([...corners, p])
+    }
     if (mode !== 'draw') return place(mode, p)
     if (start) {
       const next = drawWall(project, newId(), start, p)
@@ -138,7 +187,9 @@ export function PlanEditor({ project, onChange }: Props) {
   const pickMode = (m: Mode) => {
     setMode(m)
     setStart(null)
+    setCorners([])
     setNotice(null)
+    setAreaText(m === 'space' && !project.existingPlan.spaces.length ? 'Kitchen' : '')
     if (m !== 'select') setSelected(null)
   }
 
@@ -166,6 +217,10 @@ export function PlanEditor({ project, onChange }: Props) {
       }}
     />
   )
+  const textField = (label: string, value: string, set: (t: string) => ProjectDocument) => (
+    <Field key={`${selected}-${label}-${value}`} label={label} value={value} commit={(t) => apply(set(t))} />
+  )
+  const spaceLine = (id: string) => <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
   const deleteButton = (what: string) => (
     <button className="danger" onClick={removeSelected}>
       Delete {what} <kbd>Del</kbd>
@@ -180,6 +235,11 @@ export function PlanEditor({ project, onChange }: Props) {
         <button aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
         </button>
+        {Object.entries(AREA_TOOLS).map(([tool, name]) => (
+          <button key={tool} aria-pressed={mode === tool} onClick={() => pickMode(tool as AreaTool)}>
+            {name}
+          </button>
+        ))}
         <button aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
         </button>
@@ -219,7 +279,7 @@ export function PlanEditor({ project, onChange }: Props) {
             const kind = e.dataTransfer.getData('text/plain')
             if (isElementKind(kind)) place(kind, toPlan(e))
           }}
-          className={mode === 'draw' || mode === 'select' ? mode : 'place'}
+          className={mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
@@ -227,6 +287,12 @@ export function PlanEditor({ project, onChange }: Props) {
             </pattern>
           </defs>
           <rect x={-WIDTH} y={-HEIGHT} width={3 * WIDTH} height={3 * HEIGHT} fill="url(#grid)" />
+          {plan.spaces.map((a) => (
+            <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab(a.id)} />
+          ))}
+          {plan.flooring.map((a) => (
+            <AreaShape key={a.id} points={a.points} kind="flooring" label={a.material} selected={a.id === selected} onPointerDown={grab(a.id)} />
+          ))}
           {plan.walls.map((w) => {
             const end = wallEnd(w)
             return (
@@ -264,6 +330,12 @@ export function PlanEditor({ project, onChange }: Props) {
               </text>
             </g>
           ))}
+          {plan.countertops.map((a) => (
+            <AreaShape key={a.id} points={a.points} kind="countertop" selected={a.id === selected} onPointerDown={grab(a.id)} />
+          ))}
+          {corners.length > 0 && (
+            <polyline points={[...corners, ...(cursor ? [cursor] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
+          )}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
@@ -282,6 +354,7 @@ export function PlanEditor({ project, onChange }: Props) {
           {wall ? (
             <>
               <h2>Wall</h2>
+              {spaceLine(wall.id)}
               {lengthField('Length', wall.length, (v) => setWallLength(project, wall.id, v))}
               {angleField(wall.angle, (v) => setWallAngle(project, wall.id, v))}
               {lengthField('Thickness', wall.thickness, (v) => setWallThickness(project, wall.id, v))}
@@ -298,6 +371,7 @@ export function PlanEditor({ project, onChange }: Props) {
           ) : opening ? (
             <>
               <h2>{OPENINGS[opening.kind].label}</h2>
+              {spaceLine(opening.id)}
               {lengthField('Width', opening.width, (v) => setOpeningSize(project, opening.id, { width: v }))}
               {lengthField('Height', opening.height, (v) => setOpeningSize(project, opening.id, { height: v }))}
               {lengthField('Sill height', opening.sillHeight, (v) => setOpeningSize(project, opening.id, { sillHeight: v }), 0)}
@@ -306,12 +380,44 @@ export function PlanEditor({ project, onChange }: Props) {
           ) : box ? (
             <>
               <h2>{BOXES[box.kind].label}</h2>
+              {spaceLine(box.id)}
               {lengthField('Width', box.width, (v) => setBoxSize(project, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => setBoxSize(project, box.id, { depth: v }))}
               {lengthField('Height', box.height, (v) => setBoxSize(project, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => setBoxSize(project, box.id, { elevation: v }), 0)}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => setBoxSize(project, box.id, { angle: v }))}
               {deleteButton(BOXES[box.kind].label)}
+            </>
+          ) : countertop ? (
+            <>
+              <h2>Countertop</h2>
+              {spaceLine(countertop.id)}
+              <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
+              {lengthField('Counter height', countertop.height, (v) => setCountertopHeight(project, countertop.id, v))}
+              {deleteButton('Countertop')}
+            </>
+          ) : flooring ? (
+            <>
+              <h2>Flooring</h2>
+              {spaceLine(flooring.id)}
+              {textField('Material', flooring.material, (t) => setFlooringMaterial(project, flooring.id, t))}
+              {deleteButton('Flooring')}
+            </>
+          ) : space ? (
+            <>
+              <h2>Space</h2>
+              {textField('Name', space.name, (t) => setSpaceName(project, space.id, t))}
+              {deleteButton('Space')}
+            </>
+          ) : isAreaTool(mode) ? (
+            <>
+              {mode !== 'countertop' && (
+                <label>
+                  {mode === 'flooring' ? 'Material' : 'Name'}
+                  <input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={mode === 'flooring' ? 'e.g. Oak strip' : 'e.g. Dining'} />
+                </label>
+              )}
+              <p className="hint">Click each corner; click the first corner or press Enter to finish. Esc cancels.</p>
             </>
           ) : (
             <p className="hint">
@@ -342,6 +448,21 @@ function OpeningShape({ o, w, selected, onPointerDown }: { o: Opening; w: Wall; 
           <line x1={a.x} y1={a.y} x2={leaf.x} y2={leaf.y} strokeWidth={12} className="mark" />
           <path d={`M ${b.x} ${b.y} A ${o.width} ${o.width} 0 0 1 ${leaf.x} ${leaf.y}`} strokeWidth={6} className="mark swing" />
         </>
+      )}
+    </g>
+  )
+}
+
+// A Countertop, Flooring or Space: selected by its outline (and label), so clicks inside reach what sits on it.
+function AreaShape({ points, kind, label, selected, onPointerDown }: { points: Point[]; kind: AreaTool; label?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+  const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
+  return (
+    <g onPointerDown={onPointerDown} className={`area ${kind}${selected ? ' selected' : ''}`}>
+      <polygon points={points.map((q) => `${q.x},${q.y}`).join(' ')} />
+      {label && (
+        <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
+          {label}
+        </text>
       )}
     </g>
   )

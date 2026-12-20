@@ -36,14 +36,28 @@ export type Appliance = BoxOf<ApplianceKind>
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
 
-export type Plan = { walls: Wall[]; openings: Opening[]; cabinets: Cabinet[]; appliances: Appliance[]; fixtures: Fixture[] }
+// Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
+export type Countertop = { id: string; points: Point[]; height: number } // height: the counter top, off the floor
+export type Flooring = { id: string; points: Point[]; material: string }
+export type Space = { id: string; points: Point[]; name: string }
+
+export type Plan = {
+  walls: Wall[]
+  openings: Opening[]
+  cabinets: Cabinet[]
+  appliances: Appliance[]
+  fixtures: Fixture[]
+  countertops: Countertop[]
+  flooring: Flooring[]
+  spaces: Space[]
+}
 
 export type ProjectDocument = { id: string; name: string; existingPlan: Plan }
 
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
 
 export function createProject(id: string, name: string): ProjectDocument {
-  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [] } }
+  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], flooring: [], spaces: [] } }
 }
 
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
@@ -105,8 +119,12 @@ export function deleteElement(doc: ProjectDocument, id: string): ProjectDocument
     cabinets: plan.cabinets.filter((b) => b.id !== id),
     appliances: plan.appliances.filter((b) => b.id !== id),
     fixtures: plan.fixtures.filter((b) => b.id !== id),
+    countertops: plan.countertops.filter((a) => a.id !== id),
+    flooring: plan.flooring.filter((a) => a.id !== id),
+    spaces: plan.spaces.filter((a) => a.id !== id),
   })
-  const changed = (['walls', 'openings', 'cabinets', 'appliances', 'fixtures'] as const).some((k) => next[k].length !== plan[k].length)
+  const keys = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces'] as const
+  const changed = keys.some((k) => next[k].length !== plan[k].length)
   return changed ? { ...doc, existingPlan: next } : doc
 }
 
@@ -267,6 +285,12 @@ export function moveElement(doc: ProjectDocument, id: string, by: Point): Projec
   }
   const wall = plan.walls.find((w) => w.id === id)
   if (wall) return updateWall(doc, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
+  for (const key of ['countertops', 'flooring', 'spaces'] as const) {
+    const list: { id: string; points: Point[] }[] = plan[key]
+    if (!list.some((a) => a.id === id)) continue
+    const shift = (q: Point) => snapPoint({ x: q.x + by.x, y: q.y + by.y })
+    return withPlan(doc, { [key]: list.map((a) => (a.id === id ? { ...a, points: a.points.map(shift) } : a)) })
+  }
   return updateBox(doc, id, (b) => placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y }))
 }
 
@@ -306,4 +330,110 @@ export function setOpeningSize(doc: ProjectDocument, id: string, size: OpeningSi
   if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return doc
   const offset = fitOffset(plan, w, o.offset + o.width / 2, width)
   return withPlan(doc, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
+}
+
+// Shoelace area; positive when the corners run clockwise on screen.
+const signedArea = (pts: Point[]) => pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]; return sum + p.x * q.y - q.x * p.y }, 0) / 2
+
+// The snapped corners of an area, or null when they don't enclose one.
+function area(points: Point[]): Point[] | null {
+  const pts = points.map(snapPoint)
+  return pts.length >= 3 && signedArea(pts) !== 0 ? pts : null
+}
+
+// Ray casting; a point exactly on an edge may fall either way.
+function inside(pts: Point[], p: Point): boolean {
+  let hit = false
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i]
+    const b = pts[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit
+  }
+  return hit
+}
+
+const CARRIES_COUNTERTOP: CabinetKind[] = ['base-cabinet', 'island']
+
+// The Base Cabinets and Islands whose centre a Countertop covers.
+export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
+  const t = plan.countertops.find((t) => t.id === countertopId)
+  return t ? plan.cabinets.filter((c) => CARRIES_COUNTERTOP.includes(c.kind) && inside(t.points, c.position)) : []
+}
+
+export const COUNTER_HEIGHT = 36 * INCH
+
+// A Countertop is one continuous run; it must span at least one Cabinet.
+export function drawCountertop(doc: ProjectDocument, id: string, points: Point[]): ProjectDocument {
+  const pts = area(points)
+  if (!pts) return doc
+  const plan = { ...doc.existingPlan, countertops: [...doc.existingPlan.countertops, { id, points: pts, height: COUNTER_HEIGHT }] }
+  return cabinetsUnder(plan, id).length ? withPlan(doc, plan) : doc
+}
+
+// An area's text (a Flooring material, a Space name) is trimmed and never blank.
+const label = (text: string) => text.trim() || null
+
+export function drawFlooring(doc: ProjectDocument, id: string, points: Point[], material: string): ProjectDocument {
+  const pts = area(points)
+  const m = label(material)
+  return pts && m ? withPlan(doc, { flooring: [...doc.existingPlan.flooring, { id, points: pts, material: m }] }) : doc
+}
+
+export function setFlooringMaterial(doc: ProjectDocument, id: string, material: string): ProjectDocument {
+  const m = label(material)
+  return m ? withPlan(doc, { flooring: doc.existingPlan.flooring.map((f) => (f.id === id ? { ...f, material: m } : f)) }) : doc
+}
+
+export function drawSpace(doc: ProjectDocument, id: string, points: Point[], name: string): ProjectDocument {
+  const pts = area(points)
+  const n = label(name)
+  return pts && n ? withPlan(doc, { spaces: [...doc.existingPlan.spaces, { id, points: pts, name: n }] }) : doc
+}
+
+export function setSpaceName(doc: ProjectDocument, id: string, name: string): ProjectDocument {
+  const n = label(name)
+  return n ? withPlan(doc, { spaces: doc.existingPlan.spaces.map((s) => (s.id === id ? { ...s, name: n } : s)) }) : doc
+}
+
+// Area-weighted centroid. ponytail: can fall outside a strongly L- or U-shaped area; use a pole of inaccessibility then.
+function centroid(pts: Point[]): Point {
+  const a = signedArea(pts)
+  let x = 0
+  let y = 0
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length]
+    const cross = p.x * q.y - q.x * p.y
+    x += (p.x + q.x) * cross
+    y += (p.y + q.y) * cross
+  })
+  return { x: x / (6 * a), y: y / (6 * a) }
+}
+
+// Points to look up an element's Space by, best first. A Wall sits on the boundary between Spaces, so it (and its
+// Openings) are looked up just off each face instead of on its centreline. ponytail: a Wall between two Spaces takes
+// the one off its clockwise face; it belongs to both, so give it both if Change grouping by Space needs that.
+// A Countertop goes by the Cabinets it spans, since the middle of an L-shaped run can lie outside it.
+function referencePoints(plan: Plan, id: string): Point[] {
+  const offFaces = (w: Wall, along: number) => [1, -1].map((side) => wallPoint(w, along, side * (w.thickness / 2 + INCH)))
+  const wall = plan.walls.find((w) => w.id === id)
+  if (wall) return offFaces(wall, wall.length / 2)
+  const o = plan.openings.find((o) => o.id === id)
+  if (o) return offFaces(plan.walls.find((w) => w.id === o.wallId)!, o.offset + o.width / 2)
+  const box: Box | undefined = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
+  if (box) return [box.position]
+  const a = [...plan.countertops, ...plan.flooring].find((a) => a.id === id)
+  return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
+}
+
+// The Space a Plan Element is in; where Spaces overlap, the smallest (a Pantry drawn inside the Kitchen) wins.
+export function spaceOf(plan: Plan, id: string): Space | undefined {
+  for (const p of referencePoints(plan, id)) {
+    const holding = plan.spaces.filter((s) => inside(s.points, p))
+    if (holding.length) return holding.reduce((a, b) => (Math.abs(signedArea(b.points)) < Math.abs(signedArea(a.points)) ? b : a))
+  }
+  return undefined
+}
+
+export function setCountertopHeight(doc: ProjectDocument, id: string, height: number): ProjectDocument {
+  return isPositive(height) ? withPlan(doc, { countertops: doc.existingPlan.countertops.map((t) => (t.id === id ? { ...t, height } : t)) }) : doc
 }

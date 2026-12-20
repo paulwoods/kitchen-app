@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProject, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd } from './project.ts'
 
 const IN = 16
 
@@ -360,5 +360,151 @@ describe('an Opening stops at a corner', () => {
     const p = placeElement(drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 119 * IN, y: 0 })
     const [o] = drawWall(p, 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN }).existingPlan.openings
     expect(o.offset).toBe(88 * IN - (2 * IN + 4))
+  })
+})
+
+// A rectangle from (x, y), w wide and h deep, in inches.
+const rect = (x: number, y: number, w: number, h: number) => [
+  { x: x * IN, y: y * IN },
+  { x: (x + w) * IN, y: y * IN },
+  { x: (x + w) * IN, y: (y + h) * IN },
+  { x: x * IN, y: (y + h) * IN },
+]
+
+describe('Countertops', () => {
+  // Three Base Cabinets in a row against a 10' Wall, and a Wall Cabinet above the first.
+  let kitchen = drawWall(createProject('p', 'k'), 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  for (const [id, x] of [['b1', 12], ['b2', 36], ['b3', 60]] as const) kitchen = placeElement(kitchen, id, 'base-cabinet', { x: x * IN, y: 14 * IN })
+  kitchen = placeElement(kitchen, 'u1', 'wall-cabinet', { x: 12 * IN, y: 8 * IN })
+
+  it('is one run spanning every Base Cabinet under it, and no Wall Cabinet', () => {
+    const p = drawCountertop(kitchen, 't1', rect(0, 2, 72, 25))
+    const [t] = p.existingPlan.countertops
+    expect(t).toMatchObject({ id: 't1', height: 36 * IN })
+    expect(cabinetsUnder(p.existingPlan, 't1').map((c) => c.id)).toEqual(['b1', 'b2', 'b3'])
+  })
+
+  it('can span just some of the Cabinets', () => {
+    const p = drawCountertop(kitchen, 't1', rect(0, 2, 48, 25))
+    expect(cabinetsUnder(p.existingPlan, 't1').map((c) => c.id)).toEqual(['b1', 'b2'])
+  })
+
+  it('spans an Island on its own', () => {
+    const p = placeElement(kitchen, 'i1', 'island', { x: 60 * IN, y: 80 * IN })
+    expect(cabinetsUnder(drawCountertop(p, 't1', rect(34, 60, 52, 40)).existingPlan, 't1').map((c) => c.id)).toEqual(['i1'])
+  })
+
+  it('is not placed where there is no Cabinet under it', () => {
+    expect(drawCountertop(kitchen, 't1', rect(0, 60, 48, 25))).toBe(kitchen)
+  })
+
+  it('needs an area: fewer than three corners, or corners in a line, are not placed', () => {
+    expect(drawCountertop(kitchen, 't1', rect(0, 2, 72, 25).slice(0, 2))).toBe(kitchen)
+    expect(drawCountertop(kitchen, 't1', [{ x: 0, y: 0 }, { x: 48 * IN, y: 0 }, { x: 96 * IN, y: 0 }])).toBe(kitchen)
+  })
+})
+
+describe('Flooring', () => {
+  const p = drawFlooring(createProject('p', 'k'), 'f1', rect(0, 0, 120, 96), 'Oak strip')
+
+  it('is an area with a material', () => {
+    expect(p.existingPlan.flooring).toEqual([{ id: 'f1', points: rect(0, 0, 120, 96), material: 'Oak strip' }])
+  })
+
+  it('can change material, but never to a blank', () => {
+    expect(setFlooringMaterial(p, 'f1', '  Porcelain tile ').existingPlan.flooring[0].material).toBe('Porcelain tile')
+    expect(setFlooringMaterial(p, 'f1', '   ')).toBe(p)
+  })
+
+  it('needs an area and a material', () => {
+    const empty = createProject('p', 'k')
+    expect(drawFlooring(empty, 'f1', rect(0, 0, 120, 96).slice(0, 2), 'Oak')).toBe(empty)
+    expect(drawFlooring(empty, 'f1', rect(0, 0, 120, 96), ' ')).toBe(empty)
+  })
+})
+
+describe('Spaces', () => {
+  // A Kitchen and, through the Wall at x = 120", a Dining room beyond it; a Pantry drawn inside the Kitchen's corner.
+  let p = drawSpace(createProject('p', 'k'), 'kitchen', rect(0, 0, 120, 96), 'Kitchen')
+  p = drawSpace(p, 'dining', rect(120, 0, 144, 96), 'Dining')
+  p = drawSpace(p, 'pantry', rect(0, 60, 36, 36), 'Pantry')
+  p = drawWall(p, 'w-top', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  p = drawWall(p, 'w-far', { x: 200 * IN, y: 96 * IN }, { x: 240 * IN, y: 96 * IN })
+  p = placeElement(p, 'b1', 'base-cabinet', { x: 60 * IN, y: 14 * IN })
+  p = placeElement(p, 'o1', 'door', { x: 60 * IN, y: 0 })
+  p = placeElement(p, 'table', 'island', { x: 190 * IN, y: 48 * IN })
+  p = placeElement(p, 'shelf', 'tall-cabinet', { x: 18 * IN, y: 80 * IN })
+  p = placeElement(p, 'away', 'fridge', { x: 400 * IN, y: 400 * IN })
+  p = drawCountertop(p, 't1', rect(40, 2, 40, 25))
+  p = drawFlooring(p, 'f1', rect(130, 10, 60, 60), 'Oak')
+  const spaceName = (id: string) => spaceOf(p.existingPlan, id)?.name
+
+  it('are named areas', () => {
+    expect(p.existingPlan.spaces.map((s) => s.name)).toEqual(['Kitchen', 'Dining', 'Pantry'])
+  })
+
+  it('every Plan Element knows the Space it is in, beyond the kitchen too', () => {
+    expect(spaceName('b1')).toBe('Kitchen')
+    expect(spaceName('o1')).toBe('Kitchen')
+    expect(spaceName('w-top')).toBe('Kitchen')
+    expect(spaceName('t1')).toBe('Kitchen')
+    expect(spaceName('table')).toBe('Dining')
+    expect(spaceName('f1')).toBe('Dining')
+    expect(spaceName('w-far')).toBe('Dining')
+  })
+
+  it('a Space drawn inside another wins for what it holds', () => {
+    expect(spaceName('shelf')).toBe('Pantry')
+  })
+
+  it('an element outside every Space is in none', () => {
+    expect(spaceOf(p.existingPlan, 'away')).toBeUndefined()
+  })
+
+  it('can be renamed, but never to a blank, and need an area and a name', () => {
+    expect(setSpaceName(p, 'dining', 'Breakfast nook').existingPlan.spaces[1].name).toBe('Breakfast nook')
+    expect(setSpaceName(p, 'dining', '')).toBe(p)
+    expect(drawSpace(p, 'x', rect(0, 0, 10, 10), ' ')).toBe(p)
+    expect(drawSpace(p, 'x', rect(0, 0, 10, 10).slice(2), 'Hall')).toBe(p)
+  })
+})
+
+describe('selecting, moving, editing and deleting areas', () => {
+  let p = placeElement(createProject('p', 'k'), 'i1', 'island', { x: 60 * IN, y: 60 * IN })
+  p = drawCountertop(p, 't1', rect(34, 40, 52, 40))
+  p = drawFlooring(p, 'f1', rect(0, 0, 120, 96), 'Oak')
+  p = drawSpace(p, 's1', rect(0, 0, 120, 96), 'Kitchen')
+
+  it('moves every corner by the snapped distance', () => {
+    for (const id of ['t1', 'f1', 's1']) {
+      const moved = moveElement(p, id, { x: 12 * IN + 3, y: -6 * IN })
+      const after = [...moved.existingPlan.countertops, ...moved.existingPlan.flooring, ...moved.existingPlan.spaces].find((a) => a.id === id)!
+      const before = [...p.existingPlan.countertops, ...p.existingPlan.flooring, ...p.existingPlan.spaces].find((a) => a.id === id)!
+      expect(after.points).toEqual(before.points.map((q) => ({ x: q.x + 12 * IN, y: q.y - 6 * IN })))
+    }
+  })
+
+  it('a Countertop\'s height can be typed; it must be above the floor', () => {
+    expect(setCountertopHeight(p, 't1', 42 * IN).existingPlan.countertops[0].height).toBe(42 * IN)
+    expect(setCountertopHeight(p, 't1', 0)).toBe(p)
+  })
+
+  it('deletes each by id', () => {
+    const q = deleteElement(deleteElement(deleteElement(p, 't1'), 'f1'), 's1').existingPlan
+    expect([q.countertops, q.flooring, q.spaces]).toEqual([[], [], []])
+    expect(q.cabinets).toHaveLength(1)
+  })
+})
+
+describe('the Space of an L-shaped Countertop', () => {
+  it('comes from the Cabinets it spans, not from the middle of the L, which may lie elsewhere', () => {
+    // An L of counter along the top and left of the Kitchen; a small Hall sits in the L's inside corner.
+    let p = drawSpace(createProject('p', 'k'), 'kitchen', rect(0, 0, 120, 120), 'Kitchen')
+    p = drawSpace(p, 'hall', rect(24, 24, 30, 30), 'Hall')
+    p = placeElement(p, 'b1', 'island', { x: 60 * IN, y: 12 * IN })
+    p = placeElement(p, 'b2', 'island', { x: 12 * IN, y: 60 * IN })
+    const L = [{ x: 0, y: 0 }, { x: 96 * IN, y: 0 }, { x: 96 * IN, y: 24 * IN }, { x: 24 * IN, y: 24 * IN }, { x: 24 * IN, y: 96 * IN }, { x: 0, y: 96 * IN }]
+    p = drawCountertop(p, 't1', L)
+    expect(spaceOf(p.existingPlan, 't1')?.name).toBe('Kitchen')
   })
 })
