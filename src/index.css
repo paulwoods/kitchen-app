@@ -162,5 +162,8 @@ button[aria-pressed='true'] { font-weight: bold; }
   .workspace aside > :not(.changes) { display: none; }
   .tasks { overflow: visible; padding: 0; }
   input, select { border: 0; padding: 0; background: none; appearance: none; }
+  /* An unset date prints blank, not mm/dd/yyyy; a set one without its calendar icon. */
+  input[type='date'][value=''] { visibility: hidden; }
+  ::-webkit-calendar-picker-indicator { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
 }
