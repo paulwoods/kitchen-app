@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createProject, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, onProposedPlan, placeElement, proposedPlan } from './project.ts'
-import { changes } from './changes.ts'
+import { changes, correctExistingPlan } from './changes.ts'
 
 const IN = 16
 
@@ -78,3 +78,26 @@ describe('the Space of a Change', () => {
   })
 })
 
+
+describe('correcting the Existing Plan never produces a Change', () => {
+  // The Proposed Plan has been edited, so it is stored separately: the sink is moved.
+  const forked = onProposedPlan(existing, (d) => moveElement(d, 's1', { x: 24 * IN, y: 0 }))
+
+  it('a Plan Element added to the Existing Plan is in the Proposed Plan too', () => {
+    const p = correctExistingPlan(forked, (d) => placeElement(d, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
+    expect(proposedPlan(p).appliances.map((a) => a.id)).toEqual(['f1'])
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1'])
+  })
+
+  it('a Plan Element deleted from the Existing Plan goes from the Proposed Plan too', () => {
+    const p = correctExistingPlan(forked, (d) => deleteElement(d, 's1'))
+    expect(proposedPlan(p).fixtures).toEqual([])
+    expect(changes(p)).toEqual([])
+  })
+
+  it('before the Proposed Plan is edited, it simply follows the Existing Plan', () => {
+    const p = correctExistingPlan(existing, (d) => deleteElement(d, 's1'))
+    expect(p.proposedPlan).toBeUndefined()
+    expect(proposedPlan(p).fixtures).toEqual([])
+  })
+})

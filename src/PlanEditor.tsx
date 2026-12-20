@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { newId } from './id.ts'
 import { Link, projectPath, SCREEN_TITLES, SCREENS, type Screen } from './router.ts'
-import { changes, type Change } from './domain/changes.ts'
+import { changes, correctExistingPlan, type Change } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import {
@@ -125,7 +125,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   // Runs a command on the plan this screen shows.
   const edit = <A extends unknown[]>(cmd: (d: ProjectDocument, ...args: A) => ProjectDocument, ...args: A) =>
-    screen === 'proposed' ? onProposedPlan(project, (d) => cmd(d, ...args)) : cmd(project, ...args)
+    (screen === 'proposed' ? onProposedPlan : correctExistingPlan)(project, (d) => cmd(d, ...args))
   const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
   const plan = screen === 'proposed' ? proposedPlan(shown) : shown.existingPlan
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]

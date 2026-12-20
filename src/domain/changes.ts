@@ -1,4 +1,4 @@
-import { proposedPlan, spaceOf, type ElementKind, type Plan, type ProjectDocument } from './project.ts'
+import { onProposedPlan, proposedPlan, spaceOf, type ElementKind, type Plan, type ProjectDocument } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -39,3 +39,15 @@ export function changes(doc: ProjectDocument): Change[] {
     ...[...after.values()].filter((e) => !inBefore.has(e.id)).map((e) => change('add', e)),
   ]
 }
+
+// Runs a command on the Existing Plan. Editing it only corrects the record, so once the Proposed Plan is stored apart,
+// a command that adds or deletes Plan Elements is run on it too: the correction never shows up as an Add or Remove.
+// ponytail: moving or resizing in the Existing Plan is not carried over and still shows as a Relocate.
+export function correctExistingPlan(doc: ProjectDocument, edit: (d: ProjectDocument) => ProjectDocument): ProjectDocument {
+  const next = edit(doc)
+  if (!doc.proposedPlan || next === doc) return next
+  const ids = (plan: Plan) => elements(plan).map((e) => e.id).join()
+  if (ids(next.existingPlan) === ids(doc.existingPlan)) return next
+  return { ...onProposedPlan(doc, edit), existingPlan: next.existingPlan }
+}
+
