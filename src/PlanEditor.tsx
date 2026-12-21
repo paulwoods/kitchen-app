@@ -822,14 +822,22 @@ function Field({ label, value, commit, light }: { label: string; value: string; 
   }
   return (
     // Lit while pointed at or focused: leaving one keeps it lit while the other holds.
-    <label onMouseEnter={() => light?.(true)} onMouseLeave={(e) => e.currentTarget.contains(document.activeElement) || light?.(false)}>
+    <label
+      onMouseEnter={() => light?.(true)}
+      onMouseLeave={(e) => {
+        if (!e.currentTarget.contains(document.activeElement)) light?.(false)
+      }}
+    >
       {label}
       <input
         value={text}
         aria-invalid={bad}
         onChange={(e) => setText(e.target.value)}
         onFocus={() => light?.(true)}
-        onBlur={(e) => (e.currentTarget.parentElement?.matches(':hover') || light?.(false), apply())}
+        onBlur={(e) => {
+          if (!e.currentTarget.parentElement?.matches(':hover')) light?.(false)
+          apply()
+        }}
         onKeyDown={(e) => e.key === 'Enter' && apply()}
       />
     </label>

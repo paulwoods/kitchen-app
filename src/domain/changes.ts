@@ -1,4 +1,4 @@
-import { proposedPlan, referencePoints, sideLengths, spaceOf, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -48,18 +48,23 @@ function elements(plan: Plan): Located[] {
     ...plan.openings.map((o) => el(o, o.kind, [o.wallId, o.offset + o.width / 2])),
     ...[...plan.cabinets, ...plan.appliances].map((b) => el(b, b.kind, [backOf(b), b.angle])),
     ...plan.fixtures.map((b) => el(b, b.kind, [b.position, b.angle])),
-    ...plan.countertops.map((a) => el({ ...a, ...Object.fromEntries(sideLengths(a.points).map((l, i) => [`${SIDE}${i + 1}`, l])) }, 'countertop', a.points)),
+    ...plan.countertops.map((a) => el(withSides(a), 'countertop', a.points)),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
     ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),
   ]
 }
 
 const SIDE = 'Side '
+// A Countertop with its Side lengths as properties: "Side 1", "Side 2", ….
+const withSides = (a: Countertop) => ({ ...a, ...Object.fromEntries(sideLengths(a.points).map((l, i) => [`${SIDE}${i + 1}`, l])) })
+
+// A Side within 1/16" of its old length is unchanged: typing another Side rounds the corner it swings.
+const sameSide = (p: string, a: unknown, b: unknown) => p.startsWith(SIDE) && typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1
 
 function differences(before: Located, after: Located): Difference[] {
   const props = new Set([...Object.keys(before.props), ...Object.keys(after.props)])
   return [...props]
-    .filter((p) => JSON.stringify(before.props[p]) !== JSON.stringify(after.props[p]))
+    .filter((p) => JSON.stringify(before.props[p]) !== JSON.stringify(after.props[p]) && !sameSide(p, before.props[p], after.props[p]))
     .map((property) => ({ property, before: before.props[property], after: after.props[property] }) as Difference)
 }
 

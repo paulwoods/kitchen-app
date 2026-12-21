@@ -153,7 +153,7 @@ async function drawCountertop(page: import('@playwright/test').Page) {
   await expect(page.locator('aside h2')).toHaveText('Countertop')
 }
 
-test('typing a Countertop Side length moves its far corners; a length that leaves no Cabinet under it is refused', async ({ page, projectId }) => {
+test('typing a Countertop Side length changes no other Side; a length the next Sides can\'t reach is refused', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await drawCountertop(page)
   const side = (n: number) => page.locator('aside label', { hasText: `Side ${n}` }).locator('input')
@@ -162,11 +162,11 @@ test('typing a Countertop Side length moves its far corners; a length that leave
   await side(1).fill('36')
   await side(1).press('Enter')
   await expect(side(1)).toHaveValue('36"')
-  await expect(side(3)).toHaveValue('36"') // the rectangle stays a rectangle
-  await expect(side(2)).toHaveValue('26"')
-  await side(1).fill('1')
+  for (const [n, length] of [[2, '26"'], [3, '24"'], [4, '26"']] as const) await expect(side(n)).toHaveValue(length)
+  // Sides 2 and 3 (26" and 24") reach at most 50" from the first corner, 26" below it: Side 1 at most 42 11/16".
+  await side(1).fill('48')
   await side(1).press('Enter')
-  await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet or Island.')
+  await expect(page.getByRole('status')).toHaveText('Side 1 can be at most 42 11/16" while the other Sides keep their lengths.')
   await expect(side(1)).toHaveValue('36"')
 })
 

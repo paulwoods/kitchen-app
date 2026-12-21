@@ -610,33 +610,51 @@ describe('typing a Countertop Side length', () => {
     expect(sideLengths(p.countertops[0].points)).toEqual([72 * IN, 25 * IN, 72 * IN, 25 * IN])
   })
 
-  it('moves the Side\'s far corner and the next one along it, so a rectangle stays a rectangle', () => {
-    expect(setSideLength(p, 't1', 0, 96 * IN).countertops[0].points).toEqual(rect(0, 2, 96, 25))
-    expect(setSideLength(p, 't1', 1, 30 * IN).countertops[0].points).toEqual(rect(0, 2, 72, 30))
+  // Each Side within 1/16" of `want` (in inches): the swung corner is rounded to a whole 1/16".
+  const expectSides = (plan: Plan, id: string, want: number[]) => {
+    const got = sideLengths(plan.countertops.find((t) => t.id === id)!.points)
+    want.forEach((w, i) => expect(Math.abs(got[i] - w * IN), `Side ${i + 1}: ${got[i] / IN}" for ${w}"`).toBeLessThanOrEqual(1))
+  }
+
+  it('changes no other Side\'s length: the far corner slides along the Side, the next one swings, the rest stay put', () => {
+    const longer = setSideLength(p, 't1', 0, 90 * IN)
+    expectSides(longer, 't1', [90, 25, 72, 25])
+    const [a, b, , d] = longer.countertops[0].points
+    expect([a, b, d]).toEqual([{ x: 0, y: 2 * IN }, { x: 90 * IN, y: 2 * IN }, { x: 0, y: 27 * IN }])
+    expectSides(setSideLength(p, 't1', 1, 30 * IN), 't1', [72, 30, 72, 25])
   })
 
   it('edits the closing Side, last corner back to first, the same way', () => {
-    // Side 4 runs up the left edge; its far corner is the first, then the second follows it.
-    expect(setSideLength(p, 't1', 3, 30 * IN).countertops[0].points).toEqual([
-      { x: 0, y: -3 * IN }, { x: 72 * IN, y: -3 * IN }, { x: 72 * IN, y: 27 * IN }, { x: 0, y: 27 * IN },
-    ])
+    // Side 4 runs up the left; its far corner is the first, which slides up 5", and the second swings.
+    const q = setSideLength(p, 't1', 3, 30 * IN)
+    expectSides(q, 't1', [72, 25, 72, 30])
+    const [a, , c, d] = q.countertops[0].points
+    expect([a, c, d]).toEqual([{ x: 0, y: -3 * IN }, { x: 72 * IN, y: 27 * IN }, { x: 0, y: 27 * IN }])
+  })
+
+  it('is refused, with the limit, when the next two Sides can\'t reach', () => {
+    // Sides 2 and 3 (25" and 72") span at most 97" and at least 47" from the bottom-left corner, 25" below the first.
+    expect(sideLengthRefusal(p, 't1', 0, 100 * IN)).toBe('Side 1 can be at most 93 11/16" while the other Sides keep their lengths.')
+    expect(sideLengthRefusal(p, 't1', 0, 30 * IN)).toBe('Side 1 must be at least 39 13/16" while the other Sides keep their lengths.')
+    expect(setSideLength(p, 't1', 0, 100 * IN)).toBe(p)
   })
 
   it('is refused when the Countertop would cover no Base Cabinet or Island', () => {
-    // Shortened to 12", the run no longer covers the centre of b1, the nearest Cabinet.
-    expect(sideLengthRefusal(p, 't1', 0, 6 * IN)).toBe('A Countertop must cover a Base Cabinet or Island.')
-    expect(setSideLength(p, 't1', 0, 6 * IN)).toBe(p)
+    // A 12" run over b3 alone: Side 2 shortened to 5" swings the bottom up off b3's centre.
+    const narrow = drawCountertop(kitchen, 't3', rect(54, 2, 12, 25))
+    expect(sideLengthRefusal(narrow, 't3', 1, 5 * IN)).toBe('A Countertop must cover a Base Cabinet or Island.')
+    expect(setSideLength(narrow, 't3', 1, 5 * IN)).toBe(narrow)
   })
 
   it('is refused when the outline would cross itself or fold flat', () => {
-    // An L: shortening the inside run (Side 3) past the leg makes the leg's foot cross the top run.
+    // An L: lengthening the inside run (Side 3) to 80" carries the leg out past the L's back, so the outline crosses itself.
     const L = [{ x: 0, y: 2 * IN }, { x: 72 * IN, y: 2 * IN }, { x: 72 * IN, y: 27 * IN }, { x: 24 * IN, y: 27 * IN }, { x: 24 * IN, y: 60 * IN }, { x: 0, y: 60 * IN }]
     const l = drawCountertop(kitchen, 't2', L)
     const crossing = 'That length would make the Countertop\'s outline cross itself.'
     expect(sideLengthRefusal(l, 't2', 2, 80 * IN)).toBe(crossing)
     expect(setSideLength(l, 't2', 2, 80 * IN)).toBe(l)
-    // Side 2 lengthened to 58" carries the bottom run down onto the leg's foot: the leg, two Sides on, folds flat to nothing.
-    expect(sideLengthRefusal(l, 't2', 1, 58 * IN)).toBe(crossing)
+    // The back (Side 6) cut to 10" drops the first corner low, and the top run swung from it crosses the leg.
+    expect(sideLengthRefusal(l, 't2', 5, 10 * IN)).toBe(crossing)
     expect(sideLengthRefusal(l, 't2', 2, 30 * IN)).toBeUndefined()
   })
 })

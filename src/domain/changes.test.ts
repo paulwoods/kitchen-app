@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -226,12 +226,11 @@ describe('a new countertop surface on a kept Countertop', () => {
     expect(changes(p).map((c) => [c.id, c.differences])).toEqual([['modify:t1', [{ property: 'material', before: 'Laminate', after: 'Quartz' }]]])
   })
 
-  it('resized, it is a Modify of each Side whose length changed, with no Relocate or arrow', () => {
-    // 24" x 26": Side 1 along the top to 30", which carries Side 3 along the bottom with it.
-    const p = editPlan(counter, 'proposed', (d) => setSideLength(d, 't1', 0, 30 * IN))
-    expect(changes(p).map((c) => [c.id, c.differences])).toEqual([
-      ['modify:t1', [{ property: 'Side 1', before: 24 * IN, after: 30 * IN }, { property: 'Side 3', before: 24 * IN, after: 30 * IN }]],
-    ])
+  it('resized, it is a Modify of the Side typed, with no Relocate or arrow; 1/16" of rounding elsewhere is no difference', () => {
+    // 24" x 26": Side 1 along the top to 32"; rounding the swung corner leaves Side 3 at 24 1/16".
+    const p = editPlan(counter, 'proposed', (d) => setSideLength(d, 't1', 0, 32 * IN))
+    expect(sideLengths(proposedPlan(p).countertops[0].points)[2]).toBe(24 * IN + 1)
+    expect(changes(p).map((c) => [c.id, c.differences])).toEqual([['modify:t1', [{ property: 'Side 1', before: 24 * IN, after: 32 * IN }]]])
     expect(changePlan(p).arrows).toEqual([])
   })
 

@@ -104,7 +104,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .area-label { font-size: 112px; text-anchor: middle; fill: #8d6e63; }
 .space .area-label { font-weight: 600; fill: #ef6c00; }
 .select .area { cursor: move; }
-/* A selected Countertop's Side numbers, haloed in the paper so they read over its outline; the lit Side's edge. */
+/* A selected Countertop's Side numbers, haloed in the paper so they read over its outline; the lit Side, drawn over its outline. */
 .side { pointer-events: none; }
 .side text { text-anchor: middle; font-weight: 700; fill: var(--select); stroke: var(--sheet); stroke-width: 0.3em; paint-order: stroke; }
 .side line { stroke: var(--modify); stroke-linecap: round; }

@@ -741,9 +741,9 @@ export const sideLengths = (points: Point[]) => points.map((p, i) => Math.round(
 
 // Orientation of c from the line a→b: >0 clockwise on screen, 0 in line.
 const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-// Whether c, in line with a→b, lies on that segment.
+// Whether c, in line with a→b, lies between a and b.
 const between = (a: Point, b: Point, c: Point) => Math.min(a.x, b.x) <= c.x && c.x <= Math.max(a.x, b.x) && Math.min(a.y, b.y) <= c.y && c.y <= Math.max(a.y, b.y)
-// Whether segments a-b and c-d meet, touching included.
+// Whether the straight runs a-b and c-d meet, touching included.
 function meet(a: Point, b: Point, c: Point, d: Point): boolean {
   const [t1, t2, t3, t4] = [turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)]
   if (Math.sign(t1) * Math.sign(t2) < 0 && Math.sign(t3) * Math.sign(t4) < 0) return true
@@ -772,21 +772,56 @@ const SIDED: { [K in 'countertops' | 'flooring' | 'spaces']?: Sided } = {
   countertops: { name: 'Countertop', refusal: (plan, id) => (cabinetsUnder(plan, id).length ? undefined : 'A Countertop must cover a Base Cabinet or Island.') },
 }
 
-// Side `side` of area `id` at `length`: its far corner and the corner after it both move along it by the difference, so
-// the next Side keeps its length and angle (a rectangle stays a rectangle). The edited plan, or why it is refused.
+// Side `side` of area `id` at `length`, every other Side keeping its length: the Side's far corner slides along it, the
+// corner after that swings to where the next two Sides still reach (of the two such spots, the one nearer where it
+// was), and every other corner stays put; the angles give way. The edited plan, or why it is refused.
 function sideEdit(plan: Plan, id: string, side: number, length: number): { plan: Plan; refused?: string } {
   const key = (Object.keys(SIDED) as (keyof typeof SIDED)[]).find((k) => plan[k].some((a) => a.id === id))
   const pts = key && plan[key].find((a) => a.id === id)!.points
   if (!key || !pts || !isPositive(length) || !(side >= 0 && side < pts.length)) return { plan }
   const n = pts.length
-  const [a, b] = [pts[side], pts[(side + 1) % n]]
-  const k = (length - distance(a, b)) / distance(a, b)
-  const by = { x: (b.x - a.x) * k, y: (b.y - a.y) * k }
-  const moved = pts.map((p, i) => (i === (side + 1) % n || i === (side + 2) % n ? { x: Math.round(p.x + by.x) || 0, y: Math.round(p.y + by.y) || 0 } : p))
+  const [far, swung, fixed] = [1, 2, 3].map((k) => (side + k) % n)
+  const a = pts[side]
+  const u = { x: (pts[far].x - a.x) / distance(a, pts[far]), y: (pts[far].y - a.y) / distance(a, pts[far]) }
+  const [r1, r2] = [distance(pts[far], pts[swung]), distance(pts[swung], pts[fixed])] // the next two Sides
+  const reach = (l: number) => distance({ x: a.x + l * u.x, y: a.y + l * u.y }, pts[fixed])
+  if (reach(length) > r1 + r2 + 1e-9 || reach(length) < Math.abs(r1 - r2) - 1e-9) {
+    const limit = reachLimit(a, u, pts[fixed], [r1 + r2, Math.abs(r1 - r2)], length)
+    return limit < length
+      ? { plan, refused: `Side ${side + 1} can be at most ${formatLength(Math.floor(limit))} while the other Sides keep their lengths.` }
+      : { plan, refused: `Side ${side + 1} must be at least ${formatLength(Math.ceil(limit))} while the other Sides keep their lengths.` }
+  }
+  const b = { x: Math.round(a.x + length * u.x) || 0, y: Math.round(a.y + length * u.y) || 0 }
+  const c = swingTo(b, r1, pts[fixed], r2, pts[swung])
+  const moved = pts.map((p, i) => (i === far ? b : i === swung ? c : p))
   if (!simple(moved)) return { plan, refused: `That length would make the ${SIDED[key]!.name}'s outline cross itself.` }
   const next = withPlan(plan, { [key]: (plan[key] as { id: string; points: Point[] }[]).map((x) => (x.id === id ? { ...x, points: moved } : x)) })
   const refused = SIDED[key]!.refusal(next, id)
   return refused ? { plan, refused } : { plan: next }
+}
+
+// The corner `r1` from `b` and `r2` from `c`, the meeting point nearer `was`, rounded to the whole 1/16" (of the four
+// round about it) that keeps both lengths truest.
+function swingTo(b: Point, r1: number, c: Point, r2: number, was: Point): Point {
+  const d = distance(b, c)
+  const along = (d * d + r1 * r1 - r2 * r2) / (2 * d)
+  const off = Math.sqrt(Math.max(0, r1 * r1 - along * along))
+  const [ex, ey] = [(c.x - b.x) / d, (c.y - b.y) / d]
+  const [p, q] = [1, -1].map((s) => ({ x: b.x + along * ex - s * off * ey, y: b.y + along * ey + s * off * ex }))
+  const at = distance(p, was) <= distance(q, was) ? p : q
+  const error = (r: Point) => Math.abs(distance(b, r) - r1) + Math.abs(distance(r, c) - r2)
+  const rounds = [Math.floor, Math.ceil].flatMap((fx) => [Math.floor, Math.ceil].map((fy) => ({ x: fx(at.x) || 0, y: fy(at.y) || 0 })))
+  return rounds.reduce((best, r) => (error(r) < error(best) ? r : best))
+}
+
+// The Side length nearest `length` at which the corner `l` along `u` from `a` stands exactly one of `spans` from `c`:
+// where the next two Sides stop reaching.
+function reachLimit(a: Point, u: Point, c: Point, spans: number[], length: number): number {
+  const w = { x: c.x - a.x, y: c.y - a.y }
+  const t = w.x * u.x + w.y * u.y
+  const h2 = w.x * w.x + w.y * w.y - t * t
+  const roots = spans.flatMap((r) => (r * r >= h2 ? [t - Math.sqrt(r * r - h2), t + Math.sqrt(r * r - h2)] : [])).filter((l) => l > 0)
+  return roots.reduce((best, l) => (Math.abs(l - length) < Math.abs(best - length) ? l : best))
 }
 
 export const setSideLength = (plan: Plan, id: string, side: number, length: number): Plan => sideEdit(plan, id, side, length).plan

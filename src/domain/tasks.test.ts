@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setWallLoadBearing } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setWallLoadBearing, drawCountertop, setSideLength } from './project.ts'
 import { PHASES, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
 
 const IN = 16
@@ -34,6 +34,13 @@ describe('Tasks generated from a Change', () => {
       'inspection: Inspection (building authority)',
       'finish: Plumber finish (plumber)',
     ])
+  })
+
+  it('resizing a Countertop yields one Change Task for the countertop fabricator', () => {
+    const p = editPlan(wall(false), 'existing', (p) =>
+      drawCountertop(placeElement(p, 'c1', 'base-cabinet', { x: 30 * IN, y: 14 * IN }), 't1', [{ x: 18 * IN, y: 2 * IN }, { x: 42 * IN, y: 2 * IN }, { x: 42 * IN, y: 28 * IN }, { x: 18 * IN, y: 28 * IN }]),
+    )
+    expect(listed(editPlan(p, 'proposed', (d) => setSideLength(d, 't1', 0, 30 * IN)))).toEqual(['install: Change Countertop (countertop fabricator)'])
   })
 
   // [what changes, the Tasks it yields]
