@@ -141,3 +141,31 @@ test('a closed palette group stays closed on the other editable plan and after a
   await page.goto(projectPath(projectId, 'existing'))
   await expect(fridge).toBeVisible()
 })
+
+// A Countertop drawn over the Existing Plan's Base Cabinet centred at (3312, 2476): 24" (384) by 26" (416).
+async function drawCountertop(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  for (const [x, y] of [[3120, 2272], [3504, 2272], [3504, 2688], [3120, 2688]]) {
+    const at = await planToClient(page, x, y)
+    await page.mouse.click(at.x, at.y)
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.locator('aside h2')).toHaveText('Countertop')
+}
+
+test('typing a Countertop Side length moves its far corners; a length that leaves no Cabinet under it is refused', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await drawCountertop(page)
+  const side = (n: number) => page.locator('aside label', { hasText: `Side ${n}` }).locator('input')
+  await expect(side(1)).toHaveValue('24"')
+  await expect(side(2)).toHaveValue('26"')
+  await side(1).fill('36')
+  await side(1).press('Enter')
+  await expect(side(1)).toHaveValue('36"')
+  await expect(side(3)).toHaveValue('36"') // the rectangle stays a rectangle
+  await expect(side(2)).toHaveValue('26"')
+  await side(1).fill('1')
+  await side(1).press('Enter')
+  await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet or Island.')
+  await expect(side(1)).toHaveValue('36"')
+})

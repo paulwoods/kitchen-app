@@ -35,7 +35,10 @@ import {
   setCountertopMaterial,
   setFlooringMaterial,
   setOpeningSize,
+  setSideLength,
   setSpaceName,
+  sideLengthRefusal,
+  sideLengths,
   setWallAngle,
   setWallLength,
   setWallLoadBearing,
@@ -381,6 +384,23 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const textField = (label: string, value: string, set: (t: string) => ProjectDocument) => (
     <Field key={`${selected}-${label}-${value}`} label={label} value={value} commit={(t) => apply(set(t))} />
   )
+  // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
+  // the Field shows the value the plan kept.
+  const sideFields = (id: string, points: Point[]) =>
+    sideLengths(points).map((length, i) => (
+      <Field
+        key={`${selected}-side-${i}-${length}`}
+        label={`Side ${i + 1}`}
+        value={formatLength(length)}
+        commit={(t) => {
+          const v = parseLength(t)
+          if (v === null) return false
+          const refused = sideLengthRefusal(plan, id, i, v)
+          setNotice(refused ?? null)
+          return refused ? true : apply(edit(setSideLength, id, i, v))
+        }}
+      />
+    ))
   const spaceLine = (id: string) => <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
   const elementActions = (what: string) => (
     <>
@@ -662,6 +682,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <h2>Countertop</h2>
               {spaceLine(countertop.id)}
               <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
+              {sideFields(countertop.id, countertop.points)}
               {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
               {textField('Material', countertop.material ?? '', (t) => edit(setCountertopMaterial, countertop.id, t))}
               {elementActions('Countertop')}

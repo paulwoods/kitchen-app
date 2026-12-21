@@ -53,6 +53,10 @@ _Avoid_: Unit, cupboard
 One continuous run of counter surface spanning one or more Cabinets, bought and installed as a single piece.
 _Avoid_: Counter, slab
 
+**Side**:
+One straight edge of a Countertop's outline, numbered from its first corner in drawing order ("Side 1", "Side 2", …); the last runs back to the first corner. Typing a Side's length moves its far corner and the corner after it, so the next Side keeps its length and angle.
+_Avoid_: Edge, segment
+
 **Flooring**:
 An area of the plan covered by one floor material.
 

@@ -736,6 +736,62 @@ export function drawCountertop(plan: Plan, id: string, points: Point[]): Plan {
   return cabinetsUnder(next, id).length ? next : plan
 }
 
+// The length of each Side of an area: Side i runs from corner i to the next, the last closing back to the first.
+export const sideLengths = (points: Point[]) => points.map((p, i) => Math.round(distance(p, points[(i + 1) % points.length])))
+
+// Orientation of c from the line a→b: >0 clockwise on screen, 0 in line.
+const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+// Whether c, in line with a→b, lies on that segment.
+const between = (a: Point, b: Point, c: Point) => Math.min(a.x, b.x) <= c.x && c.x <= Math.max(a.x, b.x) && Math.min(a.y, b.y) <= c.y && c.y <= Math.max(a.y, b.y)
+// Whether segments a-b and c-d meet, touching included.
+function meet(a: Point, b: Point, c: Point, d: Point): boolean {
+  const [t1, t2, t3, t4] = [turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)]
+  if (Math.sign(t1) * Math.sign(t2) < 0 && Math.sign(t3) * Math.sign(t4) < 0) return true
+  return (t1 === 0 && between(a, b, c)) || (t2 === 0 && between(a, b, d)) || (t3 === 0 && between(c, d, a)) || (t4 === 0 && between(c, d, b))
+}
+
+// An outline that neither crosses nor touches itself: no Side of no length, none doubling back over the one before,
+// and no two Sides that don't share a corner meeting.
+function simple(pts: Point[]): boolean {
+  const n = pts.length
+  const side = (i: number) => [pts[i % n], pts[(i + 1) % n]] as const
+  for (let i = 0; i < n; i++) {
+    const [a, b] = side(i)
+    const [, c] = side(i + 1)
+    if (touches(a, b)) return false
+    if (turn(a, b, c) === 0 && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0) return false // folds back
+    for (let j = i + 2; j < n; j++) if ((j + 1) % n !== i && meet(a, b, ...side(j))) return false
+  }
+  return true
+}
+
+// Areas whose Sides can be typed: what each is called, and why an outline it may not have is refused. Give Flooring
+// or Spaces Side fields by adding a line here, e.g. `flooring: { name: 'Flooring', refusal: () => undefined }`.
+type Sided = { name: string; refusal: (plan: Plan, id: string) => string | undefined }
+const SIDED: { [K in 'countertops' | 'flooring' | 'spaces']?: Sided } = {
+  countertops: { name: 'Countertop', refusal: (plan, id) => (cabinetsUnder(plan, id).length ? undefined : 'A Countertop must cover a Base Cabinet or Island.') },
+}
+
+// Side `side` of area `id` at `length`: its far corner and the corner after it both move along it by the difference, so
+// the next Side keeps its length and angle (a rectangle stays a rectangle). The edited plan, or why it is refused.
+function sideEdit(plan: Plan, id: string, side: number, length: number): { plan: Plan; refused?: string } {
+  const key = (Object.keys(SIDED) as (keyof typeof SIDED)[]).find((k) => plan[k].some((a) => a.id === id))
+  const pts = key && plan[key].find((a) => a.id === id)!.points
+  if (!key || !pts || !isPositive(length) || !(side >= 0 && side < pts.length)) return { plan }
+  const n = pts.length
+  const [a, b] = [pts[side], pts[(side + 1) % n]]
+  const k = (length - distance(a, b)) / distance(a, b)
+  const by = { x: (b.x - a.x) * k, y: (b.y - a.y) * k }
+  const moved = pts.map((p, i) => (i === (side + 1) % n || i === (side + 2) % n ? { x: Math.round(p.x + by.x) || 0, y: Math.round(p.y + by.y) || 0 } : p))
+  if (!simple(moved)) return { plan, refused: `That length would make the ${SIDED[key]!.name}'s outline cross itself.` }
+  const next = withPlan(plan, { [key]: (plan[key] as { id: string; points: Point[] }[]).map((x) => (x.id === id ? { ...x, points: moved } : x)) })
+  const refused = SIDED[key]!.refusal(next, id)
+  return refused ? { plan, refused } : { plan: next }
+}
+
+export const setSideLength = (plan: Plan, id: string, side: number, length: number): Plan => sideEdit(plan, id, side, length).plan
+export const sideLengthRefusal = (plan: Plan, id: string, side: number, length: number) => sideEdit(plan, id, side, length).refused
+
 // An area's text (a Flooring material, a Space name) is trimmed and never blank.
 const label = (text: string) => text.trim() || null
 

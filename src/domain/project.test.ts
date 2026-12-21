@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal } from './project.ts'
+import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -597,6 +597,47 @@ describe('Countertops', () => {
   it('needs an area: fewer than three corners, or corners in a line, are not placed', () => {
     expect(drawCountertop(kitchen, 't1', rect(0, 2, 72, 25).slice(0, 2))).toBe(kitchen)
     expect(drawCountertop(kitchen, 't1', [{ x: 0, y: 0 }, { x: 48 * IN, y: 0 }, { x: 96 * IN, y: 0 }])).toBe(kitchen)
+  })
+})
+
+describe('typing a Countertop Side length', () => {
+  // A 72" x 25" run over three Base Cabinets: Side 1 runs along the top from its first corner.
+  let kitchen = drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  for (const [id, x] of [['b1', 12], ['b2', 36], ['b3', 60]] as const) kitchen = placeElement(kitchen, id, 'base-cabinet', { x: x * IN, y: 14 * IN })
+  const p = drawCountertop(kitchen, 't1', rect(0, 2, 72, 25))
+
+  it('lists each Side\'s length from the first corner, the last closing back to it', () => {
+    expect(sideLengths(p.countertops[0].points)).toEqual([72 * IN, 25 * IN, 72 * IN, 25 * IN])
+  })
+
+  it('moves the Side\'s far corner and the next one along it, so a rectangle stays a rectangle', () => {
+    expect(setSideLength(p, 't1', 0, 96 * IN).countertops[0].points).toEqual(rect(0, 2, 96, 25))
+    expect(setSideLength(p, 't1', 1, 30 * IN).countertops[0].points).toEqual(rect(0, 2, 72, 30))
+  })
+
+  it('edits the closing Side, last corner back to first, the same way', () => {
+    // Side 4 runs up the left edge; its far corner is the first, then the second follows it.
+    expect(setSideLength(p, 't1', 3, 30 * IN).countertops[0].points).toEqual([
+      { x: 0, y: -3 * IN }, { x: 72 * IN, y: -3 * IN }, { x: 72 * IN, y: 27 * IN }, { x: 0, y: 27 * IN },
+    ])
+  })
+
+  it('is refused when the Countertop would cover no Base Cabinet or Island', () => {
+    // Shortened to 12", the run no longer covers the centre of b1, the nearest Cabinet.
+    expect(sideLengthRefusal(p, 't1', 0, 6 * IN)).toBe('A Countertop must cover a Base Cabinet or Island.')
+    expect(setSideLength(p, 't1', 0, 6 * IN)).toBe(p)
+  })
+
+  it('is refused when the outline would cross itself or fold flat', () => {
+    // An L: shortening the inside run (Side 3) past the leg makes the leg's foot cross the top run.
+    const L = [{ x: 0, y: 2 * IN }, { x: 72 * IN, y: 2 * IN }, { x: 72 * IN, y: 27 * IN }, { x: 24 * IN, y: 27 * IN }, { x: 24 * IN, y: 60 * IN }, { x: 0, y: 60 * IN }]
+    const l = drawCountertop(kitchen, 't2', L)
+    const crossing = 'That length would make the Countertop\'s outline cross itself.'
+    expect(sideLengthRefusal(l, 't2', 2, 80 * IN)).toBe(crossing)
+    expect(setSideLength(l, 't2', 2, 80 * IN)).toBe(l)
+    // Side 2 lengthened to 58" carries the bottom run down onto the leg's foot: the leg, two Sides on, folds flat to nothing.
+    expect(sideLengthRefusal(l, 't2', 1, 58 * IN)).toBe(crossing)
+    expect(sideLengthRefusal(l, 't2', 2, 30 * IN)).toBeUndefined()
   })
 })
 
