@@ -126,6 +126,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side whose field is pointed at or focused
   const [corners, setCorners] = useState<Point[]>([])
   const [areaText, setAreaText] = useState('')
   const [history, setHistory] = useState(() => startHistory(project))
@@ -392,6 +393,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         key={`${selected}-side-${i}-${length}`}
         label={`Side ${i + 1}`}
         value={formatLength(length)}
+        light={(on) => setLitSide(on ? { id, side: i } : null)}
         commit={(t) => {
           const v = parseLength(t)
           if (v === null) return false
@@ -556,6 +558,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           {plan.countertops.map((a) => (
             <AreaShape key={a.id} points={a.points} kind="countertop" className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab(a.id)} />
           ))}
+          {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
+            <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
+          )}
           {focus &&
             linked.map((u) => (
               <line key={u.id} x1={focus.position.x} y1={focus.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -774,6 +779,22 @@ function AreaShape({ points, kind, className, label, selected, onPointerDown }: 
   )
 }
 
+// Each Side's number at its middle; the `lit` Side is highlighted.
+function SideNumbers({ points, lit, upp }: { points: Point[]; lit: number | null; upp: number }) {
+  return points.map((a, i) => {
+    const b = points[(i + 1) % points.length]
+    const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2]
+    return (
+      <g key={i} className={`side${i === lit ? ' lit' : ''}`}>
+        {i === lit && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={6 * upp} />}
+        <text x={x} y={y} dominantBaseline="central" fontSize={15 * upp}>
+          {i + 1}
+        </text>
+      </g>
+    )
+  })
+}
+
 // Dimension label beside a Wall, offset along its normal and never upside down; a fixed on-screen size at any zoom.
 function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
   const rad = (angle * Math.PI) / 180
@@ -788,8 +809,9 @@ function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; 
   )
 }
 
-// Text field that commits on Enter or blur; an invalid entry is flagged and kept for correction.
-function Field({ label, value, commit }: { label: string; value: string; commit: (text: string) => boolean }) {
+// Text field that commits on Enter or blur; an invalid entry is flagged and kept for correction. `light` hears whether
+// it is pointed at or focused.
+function Field({ label, value, commit, light }: { label: string; value: string; commit: (text: string) => boolean; light?: (on: boolean) => void }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
   const apply = () => {
@@ -799,13 +821,15 @@ function Field({ label, value, commit }: { label: string; value: string; commit:
     if (ok) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
   }
   return (
-    <label>
+    // Lit while pointed at or focused: leaving one keeps it lit while the other holds.
+    <label onMouseEnter={() => light?.(true)} onMouseLeave={(e) => e.currentTarget.contains(document.activeElement) || light?.(false)}>
       {label}
       <input
         value={text}
         aria-invalid={bad}
         onChange={(e) => setText(e.target.value)}
-        onBlur={apply}
+        onFocus={() => light?.(true)}
+        onBlur={(e) => (e.currentTarget.parentElement?.matches(':hover') || light?.(false), apply())}
         onKeyDown={(e) => e.key === 'Enter' && apply()}
       />
     </label>

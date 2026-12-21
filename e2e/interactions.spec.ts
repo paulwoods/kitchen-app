@@ -169,3 +169,24 @@ test('typing a Countertop Side length moves its far corners; a length that leave
   await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet or Island.')
   await expect(side(1)).toHaveValue('36"')
 })
+
+test('a selected Countertop numbers its Sides, lights the one whose field is focused, and prints none', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await drawCountertop(page)
+  const numbers = page.locator('.workspace svg g.side text')
+  await expect(numbers).toHaveText(['1', '2', '3', '4'])
+  await page.locator('aside label', { hasText: 'Side 2' }).locator('input').focus()
+  await expect(page.locator('.workspace svg g.side.lit')).toHaveCount(1)
+  await page.mouse.move(0, 0) // the pointer off every field, so only focus lights the Side
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page).toHaveScreenshot()
+  await page.emulateMedia({ media: 'print' })
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(numbers).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await page.emulateMedia({ media: 'screen' })
+  await page.keyboard.press('Escape')
+  const off = await planToClient(page, 1000, 400) // clear plan: deselects
+  await page.mouse.click(off.x, off.y)
+  await expect(numbers).toHaveCount(0)
+})
