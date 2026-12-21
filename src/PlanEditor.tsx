@@ -67,6 +67,17 @@ const CSS_PX_PER_INCH = 96
 type ClientPoint = { clientX: number; clientY: number }
 type Pan = { clientX: number; clientY: number; view: View; scale: number }
 
+// The palette groups the Owner-Builder has closed, kept in this browser: one key, so both editable plans share it.
+const CLOSED_GROUPS = 'kitchen-app.palette.closed'
+const readClosedGroups = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLOSED_GROUPS) ?? '[]')
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+
 const PALETTE: [string, ElementKind[]][] = [
   ['Opening', ['door', 'window', 'cased-opening']],
   ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island']],
@@ -116,6 +127,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [areaText, setAreaText] = useState('')
   const [history, setHistory] = useState(() => startHistory(project))
   const [view, setView] = useState(HOME_VIEW)
+  const [closedGroups, setClosedGroups] = useState(readClosedGroups)
+  // Reads the element, not the click: the toggle event also fires when React first renders a group open.
+  const toggleGroup = (group: string, open: boolean) => {
+    const next = closedGroups.filter((g) => g !== group).concat(open ? [] : [group])
+    setClosedGroups(next)
+    localStorage.setItem(CLOSED_GROUPS, JSON.stringify(next))
+  }
   const [pan, setPan] = useState<Pan | null>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
   const [printing, setPrinting] = useState(false)
@@ -380,7 +398,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       <header>
         <Link href="/">← Projects</Link>
         <h1>
-          {project.name} — {SCREEN_TITLES[screen]}
+          {project.name}
         </h1>
         <nav aria-label="Plans">
           {SCREENS.map((s) => (
@@ -420,8 +438,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
             {PALETTE.map(([group, kinds]) => (
-              <section key={group}>
-                <h2>{group}</h2>
+              <details key={group} open={!closedGroups.includes(group)} onToggle={(e) => toggleGroup(group, e.currentTarget.open)}>
+                <summary>
+                  <h2>{group}</h2>
+                </summary>
                 {kinds.map((k) => (
                   <button
                     key={k}
@@ -433,7 +453,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                     {kindLabel(k)}
                   </button>
                 ))}
-              </section>
+              </details>
             ))}
           </nav>
         )}
@@ -458,7 +478,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
-              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#c6dcf5" strokeWidth={6} />
+              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#c9d8c0" strokeWidth={6} />
             </pattern>
             {readOnly && ( // a fixed on-screen size at any zoom
               <marker id="arrow" viewBox="0 0 12 12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse" markerWidth={12 * upp} markerHeight={12 * upp}>

@@ -46,7 +46,7 @@ export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocumen
     <header>
       <Link href="/">← Projects</Link>
       <h1>
-        {project.name} — {SCREEN_TITLES[screen]}
+        {project.name}
       </h1>
       <nav aria-label="Plans">
         {SCREENS.map((s) => (
