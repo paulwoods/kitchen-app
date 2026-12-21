@@ -1,4 +1,4 @@
-import { proposedPlan, referencePoints, spaceOf, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { proposedPlan, referencePoints, sideLengths, spaceOf, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -26,7 +26,8 @@ const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wa
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
-// middle of its back, so a deeper one is a Modify, not a Relocate.
+// middle of its back, so a deeper one is a Modify, not a Relocate. A Countertop's Side lengths are properties too, named
+// "Side 1", "Side 2", …, so a resized one is a Modify.
 type Located = { id: string; kind: PlanElementKind; at: string; props: Record<string, unknown>; replaces?: string; name?: string }
 function elements(plan: Plan): Located[] {
   const el = (e: { id: string; replaces?: string; name?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
@@ -47,11 +48,13 @@ function elements(plan: Plan): Located[] {
     ...plan.openings.map((o) => el(o, o.kind, [o.wallId, o.offset + o.width / 2])),
     ...[...plan.cabinets, ...plan.appliances].map((b) => el(b, b.kind, [backOf(b), b.angle])),
     ...plan.fixtures.map((b) => el(b, b.kind, [b.position, b.angle])),
-    ...plan.countertops.map((a) => el(a, 'countertop', a.points)),
+    ...plan.countertops.map((a) => el({ ...a, ...Object.fromEntries(sideLengths(a.points).map((l, i) => [`${SIDE}${i + 1}`, l])) }, 'countertop', a.points)),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
     ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),
   ]
 }
+
+const SIDE = 'Side '
 
 function differences(before: Located, after: Located): Difference[] {
   const props = new Set([...Object.keys(before.props), ...Object.keys(after.props)])
@@ -79,7 +82,9 @@ export function changes(doc: ProjectDocument): Change[] {
       const now = after.get(e.id)
       if (!now) return replaced.has(e.id) ? [] : [change('remove', e)]
       const diffs = differences(e, now)
-      return [...(now.at !== e.at ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
+      // A resized Countertop's corners move with its Sides: that is its Modify, not also a Relocate.
+      const resized = diffs.some((d) => d.property.startsWith(SIDE))
+      return [...(now.at !== e.at && !resized ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
     }),
     ...[...after.values()]
       .filter((e) => !inBefore.has(e.id))

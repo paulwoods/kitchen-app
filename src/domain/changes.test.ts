@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -224,6 +224,21 @@ describe('a new countertop surface on a kept Countertop', () => {
   it('is a Modify of its material', () => {
     const p = editPlan(counter, 'proposed', (d) => setCountertopMaterial(d, 't1', 'Quartz'))
     expect(changes(p).map((c) => [c.id, c.differences])).toEqual([['modify:t1', [{ property: 'material', before: 'Laminate', after: 'Quartz' }]]])
+  })
+
+  it('resized, it is a Modify of each Side whose length changed, with no Relocate or arrow', () => {
+    // 24" x 26": Side 1 along the top to 30", which carries Side 3 along the bottom with it.
+    const p = editPlan(counter, 'proposed', (d) => setSideLength(d, 't1', 0, 30 * IN))
+    expect(changes(p).map((c) => [c.id, c.differences])).toEqual([
+      ['modify:t1', [{ property: 'Side 1', before: 24 * IN, after: 30 * IN }, { property: 'Side 3', before: 24 * IN, after: 30 * IN }]],
+    ])
+    expect(changePlan(p).arrows).toEqual([])
+  })
+
+  it('moved with its shape unchanged, it is a Relocate with an arrow and no Modify', () => {
+    const p = editPlan(counter, 'proposed', (d) => moveElement(d, 't1', { x: 6 * IN, y: 0 }))
+    expect(changes(p).map((c) => c.id)).toEqual(['relocate:t1'])
+    expect(changePlan(p).arrows.map((a) => a.id)).toEqual(['t1'])
   })
 
   it('corrected in the Existing Plan, it is no Change', () => {
