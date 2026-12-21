@@ -123,47 +123,63 @@ export default function App() {
   }
 
   return (
-    <main className="home">
-      <h1>{APP}</h1>
+    <main className="home list">
+      <div className="home-bar">
+        <h1>{APP}</h1>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!name.trim()) return
+            const p = createProject(newId(), name.trim())
+            save(p)
+            navigate(projectPath(p.id))
+          }}
+        >
+          <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
+          <button>New Project</button>
+        </form>
+        <label className="import">
+          Import JSON…
+          <input type="file" accept="application/json,.json" onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // so the same file can be chosen again
+            if (file) upload(file)
+          }} />
+        </label>
+      </div>
       {banner}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!name.trim()) return
-          const p = createProject(newId(), name.trim())
-          save(p)
-          navigate(projectPath(p.id))
-        }}
-      >
-        <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button>New Project</button>
-      </form>
-      <label className="import">
-        Import a Project (JSON file){' '}
-        <input type="file" accept="application/json,.json" onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = '' // so the same file can be chosen again
-          if (file) upload(file)
-        }} />
-      </label>
-      <ul>
-        {projects.map((p) => (
-          <li key={p.id}>
-            <BlurInput label={`Name of ${p.name}`} value={p.name} onCommit={(v) => v && renameProject(p, v) !== p && save(renameProject(p, v))} />
-            <Link href={projectPath(p.id)}>Open</Link>
-            <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>
-            <button onClick={() => download(p)}>Export</button>
-            {deleting === p.id ? (
-              <>
-                <button className="danger" onClick={() => remove(p.id)}>Delete for good</button>
-                <button onClick={() => setDeleting(null)}>Keep</button>
-              </>
-            ) : (
-              <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <div className="table-scroll">
+        <table className="projects">
+          <thead>
+            <tr><th>Project</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {projects.map((p) => (
+              <tr key={p.id}>
+                <td>
+                  <BlurInput label={`Name of ${p.name}`} value={p.name} onCommit={(v) => v && renameProject(p, v) !== p && save(renameProject(p, v))} />
+                </td>
+                <td className="actions">
+                  {deleting === p.id ? (
+                    <>
+                      <button className="danger confirm" onClick={() => remove(p.id)}>Delete for good</button>
+                      <button onClick={() => setDeleting(null)}>Keep</button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href={projectPath(p.id)}>Open</Link>
+                      <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>
+                      <button onClick={() => download(p)}>Export</button>
+                      <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="hint">Click a name to rename it. Delete asks once more before it removes a Project.</p>
     </main>
   )
 }

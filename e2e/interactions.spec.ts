@@ -33,9 +33,9 @@ test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/
   expect(first.x1, 'snapped onto the end of the gapped Wall at x=1376').toBe(1376)
   expect(first.y1).toBe(1920)
   // The far corner is one click wide of 480; one pixel is ~15 plan units on a phone, so allow a snap step either way
-  // around 481 (that 481 is 480 plus the 32-unit slide along x the snap made).
+  // around 480 (481 when the far end keeps the 32-unit slide along x the snap made, 464 when it lands plumb a step short).
   const length = Math.round(Math.hypot(first.x2 - first.x1, first.y2 - first.y1))
-  expect(length).toBeGreaterThanOrEqual(465)
+  expect(length).toBeGreaterThanOrEqual(464)
   expect(length).toBeLessThanOrEqual(497)
 
   await page.getByRole('button', { name: 'Undo' }).click()
