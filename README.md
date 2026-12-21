@@ -6,11 +6,12 @@ Projects are stored on the server, in Postgres, so the app needs a connection to
 
 ## Development
 
-Requires Node.js and a Postgres to talk to, found through the standard `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE` variables. The docker-compose Postgres listens on host port 5433, so it can run beside another on 5432:
+Requires Node.js and a Postgres to talk to, found through the standard `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE` variables. In development it shares room-layout's docker-compose Postgres (in `../room-layout`), with its own `kitchenapp` database, as on the droplet:
 
 ```sh
-docker compose up -d   # Postgres, from docker-compose.yml
-export PGHOST=localhost PGPORT=5433 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=kitchenapp
+(cd ../room-layout && docker compose up -d)   # the shared Postgres, on 5432
+docker compose -f ../room-layout/docker-compose.yml exec postgres createdb -U postgres kitchenapp   # once
+export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=kitchenapp
 
 npm install
 npm run dev        # app and Projects API at http://localhost:5173/
