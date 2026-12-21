@@ -478,11 +478,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         >
           <defs>
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
-              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" stroke="#c9d8c0" strokeWidth={6} />
+              <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" className="grid-line" strokeWidth={6} />
             </pattern>
             {readOnly && ( // a fixed on-screen size at any zoom
               <marker id="arrow" viewBox="0 0 12 12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse" markerWidth={12 * upp} markerHeight={12 * upp}>
-                <path d="M 0 0 L 12 6 L 0 12 Z" fill="#1565c0" />
+                <path d="M 0 0 L 12 6 L 0 12 Z" className="arrowhead" />
               </marker>
             )}
           </defs>
