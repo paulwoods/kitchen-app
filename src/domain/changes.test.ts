@@ -269,8 +269,49 @@ describe('a new countertop surface on a kept Countertop', () => {
     expect(sideLengths(proposedPlan(p).countertops[0].points)).toEqual(sideLengths(p.existingPlan.countertops[0].points))
   })
 
-  it('resized in the Proposed Plan, then moved in the Existing Plan, it is a Relocate and a Modify', () => {
-    expect(found(edited(edited(counter, 'proposed', type(1, 28)), 'existing', drag(6)))).toEqual([['relocate:t1', undefined], ['modify:t1', ['Side 1']]])
+  // as a project saved before drags were recorded has it
+  const beforeDrags = (p: ProjectDocument) => ({ ...p, proposedPlan: { ...p.proposedPlan!, countertops: p.proposedPlan!.countertops.map((t) => ({ ...t, movedBy: undefined })) } })
+  const corners = (doc: ProjectDocument) => proposedPlan(doc).countertops[0].points
+  const sides = (doc: ProjectDocument) => sideLengths(corners(doc)).map((l) => l / IN)
+
+  it('moved in the Proposed Plan, it takes a corrected Side and stays where it was put: a Relocate only', () => {
+    const p = edited(edited(counter, 'proposed', drag(6, 6)), 'existing', type(2, 30))
+    expect(found(p)).toEqual([['relocate:t1', undefined]])
+    expect(sides(p)).toEqual([24, 30, 24, 26])
+    expect(corners(p)[0]).toEqual({ x: 24 * IN, y: 6 * IN })
+  })
+
+  it('resized in the Proposed Plan, it follows a corrected position and keeps its shape: a Modify only', () => {
+    const p = edited(edited(counter, 'proposed', type(1, 28)), 'existing', drag(6))
+    expect(found(p)).toEqual([['modify:t1', ['Side 1']]])
+    expect(sides(p)).toEqual([28, 26, 24, 26])
+    expect(corners(p)[0]).toEqual({ x: 24 * IN, y: 0 })
+  })
+
+  it.each([
+    { how: 'moved, then moved in the Existing Plan', edits: [drag(6, 6)], correction: drag(3) },
+    { how: 'moved and resized, then moved in the Existing Plan', edits: [drag(6, 6), type(1, 28)], correction: drag(3) },
+    { how: 'moved and resized, then a Side corrected', edits: [drag(6, 6), type(1, 28)], correction: type(2, 30) },
+  ])('$how, it stays as the Proposed Plan has it', ({ edits, correction }) => {
+    const p = edited(counter, 'proposed', ...edits)
+    expect(proposedPlan(edited(p, 'existing', correction)).countertops).toEqual(proposedPlan(p).countertops)
+  })
+
+  it('moved before drags were recorded, it still takes a corrected Side and stays where it was put', () => {
+    const p = edited(counter, 'proposed', drag(6, 6))
+    const old = beforeDrags(p)
+    const q = edited(old, 'existing', type(2, 30))
+    expect(found(q)).toEqual([['relocate:t1', undefined]])
+    expect(sides(q)).toEqual([24, 30, 24, 26])
+    expect(corners(q)[0]).toEqual({ x: 24 * IN, y: 6 * IN })
+  })
+
+  it('replaced and its replacement moved, the replacement takes a corrected Side of the original', () => {
+    const p = edited(counter, 'proposed', (d) => replaceElement(d, 't1', 't2'), (d) => moveElement(d, 't2', { x: 6 * IN, y: 6 * IN }))
+    const q = edited(p, 'existing', type(2, 30))
+    expect(proposedPlan(q).countertops[0]).toMatchObject({ id: 't2', replaces: 't1' })
+    expect(sides(q)).toEqual([24, 30, 24, 26])
+    expect(corners(q)[0]).toEqual({ x: 24 * IN, y: 6 * IN })
   })
 
   it('dragged on and back, or its other fields corrected in the Existing Plan, it is what work was done for', () => {
@@ -284,7 +325,7 @@ describe('a new countertop surface on a kept Countertop', () => {
 
   it('moved and resized before drags were recorded, it stays a Modify only', () => {
     const p = edited(counter, 'proposed', drag(6), type(1, 28))
-    const old = { ...p, proposedPlan: { ...p.proposedPlan!, countertops: p.proposedPlan!.countertops.map((t) => ({ ...t, movedBy: undefined })) } }
+    const old = beforeDrags(p)
     expect(found(old)).toEqual([['modify:t1', ['Side 1']]])
   })
 

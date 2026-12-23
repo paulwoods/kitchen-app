@@ -516,12 +516,13 @@ const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'c
 type Entry = { id: string } & Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-// Untouched follows, edited stays, field by field: each field the Proposed Plan still has as `before` takes its
+// Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`. A new Plan Element or Space is
 // always added. An Opening can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
+      const merge = key === 'countertops' ? mergeCountertop : mergeFields
       const was = new Map((before[key] as Entry[]).map((e) => [e.id, e]))
       const now = new Map((after[key] as Entry[]).map((e) => [e.id, e]))
       const kept = (proposed[key] as Entry[]).flatMap((e): Entry[] => {
@@ -529,9 +530,9 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
         if (!b) {
           // a replacement stands in for its original; one whose original is deleted stays, as an Add
           const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
-          return [ob && oa ? mergeFields(ob, oa, e) : e]
+          return [ob && oa ? merge(ob, oa, e) : e]
         }
-        if (a) return [mergeFields(b, a, e)]
+        if (a) return [merge(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
       })
       const added = (after[key] as Entry[]).filter((e) => !was.has(e.id) && !kept.some((k) => k.id === e.id))
@@ -552,12 +553,29 @@ const untouched = (before: Entry, proposed: Entry) =>
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
-  // A Countertop's `movedBy` goes with its corners: whichever plan's corners it takes, it takes that plan's distance.
-  const merged = [...fields].map((f) => {
-    const decidedBy = f === 'movedBy' ? 'points' : f
-    return [f, same(proposed[decidedBy], before[decidedBy]) ? after[f] : proposed[f]]
-  })
+  const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
+}
+
+const ZERO: Point = { x: 0, y: 0 }
+const shiftBetween = (from: Point = ZERO, to: Point = ZERO): Point => ({ x: to.x - from.x, y: to.y - from.y })
+
+// A Countertop's outline is two fields, its shape and its position (how far it was dragged): each follows the Correction
+// if the Proposed Plan left it untouched. In its old shape, its corners tell whether it was moved, even if that was
+// before drags were recorded; reshaped, only `movedBy` can. Every corner shifts by one offset, so Sides keep their lengths.
+function mergeCountertop(before: Entry, after: Entry, proposed: Entry): Entry {
+  const [b, a, p] = [before, after, proposed] as unknown as Countertop[]
+  const placed = shiftBetween(b.points[0], p.points[0])
+  const reshaped = b.points.length !== p.points.length || b.points.some((q, i) => !same(shiftBetween(q, p.points[i]), placed))
+  const moved = !same(reshaped ? shiftBetween(b.movedBy, p.movedBy) : placed, ZERO)
+  const corrected = shiftBetween(b.movedBy, a.movedBy) // how far the Correction dragged it
+  let by = ZERO
+  if (reshaped && !moved) by = corrected // its own shape, at the corrected position
+  if (!reshaped && moved) by = shiftBetween(corrected, placed) // the corrected shape, where it was put
+  const points = (reshaped ? p : a).points.map((q) => ({ x: q.x + by.x, y: q.y + by.y }))
+  // Key order is kept: `changeSnapshots` compares Plan Elements as JSON.
+  const merged = { ...mergeFields(before, after, proposed), points, movedBy: (moved ? p : a).movedBy }
+  return Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined)) as Entry
 }
 
 // Why a Plan Element can't be restored to the Proposed Plan, if it can't: only one on the Existing Plan that the
