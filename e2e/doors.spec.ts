@@ -62,3 +62,30 @@ test('flipping a door on the Existing Plan corrects both plans, and only doors c
   expect(await drawn(page)).toBe(flipped)
   await expect(change(page)).toHaveCount(0)
 })
+
+test('a Door Type is chosen in the panel, with only the flips it has a use for', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  await openDoor(page)
+  const type = page.getByLabel('Door type')
+  const flips = page.getByRole('button', { name: /^Flip/ })
+  await expect(type).toHaveValue('swing')
+  await expect(flips).toHaveText(['Flip hinges', 'Flip side'])
+  const seen = new Set([await drawn(page)])
+  for (const [name, buttons] of [['Double Swing', ['Flip side']], ['Saloon', []]] as const) {
+    await type.selectOption(name)
+    await expect(change(page)).toContainText(`Door type: Swing → ${name}`)
+    await expect(flips).toHaveText([...buttons])
+    await expect(page.getByLabel('Width')).toHaveValue('32"')
+    seen.add(await drawn(page))
+  }
+  expect(seen.size).toBe(3)
+  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await expect(page.locator('.workspace > svg .opening.door.modify path.swing')).toHaveCount(4)
+  const stroke = (part: string) => page.locator(`.workspace > svg .opening.door.modify ${part}`).first().evaluate((e) => getComputedStyle(e).stroke)
+  expect(await stroke('line.mark')).toBe('rgb(178, 106, 0)')
+  expect(await stroke('.gap')).not.toBe('rgb(178, 106, 0)') // or its leaves could not be seen
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openDoor(page)
+  await type.selectOption('Swing')
+  await expect(change(page)).toHaveCount(0)
+})

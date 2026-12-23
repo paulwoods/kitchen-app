@@ -159,10 +159,10 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
   const a = wallPoint(w, o.offset)
   const b = wallPoint(w, o.offset + o.width)
   return (
-    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
+    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${o.kind === 'door' ? ` ${o.doorType}` : ''}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
       {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
-      {o.kind === 'door' && <DoorLeaf door={o} w={w} />}
+      {o.kind === 'door' && <DoorLeaves door={o} w={w} />}
       <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
         {formatLength(o.width)}
       </DimLabel>
@@ -170,16 +170,34 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
   )
 }
 
-// A door's leaf, standing open, and the arc it swings through.
-function DoorLeaf({ door: { offset, width, hinge, side }, w }: { door: Door; w: Wall }) {
-  const [hung, shut] = hinge === 'start' ? [offset, offset + width] : [offset + width, offset]
+// A door's leaves and the arcs they swing through. A Swing or Double Swing door stands open; a Saloon door is shut, its
+// leaves swinging to both sides.
+function DoorLeaves({ door: { doorType, offset, width, hinge, side }, w }: { door: Door; w: Wall }) {
+  const end = offset + width
+  const middle = offset + width / 2
+  switch (doorType) {
+    case 'swing':
+      return hinge === 'start' ? <Leaf w={w} hung={offset} shut={end} sides={[side]} /> : <Leaf w={w} hung={end} shut={offset} sides={[side]} />
+    case 'double-swing':
+      return <><Leaf w={w} hung={offset} shut={middle} sides={[side]} /><Leaf w={w} hung={end} shut={middle} sides={[side]} /></>
+    case 'saloon':
+      return <><Leaf w={w} hung={offset} shut={middle} sides={[1, -1]} /><Leaf w={w} hung={end} shut={middle} sides={[1, -1]} /></>
+  }
+}
+
+// One hinged leaf, `hung` at one place along its Wall and reaching to `shut` when closed: drawn open to its side, or closed if it swings to both.
+function Leaf({ w, hung, shut, sides }: { w: Wall; hung: number; shut: number; sides: Door['side'][] }) {
+  const r = Math.abs(shut - hung)
   const from = wallPoint(w, hung)
-  const tip = wallPoint(w, hung, side * width)
   const closed = wallPoint(w, shut)
+  const tips = sides.map((side) => ({ side, ...wallPoint(w, hung, side * r) }))
+  const to = tips.length > 1 ? closed : tips[0]
   return (
     <>
-      <line x1={from.x} y1={from.y} x2={tip.x} y2={tip.y} strokeWidth={12} className="mark" />
-      <path d={`M ${closed.x} ${closed.y} A ${width} ${width} 0 0 ${(shut - hung) * side > 0 ? 1 : 0} ${tip.x} ${tip.y}`} strokeWidth={6} className="mark swing" />
+      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} strokeWidth={12} className="mark" />
+      {tips.map(({ side, x, y }) => (
+        <path key={side} d={`M ${closed.x} ${closed.y} A ${r} ${r} 0 0 ${(shut - hung) * side > 0 ? 1 : 0} ${x} ${y}`} strokeWidth={6} className="mark swing" />
+      ))}
     </>
   )
 }
@@ -293,7 +311,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', hinge: 'hinges', side: 'opens to' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', doorType: 'Door type', hinge: 'hinges', side: 'opens to' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

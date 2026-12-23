@@ -1,4 +1,4 @@
-import { createProject, DOOR_DEFAULTS, type Plan, type ProjectDocument } from './project.ts'
+import { createProject, DOOR_DEFAULTS, DOOR_TYPES, type Plan, type ProjectDocument } from './project.ts'
 
 // A Project document as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
@@ -29,7 +29,7 @@ const withDefaults = (p: Plan): Plan => {
   return {
     ...plan,
     walls: plan.walls.map((w) => ({ ...w, loadBearing: w.loadBearing ?? false })),
-    openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
+    openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, doorType: o.doorType ?? DOOR_DEFAULTS.doorType, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
   }
 }
 
@@ -40,7 +40,7 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const isList = (v: unknown) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.id === 'string')
 const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
 const oneOf = (...all: unknown[]) => (v: unknown) => all.includes(v)
-const isOpening = (o: Json) => o.kind !== 'door' || (optional(o.hinge, oneOf('start', 'end')) && optional(o.side, oneOf(1, -1)))
+const isOpening = (o: Json) => o.kind !== 'door' || (optional(o.doorType, oneOf(...Object.keys(DOOR_TYPES))) && optional(o.hinge, oneOf('start', 'end')) && optional(o.side, oneOf(1, -1)))
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening))
 const isProject = (v: unknown): v is ProjectDocument =>

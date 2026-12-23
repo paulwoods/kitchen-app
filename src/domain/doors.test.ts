@@ -3,8 +3,9 @@ import { changePlan, changes, openingWall } from './changes.ts'
 import { commit, redo, startHistory, undo } from './history.ts'
 import { FOOT } from './length.ts'
 import { printLayout } from './print.ts'
-import { createProject, deleteElement, drawWall, duplicateProject, editPlan, flipDoor, joinWalls, moveElement, placeElement, restoreElement, setOpeningSize, setWallAngle, type Door, type Plan, type ProjectDocument } from './project.ts'
+import { createProject, deleteElement, drawWall, duplicateProject, editPlan, flipDoor, joinWalls, moveElement, placeElement, restoreElement, setDoorType, setOpeningSize, setWallAngle, wallJoins, type Door, type DoorType, type Plan, type ProjectDocument } from './project.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
+import { affectedTasks } from './affected.ts'
 import { editTask, tasks } from './tasks.ts'
 
 const IN = 16
@@ -107,5 +108,64 @@ describe('which way a door swings', () => {
     const { view, scale } = printLayout(flipDoor(project.existingPlan, 'd', 'side'))
     expect(scale.inchesPerFoot).toBe(0.5)
     expect(view.y).toBe(-32 * IN - FOOT)
+  })
+})
+
+describe('Door Type', () => {
+  const retype = (doc: ProjectDocument, plan: 'existing' | 'proposed', type: DoorType) => editPlan(doc, plan, (p) => setDoorType(p, 'd', type))
+
+  it('a door starts as Swing, and a new type keeps its size and place', () => {
+    const was = doorOf(project.existingPlan)
+    expect(was.doorType).toBe('swing')
+    expect(doorOf(setDoorType(project.existingPlan, 'd', 'saloon'))).toEqual({ ...was, doorType: 'saloon' })
+  })
+
+  it('a new one on the Proposed Plan is a Modify, gone when set back', () => {
+    const saloon = retype(project, 'proposed', 'saloon')
+    expect(changes(saloon).map((c) => c.id)).toEqual(['modify:d'])
+    expect(differences(saloon)).toEqual([{ property: 'doorType', before: 'Swing', after: 'Saloon' }])
+    expect(changes(retype(saloon, 'proposed', 'swing'))).toEqual([])
+  })
+
+  it('a new one on the Existing Plan is a Correction, carried across where the type is untouched', () => {
+    expect(changes(retype(project, 'existing', 'double-swing'))).toEqual([])
+    const both = retype(flip(project, 'proposed', 'side'), 'existing', 'double-swing')
+    expect(differences(both)).toEqual([{ property: 'side', before: 'bottom', after: 'top' }])
+    expect(doorOf(retype(retype(project, 'proposed', 'saloon'), 'existing', 'double-swing').proposedPlan!).doorType).toBe('saloon')
+  })
+
+  it('remembers its direction while a type has no use for it', () => {
+    const flipped = flipDoor(flipDoor(project.existingPlan, 'd', 'hinge'), 'd', 'side')
+    expect(doorOf(setDoorType(setDoorType(flipped, 'd', 'saloon'), 'd', 'swing'))).toEqual(doorOf(flipped))
+  })
+
+  it('a direction its type does not use makes no Change, and can not be flipped', () => {
+    const double = retype(project, 'existing', 'double-swing')
+    expect(flipDoor(double.existingPlan, 'd', 'hinge')).toBe(double.existingPlan)
+    const hidden = retype(flip(retype(double, 'proposed', 'swing'), 'proposed', 'hinge'), 'proposed', 'double-swing')
+    expect(doorOf(hidden.proposedPlan!).hinge).toBe('end')
+    expect(changes(hidden)).toEqual([])
+    // Nor does it count as an edit: deleted from the Existing Plan, the door goes from both.
+    expect(changes(editPlan(hidden, 'existing', (p) => deleteElement(p, 'd')))).toEqual([])
+    // Only the type is told of a door whose old type had no such direction.
+    expect(differences(retype(hidden, 'proposed', 'swing'))).toEqual([{ property: 'doorType', before: 'Double Swing', after: 'Swing' }])
+  })
+
+  it('a direction its type does not use neither stops a join nor flags a done Task', () => {
+    const two = drawWall(drawWall(createProject('p', 'k').existingPlan, 'a', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'b', { x: 120 * IN, y: 0 }, { x: 240 * IN, y: 0 })
+    const double = { ...createProject('p', 'k'), existingPlan: setDoorType(placeElement(two, 'd', 'door', { x: 180 * IN, y: 0 }), 'd', 'double-swing') }
+    const hidden = retype(flip(retype(double, 'proposed', 'swing'), 'proposed', 'hinge'), 'proposed', 'double-swing')
+    expect(wallJoins(hidden, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+
+    const saloon = retype(project, 'proposed', 'saloon')
+    const done = editTask(saloon, 'modify:d/Change Door', { status: 'done' })
+    expect([...affectedTasks(flip(done, 'existing', 'hinge'))]).toEqual([])
+    expect([...affectedTasks(retype(done, 'proposed', 'double-swing'))]).toEqual(['modify:d/Change Door'])
+  })
+
+  it('an unknown one is refused, and a door saved without one is Swing', () => {
+    const typed = (doorType?: unknown) => ({ ...project, existingPlan: { ...project.existingPlan, openings: [{ ...doorOf(project.existingPlan), doorType }] } })
+    for (const bad of ['revolving', 'toString', 3, null]) expect(() => importProject(JSON.stringify(typed(bad)))).toThrow('not a Kitchen Remodel Project')
+    expect(checkProject(typed())).toEqual(project)
   })
 })

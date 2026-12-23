@@ -41,6 +41,9 @@ import {
   setFlooringMaterial,
   setOpeningSize,
   flipDoor,
+  setDoorType,
+  DOOR_TYPES,
+  type DoorType,
   setOverhang,
   setSideLength,
   setSpaceName,
@@ -637,10 +640,20 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
               {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
               {opening.kind === 'door' && (
-                <p className="flips">
-                  <button onClick={() => record(edit(flipDoor, opening.id, 'hinge'))}>Flip hinges</button>
-                  <button onClick={() => record(edit(flipDoor, opening.id, 'side'))}>Flip side</button>
-                </p>
+                <>
+                  <label>
+                    Door type
+                    <select value={opening.doorType} onChange={(e) => record(edit(setDoorType, opening.id, e.target.value as DoorType))}>
+                      {Object.entries(DOOR_TYPES).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
+                    </select>
+                  </label>
+                  <p className="flips">
+                    {(['hinge', 'side'] as const).map((which) => {
+                      const flip = DOOR_TYPES[opening.doorType][which]
+                      return flip && <button key={which} onClick={() => record(edit(flipDoor, opening.id, which))}>{flip}</button>
+                    })}
+                  </p>
+                </>
               )}
               {elementActions(OPENINGS[opening.kind].label)}
             </>

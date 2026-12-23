@@ -1,11 +1,11 @@
-import { DOOR_DEFAULTS, proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
 // What a Change is to: a Plan Element or, the one exception, the ceiling of the Space `elementId` names.
 export type ChangedKind = PlanElementKind | 'ceiling'
 // One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined. A door's
-// direction is told as it looks on the plan instead, e.g. from "left" to "right".
+// are told in words: its type by name, its direction as it looks on the plan, e.g. from "left" to "right".
 export type Difference = { property: string; before?: string | number | boolean; after?: string | number | boolean }
 // `id` is stable across recomputation, so Tasks and Purchases can be keyed by it later. `space` names the Space it
 // falls in: where a Remove stood in the Existing Plan, where any other Change stands in the Proposed Plan. A Replace
@@ -71,24 +71,33 @@ function differences(before: Located, after: Located): Difference[] {
     .map((property) => ({ property, before: before.props[property], after: after.props[property] }) as Difference)
 }
 
-// Where a door's hinges, and the side it opens to, are on the plan.
-function doorWays(door: Door, wall: Wall): Record<string, string> {
+// A door's type by name, and where on the plan its hinges and the side it opens to are, if its type has a use for them.
+function doorWords(door: Door, wall: Wall): Record<string, string | undefined> {
   const towards = (angle: number, sign: number) => {
     const rad = (angle * Math.PI) / 180
     const [x, y] = [sign * Math.cos(rad), sign * Math.sin(rad)]
     return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'bottom' : 'top'
   }
-  return { hinge: towards(wall.angle, door.hinge === 'end' ? 1 : -1), side: towards(wall.angle + 90, door.side) }
+  const type = DOOR_TYPES[door.doorType]
+  return {
+    doorType: type.label,
+    hinge: type.hinge && towards(wall.angle, door.hinge === 'end' ? 1 : -1),
+    side: type.side && towards(wall.angle + 90, door.side),
+  }
 }
 
 // A door's differences in words. Both plans' are told by its Wall on the Proposed Plan, so a turned Wall can't make a
-// flip read as none.
+// flip read as none. A direction counts only if both plans' types have a use for it.
 function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: string): Difference[] {
   const [was, now] = [before, after].map((p) => p.openings.find((o) => o.id === id))
   if (was?.kind !== 'door' || now?.kind !== 'door') return diffs
   const wall = openingWall(after, now)!
-  const [from, to] = [doorWays(was, wall), doorWays(now, wall)]
-  return diffs.map((d) => (d.property in to ? { property: d.property, before: from[d.property], after: to[d.property] } : d))
+  const [from, to] = [doorWords(was, wall), doorWords(now, wall)]
+  return diffs.flatMap((d) => {
+    if (!(d.property in to)) return [d]
+    const [before, after] = [from[d.property], to[d.property]]
+    return before && after ? [{ property: d.property, before, after }] : []
+  })
 }
 
 // A Space whose Ceiling Height differs is a Modify, in that Space itself, only when both plans give one: until it is
@@ -190,7 +199,10 @@ export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
 export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
   screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [] }
 
-const unlessDefault = (door: Partial<Door>, k: keyof typeof DOOR_DEFAULTS) => (door[k] === DOOR_DEFAULTS[k] ? undefined : door[k])
+const doorBuilt = (door: Door) => {
+  const used = asUsed(door)
+  return Object.fromEntries((Object.keys(DOOR_DEFAULTS) as (keyof typeof DOOR_DEFAULTS)[]).map((k) => [k, used[k] === DOOR_DEFAULTS[k] ? undefined : used[k]]))
+}
 
 // What each Change comes to as it stands, keyed by Change id: its kind and its Plan Element, as the Proposed Plan has
 // it (a Remove's as the Existing Plan had it), or only the new height of a ceiling. Work done or ordered for a Change keeps this, so a later edit that
@@ -199,9 +211,9 @@ export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is. A door's
-  // direction is left out while it is the default, as in what was recorded before doors had one.
-  const asBuilt = (e?: { id: string; name?: string } & Partial<Door>) =>
-    e && { ...e, name: undefined, movedBy: undefined, ...(e.kind === 'door' && { hinge: unlessDefault(e, 'hinge'), side: unlessDefault(e, 'side') }) }
+  // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
+  const asBuilt = (e?: { id: string; name?: string; kind?: string }) =>
+    e && { ...e, name: undefined, movedBy: undefined, ...(e.kind === 'door' && doorBuilt(e as Door)) }
   const now = (c: Change) =>
     c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))
   return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, now(c)])]))

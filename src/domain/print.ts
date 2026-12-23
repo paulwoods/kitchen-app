@@ -1,6 +1,6 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
-import { wallEnd, wallPoint, type Plan } from './project.ts'
+import { wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
 const SCALES = [
@@ -17,6 +17,12 @@ const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside
 // The 30' x 20' sheet the plan editor opens on, and an empty plan prints.
 export const HOME_VIEW = { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT }
 
+// The corners a door swings out to, along its Opening and across its Wall.
+function doorReach({ doorType, side, width }: Door): [along: number, across: number][] {
+  const out = doorType === 'swing' ? [side * width] : doorType === 'saloon' ? [width / 2, -width / 2] : [(side * width) / 2]
+  return out.flatMap((across) => [[0, across], [width, across]] as [number, number][])
+}
+
 // The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
 // the page turns: landscape, unless portrait prints the plan at a larger scale.
 export function printLayout(plan: Plan) {
@@ -28,7 +34,7 @@ export function printLayout(plan: Plan) {
   })
   const doors = plan.openings.flatMap((o) => {
     const w = openingWall(plan, o)
-    return o.kind === 'door' && w ? [0, o.width].map((along) => wallPoint(w, o.offset + along, o.side * o.width)) : []
+    return o.kind === 'door' && w ? doorReach(o).map(([along, across]) => wallPoint(w, o.offset + along, across)) : []
   })
   const points = [
     ...plan.walls.flatMap((w) => [w.start, wallEnd(w)]),

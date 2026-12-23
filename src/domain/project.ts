@@ -17,8 +17,10 @@ type OpeningOf<K extends OpeningKind> = { id: string; replaces?: string; kind: K
 // Which way a door swings, relative to its Wall's direction: `hinge` is the end of the Opening its leaf hangs from, `side`
 // the side of the Wall it opens to (+1 is clockwise of the Wall's direction).
 export type DoorDirection = { hinge: 'start' | 'end'; side: 1 | -1 }
-export const DOOR_DEFAULTS: DoorDirection = { hinge: 'start', side: 1 }
-export type Door = OpeningOf<'door'> & DoorDirection
+export type DoorType = 'swing' | 'double-swing' | 'saloon'
+export const DOOR_DEFAULTS: DoorDirection & { doorType: DoorType } = { doorType: 'swing', hinge: 'start', side: 1 }
+// A direction the Door Type has no use for is kept, so it is there again when the type is switched back.
+export type Door = OpeningOf<'door'> & DoorDirection & { doorType: DoorType }
 export type Opening = Door | OpeningOf<'window' | 'cased-opening'>
 
 export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island'
@@ -247,7 +249,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -311,6 +313,20 @@ export const OPENINGS: Record<OpeningKind, { label: string; width: number; heigh
   window: { label: 'Window', width: 36 * INCH, height: 48 * INCH, sillHeight: 36 * INCH },
   'cased-opening': { label: 'Cased opening', width: 36 * INCH, height: 80 * INCH, sillHeight: 0 },
 }
+
+// `hinge` and `side` name the button that flips that direction; a type without one has no use for it.
+export const DOOR_TYPES: Record<DoorType, { label: string; hinge?: string; side?: string }> = {
+  swing: { label: 'Swing', hinge: 'Flip hinges', side: 'Flip side' },
+  'double-swing': { label: 'Double Swing', side: 'Flip side' },
+  saloon: { label: 'Saloon' },
+}
+
+// A door with any direction its type has no use for at its default, to compare doors by what can be seen of them.
+export const asUsed = (door: Door): Door => {
+  const type = DOOR_TYPES[door.doorType]
+  return { ...door, hinge: type.hinge ? door.hinge : DOOR_DEFAULTS.hinge, side: type.side ? door.side : DOOR_DEFAULTS.side }
+}
+const openingAsUsed = (o: Opening) => (o.kind === 'door' ? asUsed(o) : o)
 
 // How far from a Wall's face a drop still counts as "on" it.
 const REACH = 24 * INCH
@@ -560,8 +576,10 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   })
 }
 
-const untouched = (before: Entry, proposed: Entry) =>
-  [...new Set([...Object.keys(before), ...Object.keys(proposed)])].every((f) => same(proposed[f], before[f]))
+function untouched(...entries: [before: Entry, proposed: Entry]) {
+  const [before, proposed] = entries.map((e) => (e.kind === 'door' ? (asUsed(e as Door) as Entry) : e))
+  return [...new Set([...Object.keys(before), ...Object.keys(proposed)])].every((f) => same(proposed[f], before[f]))
+}
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
@@ -746,11 +764,18 @@ export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan 
 
 const flipped = ({ hinge, side }: DoorDirection): DoorDirection => ({ hinge: hinge === 'start' ? 'end' : 'start', side: side === 1 ? -1 : 1 })
 
-// Hangs a door from the other end of its Opening, or opens it to the other side of its Wall.
+function updateDoor(plan: Plan, id: string, change: (d: Door) => Door): Plan {
+  return plan.openings.some((o) => o.id === id && o.kind === 'door')
+    ? withPlan(plan, { openings: plan.openings.map((o) => (o.id === id && o.kind === 'door' ? change(o) : o)) })
+    : plan
+}
+
+export const setDoorType = (plan: Plan, id: string, doorType: DoorType) => updateDoor(plan, id, (d) => ({ ...d, doorType }))
+
+// Hangs a door from the other end of its Opening, or opens it to the other side of its Wall, if its type can be.
 export function flipDoor(plan: Plan, id: string, which: keyof DoorDirection): Plan {
   const door = plan.openings.find((o) => o.id === id)
-  if (door?.kind !== 'door') return plan
-  return withPlan(plan, { openings: plan.openings.map((o) => (o === door ? { ...door, [which]: flipped(door)[which] } : o)) })
+  return door?.kind === 'door' && DOOR_TYPES[door.doorType][which] ? updateDoor(plan, id, (d) => ({ ...d, [which]: flipped(d)[which] })) : plan
 }
 
 // Shoelace area; positive when the corners run clockwise on screen.

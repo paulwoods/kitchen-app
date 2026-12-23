@@ -128,7 +128,7 @@ export const ExistingHelp = () => (
       </thead>
       <tbody>
         <tr><th scope="row">Any Plan Element</th><td><b>Space</b>: the Space it stands in, or none. The app works this out.</td></tr>
-        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall. A door also has <b>Flip hinges</b> and <b>Flip side</b>.</td></tr>
+        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall. A door also has its <b>Door type</b>, and buttons to flip it.</td></tr>
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
@@ -149,13 +149,23 @@ export const ExistingHelp = () => (
       </tbody>
     </table>
 
-    <h3 id="door-swing">Set which way a door swings</h3>
+    <h3 id="door-swing">Set how a door opens</h3>
     <ol>
-      <li>Click the door.</li>
-      <li>Press <b>Flip hinges</b> to hang it from the other end of its Opening.</li>
-      <li>Press <b>Flip side</b> to open it to the other side of its Wall.</li>
+      <li>Click the door. A new door is a Swing door.</li>
+      <li>Choose its <b>Door type</b>. Its size and place stay the same: <b>Width</b> is always that of the whole Opening.</li>
+      <li>Press the buttons below to turn it the way it opens. Only those that suit its type are there.</li>
     </ol>
-    <p>The plan shows the result at once, on screen and in print. Press the same button again to go back.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Door type</th><th scope="col">How it opens</th><th scope="col">Buttons</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Swing</th><td>One leaf on hinges, opening to one side of its Wall.</td><td><b>Flip hinges</b> hangs it from the other end of its Opening. <b>Flip side</b> opens it to the other side of its Wall.</td></tr>
+        <tr><th scope="row">Double Swing</th><td>Two leaves that meet in the middle and open to the same side, such as French doors.</td><td><b>Flip side</b></td></tr>
+        <tr><th scope="row">Saloon</th><td>Two leaves that each swing to both sides.</td><td>None</td></tr>
+      </tbody>
+    </table>
+    <p>The plan shows the result at once, on screen and in print. If you try another type and come back, the door opens the way it did before.</p>
 
     <h3>Check that everything fits under the ceiling</h3>
     <ol>
@@ -276,10 +286,10 @@ export const ProposedHelp = () => (
       Change, because nobody has to do any work for it.
     </p>
 
-    <h3>Rehang a door</h3>
+    <h3>Change how a door opens</h3>
     <p>
-      Flip a door here as you do <a href="#door-swing">on the Existing Plan</a>. That is a Modify with the Task “Change Door”, and the list says how it differs as you see it on the plan, such as
-      <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b>. Flip it back and the Change goes away.
+      Choose another Door type for a door, or flip it, as you do <a href="#door-swing">on the Existing Plan</a>. That is a Modify with the Task “Change Door”, and the list says how it differs as you see
+      it on the plan, such as <b>“Door type: Swing → Saloon”</b>, <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b>. Set it back and the Change goes away.
     </p>
 
     <h3>Raise or lower a ceiling</h3>

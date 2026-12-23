@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -104,4 +104,17 @@ it('draws a door hinged at either end and opening to either side of its Wall', (
 
 it('draws a flipped door on a Wall at another angle', () => {
   expect(marks(flipDoor(hung({ x: 0, y: 120 * IN }, { x: 0, y: 60 * IN }), 'd', 'side'))).toEqual(['line 0 44 32 44', 'arc 0 76 32 32 44 sweep 0'])
+})
+
+it('draws a Double Swing door as two half leaves opening to one side', () => {
+  const door = setDoorType(hung({ x: 120 * IN, y: 0 }, { x: 60 * IN, y: 0 }), 'd', 'double-swing')
+  expect(marks(door)).toEqual(['line 44 0 44 16', 'arc 60 0 16 44 16 sweep 1', 'line 76 0 76 16', 'arc 60 0 16 76 16 sweep 0'])
+  expect(marks(flipDoor(door, 'd', 'side'))).toEqual(['line 44 0 44 -16', 'arc 60 0 16 44 -16 sweep 0', 'line 76 0 76 -16', 'arc 60 0 16 76 -16 sweep 1'])
+})
+
+it('draws a Saloon door as two half leaves, shut, each swinging to both sides', () => {
+  expect(marks(setDoorType(hung({ x: 120 * IN, y: 0 }, { x: 60 * IN, y: 0 }), 'd', 'saloon'))).toEqual([
+    'line 44 0 60 0', 'arc 60 0 16 44 16 sweep 1', 'arc 60 0 16 44 -16 sweep 0',
+    'line 76 0 60 0', 'arc 60 0 16 76 16 sweep 0', 'arc 60 0 16 76 -16 sweep 1',
+  ])
 })
