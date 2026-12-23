@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -897,6 +897,62 @@ describe('a Countertop dragged from corner to corner', () => {
   it('over a dishwasher alone is not drawn', () => {
     const p = placeElement(EMPTY, 'd1', 'dishwasher', at(60, 60))
     expect(drawCountertop(p, 't1', countertopRectangle(p, at(48, 48), at(72, 72)))).toBe(p)
+  })
+})
+
+describe("a Project's Overhang", () => {
+  const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })
+  const base = placeElement(EMPTY, 'b1', 'base-cabinet', at(60, 60)) // its corners at 48" and 72"
+  // `base` with a range the same size, `gap` off its right-hand end.
+  const beside = (gap: number): Plan => {
+    const [r] = placeElement(EMPTY, 'r', 'range', at(0, 0)).appliances
+    return { ...base, appliances: [{ ...r, position: { x: 84 * IN + gap, y: 60 * IN }, width: 24 * IN, depth: 24 * IN }] }
+  }
+
+  it('is 1½" until it is set, then what it was set to, 0" included', () => {
+    expect(projectOverhang(project(base))).toBe(1.5 * IN)
+    expect(projectOverhang(setOverhang(project(base), 3 * IN))).toBe(3 * IN)
+    expect(projectOverhang(setOverhang(project(base), 0))).toBe(0)
+  })
+
+  it('refuses a negative length, or one that is not whole sixteenths', () => {
+    const doc = project(base)
+    for (const bad of [-1, 0.5, NaN, Infinity]) expect(setOverhang(doc, bad)).toBe(doc)
+  })
+
+  it('set, changes neither plan: no Countertop, no Change, and the Proposed Plan is not started', () => {
+    const doc = project(drawCountertop(base, 't1', countertopRectangle(base, at(48, 48), at(72, 72))))
+    const next = setOverhang(doc, 3 * IN)
+    expect(next).toEqual({ ...doc, overhang: 3 * IN })
+    expect(next.proposedPlan).toBeUndefined()
+    expect(changes(next)).toEqual([])
+  })
+
+  it('is how far a snapped corner lands past the cabinet; 0" is flush', () => {
+    expect(countertopRectangle(base, at(48, 48), at(72, 72), 3 * IN)).toEqual([at(45, 45), at(75, 45), at(75, 75), at(45, 75)])
+    expect(countertopRectangle(base, at(48, 48), at(72, 72), 0)).toEqual([at(48, 48), at(72, 48), at(72, 72), at(48, 72)])
+  })
+
+  it.each([
+    { gap: 2 * IN, overhang: 1.5 * IN, x: 73.5 },
+    { gap: 2 * IN, overhang: 3 * IN, x: 72 },
+    { gap: 1 * IN, overhang: 1.5 * IN, x: 72 },
+    { gap: 1 * IN, overhang: 0.5 * IN, x: 72.5 },
+    { gap: 0, overhang: 1, x: 72 }, // however small, it does not lie over what it touches
+    { gap: 0, overhang: 3, x: 72 },
+  ])('of $overhang, with a range $gap from the end (sixteenths), lands the end at $x"', ({ gap, overhang, x }) => {
+    expect(countertopCorner(beside(gap), at(72, 72), overhang).point).toEqual({ x: x * IN, y: 72 * IN + overhang })
+  })
+
+  it('is how far out from both fronts an inside corner is', () => {
+    // A 72" run along the top, its front at y 24", through the corner; one down the left, its front at x 24".
+    const [b] = base.cabinets
+    const L = { ...EMPTY, cabinets: [{ ...b, position: at(36, 12), width: 72 * IN }, { ...b, id: 'b2', position: at(12, 36), angle: 270 }] }
+    for (const overhang of [0, 1, 2, 3 * IN]) expect(countertopCorner(L, at(24, 24), overhang).point).toEqual({ x: 24 * IN + overhang, y: 24 * IN + overhang })
+    const [r] = placeElement(EMPTY, 'r', 'range', at(0, 0)).appliances
+    const blocked = { ...L, appliances: [{ ...r, position: at(38, 38), width: 24 * IN, depth: 24 * IN }] } // its corner at 26", 26"
+    expect(countertopCorner(blocked, at(24, 24), 1.5 * IN).point).toEqual(at(25.5, 25.5))
+    expect(countertopCorner(blocked, at(24, 24), 3 * IN).point).not.toEqual(at(27, 27))
   })
 })
 

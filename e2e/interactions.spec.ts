@@ -388,3 +388,81 @@ test('clicked round two runs at a right angle, an L-shaped Countertop has straig
   await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', /^4272,2260 4804,2260 4804,\d+ /)
   await expect(page.locator('aside label', { hasText: /^Side/ })).toHaveCount(6)
 })
+
+const savedProject = async (page: import('@playwright/test').Page, id: string) => {
+  const rows: { project: { id: string; overhang?: number; proposedPlan?: object } }[] = await (await page.request.get('/api/projects')).json()
+  return rows.find((r) => r.project.id === id)!.project
+}
+
+test('the Overhang is set with the Countertop tool, survives a reload, and is what new corners use', async ({ page, projectId }) => {
+  // The fixture's Proposed Plan is already started: begin without one.
+  const { proposedPlan: _, ...project } = await savedProject(page, projectId)
+  expect((await page.request.put(`/api/projects/${projectId}`, { data: { version: 1, project } })).ok()).toBe(true)
+  await page.goto(projectPath(projectId, 'proposed'))
+  const tool = page.getByRole('button', { name: 'Countertop', exact: true })
+  const field = page.getByRole('textbox', { name: 'Overhang' })
+  const drawn = page.locator('.workspace svg g.area.countertop polygon')
+  await tool.click()
+  await expect(field).toHaveValue('1 1/2"')
+  for (const bad of ['-1', 'wide', '']) {
+    await field.fill(bad)
+    await field.press('Enter')
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+  }
+  expect(await savedProject(page, projectId)).not.toHaveProperty('overhang')
+
+  await field.fill('3')
+  await field.press('Enter')
+  await expect(field).toHaveValue('3"')
+  await expect(page.getByRole('status')).toHaveCount(0) // Enter there does not try to finish a Countertop
+  await expect.poll(async () => (await savedProject(page, projectId)).overhang).toBe(48)
+  expect(await savedProject(page, projectId)).not.toHaveProperty('proposedPlan')
+  await expect(page.locator('.changes li')).toHaveCount(0)
+
+  await page.goto(projectPath(projectId, 'existing')) // loads the page afresh
+  await tool.click()
+  await expect(field).toHaveValue('3"')
+  await dragOut(page, [3145, 2300], [5020, 2690])
+  await page.mouse.up()
+  await expect(drawn).toHaveAttribute('points', '3120,2236 5088,2236 5088,2668 3120,2668')
+
+  // 0" is flush, and what is already drawn stays as it was.
+  await tool.click()
+  await field.fill('0')
+  await field.press('Enter')
+  await expect(field).toHaveValue('0"')
+  await dragOut(page, [3145, 2300], [5020, 2690])
+  await page.mouse.up()
+  await expect(drawn).toHaveCount(2)
+  await expect(drawn.first()).toHaveAttribute('points', '3120,2236 5088,2236 5088,2668 3120,2668')
+  await expect(drawn.last()).toHaveAttribute('points', '3120,2284 5040,2284 5040,2668 3120,2668')
+})
+
+test("one Project's Overhang does not affect another's", async ({ page, projectId, request }) => {
+  const other = crypto.randomUUID()
+  const project = await savedProject(page, projectId)
+  expect((await request.put(`/api/projects/${other}`, { data: { version: 0, project: { ...project, id: other, overhang: 160 } } })).ok()).toBe(true)
+  try {
+    for (const [id, value] of [[other, '10"'], [projectId, '1 1/2"']]) {
+      await page.goto(projectPath(id, 'existing'))
+      await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+      await expect(page.getByRole('textbox', { name: 'Overhang' })).toHaveValue(value)
+    }
+  } finally {
+    await request.delete(`/api/projects/${other}?version=1`)
+  }
+})
+
+test('with a wide Overhang, a click where the first corner was clicked still finishes a Countertop', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Overhang' })
+  await field.fill('12')
+  await field.press('Enter')
+  await expect(field).toHaveValue('12"')
+  for (const [x, y] of [[3120, 2284], [3504, 2284], [3504, 2668], [3120, 2668], [3120, 2284]]) {
+    const at = await planToClient(page, x, y)
+    await page.mouse.click(at.x, at.y)
+  }
+  await expect(page.locator('.workspace svg g.area.countertop polygon')).toHaveAttribute('points', '3120,2092 3504,2092 3504,2668 3120,2668')
+})
