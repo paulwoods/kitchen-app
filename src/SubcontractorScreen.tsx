@@ -113,7 +113,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
               <tr>
                 {group.map((q) => (
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
-                    <b>{subcontractorName(shown, q.subcontractorId)}</b>
+                    <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
                     <div>{money.format(q.price / 100)}</div>
                     {q.accepted ? (
                       <>

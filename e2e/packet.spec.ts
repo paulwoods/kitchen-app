@@ -307,6 +307,9 @@ test("on screen, a table too wide for the page scrolls within itself", async ({ 
 
 test('in print each list starts a page, its headings repeat and its rows stay whole', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
+  await editProject(request, projectId, (p) => { // more rivals than fit side by side at their width on screen
+    for (let i = 0; i < 5; i++) p.quotes.push({ ...p.quotes[1], id: `rival ${i}` })
+  })
   await page.goto(projectPath(projectId, 'packet'))
   await expect(page.locator('#tasks table')).toBeVisible()
   await page.emulateMedia({ media: 'print' })

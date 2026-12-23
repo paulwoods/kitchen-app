@@ -31,7 +31,7 @@ export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
       purchase && { tone: 'warning', text: `Starts before its ${purchase.name} is expected (${expectedDelivery(purchase)}).` },
       permit && { tone: 'warning', text: `Starts before the rough-in inspection of its ${titled(permit.type)} Permit has passed.` },
       t.inspection && { tone: t.inspection.result, text: `${titled(t.inspection.result)}${t.inspection.notes ? `: ${t.inspection.notes}` : ''}` },
-      quote && { tone: 'warning', text: `Its accepted Quote is from ${subcontractorName(doc, quote.subcontractorId)}.` },
+      quote && { tone: 'warning', text: `Its accepted Quote is from ${subcontractorName(doc, quote.subcontractorId) ?? '?'}.` },
     ].filter((n) => !!n)
   }
 }
@@ -49,7 +49,7 @@ export function quoteGroups(doc: ProjectDocument): { covers: string; group: Quot
 }
 export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since changed: renegotiate?'
 
-export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId)}, ${money.format(q.price / 100)}`
+export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId) ?? '?'}, ${money.format(q.price / 100)}`
 export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
 export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
 

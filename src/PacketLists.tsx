@@ -90,7 +90,7 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
               <tr>
                 {group.map((q) => (
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
-                    <b>{subcontractorName(project, q.subcontractorId)}</b>
+                    <b>{subcontractorName(project, q.subcontractorId) ?? '?'}</b>
                     <div>{$(q.price)}</div>
                     {q.accepted && <div>Accepted</div>}
                     {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
