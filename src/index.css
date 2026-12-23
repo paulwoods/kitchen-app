@@ -281,6 +281,10 @@ button[aria-pressed='true'] { font-weight: bold; }
   .projects .actions { padding-bottom: 8px; text-align: left; white-space: normal; border-bottom: 1px solid var(--grid); }
 }
 
+/* A plan outside the editor: as wide as its page on screen; its own width and height, in inches, print it to scale. */
+.plan-drawing { display: block; background: var(--sheet); }
+@media screen { .plan-drawing { width: 100%; height: auto; } }
+
 /* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
 .legend-panel { margin-bottom: 12px; }
 .legend-panel summary { cursor: pointer; font-weight: 600; }

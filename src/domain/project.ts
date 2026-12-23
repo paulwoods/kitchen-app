@@ -415,6 +415,8 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   sink: box('fixtures', 'Sink', 33, 22, 9, 27),
   faucet: box('fixtures', 'Faucet', 2, 2, 14, 36),
 }
+// A box's own name if it has one; otherwise its kind's.
+export const boxName = (b: Box) => b.name ?? BOXES[b.kind].label
 
 // The cooktop sits in the Countertop and an Island stands free; neither attaches.
 const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'range', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']

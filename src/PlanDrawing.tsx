@@ -1,0 +1,321 @@
+import { useId, type PointerEvent, type ReactNode } from 'react'
+import { SCREEN_TITLES } from './router.ts'
+import { changes, drawnPlan, WAS, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
+import { FOOT, formatLength } from './domain/length.ts'
+import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
+import {
+  BOXES,
+  boxName,
+  labelAt,
+  UTILITIES,
+  wallEnd,
+  wallPoint,
+  type Opening,
+  type Point,
+  type ProjectDocument,
+  type UtilityPoint,
+  type Wall,
+} from './domain/project.ts'
+import { label } from './domain/tasks.ts'
+
+// What a Utility Point shows on the plan: one letter in a circle, coloured by its trade.
+const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
+const UTILITY_R = 5 * 16 // 5" radius
+const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
+
+// A plan of a Project as a still picture: nothing in it can be selected, moved, panned or zoomed. It is the whole plan as
+// it prints, its size on paper in its width and height, which on screen index.css overrides to fit the page's width.
+export function PlanDrawing({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
+  const drawing = drawnPlan(project, screen)
+  const layout = printLayout(drawing.plan)
+  const { view, paper } = layout
+  return (
+    <svg
+      role="img"
+      aria-label={SCREEN_TITLES[screen]}
+      className={`plan-drawing${screen === 'change-plan' ? ' change-plan' : ''}`}
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+      width={`${paper.w}in`}
+      height={`${paper.h}in`}
+    >
+      <PlanShapes drawing={drawing} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
+    </svg>
+  )
+}
+
+// Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
+// plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
+// of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
+// selected, the Utility Points `linked` to it, what pressing a Plan Element does, and `children`, drawn under the Utility Points.
+type PlanShapesProps = {
+  drawing: DrawnPlan
+  sheet: typeof HOME_VIEW
+  upp: number
+  idPrefix?: string
+  selected?: string | null
+  linked?: UtilityPoint[]
+  grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
+  children?: ReactNode
+}
+export function PlanShapes({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanShapesProps) {
+  // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed or relocated one stood).
+  const changeClass = (id: string) => marks.get(id) ?? ''
+  return (
+    <>
+      <defs>
+        <pattern id={`${idPrefix}grid`} width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
+          <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" className="grid-line" strokeWidth={6} />
+        </pattern>
+        <CountertopLines idPrefix={idPrefix} />
+        {arrows.length > 0 && ( // a fixed on-screen size at any zoom
+          <marker id={`${idPrefix}arrow`} viewBox="0 0 12 12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse" markerWidth={12 * upp} markerHeight={12 * upp}>
+            <path d="M 0 0 L 12 6 L 0 12 Z" className="arrowhead" />
+          </marker>
+        )}
+      </defs>
+      <rect x={sheet.x} y={sheet.y} width={sheet.w} height={sheet.h} fill={`url(#${idPrefix}grid)`} />
+      {plan.spaces.map((a) => (
+        <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+      ))}
+      {plan.flooring.map((a) => (
+        <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+      ))}
+      {plan.walls.map((w) => {
+        const end = wallEnd(w)
+        return (
+          <g key={w.id} onPointerDown={grab?.(w.id)} className={changeClass(w.id)}>
+            <line
+              x1={w.start.x}
+              y1={w.start.y}
+              x2={end.x}
+              y2={end.y}
+              strokeWidth={w.thickness + (changeClass(w.id) === 'add' ? 16 : 0)}
+              strokeLinecap="square"
+              className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
+            />
+            <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>
+              {formatLength(w.length)}
+            </DimLabel>
+          </g>
+        )
+      })}
+      {plan.openings.map((o) => {
+        const w = plan.walls.find((w) => w.id === (o.id.endsWith(WAS) ? o.wallId + WAS : o.wallId))
+        return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
+      })}
+      {[...plan.cabinets, ...plan.appliances, ...plan.fixtures].map((b) => {
+        const { x, y, angle } = labelAt(b)
+        return (
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
+          <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
+            <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
+            {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
+            {b.kind !== 'faucet' && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
+          </g>
+          <text x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className="label">
+            {/* name above, width below, just inside the front so a box over this one leaves them clear */}
+            <tspan x={x} dy="-0.6em">{boxName(b)}</tspan>
+            <tspan x={x} dy="1.2em">{formatLength(b.width)}</tspan>
+          </text>
+        </g>
+        )
+      })}
+      {plan.countertops.map((a) => (
+        <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+      ))}
+      {children}
+      {plan.utilityPoints.map((u) => (
+        <g
+          key={u.id}
+          onPointerDown={grab?.(u.id)}
+          className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked?.includes(u) ? ' linked' : ''}`}
+        >
+          <circle cx={u.position.x} cy={u.position.y} r={UTILITY_R} />
+          <text x={u.position.x} y={u.position.y} dominantBaseline="central" className="mark">
+            {UTILITY_MARKS[u.kind]}
+          </text>
+        </g>
+      ))}
+      {arrows.map((a) => (
+        <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
+      ))}
+    </>
+  )
+}
+
+// An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
+// Its width is labelled on the side of the Wall away from the Wall's own length.
+function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Opening; w: Wall; upp: number; className?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+  const a = wallPoint(w, o.offset)
+  const b = wallPoint(w, o.offset + o.width)
+  const leaf = wallPoint(w, o.offset, o.width)
+  return (
+    <g onPointerDown={onPointerDown} className={`opening ${o.kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
+      {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
+      {o.kind === 'door' && (
+        <>
+          <line x1={a.x} y1={a.y} x2={leaf.x} y2={leaf.y} strokeWidth={12} className="mark" />
+          <path d={`M ${b.x} ${b.y} A ${o.width} ${o.width} 0 0 1 ${leaf.x} ${leaf.y}`} strokeWidth={6} className="mark swing" />
+        </>
+      )}
+      <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
+        {formatLength(o.width)}
+      </DimLabel>
+    </g>
+  )
+}
+
+// The lines across a Countertop, for the svg's defs.
+function CountertopLines({ idPrefix }: { idPrefix: string }) {
+  return (
+    <pattern id={`${idPrefix}countertop-lines`} width={COUNTERTOP_LINES} height={COUNTERTOP_LINES} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d={`M ${COUNTERTOP_LINES / 2} 0 V ${COUNTERTOP_LINES}`} className="countertop-line" strokeWidth={6} />
+    </pattern>
+  )
+}
+
+// A Countertop's see-through grey and the lines across it, without its outline. Paths, so that the rules that colour an
+// outline by its Change Kind or selection, which name polygons, leave them grey.
+export function CountertopFill({ points, idPrefix = '' }: { points: Point[]; idPrefix?: string }) {
+  const d = `M ${points.map((q) => `${q.x} ${q.y}`).join(' L ')} Z`
+  return (
+    <g className="countertop-fill">
+      <path d={d} />
+      <path d={d} fill={`url(#${idPrefix}countertop-lines)`} fillOpacity={1} />
+    </g>
+  )
+}
+
+// A Countertop, Flooring or Space: selected by its outline (and label), so clicks inside reach what sits on it.
+function AreaShape({ points, kind, idPrefix, className, label, selected, onPointerDown }: { points: Point[]; kind: 'countertop' | 'flooring' | 'space'; idPrefix?: string; className?: string; label?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+  const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
+  return (
+    <g onPointerDown={onPointerDown} className={`area ${kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
+      {kind === 'countertop' && <CountertopFill points={points} idPrefix={idPrefix} />}
+      <polygon points={points.map((q) => `${q.x},${q.y}`).join(' ')} />
+      {label && (
+        <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
+          {label}
+        </text>
+      )}
+    </g>
+  )
+}
+
+// Dimension label beside a Wall, offset along its normal and never upside down; a fixed on-screen size at any zoom.
+export function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
+  const rad = (angle * Math.PI) / 180
+  const off = thickness / 2 + 14 * upp
+  const x = (from.x + to.x) / 2 + Math.sin(rad) * off
+  const y = (from.y + to.y) / 2 - Math.cos(rad) * off
+  const readable = angle > 90 && angle <= 270 ? angle - 180 : angle
+  return (
+    <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim" fontSize={15 * upp}>
+      {children}
+    </text>
+  )
+}
+
+// How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
+// Change Kinds and ghosts only mean something on the Change Plan.
+export function Legend({ changePlan }: { changePlan: boolean }) {
+  const idPrefix = useId()
+  const box = (className: string) => (
+    <svg viewBox="0 0 240 160" aria-hidden className={changePlan ? 'change-plan' : undefined}>
+      <g className={`box ${className}`}>
+        <rect x={20} y={20} width={200} height={120} />
+        <line x1={20} y1={140} x2={220} y2={140} className="front" />
+      </g>
+    </svg>
+  )
+  // As big as the boxes, but placed where two of the plan's lines cross it.
+  const countertop = [{ x: 88, y: 20 }, { x: 288, y: 20 }, { x: 288, y: 140 }, { x: 88, y: 140 }]
+  return (
+    <ul className="legend">
+      <li>{box('cabinets base-cabinet')} Heavy edge: the front of a Cabinet, Appliance or Sink</li>
+      <li>{box('cabinets wall-cabinet')} Dashed: a Wall Cabinet, overhead</li>
+      <li>
+        <svg viewBox="68 0 240 160" aria-hidden>
+          <defs>
+            <CountertopLines idPrefix={idPrefix} />
+          </defs>
+          <g className="countertop">
+            <CountertopFill points={countertop} idPrefix={idPrefix} />
+            <polygon points={countertop.map((q) => `${q.x},${q.y}`).join(' ')} strokeWidth={16} />
+          </g>
+        </svg>
+        Diagonal lines: a Countertop
+      </li>
+      {(Object.keys(UTILITY_MARKS) as (keyof typeof UTILITY_MARKS)[]).map((k) => (
+        <li key={k}>
+          <svg viewBox="-100 -100 200 200" aria-hidden>
+            <g className={`utility ${UTILITIES[k].group}`}>
+              <circle r={UTILITY_R} />
+              <text dominantBaseline="central" className="mark">{UTILITY_MARKS[k]}</text>
+            </g>
+          </svg>
+          {UTILITIES[k].label}{UTILITIES[k].group === 'gas' ? '' : ` (${UTILITIES[k].group === 'hvac' ? 'HVAC' : UTILITIES[k].group})`}
+        </li>
+      ))}
+      {changePlan && (
+        <>
+          {Object.entries(CHANGE_KINDS).map(([k, name]) => <li key={k}>{box(`cabinets ${k}`)} {name}</li>)}
+          <li>{box('cabinets remove ghost')} Faded and dashed: where a removed or relocated item stood</li>
+        </>
+      )}
+    </ul>
+  )
+}
+
+const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing' }
+const propertyValue = (v: Difference['before']) =>
+  v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
+// e.g. "finish: oak → painted white"
+const differenceText = (d: Difference) => `${PROPERTY_LABELS[d.property] ?? d.property}: ${propertyValue(d.before)} → ${propertyValue(d.after)}`
+
+function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
+  return (
+    <button className="restore" disabled={!!restore.refusal(id)} onClick={() => restore.run(id)}>
+      Restore
+    </button>
+  )
+}
+
+// Every Change of a Project, grouped by Space: only to read, unless `onSelect`; then clicking one selects its Plan Element
+// (a removed one is no longer on this plan, unless `ghosts`: then one is drawn, and the Change of the selected element
+// (`active`) is highlighted). With `restore`, a Remove offers to Restore its Plan Element (the button first, so it
+// floats right of the text), or says why it can't yet.
+type Restore = { refusal: (id: string) => string | undefined; run: (id: string) => void }
+export function ChangeList({ project, onSelect, ghosts, active, restore }: { project: ProjectDocument; onSelect?: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore }) {
+  const all = changes(project)
+  const group = (c: Change) => c.space ?? 'No Space'
+  const spaces = [...new Set(all.map(group))]
+  return (
+    <section className="changes">
+      <h2>Changes</h2>
+      {!all.length && (onSelect ? <p className="hint">None yet: edit the Proposed Plan.</p> : <p>None yet.</p>)}
+      {spaces.map((space) => (
+        <section key={space}>
+          <h3>{space}</h3>
+          <ul>
+            {all.filter((c) => group(c) === space).map((c) => (
+              <li key={c.id} className={active && (c.elementId === active || c.replaces === active) ? 'active' : undefined}>
+                {c.kind === 'remove' && restore && <RestoreButton id={c.elementId} restore={restore} />}
+                <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
+                {!onSelect || (c.kind === 'remove' && !ghosts) ? label(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{label(c.elementKind)}</button>}
+                {c.kind === 'remove' && restore?.refusal(c.elementId) && <span className="hint refusal">{restore.refusal(c.elementId)}</span>}
+                {c.differences && (
+                  <ul className="differences">
+                    {c.differences.map((d) => <li key={d.property}>{differenceText(d)}</li>)}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
+  )
+}

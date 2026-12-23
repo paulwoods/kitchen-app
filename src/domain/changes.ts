@@ -103,16 +103,16 @@ export function changes(doc: ProjectDocument): Change[] {
 // classes to draw each id with (its Change Kinds, and `ghost`); and an arrow per Relocate. Derived, never stored.
 export const WAS = '@was'
 export type Arrow = { id: string; from: Point; to: Point }
-export type ChangePlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[] }
+export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[] }
 
-export function changePlan(doc: ProjectDocument): ChangePlan {
+export function changePlan(doc: ProjectDocument): DrawnPlan {
   const proposed = proposedPlan(doc)
   const was = doc.existingPlan
   const all = changes(doc)
   const relocated = new Set(all.filter((c) => c.kind === 'relocate').map((c) => c.elementId))
   const marks = new Map<string, string>()
   // ponytail: a ghost keeps its old placing and knows nothing of the Proposed Plan: a ghost Wall has no Openings,
-  // and a ghost Opening is drawn on its Wall's ghost (the PlanEditor looks that up by `id + WAS`), which a removed
+  // and a ghost Opening is drawn on its Wall's ghost (PlanShapes looks that up by `id + WAS`), which a removed
   // Wall keeps as its own id; draw the Existing Plan's own Openings there if that misleads.
   // The Proposed Plan's Plan Elements, then its ghosts.
   const withGhosts = <T extends { id: string }>(before: T[], now: T[]): T[] => [
@@ -147,6 +147,11 @@ export function changePlan(doc: ProjectDocument): ChangePlan {
   }
   return { plan, marks, arrows }
 }
+
+// What each plan's screen draws; only the Change Plan has marks and arrows.
+export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
+export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
+  screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [] }
 
 // What each Change comes to as it stands, keyed by Change id: its kind and its Plan Element, as the Proposed Plan has
 // it (a Remove's as the Existing Plan had it). Work done or ordered for a Change keeps this, so a later edit that

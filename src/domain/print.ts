@@ -43,3 +43,7 @@ export function printLayout(plan: Plan) {
   const fits = (l: (typeof layouts)[number]) => l.paper.w <= PAGES[l.orientation].w && l.paper.h <= PAGES[l.orientation].h
   return layouts.find(fits) ?? layouts.findLast((l) => l.orientation === 'landscape')!
 }
+
+const CSS_PX_PER_INCH = 96
+// Plan units per CSS pixel of a plan laid out for paper.
+export const paperUnitsPerPixel = ({ view, paper }: ReturnType<typeof printLayout>) => view.w / (paper.w * CSS_PX_PER_INCH)
