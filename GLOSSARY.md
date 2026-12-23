@@ -91,6 +91,10 @@ _Avoid_: Demo (for Remove), move, swap
 
 ## Running the Project
 
+**Project Packet**:
+One read-only document holding the whole Project: its three plans, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+_Avoid_: Report, binder, export, summary
+
 **Task**:
 One unit of work in the Project, done by one Trade in one Phase. Most Tasks are generated from a Change and stay linked to it; the Owner-Builder can also add Tasks by hand.
 _Avoid_: Job, step, to-do, work item
