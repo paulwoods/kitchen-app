@@ -264,8 +264,18 @@ export const ProposedHelp = () => (
       </tbody>
     </table>
     <p>
-      One Plan Element can be both a Relocate and a Modify. Put it back as it was and its Change goes away. Giving it a name, and drawing or editing a Space, never makes a
+      One Plan Element can be both a Relocate and a Modify. Put it back as it was and its Change goes away. Giving it a name, and drawing, renaming or reshaping a Space, never makes a
       Change, because nobody has to do any work for it.
+    </p>
+
+    <h3>Raise or lower a ceiling</h3>
+    <ol>
+      <li>On the <To screen="existing" />, click the Space's label and type its <b>Ceiling height</b> as it is today.</li>
+      <li>Here, do the same with the height you want.</li>
+    </ol>
+    <p>
+      That is a Modify of the <b>Ceiling</b>, because it is real work: it makes the Tasks “Change ceiling”, “Close up” and “Finish”, and has a line in the <To screen="budget" />. While either plan has no
+      Ceiling Height for the Space there is no Change.
     </p>
 
     <h3>Replace something with a new one</h3>
@@ -303,14 +313,14 @@ export const ChangePlanHelp = () => (
       <li><b>Remove</b> is red.</li>
       <li><b>Relocate</b> is blue, with an arrow from the old place to the new one.</li>
       <li><b>Replace</b> is purple.</li>
-      <li><b>Modify</b> is amber. A Plan Element that is both moved and modified is amber too, with an arrow.</li>
+      <li><b>Modify</b> is amber. A Plan Element that is both moved and modified is amber too, with an arrow. A Space whose Ceiling Height changes has an amber outline and shows its new height.</li>
     </ul>
     <p>Something faded and dashed is a ghost: it shows where a removed, replaced or moved Plan Element stands today. Press <b>Legend</b> beside the plan to see these marks drawn.</p>
 
     <h3>Find a Change</h3>
     <ul>
-      <li>Click a Plan Element, and a bar marks its Change in the list.</li>
-      <li>Click a Change in the list, and its Plan Element gets a heavier outline on the plan.</li>
+      <li>Click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
+      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan.</li>
     </ul>
 
     <h3>Move around and print</h3>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
+import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -531,5 +531,43 @@ describe('a box\'s own name', () => {
     const p = editPlan(editPlan(existing, 'existing', (p) => setBoxName(p, 's1', 'Prep sink')), 'proposed', (d) => replaceElement(d, 's1', 's2'))
     expect(proposedPlan(p).fixtures[0]).toMatchObject({ id: 's2', name: 'Prep sink' })
     expect(changes(p)[0]).toMatchObject({ kind: 'replace', name: 'Prep sink' })
+  })
+})
+
+describe('a changed Ceiling Height', () => {
+  const corners = (x: number) => [{ x, y: 0 }, { x: x + 120 * IN, y: 0 }, { x: x + 120 * IN, y: 120 * IN }, { x, y: 120 * IN }]
+  const spaces = editPlan(createProject('p', 'k'), 'existing', (p) => drawSpace(drawSpace(p, 'k', corners(0), 'Kitchen'), 'd', corners(120 * IN), 'Dining'))
+  const height = (doc: ProjectDocument, which: 'existing' | 'proposed', inches?: number) => editPlan(doc, which, (p) => setCeilingHeight(p, 'k', inches && inches * IN))
+  const raised = height(height(spaces, 'existing', 90), 'proposed', 96)
+
+  it('is a Modify in its own Space, with the height before and after', () => {
+    expect(changes(raised)).toEqual([
+      { id: 'modify:k', kind: 'modify', elementId: 'k', elementKind: 'ceiling', space: 'Kitchen', differences: [{ property: 'ceilingHeight', before: 90 * IN, after: 96 * IN }] },
+    ])
+  })
+
+  it('is no Change once set back, or while either plan gives none', () => {
+    expect(changes(height(raised, 'proposed', 90))).toEqual([])
+    expect(changes(height(raised, 'proposed'))).toEqual([])
+    expect(changes(height(spaces, 'proposed', 96))).toEqual([])
+  })
+
+  it('renaming, reshaping, moving, adding, deleting and merging Spaces still make no Change', () => {
+    const measured = height(spaces, 'existing', 90)
+    const edited = [
+      editPlan(measured, 'proposed', (p) => setSpaceName(p, 'k', 'Galley')),
+      editPlan(measured, 'proposed', (p) => moveElement(p, 'k', { x: 24 * IN, y: 0 })),
+      editPlan(measured, 'proposed', (p) => setCeilingHeight(drawSpace(p, 'n', corners(240 * IN), 'Pantry'), 'n', 80 * IN)),
+      editPlan(measured, 'proposed', (p) => deleteElement(p, 'k')),
+      // Merged: Dining is gone and the Kitchen reaches over it.
+      editPlan(measured, 'proposed', (p) => ({ ...p, spaces: p.spaces.filter((s) => s.id === 'k').map((s) => ({ ...s, points: [...corners(0).slice(0, 1), ...corners(120 * IN).slice(1, 3), ...corners(0).slice(3)] })) })),
+    ]
+    expect(edited.map(changes)).toEqual([[], [], [], [], []])
+  })
+
+  it('the Change Plan marks the Space as a Modify, at its new height', () => {
+    const { plan, marks } = changePlan(raised)
+    expect(marks.get('k')).toBe('modify')
+    expect(plan.spaces.map((s) => [s.id, s.ceilingHeight])).toEqual([['k', 96 * IN], ['d', undefined]])
   })
 })

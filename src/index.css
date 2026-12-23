@@ -158,6 +158,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
 .area-label { font-size: 112px; text-anchor: middle; fill: var(--plan-area-label); }
 .space .area-label { font-weight: 600; fill: var(--plan-space); }
+.area.outline polygon { fill: none; pointer-events: none; } /* so a click reaches the Wall under it */
 .select .area { cursor: move; }
 /* A selected Countertop's Side numbers, haloed in the paper so they read over its outline; the lit Side, drawn over its outline. */
 .side { pointer-events: none; }

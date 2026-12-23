@@ -80,7 +80,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       </defs>
       <rect x={sheet.x} y={sheet.y} width={sheet.w} height={sheet.h} fill={`url(#${idPrefix}grid)`} />
       {plan.spaces.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="space" label={a.name} detail={a.ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(a.ceilingHeight)}`} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="space" className={changeClass(a.id)} label={a.name} detail={a.ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(a.ceilingHeight)}`} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
       ))}
       {plan.flooring.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
@@ -127,6 +127,12 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       })}
       {plan.countertops.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+      ))}
+      {/* a Space's outline runs under its Walls, so one with a Change is outlined again over them */}
+      {plan.spaces.filter((a) => changeClass(a.id)).map((a) => (
+        <g key={a.id} className={`area space outline ${changeClass(a.id)}${a.id === selected ? ' selected' : ''}`}>
+          <polygon points={a.points.map((q) => `${q.x},${q.y}`).join(' ')} />
+        </g>
       ))}
       {children}
       {plan.utilityPoints.map((u) => (
@@ -279,7 +285,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

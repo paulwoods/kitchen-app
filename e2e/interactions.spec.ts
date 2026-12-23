@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
+import { test, editProject, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -663,4 +663,52 @@ test('a Ceiling Height is set, warns of what is too tall for it, and is cleared'
   await ceiling.fill('')
   await ceiling.press('Enter')
   await expect(label).toHaveText('Kitchen')
+})
+
+test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line in the Budget, until it is set back', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) plan.spaces[0].ceilingHeight = 90 * 16
+    p.permits = [{ id: 'permit', type: 'building', changeIds: [] }]
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  const change = page.locator('.changes li', { hasText: /Modify\s+Ceiling/ })
+  const ceiling = page.getByLabel('Ceiling height')
+  await expect(page.locator('.changes li').first()).toBeVisible()
+  await expect(change).toHaveCount(0)
+  await openKitchen(page)
+  await ceiling.fill('96')
+  await ceiling.press('Enter')
+  await expect(change).toContainText('ceiling height: 90" → 96"')
+  await expect(change.locator('xpath=ancestor::section[1]/h3')).toHaveText('Kitchen')
+
+  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await expect(page.locator('.workspace > svg .area-label')).toContainText('Ceiling 96"')
+  const outline = page.locator('.workspace > svg .area.outline.modify polygon')
+  await expect(outline).toHaveCSS('stroke', 'rgb(178, 106, 0)')
+  const width = await outline.evaluate((e) => getComputedStyle(e).strokeWidth)
+  await change.getByRole('button', { name: 'Ceiling' }).click()
+  await expect(change).toHaveClass('active')
+  await expect(outline).not.toHaveCSS('stroke-width', width)
+  await expect(outline).toHaveCSS('stroke', 'rgb(178, 106, 0)')
+
+  await page.getByRole('link', { name: 'Tasks' }).click()
+  const task = page.locator('.task', { hasText: 'Change ceiling' })
+  await expect(task).toHaveCount(1)
+  await page.getByRole('link', { name: 'Permits' }).click()
+  await page.getByLabel('Modify Ceiling (Kitchen)').check()
+  await expect(page.getByLabel('Modify Ceiling (Kitchen)')).toBeChecked()
+  await page.getByRole('link', { name: 'Budget' }).click()
+  const allowance = page.getByLabel('Allowance for Modify Ceiling (Kitchen)')
+  await allowance.fill('1200')
+  await allowance.press('Tab')
+  await expect(page.locator('tr', { has: allowance })).toContainText('$1,200.00')
+
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openKitchen(page)
+  await ceiling.fill('90')
+  await ceiling.press('Enter')
+  await expect(change).toHaveCount(0)
+  await page.getByRole('link', { name: 'Tasks' }).click()
+  await expect(page.locator('header h1')).toBeVisible()
+  await expect(task).toHaveCount(0)
 })

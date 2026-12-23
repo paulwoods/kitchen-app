@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setWallLoadBearing, drawCountertop, setSideLength } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, deleteElement, drawSpace, drawWall, setCeilingHeight, moveElement, placeElement, replaceElement, setBoxSize, setWallLoadBearing, drawCountertop, setSideLength } from './project.ts'
+import { permitSuggestions } from './permits.ts'
+import { purchases } from './purchases.ts'
 import { PHASES, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
 
 const IN = 16
@@ -172,5 +174,24 @@ describe('the Phase-order warning', () => {
     const other = editPlan(on(removed, 'Framing', '2027-03-10'), 'proposed', (d) => placeElement(d, 'c1', 'base-cabinet', { x: 30 * IN, y: 30 * IN }))
     const doc = addTask(editTask(other, 'add:c1/Install Base', { start: '2027-03-01' }), 'early', { name: 'Order', trade: 'owner-builder', phase: 'planning', start: '2027-03-20' })
     expect(warned(doc)).toEqual([])
+  })
+})
+
+describe('Tasks for a changed Ceiling Height', () => {
+  const height = (doc: ProjectDocument, which: 'existing' | 'proposed', inches: number) => editPlan(doc, which, (p) => setCeilingHeight(p, 'k', inches * IN))
+  const measured = height(editPlan(createProject('p', 'k'), 'existing', (p) => drawSpace(p, 'k', [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 0, y: 120 * IN }], 'Kitchen')), 'existing', 90)
+
+  it('are to change it, close it up and finish it', () => {
+    expect(listed(height(measured, 'proposed', 96))).toEqual(['rough-in: Change ceiling (framer)', 'close-up: Close up (drywall)', 'finish: Finish (painter)'])
+  })
+
+  it('come with no Purchase, and no Permit suggested', () => {
+    const raised = height(measured, 'proposed', 96)
+    expect([purchases(raised), permitSuggestions(raised)]).toEqual([[], []])
+  })
+
+  it('go when it is set back, leaving an edited one Orphaned', () => {
+    const edited = editTask(height(measured, 'proposed', 96), 'modify:k/Change ceiling', { start: '2027-01-04' })
+    expect(tasks(height(edited, 'proposed', 90))).toEqual([expect.objectContaining({ name: 'Change ceiling', changeId: 'modify:k', orphaned: true })])
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedQuotes, affectedTasks } from './affected.ts'
-import { editPlan, createProject, deleteElement, drawWall, linkUtilityPoint, moveElement, placeElement, setBoxFinish } from './project.ts'
+import { editPlan, createProject, deleteElement, drawSpace, drawWall, linkUtilityPoint, moveElement, placeElement, setBoxFinish, setCeilingHeight, setSpaceName } from './project.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
 import { editTask, tasks } from './tasks.ts'
@@ -51,4 +51,15 @@ describe('flags when a mid-Project edit affects work', () => {
     expect(tasks(doc).find((t) => t.id === ROUGH_IN)?.status).toBe('done')
     expect(doc.quotes).toEqual(started.quotes)
   })
+})
+
+it('a done ceiling Task is flagged once the Ceiling Height is altered or set back, not when its Space is renamed or moved', () => {
+  const set = (doc: typeof started, which: 'existing' | 'proposed', inches: number) => editPlan(doc, which, (p) => setCeilingHeight(p, 'k', inches * IN))
+  const kitchen = editPlan(createProject('p', 'k'), 'existing', (p) => drawSpace(p, 'k', [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 0, y: 120 * IN }], 'Kitchen'))
+  const DONE = 'modify:k/Change ceiling'
+  const done = editTask(set(set(kitchen, 'existing', 90), 'proposed', 96), DONE, { status: 'done' })
+  expect([...affectedTasks(done)]).toEqual([])
+  expect([...affectedTasks(editPlan(done, 'proposed', (p) => moveElement(setSpaceName(p, 'k', 'Galley'), 'k', { x: 24 * IN, y: 0 })))]).toEqual([])
+  expect([...affectedTasks(set(done, 'proposed', 98))]).toEqual([DONE])
+  expect([...affectedTasks(set(done, 'proposed', 90))]).toEqual([DONE])
 })

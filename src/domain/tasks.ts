@@ -1,4 +1,4 @@
-import { changeSnapshots, changes, type Change, type PlanElementKind } from './changes.ts'
+import { changeSnapshots, changes, type Change, type ChangedKind, type PlanElementKind } from './changes.ts'
 import { BOXES, OPENINGS, UTILITIES, type BoxKind, type OpeningKind, type ProjectDocument, type UtilityKind } from './project.ts'
 import type { Permit } from './permits.ts'
 
@@ -64,9 +64,10 @@ const stepId = (c: Change, s: Step) => `${c.id}/${s.name}`
 type Step = { name: string; trade: Trade; phase: Phase }
 const is = <K extends string>(kind: string, kinds: Record<string, unknown>): kind is K => kind in kinds
 
-// What a Plan Element type is called, as Tasks and Purchases name it.
-export const label = (k: PlanElementKind): string =>
+// What a Plan Element type (or a ceiling) is called, as Changes, Tasks and Purchases name it.
+export const label = (k: ChangedKind): string =>
   k === 'wall' ? 'Wall'
+  : k === 'ceiling' ? 'Ceiling'
   : k === 'countertop' ? 'Countertop'
   : k === 'flooring' ? 'Flooring'
   : is<OpeningKind>(k, OPENINGS) ? OPENINGS[k].label
@@ -106,13 +107,14 @@ const engineered = (framing: string, removing = false): Step[] => [
   ...one(framing, 'framer', 'rough-in'),
   ...one('Inspection', 'building authority', 'inspection'),
 ]
-// A Wall or Opening that is opened up is closed up and finished.
+// A Wall, Opening or ceiling that is opened up is closed up and finished.
 const CLOSE_UP: Step[] = [...one('Close up', 'drywall', 'close-up'), ...one('Finish', 'painter', 'finish')]
 
 // The built-in templates: the steps for a Change, fixed by its Change Kind, Plan Element type and flags (whether a
 // Wall is load-bearing). ponytail: a step is named for its type only, so two removed Walls give two "Remove Wall" Tasks.
 const steps = (c: Change, doc: ProjectDocument): Step[] => {
   const k = c.elementKind
+  if (k === 'ceiling') return [...one('Change ceiling', 'framer', 'rough-in'), ...CLOSE_UP]
   const name = label(k)
   const trade = tradeOf(k)
   const served = servesOf(k)

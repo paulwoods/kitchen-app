@@ -2,6 +2,8 @@ import { proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, t
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
+// What a Change is to: a Plan Element or, the one exception, the ceiling of the Space `elementId` names.
+export type ChangedKind = PlanElementKind | 'ceiling'
 // One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined.
 export type Difference = { property: string; before?: string | number | boolean; after?: string | number | boolean }
 // `id` is stable across recomputation, so Tasks and Purchases can be keyed by it later. `space` names the Space it
@@ -12,7 +14,7 @@ export type Change = {
   id: string
   kind: ChangeKind
   elementId: string
-  elementKind: PlanElementKind
+  elementKind: ChangedKind
   name?: string // the Plan Element's own name, if the Owner-Builder gave it one
   space?: string
   replaces?: string
@@ -68,6 +70,16 @@ function differences(before: Located, after: Located): Difference[] {
     .map((property) => ({ property, before: before.props[property], after: after.props[property] }) as Difference)
 }
 
+// A Space whose Ceiling Height differs is a Modify, in that Space itself, only when both plans give one: until it is
+// measured it is unknown. Nothing else about a Space is ever a Change.
+const ceilingChanges = (before: Plan, after: Plan): Change[] =>
+  before.spaces.flatMap(({ id, ceilingHeight: was }) => {
+    const space = after.spaces.find((s) => s.id === id)
+    const now = space?.ceilingHeight
+    if (!space || was === undefined || now === undefined || was === now) return []
+    return [{ id: `modify:${id}`, kind: 'modify', elementId: id, elementKind: 'ceiling', space: space.name, differences: [{ property: 'ceilingHeight', before: was, after: now }] }]
+  })
+
 // The Changes from the Existing Plan to the Proposed Plan, matched by Plan Element id (ADR-0001). Derived, never stored.
 // A new Plan Element that replaces one gone from the Proposed Plan is a Replace, standing in for that Remove and Add.
 export function changes(doc: ProjectDocument): Change[] {
@@ -95,6 +107,7 @@ export function changes(doc: ProjectDocument): Change[] {
     ...[...after.values()]
       .filter((e) => !inBefore.has(e.id))
       .map((e) => (isReplace(e) ? change('replace', e, { replaces: e.replaces }) : change('add', e))),
+    ...ceilingChanges(doc.existingPlan, proposed),
   ]
 }
 
@@ -154,12 +167,14 @@ export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =
   screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [] }
 
 // What each Change comes to as it stands, keyed by Change id: its kind and its Plan Element, as the Proposed Plan has
-// it (a Remove's as the Existing Plan had it). Work done or ordered for a Change keeps this, so a later edit that
+// it (a Remove's as the Existing Plan had it), or only the new height of a ceiling. Work done or ordered for a Change keeps this, so a later edit that
 // alters the Change shows.
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is.
   const asBuilt = (e?: { id: string; name?: string }) => e && { ...e, name: undefined, movedBy: undefined }
-  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))])]))
+  const now = (c: Change) =>
+    c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))
+  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, now(c)])]))
 }
