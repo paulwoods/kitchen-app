@@ -466,3 +466,141 @@ test('with a wide Overhang, a click where the first corner was clicked still fin
   }
   await expect(page.locator('.workspace svg g.area.countertop polygon')).toHaveAttribute('points', '3120,2092 3504,2092 3504,2668 3120,2668')
 })
+
+// A 5' x 3' Countertop in clear plan, one as big turned as if along an angled Wall, and one that the Proposed Plan moves.
+const rectangle = (x: number, y: number, w: number, h: number, angle = 0) => {
+  const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+  return [[0, 0], [w, 0], [w, h], [0, h]].map(([a, b]) => ({ x: Math.round(x + a * cos - b * sin), y: Math.round(y + a * sin + b * cos) }))
+}
+const LEVEL = { id: 'e2e00000-0000-4000-8000-000000000011', height: 576, points: rectangle(240, 900, 960, 576) }
+const TURNED = { id: 'e2e00000-0000-4000-8000-000000000012', height: 576, points: rectangle(2400, 500, 960, 576, 30) }
+const MOVED = { id: 'e2e00000-0000-4000-8000-000000000013', height: 576, points: rectangle(1600, 1300, 576, 384) }
+async function saveCountertops(page: import('@playwright/test').Page, id: string) {
+  const project = await savedProject(page, id)
+  project.existingPlan.countertops = [LEVEL, TURNED, MOVED]
+  project.proposedPlan.countertops = [LEVEL, TURNED, { ...MOVED, points: rectangle(1900, 1500, 576, 384) }]
+  expect((await page.request.put(`/api/projects/${id}`, { data: { version: 1, project } })).ok()).toBe(true)
+}
+
+// Where the lines cross 480 units of plan rightwards from (x, y), in plan units: the middles of the runs of dark pixels.
+async function crossings(page: import('@playwright/test').Page, x: number, y: number) {
+  const [a, b] = [await planToClient(page, x, y), await planToClient(page, x + 480, y)]
+  const left = Math.floor(a.x)
+  const png = await page.screenshot({ clip: { x: left, y: Math.floor(a.y), width: Math.ceil(b.x) - left, height: 1 } })
+  const shades = await page.evaluate(async (src) => {
+    const image = await createImageBitmap(await (await fetch(src)).blob())
+    const context = new OffscreenCanvas(image.width, 1).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    return [...context.getImageData(0, 0, image.width, 1).data].filter((_, i) => i % 4 === 0)
+  }, `data:image/png;base64,${png.toString('base64')}`)
+  const dark = (Math.min(...shades) + Math.max(...shades)) / 2
+  const runs: number[][] = []
+  shades.forEach((s, i) => {
+    if (s > dark) return
+    if (runs.at(-1)?.at(-1) === i - 1) runs.at(-1)!.push(i)
+    else runs.push([i])
+  })
+  const unitsPerPixel = 480 / (b.x - a.x)
+  return runs.map((r) => x + (left + (r[0] + r.at(-1)!) / 2 + 0.5 - a.x) * unitsPerPixel)
+}
+
+for (const screen of ['existing', 'proposed', 'change-plan'])
+  test(`the lines across a Countertop on the ${screen} screen are 6" apart and slant one way, at any zoom and in print`, async ({ page, projectId }) => {
+    await saveCountertops(page, projectId)
+    await page.goto(projectPath(projectId, screen))
+    await expect(page.locator('.workspace svg .countertop-fill').first()).toBeAttached()
+    await page.addStyleTag({ content: '.grid-line { stroke: none }' }) // the grid shows through a Countertop
+    const check = async (x: number, y: number) => {
+      const upper = await crossings(page, x, y)
+      const lower = await crossings(page, x, y + 32)
+      for (const row of [upper, lower]) {
+        expect(row.length).toBeGreaterThanOrEqual(3)
+        // 6" (96) square to the lines is 96 x sqrt(2) along the row.
+        row.slice(1).forEach((at, i) => expect(Math.abs(at - row[i] - 96 * Math.SQRT2)).toBeLessThan(10))
+      }
+      // 2" (32) further down, a line is 2" further left.
+      expect(lower.some((at) => Math.abs(at - (upper[1] - 32)) < 10)).toBe(true)
+    }
+    for (const [x, y] of [[480, 1000], [2440, 900]]) {
+      await page.getByRole('button', { name: 'Reset view' }).click()
+      const at = await planToClient(page, x, y)
+      await page.mouse.move(at.x, at.y)
+      for (const delta of [-600, -250]) {
+        const before = await page.locator('.workspace > svg').getAttribute('viewBox')
+        await page.mouse.wheel(0, delta)
+        await expect(page.locator('.workspace > svg')).not.toHaveAttribute('viewBox', before!)
+        await check(x, y)
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 }) // room for the sheet, whatever the window
+    await page.emulateMedia({ media: 'print' })
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+    await expect(page.locator('.scale')).toBeVisible()
+    await expect(page.locator('.legend .countertop-fill').first()).toBeVisible()
+    await check(480, 1000)
+    await check(2440, 900)
+  })
+
+test("a Countertop's fill and lines show while it is drawn, and Flooring and Spaces have none", async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const fill = page.locator('.workspace > svg .countertop-fill')
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  await dragOut(page, [3184, 2272], [3568, 2688])
+  const paths = fill.locator('path')
+  await expect(paths).toHaveCount(2)
+  for (const path of await paths.all()) await expect(path).toHaveAttribute('d', 'M 3184 2272 L 3568 2272 L 3568 2688 L 3184 2688 Z')
+  await expect(paths.last()).toHaveAttribute('fill', 'url(#countertop-lines)')
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(fill).toHaveCount(0)
+
+  const corner = async (x: number, y: number, click = true) => {
+    const at = await planToClient(page, x, y)
+    await page.mouse.move(at.x, at.y)
+    if (click) await page.mouse.click(at.x, at.y)
+  }
+  for (const tool of ['Countertop', 'Flooring', 'Space']) {
+    await page.getByRole('button', { name: tool, exact: true }).click()
+    await corner(1840, 780)
+    await corner(2640, 780, false)
+    await expect(page.locator('.workspace > svg polyline.preview')).toHaveCount(1)
+    await expect(fill).toHaveCount(0) // one corner and the pointer make only a line
+    await corner(2640, 780)
+    await corner(2640, 1280, false)
+    await expect(page.locator('.workspace > svg polyline.preview')).toHaveAttribute('points', /^\S+ \S+ \S+$/)
+    await expect(fill).toHaveCount(tool === 'Countertop' ? 1 : 0)
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('a click inside a Countertop reaches the Cabinet under it, and selecting one leaves its lines grey', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await drawCountertop(page)
+  const line = page.locator('#countertop-lines path')
+  const grey = await line.evaluate((e) => getComputedStyle(e).stroke)
+  const polygon = page.locator('.workspace > svg g.area.countertop polygon')
+  const fill = page.locator('.workspace > svg g.area.countertop .countertop-fill')
+  const shade = await fill.evaluate((e) => getComputedStyle(e).fill)
+  const selected = await polygon.evaluate((e) => getComputedStyle(e).stroke)
+  const inside = await planToClient(page, 3260, 2330) // inside the Base Cabinet, clear of the Wall Cabinet over it
+  await page.mouse.click(inside.x, inside.y)
+  await expect(page.locator('aside h2')).toHaveText('Base')
+  expect(await polygon.evaluate((e) => getComputedStyle(e).stroke)).not.toBe(selected)
+  expect(await line.evaluate((e) => getComputedStyle(e).stroke)).toBe(grey)
+  expect(await fill.evaluate((e) => getComputedStyle(e).fill)).toBe(shade)
+})
+
+test("on the Change Plan a Countertop's outline has its Change Kind's colour, and its ghost's lines fade with it", async ({ page, projectId }) => {
+  await saveCountertops(page, projectId)
+  await page.goto(projectPath(projectId, 'change-plan'))
+  const moved = page.locator('.workspace > svg g.area.countertop.relocate')
+  await expect(moved).toHaveCount(2) // where it stood, and where it goes
+  const relocate = await page.locator('.workspace > svg line.arrow').first().evaluate((e) => getComputedStyle(e).stroke)
+  for (const g of await moved.all()) {
+    await expect(g.locator('polygon')).toHaveCSS('stroke', relocate)
+    for (const path of await g.locator('.countertop-fill path').all()) await expect(path).toHaveCSS('stroke', 'none')
+  }
+  const ghost = page.locator('.workspace > svg g.area.countertop.ghost')
+  await expect(ghost).toHaveCSS('opacity', '0.5')
+  await expect(ghost.locator('.countertop-fill')).toHaveCount(1)
+})

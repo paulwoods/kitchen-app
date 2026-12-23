@@ -100,6 +100,7 @@ const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTI
 // What a Utility Point shows on the plan: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
 const UTILITY_R = 5 * 16 // 5" radius
+const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 
 // A box's own name if it has one; otherwise its kind's.
 const boxName = (b: Box) => b.name ?? BOXES[b.kind].label
@@ -202,6 +203,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     return { point, snapped: angle !== undefined }
   }
   const nextCorner = cursor && landing(cursor)
+  // What is being drawn so far: an area's corners and the pointer, or the rectangle dragged out.
+  const outline = [...corners, ...(nextCorner ? [nextCorner.point] : [])]
+  const rectangle = press?.to && countertopRectangle(plan, press.from, press.to, projectOverhang(project))
   const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
   const layout = printing ? printLayout(plan) : null
@@ -558,6 +562,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <pattern id="grid" width={FOOT} height={FOOT} patternUnits="userSpaceOnUse">
               <path d={`M ${FOOT} 0 L 0 0 0 ${FOOT}`} fill="none" className="grid-line" strokeWidth={6} />
             </pattern>
+            <pattern id="countertop-lines" width={COUNTERTOP_LINES} height={COUNTERTOP_LINES} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <path d={`M ${COUNTERTOP_LINES / 2} 0 V ${COUNTERTOP_LINES}`} className="countertop-line" strokeWidth={6} />
+            </pattern>
             {readOnly && ( // a fixed on-screen size at any zoom
               <marker id="arrow" viewBox="0 0 12 12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse" markerWidth={12 * upp} markerHeight={12 * upp}>
                 <path d="M 0 0 L 12 6 L 0 12 Z" className="arrowhead" />
@@ -636,11 +643,17 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           {changeDrawing?.arrows.map((a) => (
             <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd="url(#arrow)" />
           ))}
+          {mode === 'countertop' && outline.length >= 3 && <CountertopFill points={outline} />}
           {corners.length > 0 && (
-            <polyline points={[...corners, ...(nextCorner ? [nextCorner.point] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
+            <polyline points={outline.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
           {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
-          {press?.to && <polygon points={countertopRectangle(plan, press.from, press.to, projectOverhang(project)).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
+          {rectangle && (
+            <>
+              <CountertopFill points={rectangle} />
+              <polygon points={rectangle.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
+            </>
+          )}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
@@ -826,11 +839,24 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
   )
 }
 
+// A Countertop's see-through grey and the lines across it, without its outline. Paths, so that the rules that colour an
+// outline by its Change Kind or selection, which name polygons, leave them grey.
+function CountertopFill({ points }: { points: Point[] }) {
+  const d = `M ${points.map((q) => `${q.x} ${q.y}`).join(' L ')} Z`
+  return (
+    <g className="countertop-fill">
+      <path d={d} />
+      <path d={d} fill="url(#countertop-lines)" fillOpacity={1} />
+    </g>
+  )
+}
+
 // A Countertop, Flooring or Space: selected by its outline (and label), so clicks inside reach what sits on it.
 function AreaShape({ points, kind, className, label, selected, onPointerDown }: { points: Point[]; kind: AreaTool; className?: string; label?: string; selected: boolean; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
   const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
   return (
     <g onPointerDown={onPointerDown} className={`area ${kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
+      {kind === 'countertop' && <CountertopFill points={points} />}
       <polygon points={points.map((q) => `${q.x},${q.y}`).join(' ')} />
       {label && (
         <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
@@ -917,10 +943,21 @@ function Legend({ changePlan }: { changePlan: boolean }) {
       </g>
     </svg>
   )
+  // As big as the boxes, but placed where two of the plan's lines cross it.
+  const countertop = [{ x: 88, y: 20 }, { x: 288, y: 20 }, { x: 288, y: 140 }, { x: 88, y: 140 }]
   return (
     <ul className="legend">
       <li>{box('cabinets base-cabinet')} Heavy edge: the front of a Cabinet, Appliance or Sink</li>
       <li>{box('cabinets wall-cabinet')} Dashed: a Wall Cabinet, overhead</li>
+      <li>
+        <svg viewBox="68 0 240 160" aria-hidden>
+          <g className="countertop">
+            <CountertopFill points={countertop} />
+            <polygon points={countertop.map((q) => `${q.x},${q.y}`).join(' ')} strokeWidth={16} />
+          </g>
+        </svg>
+        Diagonal lines: a Countertop
+      </li>
       {(Object.keys(UTILITY_MARKS) as (keyof typeof UTILITY_MARKS)[]).map((k) => (
         <li key={k}>
           <svg viewBox="-100 -100 200 200" aria-hidden>
