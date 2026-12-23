@@ -5,7 +5,7 @@ import { Note, To } from './helpParts.tsx'
 export const TasksHelp = () => (
   <>
     <p>
-      Tasks is the work to be done, in order. Each Task is one job for one Trade, such as Plumber or Drywall. The Tasks are grouped by Phase, the stage of the job they belong to:
+      Tasks is the work to be done, in order. Each Task is one piece of work for one Trade, a kind of skilled work, such as Plumber or Drywall. The Tasks are grouped by Phase, the part of the Project they belong to:
       Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish.
     </p>
     <h3>Where Tasks come from</h3>
@@ -24,7 +24,7 @@ export const TasksHelp = () => (
     <h3>Assign a Subcontractor</h3>
     <p>
       Choose who does the Task where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.
-      Accepting a Quote there assigns its Tasks for you. For work you do yourself, choose the Trade Owner-builder and leave the Task unassigned.
+      Accepting a Quote there assigns its Tasks for you. For work you do yourself, choose the Trade Owner-Builder and leave the Task unassigned.
     </p>
 
     <h3>Add a Task by hand</h3>
@@ -56,7 +56,7 @@ export const TasksHelp = () => (
         <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what is inside them. Schedule this Task after
         the rough-in inspection and, once it passes, record that on <To screen="permits" />. If you deleted the Inspection's Task, this warning stays; bring it back with Undo.
       </li>
-      <li><b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task but assigned another. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.</li>
+      <li><b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task, but the Task is assigned to someone else or to nobody. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.</li>
       <li>
         <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (or “has gone since”). You edited the Proposed Plan after the work was done. Check the work. If it is fine, set the status to
         something else and then back to Done; if not, set it to Not started. If its Change is gone, press Keep or Discard.
@@ -87,7 +87,7 @@ export const SubcontractorsHelp = () => (
 
     <h3>Compare Quotes and accept one</h3>
     <ol>
-      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up.</li>
+      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. “A Task that no longer exists” in a heading is one whose Change went, or that you deleted, after you recorded the Quote.</li>
       <li>Press <b>Accept</b> on the one you choose. Its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
     </ol>
     <p>
@@ -200,9 +200,9 @@ export const BudgetHelp = () => (
       The Budget is what the Project should cost against what you have paid, for each Change and overall. It adds itself up from accepted Quotes on <To screen="subcontractors" />, prices
       on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here.
     </p>
-    <h3>Start with a guess</h3>
+    <h3>Set aside money before you have prices</h3>
     <ol>
-      <li>For each Change you have no price for yet, type your estimate under <b>Allowance ($)</b>.</li>
+      <li>For each Change you have no price for yet, type a rough cost under <b>Allowance ($)</b>.</li>
       <li>Type a <b>Contingency (%)</b>, such as 10: something extra for surprises, added to everything you expect to spend.</li>
     </ol>
     <p>

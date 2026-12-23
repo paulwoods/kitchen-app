@@ -57,14 +57,15 @@ function StartHelp() {
           <b>“Not saved: this Project was changed on another device.”</b> The Project was also edited somewhere else, perhaps in another tab. Press <b>Reload</b> to see
           the latest, then make your last edit again. Nothing more is saved until you reload.
         </li>
-        <li><b>“Not saved: the server refused this Project.”</b> Press <b>Reload</b> to see what is saved, and make your last edit again.</li>
-        <li><b>“Could not open saved Projects.”</b> The server can't be reached. Your Projects are still there: reload the page in a while.</li>
+        <li><b>“Not saved: the server refused this Project”</b>, with the reason in brackets. Press <b>Reload</b> to see what is saved, and make your last edit again.</li>
+        <li><b>“Could not open saved Projects”</b>, with the reason. The server can't be reached. Your Projects are still there: reload the page in a while. Until then, the address of a Project says “Project not found”.</li>
       </ul>
 
       <h3>Undo and Redo</h3>
       <p>
         Every Project screen you can edit has <b>Undo</b> and <b>Redo</b> buttons. You can also press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> to
-        redo (<kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac). While you are typing in a field, those keys undo your typing instead.
+        redo (<kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac). While you are typing in a field, those keys undo your typing instead. If they do nothing after you
+        choose from a list or tick a box, click an empty part of the page first.
       </p>
       <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh.</Note>
 
@@ -115,7 +116,7 @@ function ProjectsHelp() {
         <li>Press <kbd>Enter</kbd>, or click elsewhere.</li>
       </ol>
       <p>A Project must have a name: if you empty the field, the old name is kept, and shows again when you reload the page.</p>
-      <h3>Try another design</h3>
+      <h3>Try another version</h3>
       <p>
         Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and compare.
       </p>

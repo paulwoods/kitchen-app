@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { BOXES, OPENINGS, UTILITIES } from './domain/project.ts'
 import { HelpSections } from './HelpSections.tsx'
 import { SCREENS, SCREEN_TITLES } from './router.ts'
+import { AFFECTED_QUOTE } from './wording.ts'
 
 const html = renderToStaticMarkup(<HelpSections />)
 const sections = new Map([...html.matchAll(/<section id="([^"]+)"><h2>([^<]+)<\/h2>(.*?)<\/section>/gs)].map(([, id, title, body]) => [id, { title, body }]))
@@ -41,7 +42,7 @@ it.each(Object.entries({
     'Not started', 'In progress', 'Blocked', 'Done', 'Unassigned', 'Add Task', 'Delete', 'Keep', 'Discard', 'Orphaned: its Change is gone.', 'this work may be wrong now.', 'Starts before Remove Wall (Demo).',
     'is expected', 'rough-in inspection', 'Its accepted Quote is from',
   ],
-  subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', 'renegotiate?'],
+  subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', AFFECTED_QUOTE],
   purchases: ['Item (model/SKU)', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?'],
   permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
   budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted'],
