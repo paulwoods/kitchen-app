@@ -35,3 +35,16 @@ it('explains every Change Kind on the Proposed Plan and the Change Plan', () => 
     expect(text('change-plan')).toContain(kind)
   }
 })
+
+it.each(Object.entries({
+  tasks: [
+    'Not started', 'In progress', 'Blocked', 'Done', 'Unassigned', 'Add Task', 'Delete', 'Keep', 'Discard', 'Orphaned: its Change is gone.', 'this work may be wrong now.', 'Starts before Remove Wall (Demo).',
+    'is expected', 'rough-in inspection', 'Its accepted Quote is from',
+  ],
+  subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', 'renegotiate?'],
+  purchases: ['Item (model/SKU)', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?'],
+  permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
+  budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted'],
+}))('covers the fields, buttons and messages of %s', (id, words) => {
+  for (const word of words) expect(text(id)).toContain(word)
+})

@@ -1,21 +1,243 @@
+import { Note, To } from './helpParts.tsx'
+
 // Help for the screens that list rather than draw.
 
 export const TasksHelp = () => (
-  <p>Tasks is the work to be done, in order: each Task is one job for one Trade. Most are made for you from the Changes.</p>
+  <>
+    <p>
+      Tasks is the work to be done, in order. Each Task is one job for one Trade, such as Plumber or Drywall. The Tasks are grouped by Phase, the stage of the job they belong to:
+      Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish.
+    </p>
+    <h3>Where Tasks come from</h3>
+    <p>
+      Each Change on the <To screen="proposed" /> makes the Tasks it needs. A removed Wall, for example, gives “Remove Wall”, “Close up” and “Finish”, and a load-bearing one also a
+      structural engineer, a Permit and new framing. Each Permit you record adds its three Inspections. Until you have a Change, the page says “No Tasks yet”.
+    </p>
+
+    <h3 id="schedule">Schedule a Task and track it</h3>
+    <ol>
+      <li>Choose its start date in the first date field and its end date in the second. Within a Phase, Tasks are listed by start date.</li>
+      <li>As the work goes on, change its status: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
+      <li>If the app chose the wrong Trade or Phase, choose another. The Task moves to that Phase's group.</li>
+    </ol>
+
+    <h3>Assign a Subcontractor</h3>
+    <p>
+      Choose who does the Task where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.
+      Accepting a Quote there assigns its Tasks for you. For work you do yourself, choose the Trade Owner-builder and leave the Task unassigned.
+    </p>
+
+    <h3>Add a Task by hand</h3>
+    <ol>
+      <li>At the foot of the page, type what is to be done, such as “Order dumpster”.</li>
+      <li>Choose its Trade and Phase.</li>
+      <li>Press <b>Add Task</b>.</li>
+    </ol>
+
+    <h3>Delete a Task</h3>
+    <p>Press <b>Delete</b>. You aren't asked to confirm, but <b>Undo</b> brings the Task back until you leave the screen.</p>
+    <Note>A Task made from a Change doesn't come back by itself. To get it back later, add it by hand.</Note>
+
+    <h3>When a Task's Change is gone</h3>
+    <p>
+      If you undo a Change on the Proposed Plan, its Tasks go too. One that you had already edited stays, with <b>“Orphaned: its Change is gone.”</b>, so you don't lose what you recorded.
+      Press <b>Keep</b> to make it a Task in its own right, or <b>Discard</b> to delete it.
+    </p>
+
+    <h3>What the warnings mean</h3>
+    <p>A warning never stops you. It shows until you put right what it points out.</p>
+    <ul>
+      <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task. Change one of the two dates.</li>
+      <li>
+        <b>“Starts before its Sink is expected (2027-03-21).”</b> The item won't be here in time. Start later, or correct its dates on <To screen="purchases" />. Set it to Delivered there
+        once it arrives.
+      </li>
+      <li>
+        <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what is inside them. Schedule this Task after
+        the rough-in inspection and, once it passes, record that on <To screen="permits" />. If you deleted the Inspection's Task, this warning stays; bring it back with Undo.
+      </li>
+      <li><b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task but assigned another. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.</li>
+      <li>
+        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (or “has gone since”). You edited the Proposed Plan after the work was done. Check the work. If it is fine, set the status to
+        something else and then back to Done; if not, set it to Not started. If its Change is gone, press Keep or Discard.
+      </li>
+    </ul>
+    <p>An Inspection's Task also shows its result and notes, which you record on <To screen="permits" />.</p>
+  </>
 )
 
 export const SubcontractorsHelp = () => (
-  <p>Subcontractors is who you might hire and what they would charge: their Trades, their Quotes, and which Quotes you accepted.</p>
+  <>
+    <p>Subcontractors is where you keep the people and companies you might hire, compare what they would charge, and settle who gets the work.</p>
+    <h3>Record a Subcontractor</h3>
+    <ol>
+      <li>Type their name, and their phone number or email if you have it.</li>
+      <li>Tick every Trade they work in. This decides which <To screen="tasks" /> you can assign to them.</li>
+      <li>Press <b>Add Subcontractor</b>. The button works once there is a name and at least one Trade.</li>
+    </ol>
+    <Note>A Subcontractor or a Quote can't be edited or deleted later. If you make a mistake, press Undo before you leave the screen.</Note>
+
+    <h3>Record a Quote</h3>
+    <p>A Quote is a Subcontractor's price for a set of Tasks.</p>
+    <ol>
+      <li>Under Quotes, choose who the <b>Quote is from</b> and type the <b>Price ($)</b>.</li>
+      <li>Under <b>Tasks covered</b>, tick each Task the price includes. The Phase in brackets tells Tasks with the same name apart.</li>
+      <li>Press <b>Add Quote</b>. The button works once all three are filled in.</li>
+    </ol>
+
+    <h3>Compare Quotes and accept one</h3>
+    <ol>
+      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up.</li>
+      <li>Press <b>Accept</b> on the one you choose. Its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
+    </ol>
+    <p>
+      <b>“Bob's accepted Quote already covers Close up.”</b> means that another accepted Quote includes one of these Tasks, and you can't pay twice for the same work. Withdraw that Quote first.
+    </p>
+
+    <h3>Change your mind</h3>
+    <p>Press <b>Withdraw</b> on an accepted Quote. Its price leaves the Budget. Its Tasks stay assigned as they are, so change that on <To screen="tasks" /> if you need to.</p>
+
+    <h3>When a Quote needs another look</h3>
+    <p>
+      <b>“Covers done work the Proposed Plan has since changed: renegotiate?”</b> A Task in this accepted Quote was done, and then you edited its Change. Talk to the Subcontractor about the extra work. The
+      note goes when you settle that Task on <To screen="tasks" />, as explained there.
+    </p>
+
+    <h3 id="print-tasks">Print one Subcontractor's Tasks</h3>
+    <p>
+      Press <b>Print Tasks</b> beside their name. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
+      yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included.
+    </p>
+  </>
 )
 
 export const PurchasesHelp = () => (
-  <p>Purchases is everything you need to buy, tracked from needed to delivered. The list is made for you from the Changes.</p>
+  <>
+    <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it.</p>
+    <h3>Where Purchases come from</h3>
+    <p>
+      Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. You can't add one here by hand. Small materials, such
+      as pipe, wire and drywall, are not listed. Until there is something to buy, the page says so.
+    </p>
+
+    <h3>Follow an item from needed to delivered</h3>
+    <ol>
+      <li>When you have chosen it, fill in <b>Item (model/SKU)</b>, <b>Supplier</b> and <b>Price ($)</b>. The price goes into the <To screen="budget" />.</li>
+      <li>When you order it, change its Status from <b>Needed</b> to <b>Ordered</b> and fill in the order date under <b>Ordered</b>.</li>
+      <li>
+        Type its <b>Lead Time (days)</b>: how long the supplier needs from order to delivery. The app adds it to the order date and shows “due” with the day. If the supplier gives
+        you a date, put it under <b>Expected</b>; it is used instead.
+      </li>
+      <li>When it arrives, set its Status to <b>Delivered</b> and fill in the date under <b>Delivered</b>.</li>
+      <li>If you send it back, set its Status to <b>Returned</b>.</li>
+    </ol>
+    <p>The expected date is checked against your <To screen="tasks" />: one that installs the item too early gets a warning.</p>
+    <Note>
+      The dates don't change the Status, and the Status doesn't fill in the dates. A returned item's price still counts in the Budget while its Change is there; clear the price if you got
+      your money back.
+    </Note>
+
+    <h3>When a Quote includes the item</h3>
+    <p>
+      If a Subcontractor supplies the item within their price, choose that Quote under <b>Covered by Quote</b>. Once you accept the Quote on <To screen="subcontractors" />, the item's own price is left out
+      of the Budget, so you don't count it twice.
+    </p>
+
+    <h3>When you edit the plan after ordering</h3>
+    <ul>
+      <li>
+        <b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits. If it does, set its Status to Needed and then back to what it was. If not, cancel the
+        order and set it to Needed, or send the item back and set it to Returned.
+      </li>
+      <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>
+    </ul>
+  </>
 )
 
 export const PermitsHelp = () => (
-  <p>Permits is where you decide which Changes need approval from your building authority, and keep track of each Permit and its Inspections.</p>
+  <>
+    <p>
+      A Permit is your building authority's permission to do certain work. This screen suggests where you may need one, and keeps each Permit you get with its dates, fee and Inspections.
+    </p>
+    <h3>Decide on the suggestions</h3>
+    <p>
+      The app suggests a Permit when you remove a Wall (Building), add or move a Utility Point (Plumbing, which includes gas, Electrical or Mechanical), or change an outlet's, switch's or light's Rating
+      (Electrical).
+    </p>
+    <ol>
+      <li>Ask your building authority. The app doesn't know the local rules, so its suggestions are only a guide.</li>
+      <li>Press <b>Needs one</b> or <b>Dismiss</b> for each. Press the same button again to undo your choice.</li>
+    </ol>
+
+    <h3>Record a Permit</h3>
+    <ol>
+      <li>At the foot of the page, choose the type and press <b>Add Permit</b>. It already covers the Changes of that type you marked “Needs one”, unless another Permit covers them.</li>
+      <li>Under <b>Covers</b>, tick or untick Changes until it matches the real Permit.</li>
+      <li>Fill in <b>Number</b>, the dates it was <b>Applied</b> for and <b>Issued</b>, when it <b>Expires</b>, and the <b>Fee ($)</b>. The fee goes into the <To screen="budget" />.</li>
+    </ol>
+    <p>If you picked the wrong <b>Type</b>, choose another. A Change marked <b>“(gone)”</b> under Covers is no longer on the Proposed Plan, so untick it.</p>
+
+    <h3>Schedule Inspections and record the results</h3>
+    <p>Every Permit has three Inspections: <b>Rough-in</b> (pipes and wires before the Walls are closed), <b>Framing</b> and <b>Final</b>.</p>
+    <ol>
+      <li>Each one is also a Task. Give it a date on <To screen="tasks" />; until then it says <b>“Not scheduled: see Tasks”</b> here.</li>
+      <li>After the visit, change the Result from <b>Pending</b> to <b>Passed</b> or <b>Failed</b>, and type what the inspector said under <b>Notes</b>.</li>
+    </ol>
+    <p>
+      Until the rough-in inspection has passed, or is at least scheduled first, closing up the Walls of a Change this Permit covers gets a warning on Tasks. After a failed one the warning
+      stays until you record a pass.
+    </p>
+    <p><b>“Task deleted”</b> means you deleted the Inspection's Task. Only Undo on the Tasks screen can bring it back.</p>
+
+    <h3>Delete a Permit</h3>
+    <p>Press <b>Delete</b> beside its details. Its three Inspections go from Tasks too. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+  </>
 )
 
 export const BudgetHelp = () => (
-  <p>The Budget is what the Project should cost against what you have paid, for each Change and overall. It adds itself up from the other screens.</p>
+  <>
+    <p>
+      The Budget is what the Project should cost against what you have paid, for each Change and overall. It adds itself up from accepted Quotes on <To screen="subcontractors" />, prices
+      on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here.
+    </p>
+    <h3>Start with a guess</h3>
+    <ol>
+      <li>For each Change you have no price for yet, type your estimate under <b>Allowance ($)</b>.</li>
+      <li>Type a <b>Contingency (%)</b>, such as 10: something extra for surprises, added to everything you expect to spend.</li>
+    </ol>
+    <p>
+      An Allowance stands in only until you know better. As soon as you accept a Quote for one of the Change's Tasks, or its Purchase has a price, the Allowance no longer counts, though it stays in its
+      field. A Permit fee is added to it instead.
+    </p>
+
+    <h3>Read the columns</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Column</th><th scope="col">What it adds up</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Expected</th><td>What it should cost in the end: everything committed, the Allowances still in use, and the Contingency.</td></tr>
+        <tr><th scope="row">Committed</th><td>The real prices so far: accepted Quotes, Purchases and Permit fees.</td></tr>
+        <tr><th scope="row">Paid</th><td>The Payments you recorded.</td></tr>
+        <tr><th scope="row">Still owed</th><td>Committed less Paid. Below zero, you have paid more than the prices you recorded.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      A Quote for several Changes is shared between them by how many of its Tasks each one has, and a Permit fee equally. <b>Not tied to a Change</b> is money for
+      something no Change calls for, such as a Task you added by hand.
+    </p>
+
+    <h3>Record a Payment</h3>
+    <ol>
+      <li>Under Payments, fill in the date and the amount and, if you like, who you paid.</li>
+      <li>Under <b>For…</b>, choose the Quote, Purchase or Permit it was for.</li>
+      <li>Press <b>Record Payment</b>.</li>
+    </ol>
+    <p>
+      “Record a Quote, Purchase or Permit first” shows when there is nothing to pay for yet. A Payment reads “to ?” if you left out who you paid, and “something since deleted” if
+      what it was for is gone; the money is still counted as paid.
+    </p>
+    <h3>Correct a Payment</h3>
+    <p>Press <b>Delete</b> beside it and record it again. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+  </>
 )

@@ -147,7 +147,7 @@ function PacketHelp() {
         <li>Choose your printer, or “Save as PDF”.</li>
         <li>Print at 100% (actual size), so the plans come out to scale.</li>
       </ol>
-      <Note>It holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, print their Tasks from <To screen="subcontractors" />.</Note>
+      <Note>It holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, <a href="#print-tasks">print their Tasks</a>.</Note>
     </>
   )
 }
