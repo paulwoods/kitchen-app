@@ -298,9 +298,11 @@ button[aria-pressed='true'] { font-weight: bold; }
 .packet .changes { border: 0; margin: 0; padding: 0; }
 @media screen { .packet .scale { display: none; } }
 .packet .list-page h3 { font-size: 15px; margin: 20px 0 4px; }
+.packet .permit h4 { font-size: 13px; margin: 6px 0; }
+.packet .permit .table-scroll { margin-bottom: 8px; }
 .packet .purchases :is(th, td) { vertical-align: top; }
 .packet .purchases .group { padding-top: 12px; font-size: 14px; color: var(--ink-soft); }
-.packet .whole { white-space: nowrap; }
+.packet :is(.whole, .budget td) { white-space: nowrap; }
 .packet th b { font-weight: inherit; }
 @media screen { .packet .purchases th[scope="row"] { min-width: 180px; } } /* a phone scrolls the table rather than squeeze its names */
 .packet .purchases .note { width: fit-content; margin: 2px 0; font-weight: normal; color: var(--warn-fg); }
@@ -370,7 +372,9 @@ button[aria-pressed='true'] { font-weight: bold; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .packet .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
   .packet :is(thead, tr, .quotes) { break-inside: avoid; } /* headings that can't be split repeat on every page */
-  .packet :is(h3, tr:has(.group)) { break-after: avoid; }
+  .packet tfoot { display: table-row-group; } /* the total once, not at the foot of every page */
+  .packet :is(td, th[scope="row"]) { overflow-wrap: anywhere; }
+  .packet :is(h3, h4, tr:has(.group)) { break-after: avoid; }
   .packet .plan-page h2 { font-size: 16px; line-height: 1.1; margin: 0; } /* as tall as the title of a plan printed alone, so as much fits */
   .packet .landscape { page: landscape; }
   .packet .portrait { page: portrait; }

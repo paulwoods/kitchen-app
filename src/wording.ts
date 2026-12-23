@@ -1,10 +1,11 @@
 import { affectedTasks } from './domain/affected.ts'
-import { gateWarnings } from './domain/permits.ts'
+import type { Payment } from './domain/budget.ts'
+import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
+import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { phaseOrderWarnings, tasks, type Task } from './domain/tasks.ts'
-import { titled } from './useScreen.tsx'
+import { money, titled } from './useScreen.tsx'
 
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
 
@@ -47,3 +48,20 @@ export function quoteGroups(doc: ProjectDocument): { covers: string; group: Quot
   return [...groups.values()].map((group) => ({ covers: `Covers ${new Intl.ListFormat('en').format(group[0].taskIds.map(taskName))}`, group }))
 }
 export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since changed: renegotiate?'
+
+export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId)}, ${money.format(q.price / 100)}`
+export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
+export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
+
+export const PERMIT_REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
+export const permitName = (p: Permit) => `${titled(p.type)} Permit${p.number ? ` ${p.number}` : ''}`
+
+// Everything a Payment can be for, by name, keyed `<kind>:<id>`.
+export const paymentTargets = (doc: ProjectDocument) =>
+  new Map<string, [string, Payment['for']]>([
+    ...quotes(doc).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [`Quote: ${quoteName(doc, q)}`, { quoteId: q.id }]]),
+    ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.changeId}`, [`Purchase: ${p.name}${p.item ? ` (${p.item})` : ''}`, { purchaseId: p.changeId }]]),
+    ...permits(doc).map((p): [string, [string, Payment['for']]] => [`permit:${p.id}`, [`Permit: ${titled(p.type)}${p.number ? ` ${p.number}` : ''}`, { permitId: p.id }]]),
+  ])
+export const paidFor = (targets: ReturnType<typeof paymentTargets>, f: Payment['for']) =>
+  [...targets.values()].find(([, t]) => JSON.stringify(t) === JSON.stringify(f))?.[0] ?? 'something since deleted'

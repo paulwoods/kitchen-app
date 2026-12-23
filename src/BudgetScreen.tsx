@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { BlurInput } from './BlurInput.tsx'
-import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine, type Payment } from './domain/budget.ts'
+import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
-import { permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { purchases } from './domain/purchases.ts'
-import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, money, titled, useScreen } from './useScreen.tsx'
+import { cents, changeName, money, useScreen } from './useScreen.tsx'
+import { paidFor, paymentTargets } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 const $ = (c: number) => money.format(c / 100)
@@ -21,14 +19,7 @@ export function BudgetScreen({ project, onChange }: Props) {
   const [draft, setDraft] = useState({ date: '', amount: '', payee: '', target: '' })
   const { total, byChange, unlinked } = budget(shown)
   const all = changes(shown)
-  const subName = (id: string) => subcontractors(shown).find((s) => s.id === id)?.name ?? '?'
-  // Everything a Payment can be for, keyed `<kind>:<id>` for the select.
-  const targets = new Map<string, [string, Payment['for']]>([
-    ...quotes(shown).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [`Quote: ${subName(q.subcontractorId)}, ${$(q.price)}`, { quoteId: q.id }]]),
-    ...purchases(shown).map((p): [string, [string, Payment['for']]] => [`purchase:${p.changeId}`, [`Purchase: ${p.name}${p.item ? ` (${p.item})` : ''}`, { purchaseId: p.changeId }]]),
-    ...permits(shown).map((p): [string, [string, Payment['for']]] => [`permit:${p.id}`, [`Permit: ${titled(p.type)}${p.number ? ` ${p.number}` : ''}`, { permitId: p.id }]]),
-  ])
-  const forName = (f: Payment['for']) => [...targets.values()].find(([, t]) => JSON.stringify(t) === JSON.stringify(f))?.[0] ?? 'something since deleted'
+  const targets = paymentTargets(shown)
   const figures = (l: CostLine) => (
     <>
       <td>{$(l.expected)}</td><td>{$(l.committed)}</td><td>{$(l.actual)}</td><td>{$(l.owed)}</td>
@@ -77,7 +68,7 @@ export function BudgetScreen({ project, onChange }: Props) {
           <ul>
             {payments(shown).map((p) => (
               <li key={p.id} className="task">
-                <b>{$(p.amount)}</b> {p.date} to {p.payee || '?'}, for {forName(p.for)}
+                <b>{$(p.amount)}</b> {p.date} to {p.payee || '?'}, for {paidFor(targets, p.for)}
                 <button className="danger" onClick={() => run((d) => deletePayment(d, p.id))}>Delete</button>
               </li>
             ))}

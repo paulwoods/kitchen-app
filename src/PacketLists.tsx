@@ -1,11 +1,17 @@
-import type { ReactNode } from 'react'
-import { affectedQuotes } from './domain/affected.ts'
+import { Fragment, type ReactNode } from 'react'
+import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
+import { budget, payments, type CostLine } from './domain/budget.ts'
+import { changes } from './domain/changes.ts'
+import { INSPECTIONS, inspectionTaskId, permitSuggestions, permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { subcontractors } from './domain/subcontractors.ts'
+import { expectedDelivery, purchases } from './domain/purchases.ts'
+import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { PHASES, tasks, tasksIn } from './domain/tasks.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { money, titled } from './useScreen.tsx'
-import { AFFECTED_QUOTE, quoteGroups, subcontractorName, taskNotes, type Note } from './wording.ts'
+import { changeName, money, titled } from './useScreen.tsx'
+import {
+  AFFECTED_QUOTE, PERMIT_REMINDER, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
+} from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
 // tables. A value not set is blank.
@@ -33,6 +39,7 @@ function Table({ columns, className = '', children }: { columns: string[]; class
   )
 }
 
+const $ = (cents?: number) => cents !== undefined && money.format(cents / 100)
 const None = () => <p>None yet.</p>
 const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 
@@ -84,7 +91,7 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
                 {group.map((q) => (
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
                     <b>{subcontractorName(project, q.subcontractorId)}</b>
-                    <div>{money.format(q.price / 100)}</div>
+                    <div>{$(q.price)}</div>
                     {q.accepted && <div>Accepted</div>}
                     {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
                   </td>
@@ -94,6 +101,118 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
           </table>
         </div>
       ))}
+    </ListSection>
+  )
+}
+
+export function PurchaseList({ project }: { project: ProjectDocument }) {
+  const all = purchases(project)
+  const affected = affectedPurchases(project)
+  return (
+    <ListSection screen="purchases" className="landscape">
+      {!all.length ? <None /> : (
+        <Table columns={['Purchase', 'Item (model/SKU)', 'Supplier', 'Price', 'Status', 'Ordered', 'Lead Time (days)', 'Expected', 'Delivered', 'Covered by Quote']}>
+          <tbody>
+            {all.map((p) => {
+              const due = expectedDelivery(p)
+              const quote = quotes(project).find((q) => q.id === p.quoteId)
+              return (
+                <tr key={p.changeId} className={p.status}>
+                  <th scope="row">{p.name}{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                  <td>{p.item}</td><td>{p.supplier}</td><td className="whole">{$(p.price)}</td><td className="whole">{titled(p.status)}</td>
+                  <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
+                  <td>{quote && coveringQuote(project, quote)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </Table>
+      )}
+    </ListSection>
+  )
+}
+
+const DECISIONS = { confirmed: 'Needs one', dismissed: 'Dismissed' }
+
+export function PermitList({ project }: { project: ProjectDocument }) {
+  const all = new Map(changes(project).map((c) => [c.id, c]))
+  const suggestions = permitSuggestions(project)
+  const recorded = permits(project)
+  const scheduled = tasks(project)
+  return (
+    <ListSection screen="permits">
+      <p>{PERMIT_REMINDER}</p>
+      <h3>Suggested</h3>
+      {!suggestions.length ? <None /> : (
+        <Table columns={['Change', 'Permit', 'Decision']}>
+          <tbody>
+            {suggestions.map((s) => (
+              <tr key={s.changeId}><th scope="row">{changeName(all.get(s.changeId)!)}</th><td>{titled(s.type)}</td><td>{s.decision ? DECISIONS[s.decision] : 'Undecided'}</td></tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      <h3>Recorded</h3>
+      {!recorded.length && <None />}
+      {recorded.map((p) => (
+        <article key={p.id} className="permit">
+          <h4>{permitName(p)}</h4>
+          <Table className="details" columns={['Type', 'Number', 'Applied', 'Issued', 'Expires', 'Fee', 'Covers']}>
+            <tbody>
+              <tr>
+                <td>{titled(p.type)}</td><td>{p.number}</td><td className="whole">{p.applied}</td><td className="whole">{p.issued}</td><td className="whole">{p.expires}</td><td className="whole">{$(p.fee)}</td>
+                <td><ul>{p.changeIds.map((id) => <li key={id}>{all.has(id) ? changeName(all.get(id)!) : `${id} (gone)`}</li>)}</ul></td>
+              </tr>
+            </tbody>
+          </Table>
+          <Table className="inspections" columns={['Inspection', 'Scheduled', 'Result', 'Notes']}>
+            <tbody>
+              {INSPECTIONS.map((kind) => {
+                const t = scheduled.find((x) => x.id === inspectionTaskId(p.id, kind))
+                const record = p.inspections?.[kind]
+                return (
+                  <tr key={kind} className={record?.result}>
+                    <th scope="row">{titled(kind)}</th><td className="whole">{t ? t.start : 'Task deleted'}</td><td>{titled(record?.result ?? 'pending')}</td><td>{record?.notes}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </Table>
+        </article>
+      ))}
+    </ListSection>
+  )
+}
+
+export function BudgetList({ project }: { project: ProjectDocument }) {
+  const { total, byChange, unlinked } = budget(project)
+  const all = changes(project)
+  const anyUnlinked = Object.values(unlinked).some(Boolean)
+  const paid = payments(project)
+  const targets = paymentTargets(project)
+  const line = (name: string, l: CostLine, allowance?: number) => (
+    <tr><th scope="row">{name}</th><td>{$(allowance)}</td><td>{$(l.expected)}</td><td>{$(l.committed)}</td><td>{$(l.actual)}</td><td>{$(l.owed)}</td></tr>
+  )
+  return (
+    <ListSection screen="budget">
+      <p>Contingency: {project.contingency !== undefined && `${project.contingency}%`}</p>
+      {!all.length && !anyUnlinked ? <None /> : (
+        <Table className="budget" columns={['Change', 'Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']}>
+          <tbody>
+            {all.map((c) => <Fragment key={c.id}>{line(changeName(c), byChange.get(c.id)!, project.allowances?.[c.id])}</Fragment>)}
+            {anyUnlinked && line('Not tied to a Change', unlinked)}
+          </tbody>
+          <tfoot>{line('Total', total)}</tfoot>
+        </Table>
+      )}
+      <h3>Payments</h3>
+      {!paid.length ? <None /> : (
+        <Table className="payments" columns={['Date', 'Amount', 'Payee', 'For']}>
+          <tbody>
+            {paid.map((p) => <tr key={p.id}><td className="whole">{p.date}</td><td className="whole">{$(p.amount)}</td><td>{p.payee}</td><td>{paidFor(targets, p.for)}</td></tr>)}
+          </tbody>
+        </Table>
+      )}
     </ListSection>
   )
 }

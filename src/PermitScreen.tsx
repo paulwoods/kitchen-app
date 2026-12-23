@@ -10,6 +10,7 @@ import { tasks } from './domain/tasks.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
 import { cents, changeName, titled, useScreen } from './useScreen.tsx'
+import { PERMIT_REMINDER, permitName } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -37,7 +38,7 @@ export function PermitScreen({ project, onChange }: Props) {
       <Page className="tasks">
         <section>
           <h2>Suggested</h2>
-          <p className="hint">Only a guide: your building authority decides what needs a Permit.</p>
+          <p className="hint">{PERMIT_REMINDER}</p>
           {!suggestions.length && <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p>}
           <ul>
             {suggestions.map((s) => {
@@ -56,7 +57,7 @@ export function PermitScreen({ project, onChange }: Props) {
         <section>
           <h2>Permits</h2>
           {recorded.map((p) => {
-            const name = `${titled(p.type)} Permit${p.number ? ` ${p.number}` : ''}`
+            const name = permitName(p)
             const edit = (change: Parameters<typeof editPermit>[2]) => run((d) => editPermit(d, p.id, change))
             return (
               <article key={p.id} className="permit">

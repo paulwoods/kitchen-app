@@ -6,13 +6,16 @@ import { printLayout } from './domain/print.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
 import { Page } from './LeftBar.tsx'
-import { SubcontractorList, TaskList } from './PacketLists.tsx'
+import { BudgetList, PermitList, PurchaseList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { money, ScreenHeader } from './useScreen.tsx'
 
 const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
-const LISTS = [{ id: 'tasks', List: TaskList }, { id: 'subcontractors', List: SubcontractorList }] as const
+const LISTS = [
+  { id: 'tasks', List: TaskList }, { id: 'subcontractors', List: SubcontractorList }, { id: 'purchases', List: PurchaseList }, { id: 'permits', List: PermitList },
+  { id: 'budget', List: BudgetList },
+] as const
 const titles = (screens: Screen[]) => screens.map((id) => ({ id, title: SCREEN_TITLES[id] }))
 const CONTENTS = [...titles(PLANS), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
 

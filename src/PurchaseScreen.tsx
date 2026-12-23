@@ -2,9 +2,10 @@ import { BlurInput } from './BlurInput.tsx'
 import type { ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { affectedPurchases } from './domain/affected.ts'
-import { quotes, subcontractors } from './domain/subcontractors.ts'
+import { quotes } from './domain/subcontractors.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, money, titled, useScreen } from './useScreen.tsx'
+import { cents, titled, useScreen } from './useScreen.tsx'
+import { affectedPurchase, coveringQuote } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -16,7 +17,6 @@ export function PurchaseScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const all = purchases(shown)
   const set = (changeId: string, details: PurchaseDetails) => run((d) => editPurchase(d, changeId, details))
-  const subs = subcontractors(shown)
   const affected = affectedPurchases(shown)
   const whole = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(v))))
 
@@ -37,7 +37,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
                 <tr key={p.changeId} className={`${p.status}${affected.has(p.changeId) ? ' affected' : ''}`}>
                   <th>
                     {p.name}
-                    {affected.has(p.changeId) && <p className="note affected">{p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?</p>}
+                    {affected.has(p.changeId) && <p className="note affected">{affectedPurchase(p)}</p>}
                   </th>
                   <td><BlurInput label={`Item for ${p.name}`} value={p.item} onCommit={(item) => set(p.changeId, { item })} /></td>
                   <td><BlurInput label={`Supplier for ${p.name}`} value={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
@@ -67,7 +67,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
                       <option value="">None</option>
                       {quotes(shown).map((q) => (
                         <option key={q.id} value={q.id}>
-                          {subs.find((s) => s.id === q.subcontractorId)?.name}, {money.format(q.price / 100)}{q.accepted ? ' (accepted)' : ''}
+                          {coveringQuote(shown, q)}
                         </option>
                       ))}
                     </select>
