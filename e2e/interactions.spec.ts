@@ -336,20 +336,21 @@ test('a second finger does not drag out a Countertop', async ({ page, projectId 
   await expect(page.getByRole('status')).toHaveCount(0) // nor was one refused
 })
 
-// The Base Cabinet drawn over has its corners at x 3120 and 3504, y 2284 and 2668; the last two are off the inch.
-test('a dragged Countertop snaps to the cabinet corners it is near, shown before each is placed', async ({ page, projectId }) => {
+// The Base Cabinet drawn over has its corners at x 3120 and 3504, y 2284 (its front) and 2668 (on the Wall). A wall oven
+// and a dishwasher stand at its ends, so only its front has an Overhang (24). The run it is in ends, exposed, at x 5040.
+test('a dragged Countertop snaps to the cabinet corners it is near, with an Overhang where nothing is in the way', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await page.getByRole('button', { name: 'Countertop', exact: true }).click()
   const near = await planToClient(page, 3145, 2300)
   await page.mouse.move(near.x, near.y)
   const mark = page.locator('.workspace svg circle.snap')
   await expect(mark).toHaveAttribute('cx', '3120')
-  await expect(mark).toHaveAttribute('cy', '2284')
-  await dragOut(page, [3145, 2300], [3480, 2690])
-  await expect(page.locator('.workspace svg polygon.preview')).toHaveAttribute('points', '3120,2284 3504,2284 3504,2668 3120,2668')
+  await expect(mark).toHaveAttribute('cy', '2260')
+  await dragOut(page, [3145, 2300], [5020, 2690])
+  await expect(page.locator('.workspace svg polygon.preview')).toHaveAttribute('points', '3120,2260 5064,2260 5064,2668 3120,2668')
   await page.mouse.up()
   await expect(mark).toHaveCount(0)
-  await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', '3120,2284 3504,2284 3504,2668 3120,2668')
+  await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', '3120,2260 5064,2260 5064,2668 3120,2668')
 })
 
 test('clicked Countertop corners snap to cabinet corners, and a click on the first still finishes', async ({ page, projectId }) => {
@@ -360,8 +361,8 @@ test('clicked Countertop corners snap to cabinet corners, and a click on the fir
     const at = await planToClient(page, x, y)
     await page.mouse.click(at.x, at.y)
   }
-  await expect(page.locator('.workspace svg polyline.preview')).toHaveAttribute('points', /^3120,2284 3504,2284 3504,2668 3120,2668 /)
+  await expect(page.locator('.workspace svg polyline.preview')).toHaveAttribute('points', /^3120,2260 3504,2260 3504,2668 3120,2668 /)
   const first = await planToClient(page, 3145, 2300)
   await page.mouse.click(first.x, first.y)
-  await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', '3120,2284 3504,2284 3504,2668 3120,2668')
+  await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', '3120,2260 3504,2260 3504,2668 3120,2668')
 })
