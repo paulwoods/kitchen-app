@@ -89,7 +89,7 @@ function StartHelp() {
       <h3>Printing</h3>
       <p>
         Every Project screen has a <b>Print</b> button. It prints the page without its buttons, always in light colours. Choose “Save as PDF” in your browser's print window to keep
-        a copy instead. Plans print to scale: see the <To screen="existing" />.
+        a copy instead. Plans print to scale: see <a href="#print-plan">printing a plan to scale</a>.
       </p>
 
       <h3>Light and dark</h3>

@@ -1,13 +1,312 @@
-// Help for the three plans.
+import { Note, To } from './helpParts.tsx'
+import { Legend } from './PlanDrawing.tsx'
+
+// Help for the three plans. What they share is explained once, under the Existing Plan.
 
 export const ExistingHelp = () => (
-  <p>The Existing Plan is a to-scale drawing, seen from above, of your kitchen as it stands today. Everything else in the Project is measured against it.</p>
+  <>
+    <p>
+      The Existing Plan is a to-scale drawing, seen from above, of your kitchen as it stands today. Everything else in the Project is measured against it, so it is
+      worth getting right. Most of this section holds for the <To screen="proposed" /> too.
+    </p>
+
+    <h3>Move around the plan</h3>
+    <ul>
+      <li>Turn the mouse wheel to zoom in or out, around the pointer.</li>
+      <li>Drag an empty part of the plan to move it. While a drawing tool is on, drag with the middle mouse button instead.</li>
+      <li>Press <b>Reset view</b> to go back to the view you started with.</li>
+    </ul>
+    <p>Zooming needs a wheel or a trackpad. On a touch screen you can move the plan, but not zoom it.</p>
+
+    <h3 id="draw-walls">Draw the Walls</h3>
+    <ol>
+      <li>Press <b>Draw Walls</b>.</li>
+      <li>Click where a Wall starts, then where it ends. Its length and angle show as you go.</li>
+      <li>Keep clicking: each click ends one Wall and starts the next.</li>
+      <li>Press <kbd>Esc</kbd> to stop. You can then start another run of Walls somewhere else.</li>
+      <li>Press <b>Select</b> when you are done.</li>
+    </ol>
+    <p>
+      Corners land on whole inches, and snap to a Wall you have already drawn when you click close to it. Don't try to be exact with the mouse: draw roughly, then type
+      each Wall's length as you measured it.
+    </p>
+
+    <h3>Correct a Wall</h3>
+    <p>Click the Wall with <b>Select</b> on. Its panel opens at the side of the plan (below it on a phone).</p>
+    <ul>
+      <li><b>Length</b>: the end you drew first stays put and the other end moves. See <a href="#start">Getting started</a> for how to type lengths.</li>
+      <li><b>Angle (°)</b>: 0 runs to the right, 90 runs down the page.</li>
+      <li><b>Thickness</b>: a new Wall is 4 1/2" thick.</li>
+      <li><b>Load-bearing</b>: tick this if the Wall holds up the building. Such a Wall is drawn in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
+    </ul>
+    <Note>Changing one Wall's length or angle does not move the Walls next to it. Drag them, or correct them in turn, until the corners meet.</Note>
+
+    <h3>Join two Walls into one</h3>
+    <p>
+      When two Walls meet end to end in a straight line, the panel of either one shows <b>Join with in-line Wall</b> (with “at start” and “at end” if there is one at each
+      end). Press it to make them a single Wall. Doors, windows and Cabinets along them stay where they are. If the button is greyed out, the reason is beside it:
+    </p>
+    <ul>
+      <li><b>“Thickness differs”</b>: give both Walls the same Thickness first.</li>
+      <li><b>“Only one of these Walls is load-bearing”</b>: tick or untick Load-bearing so that both match.</li>
+      <li>
+        <b>“The Proposed Plan has changed the Wall or something on it”</b>: joining would disturb your design. Put that Wall back as it was on the Proposed Plan first, or leave
+        the two unjoined.
+      </li>
+    </ul>
+    <p>You can join Walls only here, not on the Proposed Plan.</p>
+
+    <h3 id="place">Place doors, Cabinets, Appliances and the rest</h3>
+    <ol>
+      <li>Press an item in the palette, the list at the left of the plan (above it on a phone).</li>
+      <li>Click the plan where it goes. You can also drag the item from the palette onto the plan.</li>
+      <li>The new item is selected, so you can type its real sizes in its panel.</li>
+    </ol>
+    <p>Press <kbd>Esc</kbd>, or the same item again, to change your mind before you click. Press a group's name to fold it away; the app remembers which ones you folded.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Group</th><th scope="col">What is in it, and where it goes</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Opening</th><td>Door, Window and Cased opening (a doorway with no door). These go in a Wall.</td></tr>
+        <tr>
+          <th scope="row">Cabinet</th>
+          <td>
+            Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. All but the Island turn their backs to a Wall when you drop
+            them near one, and line up with the item beside them.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Appliance</th>
+          <td>Range, Cooktop, Wall oven, Fridge, Dishwasher, Microwave and Hood. All but the Cooktop, which sits in a Countertop, back onto a Wall like Cabinets.</td>
+        </tr>
+        <tr><th scope="row">Fixture</th><td>Sink and Faucet. They stay just where you drop them.</td></tr>
+        <tr>
+          <th scope="row">Utility</th>
+          <td>Water supply, Drain, Outlet, Switch, Light, Gas and HVAC register. Each is a Utility Point: a spot where water, power, gas or air reaches the room.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><b>“A door sits within a Wall: drop it on one.”</b> means the click was too far from any Wall, or that Wall is too short for it. Click closer, or draw the Wall first.</p>
+
+    <h3>Draw a Countertop</h3>
+    <ol>
+      <li>Place the Cabinets first, then press <b>Countertop</b>.</li>
+      <li>For a plain rectangle, drag from one corner to the opposite one.</li>
+      <li>For any other shape, click each corner in turn. Then click the first corner again, or press <kbd>Enter</kbd>, to finish.</li>
+    </ol>
+    <p>
+      Near a Cabinet's corner a dot appears and the Countertop snaps to it, reaching past the front by the <b>Overhang</b> shown at the side. The Overhang is 1 1/2" unless you
+      type another; it is one setting for the whole Project, and changing it affects only what you draw afterwards. Press <kbd>Esc</kbd> to start over.
+    </p>
+    <p>
+      <b>“A Countertop must cover a Base Cabinet or Island.”</b> means it isn't over the middle of one. Draw it again over the Cabinets it rests on.
+      If the message also says it <b>“needs at least three corners”</b>, click more corners before you finish.
+    </p>
+
+    <h3>Draw Flooring and Spaces</h3>
+    <p>A Space is a named area of the room, such as Kitchen or Dining. Changes and costs are grouped by Space. Flooring is an area of one floor material.</p>
+    <ol>
+      <li>Press <b>Flooring</b> or <b>Space</b>.</li>
+      <li>Type the <b>Material</b> or the <b>Name</b> at the side. For your first Space, “Kitchen” is filled in for you.</li>
+      <li>Click each corner of the area, then click the first corner again or press <kbd>Enter</kbd>.</li>
+    </ol>
+    <p>
+      <b>“Flooring needs at least three corners and a material”</b> and <b>“Space needs at least three corners and a name”</b> say what is missing. Your corners are
+      kept: add what is needed, then press <kbd>Enter</kbd>.
+    </p>
+
+    <h3 id="edit-item">Select, move and change an item</h3>
+    <ul>
+      <li>With <b>Select</b> on, click an item to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
+      <li>Drag an item to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
+      <li>In the panel, type a new value and press <kbd>Enter</kbd>.</li>
+    </ul>
+    <table>
+      <thead>
+        <tr><th scope="col">Item</th><th scope="col">What its panel shows</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Any item but a Space</th><td><b>Space</b>: the Space it stands in, or none. The app works this out.</td></tr>
+        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall.</td></tr>
+        <tr>
+          <th scope="row">Cabinet, Appliance, Fixture</th>
+          <td>
+            <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
+            when it isn't against a Wall. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Utility Point</th>
+          <td><b>Serves</b>, <b>Height off floor</b> and, for an electrical one, its <b>Rating</b>, such as 120 V 20 A. The Rating can't be blank.</td>
+        </tr>
+        <tr>
+          <th scope="row">Countertop</th>
+          <td>How many Cabinets it spans, a length for each <b>Side</b>, <b>Counter height</b> and <b>Material</b>.</td>
+        </tr>
+        <tr><th scope="row">Flooring</th><td><b>Material</b>. It can't be blank.</td></tr>
+        <tr><th scope="row">Space</th><td><b>Name</b>. It can't be blank.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Set the Sides of a Countertop</h3>
+    <p>
+      While a Countertop is selected, its Sides are numbered on the plan to match the fields in the panel, and the Side you are typing in lights up. Type a length and press <kbd>Enter</kbd>.
+      The other Sides keep theirs as far as the shape allows, so sometimes a length can't work:
+    </p>
+    <ul>
+      <li><b>“Side 1 can be at most…”</b> or <b>“must be at least…”</b>: stay within the length it gives, or change another Side first.</li>
+      <li><b>“That length would make the Countertop's outline cross itself.”</b>: try a length closer to the old one, or delete the Countertop and draw it again.</li>
+    </ul>
+
+    <h3>Connect a Utility Point to what it serves</h3>
+    <ol>
+      <li>Click the Utility Point, such as the Drain below a sink.</li>
+      <li>Under <b>Serves</b>, choose the Appliance or Fixture. A dashed line joins the two while either is selected.</li>
+    </ol>
+    <p>
+      From then on, moving the sink moves its Drain too. Choose <b>Nothing (detached)</b> to separate them. If you delete the sink, its Utility Points stay where they are,
+      serving nothing.
+    </p>
+
+    <h3>Delete an item</h3>
+    <p>Select it, then press the red <b>Delete</b> button in its panel, or the <kbd>Del</kbd> key. Press <b>Undo</b> if you didn't mean to.</p>
+    <Note>Deleting a Wall also deletes the doors and windows in it. Cabinets and Appliances against it stay, standing free.</Note>
+
+    <h3 id="corrections">Fix the Existing Plan after you have started your design</h3>
+    <p>
+      An edit here is a Correction: it says the drawing was wrong, not that you want the kitchen changed. It never makes a Change. A Correction is carried into the Proposed
+      Plan for you:
+    </p>
+    <ul>
+      <li>Whatever you haven't touched on the Proposed Plan follows the Correction.</li>
+      <li>Whatever you have changed there stays as you chose it. This goes detail by detail: a sink you moved keeps its new place, but takes a corrected width.</li>
+      <li>An item you add here is added there too.</li>
+      <li>An item you delete here goes there too, unless you had changed it. Then it stays on the Proposed Plan, as something to add.</li>
+    </ul>
+
+    <h3>What the marks mean</h3>
+    <p>This is the legend. You can also open it next to any plan: press <b>Legend</b>.</p>
+    <Legend changePlan={false} />
+
+    <h3 id="print-plan">Print a plan to scale</h3>
+    <ol>
+      <li>Press <b>Print</b>. The whole plan is printed, however far you have zoomed in.</li>
+      <li>In your browser's print window, choose Letter paper and print at 100% (actual size). “Fit to page” would spoil the scale.</li>
+    </ol>
+    <p>
+      The app picks the largest scale that fits one sheet, from 1/2" to 1/16" for each foot, and prints it with the plan, along with the legend. You can then measure on the
+      paper with a ruler.
+    </p>
+
+    <h3 id="shortcuts">Keyboard and mouse shortcuts</h3>
+    <p>On a Mac, use <kbd>⌘</kbd> for <kbd>Ctrl</kbd>.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Do this</th><th scope="col">To</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Turn the wheel</th><td>Zoom in or out around the pointer</td></tr>
+        <tr><th scope="row">Drag with the middle button</th><td>Move the plan, whichever tool is on</td></tr>
+        <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
+        <tr><th scope="row">Drag an item</th><td>Move it, with Select on</td></tr>
+        <tr><th scope="row">Drag from the palette</th><td>Place an item</td></tr>
+        <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
+        <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed</td></tr>
+        <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel the item or area and go back to Select</td></tr>
+        <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete the selected item</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></th><td>Redo</td></tr>
+      </tbody>
+    </table>
+    <p>Undo and Redo work the same way on every screen you can edit. The two for moving around also work on the Change Plan.</p>
+  </>
 )
 
 export const ProposedHelp = () => (
-  <p>The Proposed Plan is your kitchen as you want it to be when the Project is finished. It starts as a copy of the Existing Plan, and each difference you make becomes a Change.</p>
+  <>
+    <p>
+      The Proposed Plan is your kitchen as you want it to be when the Project is finished. It starts as a copy of the <To screen="existing" />, and each difference you make
+      becomes a Change. The Changes are what your Tasks, Purchases and Permit suggestions are made from.
+    </p>
+    <h3>Design the new kitchen</h3>
+    <p>
+      You draw, place, move, edit and delete here just as on the Existing Plan: see <a href="#draw-walls">drawing Walls</a>, <a href="#place">placing items</a>, <a href="#edit-item">changing
+      items</a> and the <a href="#shortcuts">shortcuts</a>. The Existing Plan is not affected.
+    </p>
+    <Note>If you find that you measured something wrong, fix it on the Existing Plan, not here. Otherwise your mistake turns into work to be done.</Note>
+
+    <h3>See your Changes</h3>
+    <p>
+      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Items outside every Space are under “No Space”. Click a Change to select its item on the plan. There are five
+      Change Kinds:
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">Change Kind</th><th scope="col">What you did</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Add</th><td>Placed or drew something that isn't there today.</td></tr>
+        <tr><th scope="row">Remove</th><td>Deleted something that is there today.</td></tr>
+        <tr><th scope="row">Relocate</th><td>Moved something to another place, or turned it.</td></tr>
+        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size or finish. The old and new values are listed below it.</td></tr>
+        <tr><th scope="row">Replace</th><td>Swapped something for a new one, with the Replace button.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      One item can be both a Relocate and a Modify. Put an item back as it was and its Change goes away. Giving an item a name, and drawing or editing a Space, never makes a
+      Change, because nobody has to do any work for it.
+    </p>
+
+    <h3>Replace an item with a new one</h3>
+    <ol>
+      <li>Select the item, such as the old fridge.</li>
+      <li>Press <b>Replace</b> in its panel. A new item takes its place, the same in every way, and is selected.</li>
+      <li>Type the new one's sizes and finish, and move it if you like.</li>
+    </ol>
+    <p>
+      Use Replace when you will buy a new one. If you keep the old item and only alter it, edit it instead: that is a Modify. You can replace anything but a Wall or a Space. If you
+      then delete the new item, the old one counts as removed.
+    </p>
+
+    <h3>Bring back something you removed</h3>
+    <p>
+      Press <b>Restore</b> beside its Remove in the Changes list. It comes back just as it is on the Existing Plan. <b>“Restore its Wall first”</b> beside a door or window means the Wall
+      it belongs in is removed too: restore that Wall, and the button works.
+    </p>
+
+    <h3>Print it</h3>
+    <p>Press <b>Print</b>. The Changes list is printed with the plan. See <a href="#print-plan">printing a plan to scale</a>.</p>
+  </>
 )
 
 export const ChangePlanHelp = () => (
-  <p>The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It is only to look at.</p>
+  <>
+    <p>
+      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It is useful to show a Subcontractor or your
+      building authority. It is only to look at: to alter a Change, edit the <To screen="proposed" />.
+    </p>
+    <h3>Read the drawing</h3>
+    <p>Whatever stays as it is looks the same as on the other plans. Everything else has the colour of its Change:</p>
+    <ul>
+      <li><b>Add</b> is green, with a heavier outline.</li>
+      <li><b>Remove</b> is red.</li>
+      <li><b>Relocate</b> is blue, with an arrow from the old place to the new one.</li>
+      <li><b>Replace</b> is purple.</li>
+      <li><b>Modify</b> is amber. An item that is both moved and modified is amber too, with an arrow.</li>
+    </ul>
+    <p>Something faded and dashed is a ghost: it shows where a removed, replaced or moved item stands today. Press <b>Legend</b> beside the plan to see these marks drawn.</p>
+
+    <h3>Find a Change</h3>
+    <ul>
+      <li>Click an item on the plan, and a bar marks its Change in the list.</li>
+      <li>Click a Change in the list, and its item gets a heavier outline on the plan.</li>
+    </ul>
+
+    <h3>Move around and print</h3>
+    <p>
+      The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
+      plan to scale</a>.
+    </p>
+  </>
 )
