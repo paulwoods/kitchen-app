@@ -82,7 +82,7 @@ A view of the plan that overlays every Change on one drawing: removed items dash
 _Avoid_: Demo plan, diff view, overlay
 
 **Change Kind**:
-Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** (in the Existing Plan only), **Relocate** (the same item in a new position), **Replace** (the Owner-Builder swaps an existing item for a new one in the same role) or **Modify** (the same item in the same place with different properties, such as refaced cabinets or an upgraded circuit). An item keeps its identity across both plans, so a moved sink is a Relocate, not a Remove plus an Add. A kept item may have both a Relocate and a Modify; Add, Remove and Replace always stand alone. A Wall is never replaced, only removed or modified.
+Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** (in the Existing Plan only), **Relocate** (the same item in a new position), **Replace** (the Owner-Builder swaps an existing item for a new one in the same role) or **Modify** (the same item in the same place with different properties, such as refaced cabinets or an upgraded circuit). An item keeps its identity across both plans, so a moved sink is a Relocate, not a Remove plus an Add. A kept item may have both a Relocate and a Modify, such as a Countertop both dragged and given a new Side length (a new Side length alone is only a Modify); Add, Remove and Replace always stand alone. A Wall is never replaced, only removed or modified.
 _Avoid_: Demo (for Remove), move, swap
 
 ## Running the Project

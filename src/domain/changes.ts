@@ -21,14 +21,14 @@ export type Change = {
 
 // Fields that place a Plan Element, link it or only label it (`name`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'servedId', 'replaces', 'name'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedId', 'replaces', 'name'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
 // middle of its back, so a deeper one is a Modify, not a Relocate. A Countertop's Side lengths are properties too, named
-// "Side 1", "Side 2", …, so a resized one is a Modify.
-type Located = { id: string; kind: PlanElementKind; at: string; props: Record<string, unknown>; replaces?: string; name?: string }
+// "Side 1", "Side 2", …, so a resized one is a Modify; its `movedBy` tells whether it is a Relocate too.
+type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; props: Record<string, unknown>; replaces?: string; name?: string }
 function elements(plan: Plan): Located[] {
   const el = (e: { id: string; replaces?: string; name?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
     id: e.id,
@@ -48,7 +48,7 @@ function elements(plan: Plan): Located[] {
     ...plan.openings.map((o) => el(o, o.kind, [o.wallId, o.offset + o.width / 2])),
     ...[...plan.cabinets, ...plan.appliances].map((b) => el(b, b.kind, [backOf(b), b.angle])),
     ...plan.fixtures.map((b) => el(b, b.kind, [b.position, b.angle])),
-    ...plan.countertops.map((a) => el(withSides(a), 'countertop', a.points)),
+    ...plan.countertops.map((a) => ({ ...el(withSides(a), 'countertop', a.points), movedBy: JSON.stringify(a.movedBy) })),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
     ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),
   ]
@@ -87,9 +87,10 @@ export function changes(doc: ProjectDocument): Change[] {
       const now = after.get(e.id)
       if (!now) return replaced.has(e.id) ? [] : [change('remove', e)]
       const diffs = differences(e, now)
-      // A resized Countertop's corners move with its Sides: that is its Modify, not also a Relocate.
+      // A resized Countertop's corners move with its Sides: it is also a Relocate only if it was dragged.
       const resized = diffs.some((d) => d.property.startsWith(SIDE))
-      return [...(now.at !== e.at && !resized ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
+      const relocated = now.at !== e.at && (!resized || now.movedBy !== e.movedBy)
+      return [...(relocated ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
     }),
     ...[...after.values()]
       .filter((e) => !inBefore.has(e.id))
@@ -153,6 +154,7 @@ export function changePlan(doc: ProjectDocument): ChangePlan {
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
-  const unnamed = (e?: { id: string; name?: string }) => e && { ...e, name: undefined } // a rename alters nothing done or ordered
-  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, unnamed(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))])]))
+  // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is.
+  const asBuilt = (e?: { id: string; name?: string }) => e && { ...e, name: undefined, movedBy: undefined }
+  return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))])]))
 }

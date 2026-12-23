@@ -170,6 +170,32 @@ test('typing a Countertop Side length changes no other Side; a length the next S
   await expect(side(1)).toHaveValue('36"')
 })
 
+test('a Countertop dragged and resized in the Proposed Plan has an arrow and both Changes in the Change Plan', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await drawCountertop(page)
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await expect(page).toHaveURL(/proposed$/)
+  // The Cabinet it was drawn over is further left in the Proposed Plan: drag it, by its outline, over that one.
+  const from = await planToClient(page, 3312, 2688)
+  const to = await planToClient(page, 2928, 2688)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.getByRole('heading', { name: 'Countertop' })).toBeVisible()
+  const side = page.locator('aside label', { hasText: 'Side 1' }).locator('input')
+  await side.fill('28')
+  await side.press('Enter')
+  await expect(side).toHaveValue('28"')
+  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await expect(page).toHaveURL(/change-plan$/)
+  const listed = (kind: string) => page.locator('.changes li', { hasText: new RegExp(`${kind}\\s*Countertop`) })
+  await expect(listed('Relocate')).toHaveCount(1)
+  await expect(listed('Modify')).toHaveCount(1)
+  // From the middle of where it was drawn.
+  await expect(page.locator('.workspace svg line.arrow[x1="3312"][y1="2480"]')).toHaveCount(1)
+})
+
 test('a selected Countertop numbers its Sides, lights the one whose field is focused, and prints none', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await drawCountertop(page)

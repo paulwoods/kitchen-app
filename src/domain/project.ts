@@ -45,7 +45,9 @@ export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
 
 // Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
-export type Countertop = { id: string; replaces?: string; points: Point[]; height: number; material?: string } // height: the counter top, off the floor; material: e.g. "quartz", so a new surface is a Modify
+// A Countertop's `movedBy` is how far it has been dragged in all, absent if nowhere: typing a Side displaces corners too,
+// so they can't tell whether a resized one also moved.
+export type Countertop = { id: string; replaces?: string; points: Point[]; movedBy?: Point; height: number; material?: string } // height: the counter top, off the floor; material: e.g. "quartz", so a new surface is a Modify
 export type Flooring = { id: string; replaces?: string; points: Point[]; material: string }
 export type Space = { id: string; points: Point[]; name: string }
 
@@ -550,7 +552,11 @@ const untouched = (before: Entry, proposed: Entry) =>
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
-  const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
+  // A Countertop's `movedBy` goes with its corners: whichever plan's corners it takes, it takes that plan's distance.
+  const merged = [...fields].map((f) => {
+    const decidedBy = f === 'movedBy' ? 'points' : f
+    return [f, same(proposed[decidedBy], before[decidedBy]) ? after[f] : proposed[f]]
+  })
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
@@ -624,7 +630,17 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
   }
   const wall = plan.walls.find((w) => w.id === id)
   if (wall) return updateWall(plan, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
-  for (const key of ['countertops', 'flooring', 'spaces'] as const) {
+  if (plan.countertops.some((t) => t.id === id)) {
+    // One offset for every corner: snapping each would change the length of a typed Side.
+    const d = snapPoint(by)
+    const add = (q: Point) => ({ x: q.x + d.x, y: q.y + d.y })
+    const drag = ({ movedBy: was = { x: 0, y: 0 }, ...t }: Countertop): Countertop => {
+      const movedBy = add(was)
+      return { ...t, points: t.points.map(add), ...((movedBy.x || movedBy.y) && { movedBy }) }
+    }
+    return withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? drag(t) : t)) })
+  }
+  for (const key of ['flooring', 'spaces'] as const) {
     const list: { id: string; points: Point[] }[] = plan[key]
     if (!list.some((a) => a.id === id)) continue
     const shift = (q: Point) => snapPoint({ x: q.x + by.x, y: q.y + by.y })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
+import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -238,6 +238,54 @@ describe('a new countertop surface on a kept Countertop', () => {
     const p = editPlan(counter, 'proposed', (d) => moveElement(d, 't1', { x: 6 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:t1'])
     expect(changePlan(p).arrows.map((a) => a.id)).toEqual(['t1'])
+  })
+
+  const drag = (x: number, y = 0) => (d: Plan) => moveElement(d, 't1', { x: x * IN, y: y * IN })
+  const type = (side: number, length: number) => (d: Plan) => setSideLength(d, 't1', side - 1, length * IN)
+  const edited = (doc: ProjectDocument, which: 'existing' | 'proposed', ...edits: ((d: Plan) => Plan)[]) => edits.reduce((d, e) => editPlan(d, which, e), doc)
+  const found = (doc: ProjectDocument) => changes(doc).map((c) => [c.id, c.differences?.map((d) => d.property)])
+
+  it.each([
+    { how: 'moved then resized', edits: [drag(6, 6), type(1, 28)] },
+    { how: 'resized then moved', edits: [type(1, 28), drag(6, 6)] },
+  ])('$how, it is a Relocate with an arrow and a Modify of the Side typed', ({ edits }) => {
+    const p = edited(counter, 'proposed', ...edits)
+    expect(found(p)).toEqual([['relocate:t1', undefined], ['modify:t1', ['Side 1']]])
+    expect(changePlan(p).arrows.map((a) => a.id)).toEqual(['t1'])
+    expect(changePlan(p).plan.countertops.map((t) => t.id)).toEqual(['t1', 't1@was'])
+  })
+
+  it('with opposite Sides typed, so that every corner is displaced, it is a Modify only', () => {
+    expect(found(edited(counter, 'proposed', type(1, 28), type(3, 28)))).toEqual([['modify:t1', ['Side 1', 'Side 3']]])
+  })
+
+  it('resized, moved and moved back, it is a Modify only', () => {
+    expect(found(edited(counter, 'proposed', drag(6, 6), type(1, 28), drag(-6, -6)))).toEqual([['modify:t1', ['Side 1']]])
+  })
+
+  it('moved after its Sides were typed in the Existing Plan, it is a Relocate only, every Side its length', () => {
+    const p = edited(edited(counter, 'existing', type(1, 28)), 'proposed', drag(6.3, 5.8))
+    expect(found(p)).toEqual([['relocate:t1', undefined]])
+    expect(sideLengths(proposedPlan(p).countertops[0].points)).toEqual(sideLengths(p.existingPlan.countertops[0].points))
+  })
+
+  it('resized in the Proposed Plan, then moved in the Existing Plan, it is a Relocate and a Modify', () => {
+    expect(found(edited(edited(counter, 'proposed', type(1, 28)), 'existing', drag(6)))).toEqual([['relocate:t1', undefined], ['modify:t1', ['Side 1']]])
+  })
+
+  it('dragged on and back, or its other fields corrected in the Existing Plan, it is what work was done for', () => {
+    const bare = editPlan(counter, 'existing', (d) => setCountertopMaterial(d, 't1', '')) // so its material is set after its first drag
+    const p = edited(bare, 'proposed', drag(3), (d) => setCountertopMaterial(d, 't1', 'Quartz'))
+    const done = changeSnapshots(p)
+    expect([...done.keys()]).toEqual(['relocate:t1', 'modify:t1'])
+    expect(changeSnapshots(edited(p, 'proposed', drag(1), drag(-1)))).toEqual(done)
+    expect(changeSnapshots(edited(p, 'existing', (d) => setCountertopMaterial(d, 't1', 'Granite')))).toEqual(done)
+  })
+
+  it('moved and resized before drags were recorded, it stays a Modify only', () => {
+    const p = edited(counter, 'proposed', drag(6), type(1, 28))
+    const old = { ...p, proposedPlan: { ...p.proposedPlan!, countertops: p.proposedPlan!.countertops.map((t) => ({ ...t, movedBy: undefined })) } }
+    expect(found(old)).toEqual([['modify:t1', ['Side 1']]])
   })
 
   it('corrected in the Existing Plan, it is no Change', () => {
