@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, projectPath, planToClient } from './fixtures'
+import { test, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -12,6 +12,21 @@ test('the Select tool inspects a Wall and a box', async ({ page, projectId }) =>
   await expect(page.locator('aside h2')).not.toHaveText('Wall')
   await expect(page.locator('aside h2')).toBeVisible()
 })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`a load-bearing Wall is drawn as selected or removed in ${colorScheme} mode`, async ({ page, projectId, request }) => {
+    await saveProjectWithEveryColour(request, projectId)
+    await page.emulateMedia({ colorScheme })
+    await page.goto(projectPath(projectId, 'existing'))
+    const wall = page.locator('.workspace svg .wall.load-bearing').last()
+    await expect(wall).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)')
+    const at = await planToClient(page, 1800, 352)
+    await page.mouse.click(at.x, at.y)
+    await expect(page.locator('aside h2')).toHaveText('Wall')
+    await expect(wall).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(79, 176, 255)' : 'rgb(21, 101, 192)')
+    await page.getByRole('link', { name: 'Change Plan' }).click() // where a removed one is drawn as removed
+    await expect(page.locator('.workspace svg .remove .wall.load-bearing')).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(255, 138, 128)' : 'rgb(198, 40, 40)')
+  })
 
 test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/Redo round-trips it', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))

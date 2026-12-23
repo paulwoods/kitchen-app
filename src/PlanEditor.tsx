@@ -149,7 +149,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const toggleGroup = (group: string, open: boolean) => {
     const next = closedGroups.filter((g) => g !== group).concat(open ? [] : [group])
     setClosedGroups(next)
-    localStorage.setItem(CLOSED_GROUPS, JSON.stringify(next))
+    try {
+      localStorage.setItem(CLOSED_GROUPS, JSON.stringify(next))
+    } catch { /* unavailable: the groups are kept until the page is reloaded */ }
   }
   const [pan, setPan] = useState<Pan | null>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
