@@ -216,3 +216,120 @@ test('a selected Countertop numbers its Sides, lights the one whose field is foc
   await page.mouse.click(off.x, off.y)
   await expect(numbers).toHaveCount(0)
 })
+
+// Presses at one plan point and drags to another, without releasing.
+async function dragOut(page: import('@playwright/test').Page, from: [number, number], to: [number, number]) {
+  const [a, b] = [await planToClient(page, ...from), await planToClient(page, ...to)]
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 4 })
+}
+
+for (const screen of ['existing', 'proposed'] as const)
+  test(`dragging from corner to corner draws a rectangular Countertop on the ${screen} plan, and one Undo removes it`, async ({ page, projectId }) => {
+    await page.goto(projectPath(projectId, screen))
+    const countertops = page.locator('.workspace svg g.area.countertop')
+    await expect(page.locator('g.box.fridge')).toBeVisible()
+    const before = await countertops.count()
+    await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+    await expect(page.locator('aside .hint').first()).toContainText(/drag.*or click/i)
+    // The Base Cabinet stands further left in the Proposed Plan.
+    const x = screen === 'existing' ? 3120 : 2736
+    await dragOut(page, [x, 2272], [x + 384, 2688])
+    await expect(page.locator('.workspace svg polygon.preview')).toHaveAttribute('points', `${x},2272 ${x + 384},2272 ${x + 384},2688 ${x},2688`)
+    await expect(countertops).toHaveCount(before) // only a preview until released
+    await page.mouse.up()
+    await expect(page.getByRole('heading', { name: 'Countertop' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.workspace svg .preview')).toHaveCount(0)
+    await expect(countertops).toHaveCount(before + 1)
+    for (const [n, length] of [[1, '24"'], [2, '26"'], [3, '24"'], [4, '26"']] as const)
+      await expect(page.locator('aside label', { hasText: `Side ${n}` }).locator('input')).toHaveValue(length)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(countertops).toHaveCount(before)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  })
+
+test('Esc during a Countertop drag draws nothing, and one covering no Base Cabinet is refused', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const countertops = page.locator('.workspace svg g.area.countertop')
+  const preview = page.locator('.workspace svg .preview')
+  const tool = page.getByRole('button', { name: 'Countertop', exact: true })
+  await tool.click()
+  await dragOut(page, [3120, 2272], [3504, 2688])
+  await expect(preview).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(preview).toHaveCount(0)
+  await page.mouse.up()
+  await expect(countertops).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+
+  await tool.click()
+  await dragOut(page, [400, 400], [800, 800]) // clear plan
+  await page.mouse.up()
+  await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet or Island.')
+  await expect(countertops).toHaveCount(0)
+  await expect(preview).toHaveCount(0)
+  await expect(tool).toHaveAttribute('aria-pressed', 'true') // ready to try again
+})
+
+test('a press that barely moves places a Countertop corner, and a later drag only places another', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const countertops = page.locator('.workspace svg g.area.countertop')
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  const first = await planToClient(page, 3120, 2272)
+  await page.mouse.move(first.x - 2, first.y - 2)
+  await page.mouse.down()
+  await page.mouse.move(first.x, first.y)
+  await page.mouse.up()
+  const placed = page.locator('.workspace svg polyline.preview')
+  await expect(placed).toHaveCount(1)
+  // From the first corner, over the Base Cabinet, to the opposite one: a rectangle if it were the first press.
+  await dragOut(page, [3120, 2272], [3504, 2688])
+  await expect(page.locator('.workspace svg polygon.preview')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(countertops).toHaveCount(0)
+  await expect(placed).toHaveAttribute('points', /^\S+ 3504,2688 3504,2688$/)
+  const third = await planToClient(page, 3504, 2112) // the triangle covers the Base Cabinet's centre
+  await page.mouse.click(third.x, third.y)
+  await page.mouse.click(first.x, first.y) // on the first corner: finishes
+  await expect(countertops).toHaveCount(1)
+  await expect(page.locator('aside label', { hasText: /^Side/ })).toHaveCount(3)
+})
+
+for (const tool of ['Flooring', 'Space'])
+  test(`dragging with the ${tool} tool draws no rectangle`, async ({ page, projectId }) => {
+    await page.goto(projectPath(projectId, 'existing'))
+    await page.getByRole('button', { name: tool, exact: true }).click()
+    await dragOut(page, [3120, 2272], [3504, 2688])
+    await expect(page.locator('.workspace svg .preview')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.locator('.workspace svg polyline.preview')).toHaveAttribute('points', '3504,2688 3504,2688')
+  })
+
+test('a Countertop flicked out ends where it is released, even before the last move is drawn', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  const [a, b] = [await planToClient(page, 3120, 2272), await planToClient(page, 3504, 2688)]
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await Promise.all([page.mouse.move(b.x, b.y), page.mouse.up()])
+  await expect(page.locator('aside label', { hasText: 'Side 1' }).locator('input')).toHaveValue('24"')
+  await expect(page.locator('aside label', { hasText: 'Side 2' }).locator('input')).toHaveValue('26"')
+})
+
+test('a second finger does not drag out a Countertop', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  const [a, b] = [await planToClient(page, 3120, 2272), await planToClient(page, 3504, 2688)]
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...at: { x: number; y: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(({ x, y }, id) => ({ x, y, id })) })
+  await touch('touchStart', a)
+  await touch('touchStart', a, b)
+  await touch('touchMove', a, { x: b.x + 20, y: b.y + 20 }) // only the second finger moves
+  await touch('touchEnd')
+  await expect(page.locator('.workspace svg polygon.preview')).toHaveCount(0)
+  await expect(page.locator('.workspace svg g.area.countertop')).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveCount(0) // nor was one refused
+})

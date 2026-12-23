@@ -108,12 +108,17 @@ function servedName(plan: Plan, b: Box) {
   return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : BOXES[b.kind].label
 }
 
-// Areas are drawn corner by corner; Flooring and Spaces take their material or name before they are finished.
+// Areas are drawn corner by corner, or a Countertop by dragging out a rectangle; Flooring and Spaces take their material or name before they are finished.
 const AREA_TOOLS = { countertop: 'Countertop', flooring: 'Flooring', space: 'Space' } as const
 type AreaTool = keyof typeof AREA_TOOLS
 const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
 // Within this of the first corner, a click closes the area.
 const CLOSE = 3 * 16
+// A press that moves no further than this many screen pixels is still a click.
+const CLICK_SLOP = 4
+// A Countertop being dragged out from the corner pressed; `to`, the opposite corner, once the press has become a drag.
+type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
+const rectangle = (a: Point, b: Point): Point[] => [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }]
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc: ProjectDocument }
@@ -129,6 +134,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side whose field is pointed at or focused
   const [corners, setCorners] = useState<Point[]>([])
+  const [press, setPress] = useState<Press | null>(null)
+  const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
   const [areaText, setAreaText] = useState('')
   const [history, setHistory] = useState(() => startHistory(project))
   const [view, setView] = useState(HOME_VIEW)
@@ -156,6 +163,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag(null)
     setStart(null)
     setCorners([])
+    setPress(null)
     setSelected(null)
     onChange(h.present)
   }
@@ -200,6 +208,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (e.key === 'Escape') {
       setStart(null)
       setCorners([])
+      setPress(null)
       if (mode !== 'draw') setMode('select')
     }
     if (e.key === 'Enter' && isAreaTool(mode)) finishArea(mode)
@@ -271,19 +280,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setSelected(id)
   }
 
-  function finishArea(tool: AreaTool) {
+  function finishArea(tool: AreaTool, points = corners) {
     const id = newId()
     const next =
       tool === 'countertop'
-        ? edit(drawCountertop, id, corners)
+        ? edit(drawCountertop, id, points)
         : tool === 'flooring'
-          ? edit(drawFlooring, id, corners, areaText)
-          : edit(drawSpace, id, corners, areaText)
+          ? edit(drawFlooring, id, points, areaText)
+          : edit(drawSpace, id, points, areaText)
     // The domain refused; say what each kind of area needs rather than guessing which rule failed.
     if (next === project)
       return setNotice(
         tool === 'countertop'
-          ? 'A Countertop needs at least three corners and must cover a Base Cabinet or Island.'
+          ? `A Countertop ${points.length < 3 ? 'needs at least three corners and ' : ''}must cover a Base Cabinet or Island.`
           : `${AREA_TOOLS[tool]} needs at least three corners and a ${tool === 'flooring' ? 'material' : 'name'}; press Enter when ready.`,
       )
     record(next)
@@ -295,7 +304,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     const p = toPlan(e)
-    if (mode === 'select') return
+    if (mode === 'select' || dragged.current) return
     if (isAreaTool(mode)) {
       const first = corners[0]
       if (corners.length >= 3 && Math.hypot(p.x - first.x, p.y - first.y) <= CLOSE) return finishArea(mode)
@@ -318,8 +327,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag({ id, grab: toPlan(e), doc: project })
   }
 
-  // Middle-drag pans in any mode; in Select mode, so does dragging empty plan.
+  // Middle-drag pans in any mode; in Select mode, so does dragging empty plan. With the Countertop tool, a drag before
+  // any corner is placed draws a rectangle.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (press) return // a second finger
+    dragged.current = false
+    if (mode === 'countertop' && e.button === 0 && !corners.length) {
+      svgRef.current!.setPointerCapture(e.pointerId)
+      return setPress({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, from: toPlan(e) })
+    }
     if (mode === 'select') {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // commit an inspector Field before it unmounts
       setSelected(null)
@@ -328,6 +344,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (e.button === 1) e.preventDefault() // no middle-click autoscroll
     svgRef.current!.setPointerCapture(e.pointerId)
     setPan({ clientX: e.clientX, clientY: e.clientY, view, scale: upp })
+  }
+
+  // The press with its opposite corner at the pointer, once it has become a drag.
+  const dragOut = (e: PointerEvent<SVGSVGElement>) => {
+    if (press?.pointerId !== e.pointerId) return
+    if (!press.to && Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) <= CLICK_SLOP) return
+    dragged.current = true
+    return { ...press, to: toPlan(e) }
   }
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
@@ -339,13 +363,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       })
     const p = toPlan(e)
     setCursor(p)
+    const pulled = dragOut(e)
+    if (pulled) setPress(pulled)
     if (!drag) return
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
     setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : project })
   }
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     if (drag && drag.doc !== project) record(drag.doc)
+    const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
+    if (pulled) finishArea('countertop', rectangle(pulled.from, pulled.to))
+    if (press?.pointerId === e.pointerId) setPress(null)
     setDrag(null)
     setPan(null)
   }
@@ -354,6 +383,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setMode(m)
     setStart(null)
     setCorners([])
+    setPress(null)
     setNotice(null)
     setAreaText(m === 'space' && !plan.spaces.length ? 'Kitchen' : '')
     if (m !== 'select') setSelected(null)
@@ -491,7 +521,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={() => (setDrag(null), setPan(null))}
+          onPointerCancel={() => (setDrag(null), setPan(null), setPress(null))}
           onPointerLeave={() => setCursor(null)}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -586,6 +616,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           {corners.length > 0 && (
             <polyline points={[...corners, ...(cursor ? [cursor] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
+          {press?.to && <polygon points={rectangle(press.from, press.to).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
@@ -716,7 +747,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   <input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={mode === 'flooring' ? 'e.g. Oak strip' : 'e.g. Dining'} />
                 </label>
               )}
-              <p className="hint">Click each corner; click the first corner or press Enter to finish. Esc cancels.</p>
+              <p className="hint">
+                {mode === 'countertop' ? 'Drag from corner to corner for a rectangle, or click each corner' : 'Click each corner'}; click the first corner or press Enter to finish. Esc cancels.
+              </p>
             </>
           ) : (
             <p className="hint">
