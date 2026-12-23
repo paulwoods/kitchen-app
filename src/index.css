@@ -18,6 +18,7 @@
   /* What the plan draws: the bare name is its outline, or a utility service's mark; -fill is what it is filled with. */
   --plan-cabinet: #8d6e63; --plan-cabinet-fill: #f5efe3; --plan-appliance: #546e7a; --plan-appliance-fill: #eceff1;
   --plan-fixture: #1e88e5; --plan-fixture-fill: #e3f2fd; --plan-countertop: #424242; --plan-countertop-fill: #9e9e9e;
+  --plan-countertop-line: rgba(66, 66, 66, 0.35); /* faint, so the labels it crosses stay readable */
   --plan-flooring: #66bb6a; --plan-flooring-fill: #e8f5e9; --plan-space: #ef6c00; --plan-space-fill: #fff3e0;
   --plan-area-label: #8d6e63; --plan-utility-fill: #fff; --plan-utility-linked-fill: #e3f2fd;
   --plan-plumbing: #1e88e5; --plan-electrical: #ef6c00; --plan-gas: #c62828; --plan-hvac: #2e7d32;
@@ -50,6 +51,7 @@
     --plan-stroke: #b4b4b4; --plan-dim: #d0d0d0; --plan-label: #e0e0e0; --plan-load-bearing: #fff; /* brighter than ink */
     --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
     --plan-fixture: #4289da; --plan-fixture-fill: #17293a; --plan-countertop: #9e9e9e; --plan-countertop-fill: #9e9e9e40;
+    --plan-countertop-line: #9e9e9e33; /* fainter than in light mode, for the same reason */
     --plan-flooring: #4f9e53; --plan-flooring-fill: #4caf5026; --plan-space: #ffa04d; --plan-space-fill: #33281b;
     --plan-area-label: #d7c3ba; --plan-utility-fill: #1e1e1e; --plan-utility-linked-fill: #17293a;
     --plan-plumbing: #a3d4fa; --plan-electrical: #ffa95c; --plan-gas: #ffa199; --plan-hvac: #81c784;
@@ -148,7 +150,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .area polygon { stroke-width: 16; pointer-events: stroke; }
 .space polygon { fill: var(--plan-space-fill); fill-opacity: 0.5; stroke: var(--plan-space); stroke-dasharray: 48 24; }
 .flooring polygon { fill: var(--plan-flooring-fill); fill-opacity: 0.6; stroke: var(--plan-flooring); }
-.countertop polygon { fill: var(--plan-countertop-fill); fill-opacity: 0.35; stroke: var(--plan-countertop); }
+/* A Countertop's grey and lines are shapes of their own, under its outline, so its preview and legend swatch share them. */
+.countertop-fill { fill: var(--plan-countertop-fill); fill-opacity: 0.35; pointer-events: none; }
+.countertop-line { stroke: var(--plan-countertop-line); }
+.countertop polygon { fill: none; stroke: var(--plan-countertop); }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
 .area-label { font-size: 112px; text-anchor: middle; fill: var(--plan-area-label); }
 .space .area-label { font-weight: 600; fill: var(--plan-space); }

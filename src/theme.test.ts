@@ -72,7 +72,7 @@ const DRAWN: { names: string[]; least: number; on: string[]; under?: string; gho
   { names: ['plan-stroke', 'plan-load-bearing', ...CHANGE_KINDS], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill', ghost: true },
   { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-flooring'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
 ]
-const OTHER = ['plan-countertop-fill', 'grid-line', 'select-soft']
+const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft']
 
 it('gives every colour the plan draws with a contrast to meet', () => {
   // Only drawings are stroked and filled, so these are all the plan's colours. --change stands for each Change Kind.
@@ -108,6 +108,17 @@ it('reads on the dark sheet: lines at 3:1 or more, text at 4.5:1', () => {
 it('keeps the grid visible but fainter than any line that carries meaning', () => {
   expect(contrast(parse('grid-line').rgb, sheet)).toBeGreaterThan(1.2)
   expect(contrast(parse('grid-line').rgb, sheet)).toBeLessThan(2)
+})
+
+it("keeps a Countertop's diagonal lines visible, but faint enough that a box's label reads where one crosses it", () => {
+  const fill = wash('plan-countertop-fill')
+  const line = parse('plan-countertop-line')
+  const crossed = (under: Colour) => over(line.rgb, fill(under), line.alpha)
+  for (const box of BOXES) {
+    const ground = parse(box).rgb
+    expect(contrast(crossed(ground), fill(ground)), box).toBeGreaterThan(1.2)
+    for (const label of ['plan-dim', 'plan-label', 'plan-area-label']) expect(contrast(crossed(parse(label).rgb), crossed(ground)), `${label} on ${box}`).toBeGreaterThanOrEqual(4.5)
+  }
 })
 
 it('draws a load-bearing Wall brighter than any other line, and clearly brighter than an ordinary Wall', () => {
