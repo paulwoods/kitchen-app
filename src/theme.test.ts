@@ -21,7 +21,10 @@ const LITERAL = new RegExp(`#[0-9a-f]{3,8}\\b|(?<![\\w-])(?:(?:rgba?|hsla?|hwb|(
 const literals = (rules: string) => (rules.match(/[\w-]+\s*:[^;{}]*(?=[;}])/g) ?? []).filter((d) => LITERAL.test(d.slice(d.indexOf(':'))))
 
 it('names every colour as a variable, except the white sheet that print forces', () => {
-  const [, definitions, rules] = css.replace(/\/\*.*?\*\//gs, '').match(/:root \{(.*?)\}(.*)/s)!
+  // The light definitions, then the dark ones: only variables, each one that light defines too.
+  const [, definitions, dark, rules] = css.replace(/\/\*.*?\*\//gs, '').match(/:root \{(.*?)\}\s*@media screen \{\s*:root\[data-theme='dark'\] \{([^{}]*)\}\s*\}(.*)/s)!
+  const names = (block: string) => [...block.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1])
+  expect(names(dark).filter((n) => !n.startsWith('--') || !names(definitions).includes(n))).toEqual([])
   const [screen, print] = rules.split('@media print')
   expect(literals(definitions + '}')).toContain('--sheet: #fff')
   expect(literals(screen)).toEqual([])
