@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { BlurInput } from './BlurInput.tsx'
 import { changes, type Change } from './domain/changes.ts'
 import {
-  INSPECTIONS, INSPECTION_RESULTS, PERMIT_TYPES, addPermit, decidePermit, deletePermit, editPermit, inspectionTaskId, permitSuggestions, permits, recordInspection,
-  type InspectionResult, type PermitType,
+  PERMIT_TYPES, addPermit, decidePermit, deletePermit, editPermit, permitSuggestions, permits, recordInspection,
+  type PermitType,
 } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { tasks } from './domain/tasks.ts'
+import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, titled, useScreen } from './useScreen.tsx'
+import { cents, changeName, Options, titled, useScreen } from './useScreen.tsx'
 import { PERMIT_REMINDER, permitName } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -64,7 +64,7 @@ export function PermitScreen({ project, onChange }: Props) {
                 <h3>{name}</h3>
                 <div className="fields">
                   <label>Type <select value={p.type} onChange={(e) => edit({ type: e.target.value as PermitType })}>
-                    {PERMIT_TYPES.map((t) => <option key={t} value={t}>{titled(t)}</option>)}
+                    <Options of={PERMIT_TYPES} />
                   </select></label>
                   <label>Number <BlurInput label={`Number of ${name}`} value={p.number} onCommit={(number) => edit({ number })} /></label>
                   <label>Applied <BlurInput label={`Application date of ${name}`} type="date" value={p.applied} onCommit={(applied) => edit({ applied })} /></label>
@@ -102,7 +102,7 @@ export function PermitScreen({ project, onChange }: Props) {
                           <td>{t ? (t.start ?? 'Not scheduled: see Tasks') : 'Task deleted'}</td>
                           <td>
                             <select aria-label={`Result of the ${kind} inspection of ${name}`} value={record.result} onChange={(e) => run((d) => recordInspection(d, p.id, kind, { ...record, result: e.target.value as InspectionResult }))}>
-                              {INSPECTION_RESULTS.map((r) => <option key={r} value={r}>{titled(r)}</option>)}
+                              <Options of={INSPECTION_RESULTS} />
                             </select>
                           </td>
                           <td><BlurInput label={`Notes on the ${kind} inspection of ${name}`} value={record.notes} onCommit={(notes) => run((d) => recordInspection(d, p.id, kind, { ...record, notes }))} /></td>
@@ -116,7 +116,7 @@ export function PermitScreen({ project, onChange }: Props) {
           })}
           <p>
             <select aria-label="Type of the new Permit" value={type} onChange={(e) => setType(e.target.value as PermitType)}>
-              {PERMIT_TYPES.map((t) => <option key={t} value={t}>{titled(t)}</option>)}
+              <Options of={PERMIT_TYPES} />
             </select>
             <button onClick={create}>Add Permit</button>
           </p>

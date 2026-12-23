@@ -3,10 +3,9 @@ import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { LeftBar } from './LeftBar.tsx'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
-import { Link, projectPath, SCREEN_TITLES, SCREENS } from './router.ts'
+import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
-import { commit, redo, startHistory, undo } from './domain/history.ts'
 import { HOME_VIEW, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   BOXES,
@@ -136,7 +135,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [press, setPress] = useState<Press | null>(null)
   const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
   const [areaText, setAreaText] = useState('')
-  const [history, setHistory] = useState(() => startHistory(project))
   const [view, setView] = useState(HOME_VIEW)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
   // Reads the element, not the click: the toggle event also fires when React first renders a group open.
@@ -153,21 +151,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
 
   // Every edit is recorded here so it can be undone. (PlanEditor is keyed by Project, so history is per Project.)
-  const record = (next: ProjectDocument) => {
-    setHistory(commit(history, next))
-    onChange(next)
-  }
-  const travel = (step: typeof undo) => {
-    const h = step(history)
-    if (h === history) return
-    setHistory(h)
+  const { record, buttons } = useUndo(project, onChange, () => {
     setDrag(null)
     setStart(null)
     setCorners([])
     setPress(null)
     setSelected(null)
-    onChange(h.present)
-  }
+  })
 
   // Runs a command on the plan this screen shows.
   const edit = <A extends unknown[]>(cmd: (p: Plan, ...args: A) => Plan, ...args: A) =>
@@ -226,11 +216,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     if (e.key === 'Enter' && isAreaTool(mode) && !(typing && mode === 'countertop')) finishArea(mode) // there, it sets the Overhang
     const modified = e.metaKey || e.ctrlKey || e.altKey
-    const key = e.key.toLowerCase()
-    if ((e.metaKey || e.ctrlKey) && !typing && (key === 'z' || key === 'y')) {
-      e.preventDefault()
-      travel(key === 'y' || e.shiftKey ? redo : undo)
-    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
       e.preventDefault()
       removeSelected()
@@ -488,18 +473,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   return (
     <div className="editor">
-      <header>
-        <Link href="/">← Projects</Link>
-        <h1>
-          {project.name}
-        </h1>
-        <nav aria-label="Plans">
-          {SCREENS.map((s) => (
-            <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
-              {SCREEN_TITLES[s]}
-            </Link>
-          ))}
-        </nav>
+      <ScreenHeader project={project} screen={screen} printTitle="The whole plan, to scale, with dimensions">
         <button hidden={readOnly} aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
         </button>
@@ -514,16 +488,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
           Reset view
         </button>
-        <button hidden={readOnly} disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
-          Undo
-        </button>
-        <button hidden={readOnly} disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
-          Redo
-        </button>
-        <button onClick={() => print()} title="The whole plan, to scale, with dimensions">
-          Print
-        </button>
-      </header>
+        {!readOnly && buttons}
+      </ScreenHeader>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
       {layout && <ScaleLine layout={layout} />}
       {layout && <Legend changePlan={readOnly} />}

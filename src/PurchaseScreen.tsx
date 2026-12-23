@@ -4,7 +4,7 @@ import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type Purc
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, titled, useScreen } from './useScreen.tsx'
+import { cents, Options, useScreen } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -46,11 +46,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
                   </td>
                   <td>
                     <select aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.changeId, { status: e.target.value as PurchaseStatus })}>
-                      {PURCHASE_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {titled(s)}
-                        </option>
-                      ))}
+                      <Options of={PURCHASE_STATUSES} />
                     </select>
                   </td>
                   <td><BlurInput label={`Order date of ${p.name}`} type="date" value={p.ordered} onCommit={(ordered) => set(p.changeId, { ordered })} /></td>

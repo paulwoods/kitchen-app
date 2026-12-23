@@ -3,10 +3,10 @@ import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
-import { PHASES, TRADES, tasks, type Trade } from './domain/tasks.ts'
+import { PHASES, TRADES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
-import { money, titled, useScreen } from './useScreen.tsx'
+import { dollars, titled, useScreen } from './useScreen.tsx'
 import { AFFECTED_QUOTE, quoteGroups, subcontractorName } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -41,9 +41,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
   }
   const sheetSub = subs.find((s) => s.id === sheet)
   if (sheetSub) {
-    const theirs = all
-      .filter((t) => t.subcontractorId === sheetSub.id)
-      .sort((a, b) => PHASES.indexOf(a.phase) - PHASES.indexOf(b.phase) || (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+    const theirs = PHASES.flatMap((phase) => tasksIn(phase, all)).filter((t) => t.subcontractorId === sheetSub.id)
     return (
       <div className="editor">
         {header}
@@ -114,7 +112,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
                 {group.map((q) => (
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
                     <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
-                    <div>{money.format(q.price / 100)}</div>
+                    <div>{dollars(q.price)}</div>
                     {q.accepted ? (
                       <>
                         <span>Accepted</span> <button onClick={() => run((d) => withdrawQuote(d, q.id))}>Withdraw</button>

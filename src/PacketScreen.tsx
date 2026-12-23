@@ -9,7 +9,7 @@ import { Page } from './LeftBar.tsx'
 import { BudgetList, PermitList, PurchaseList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { money, ScreenHeader } from './useScreen.tsx'
+import { dollars, ScreenHeader } from './useScreen.tsx'
 
 const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
 const LISTS = [
@@ -37,13 +37,13 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const figures = [
     ['Changes', changes(project).length],
     ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
-    ['Budget expected', money.format(total.expected / 100)],
-    ['Budget paid', money.format(total.actual / 100)],
-    ['Budget still owed', money.format(total.owed / 100)],
+    ['Budget expected', dollars(total.expected)],
+    ['Budget paid', dollars(total.actual)],
+    ['Budget still owed', dollars(total.owed)],
   ]
   return (
     <div className="editor">
-      <ScreenHeader project={project} screen="packet" />
+      <ScreenHeader project={project} screen="packet"><span className="gap" /></ScreenHeader>
       <Page className="tasks packet">
         <section className="cover">
           <p>Project Packet</p>

@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createElement, useEffect, useState, useSyncExternalStore, type ComponentType } from 'react'
+import type { PlanScreen } from './domain/changes.ts'
 import { createProject, duplicateProject, renameProject, type ProjectDocument } from './domain/project.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { newId } from './id.ts'
@@ -13,9 +14,15 @@ import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
 import { TaskScreen } from './TaskScreen.tsx'
-import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath } from './router.ts'
+import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath, type Screen } from './router.ts'
 
 const APP = 'Kitchen Remodel'
+
+// Every screen that isn't a Plan's.
+const PAGES: Record<Exclude<Screen, PlanScreen>, ComponentType<{ project: ProjectDocument; onChange: (p: ProjectDocument) => void }>> = {
+  tasks: TaskScreen, subcontractors: SubcontractorScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
+}
+const isPage = (s: Screen): s is keyof typeof PAGES => s in PAGES
 
 // Loaded Projects first, then any this session touched (which are newer than the snapshot).
 const mergeById = (loaded: ProjectDocument[], session: ProjectDocument[] | null) => [
@@ -108,23 +115,14 @@ export default function App() {
           <Link href="/">← All Projects</Link>
         </Page>
       )
+    const { screen } = route
     return (
       <>
         {banner}
-        {route.screen === 'tasks' ? (
-          <TaskScreen key={project.id} project={project} onChange={save} />
-        ) : route.screen === 'purchases' ? (
-          <PurchaseScreen key={project.id} project={project} onChange={save} />
-        ) : route.screen === 'budget' ? (
-          <BudgetScreen key={project.id} project={project} onChange={save} />
-        ) : route.screen === 'permits' ? (
-          <PermitScreen key={project.id} project={project} onChange={save} />
-        ) : route.screen === 'subcontractors' ? (
-          <SubcontractorScreen key={project.id} project={project} onChange={save} />
-        ) : route.screen === 'packet' ? (
-          <PacketScreen key={project.id} project={project} />
+        {isPage(screen) ? (
+          createElement(PAGES[screen], { key: project.id, project, onChange: save })
         ) : (
-          <PlanEditor key={`${project.id}/${route.screen}`} project={project} screen={route.screen} onChange={save} />
+          <PlanEditor key={`${project.id}/${screen}`} project={project} screen={screen} onChange={save} />
         )}
       </>
     )

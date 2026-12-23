@@ -1,4 +1,4 @@
-import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -43,8 +43,8 @@ function elements(plan: Plan): Located[] {
   })
   const backOf = (b: (typeof plan.cabinets | typeof plan.appliances)[number]) => {
     if (!b.wall) return b.position
-    const rad = (b.angle * Math.PI) / 180
-    return { x: Math.round(b.position.x + (b.depth / 2) * Math.sin(rad)), y: Math.round(b.position.y - (b.depth / 2) * Math.cos(rad)) }
+    const { x, y } = unframe(b.position, b.angle, 0, -b.depth / 2)
+    return { x: Math.round(x), y: Math.round(y) }
   }
   return [
     ...plan.walls.map((w) => el(w, 'wall', [w.start, w.angle])),
@@ -172,17 +172,8 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
       return kept && !relocated.has(e.id) ? [] : [{ ...e, id: kept ? e.id + WAS : e.id }]
     }).map((e) => ((marks.set(e.id, 'ghost'), e))),
   ]
-  const plan: Plan = {
-    ...proposed,
-    walls: withGhosts(was.walls, proposed.walls),
-    openings: withGhosts(was.openings, proposed.openings),
-    cabinets: withGhosts(was.cabinets, proposed.cabinets),
-    appliances: withGhosts(was.appliances, proposed.appliances),
-    fixtures: withGhosts(was.fixtures, proposed.fixtures),
-    countertops: withGhosts(was.countertops, proposed.countertops),
-    flooring: withGhosts(was.flooring, proposed.flooring),
-    utilityPoints: withGhosts(was.utilityPoints, proposed.utilityPoints),
-  }
+  const drawn = PLAN_KEYS.filter((k) => k !== 'spaces').map((k) => [k, withGhosts<{ id: string }>(was[k], proposed[k])])
+  const plan: Plan = { ...proposed, ...Object.fromEntries(drawn) }
   // A Countertop or Flooring anchors at its middle: `referencePoints` lists the Cabinets under it first, for
   // looking up its Space, and a Countertop can move while they stay.
   const anchor = (plan: Plan, id: string) => referencePoints(plan, id).at(-1)

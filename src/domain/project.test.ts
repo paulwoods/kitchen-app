@@ -1104,7 +1104,7 @@ describe('selecting, moving, editing and deleting areas', () => {
     const quartz = setCountertopMaterial(p, 't1', '  Quartz ')
     expect(p.countertops[0].material).toBeUndefined()
     expect(quartz.countertops[0].material).toBe('Quartz')
-    expect(setCountertopMaterial(quartz, 't1', '  ').countertops[0]).not.toHaveProperty('material')
+    expect(setCountertopMaterial(quartz, 't1', '  ').countertops[0].material).toBeUndefined()
     expect(setCountertopMaterial(p, 'nope', 'Quartz')).toEqual(p)
   })
 

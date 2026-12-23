@@ -6,7 +6,7 @@ import { subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { affectedTasks } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
-import { titled, useScreen } from './useScreen.tsx'
+import { Options, titled, useScreen } from './useScreen.tsx'
 import { taskNotes } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -43,11 +43,7 @@ export function TaskScreen({ project, onChange }: Props) {
                       <BlurInput type="date" label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
                       <BlurInput type="date" label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />
                       <select aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>
-                        {STATUSES.map((st) => (
-                          <option key={st} value={st}>
-                            {titled(st)}
-                          </option>
-                        ))}
+                        <Options of={STATUSES} />
                       </select>
                       <select aria-label={`Subcontractor for ${t.name}`} value={t.subcontractorId ?? ''} onChange={(e) => run((d) => editTask(d, t.id, { subcontractorId: e.target.value || undefined }))}>
                         <option value="">Unassigned</option>
@@ -60,18 +56,10 @@ export function TaskScreen({ project, onChange }: Props) {
                           ))}
                       </select>
                       <select aria-label={`Trade for ${t.name}`} value={t.trade} onChange={(e) => run((d) => editTask(d, t.id, { trade: e.target.value as Trade }))}>
-                        {TRADES.map((trade) => (
-                          <option key={trade} value={trade}>
-                            {titled(trade)}
-                          </option>
-                        ))}
+                        <Options of={TRADES} />
                       </select>
                       <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
-                        {PHASES.map((p) => (
-                          <option key={p} value={p}>
-                            {titled(p)}
-                          </option>
-                        ))}
+                        <Options of={PHASES} />
                       </select>
                       {t.orphaned ? (
                         <>
@@ -104,18 +92,10 @@ export function TaskScreen({ project, onChange }: Props) {
         >
           <input aria-label="Task name" placeholder="Add a Task by hand" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <select aria-label="Trade for the new Task" value={draft.trade} onChange={(e) => setDraft({ ...draft, trade: e.target.value as Trade })}>
-            {TRADES.map((trade) => (
-              <option key={trade} value={trade}>
-                {titled(trade)}
-              </option>
-            ))}
+            <Options of={TRADES} />
           </select>
           <select aria-label="Phase for the new Task" value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as Phase })}>
-            {PHASES.map((p) => (
-              <option key={p} value={p}>
-                {titled(p)}
-              </option>
-            ))}
+            <Options of={PHASES} />
           </select>
           <button>Add Task</button>
         </form>

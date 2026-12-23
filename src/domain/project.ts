@@ -177,8 +177,7 @@ export function wallEnd(w: Wall): Point {
 const isPositive = (v: number) => Number.isFinite(v) && v > 0
 
 function updateWall(plan: Plan, id: string, change: Partial<Wall>): Plan {
-  const walls = plan.walls.map((w) => (w.id === id ? { ...w, ...change } : w))
-  return withPlan(plan, refit({ ...plan, walls }))
+  return refit(patch(plan, 'walls', id, (w) => ({ ...w, ...change })))
 }
 
 export function setWallLength(plan: Plan, id: string, length: number): Plan {
@@ -299,20 +298,11 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
 // Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings with it
 // and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
 export function deleteElement(plan: Plan, id: string): Plan {
-  const next: Plan = refit({
-    ...plan,
-    walls: plan.walls.filter((w) => w.id !== id),
-    openings: plan.openings.filter((o) => o.id !== id && o.wallId !== id),
-    cabinets: plan.cabinets.filter((b) => b.id !== id),
-    appliances: plan.appliances.filter((b) => b.id !== id),
-    fixtures: plan.fixtures.filter((b) => b.id !== id),
-    countertops: plan.countertops.filter((a) => a.id !== id),
-    flooring: plan.flooring.filter((a) => a.id !== id),
-    spaces: plan.spaces.filter((a) => a.id !== id),
-    utilityPoints: plan.utilityPoints.filter((u) => u.id !== id).map((u) => (u.servedId === id ? detached(u) : u)),
-  })
-  const keys = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
-  const changed = keys.some((k) => next[k].length !== plan[k].length)
+  const kept = Object.fromEntries(
+    PLAN_KEYS.map((k) => [k, (plan[k] as Entry[]).filter((e) => e.id !== id && !(k === 'openings' && e.wallId === id))]),
+  ) as unknown as Plan
+  const next = refit({ ...plan, ...kept, utilityPoints: kept.utilityPoints.map((u) => (u.servedId === id ? detached(u) : u)) })
+  const changed = PLAN_KEYS.some((k) => next[k].length !== plan[k].length)
   return changed ? next : plan
 }
 
@@ -350,7 +340,7 @@ function frame(origin: Point, angle: number, p: Point) {
 }
 
 // The inverse of frame: the plan point `along` and `across` from `origin` facing `angle`.
-function unframe(origin: Point, angle: number, along: number, across: number): Point {
+export function unframe(origin: Point, angle: number, along: number, across: number): Point {
   const rad = (angle * Math.PI) / 180
   return { x: origin.x + along * Math.cos(rad) - across * Math.sin(rad), y: origin.y + along * Math.sin(rad) + across * Math.cos(rad) }
 }
@@ -550,7 +540,13 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
 
 const withPlan = (plan: Plan, change: Partial<Plan>): Plan => ({ ...plan, ...change })
 
-const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
+// Applies `change` to the one of `plan[key]` with this id; an unknown id leaves the Plan as it was.
+function patch<K extends keyof Plan>(plan: Plan, key: K, id: string, change: (e: Plan[K][number]) => Plan[K][number]): Plan {
+  const list: Plan[K][number][] = plan[key]
+  return list.some((e) => e.id === id) ? { ...plan, [key]: list.map((e) => (e.id === id ? change(e) : e)) } : plan
+}
+
+export const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
 type Entry = { id: string } & Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -684,7 +680,7 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
     const centre = wallPoint(w, opening.offset + opening.width / 2)
     const along = wallFrame(w, { x: centre.x + by.x, y: centre.y + by.y }).along
     const offset = fitOffset(plan, w, along, opening.width)
-    return withPlan(plan, { openings: plan.openings.map((o) => (o.id === id ? { ...o, offset } : o)) })
+    return patch(plan, 'openings', id, (o) => ({ ...o, offset }))
   }
   const wall = plan.walls.find((w) => w.id === id)
   if (wall) return updateWall(plan, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
@@ -696,16 +692,15 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
       const movedBy = add(was)
       return { ...t, points: t.points.map(add), ...((movedBy.x || movedBy.y) && { movedBy }) }
     }
-    return withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? drag(t) : t)) })
+    return patch(plan, 'countertops', id, drag)
   }
   for (const key of ['flooring', 'spaces'] as const) {
-    const list: { id: string; points: Point[] }[] = plan[key]
-    if (!list.some((a) => a.id === id)) continue
+    if (!plan[key].some((a) => a.id === id)) continue
     const shift = (q: Point) => snapPoint({ x: q.x + by.x, y: q.y + by.y })
-    return withPlan(plan, { [key]: list.map((a) => (a.id === id ? { ...a, points: a.points.map(shift) } : a)) })
+    return patch(plan, key, id, (a) => ({ ...a, points: a.points.map(shift) }))
   }
   if (plan.utilityPoints.some((u) => u.id === id))
-    return updateUtilityPoint(plan, id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
+    return patch(plan, 'utilityPoints', id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
   return updateBox(plan, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
@@ -715,12 +710,10 @@ function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
   const from = servedElements(before).find((b) => b.id === id)
   const to = servedElements(after).find((b) => b.id === id)
   if (!from || !to) return after
-  const turn = ((to.angle - from.angle) * Math.PI) / 180
   const carried = after.utilityPoints.map((u) => {
     if (u.servedId !== id) return u
-    const x = u.position.x - from.position.x
-    const y = u.position.y - from.position.y
-    return { ...u, position: snapPoint({ x: to.position.x + x * Math.cos(turn) - y * Math.sin(turn), y: to.position.y + x * Math.sin(turn) + y * Math.cos(turn) }) }
+    const { along, across } = frame(from.position, 0, u.position)
+    return { ...u, position: snapPoint(unframe(to.position, to.angle - from.angle, along, across)) }
   })
   return { ...after, utilityPoints: carried }
 }
@@ -749,11 +742,7 @@ export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
 
 // A finish or name is trimmed; a blank one clears it.
 function setBoxText(plan: Plan, id: string, key: 'finish' | 'name', text: string): Plan {
-  const t = text.trim()
-  return updateBox(plan, id, (b) => {
-    const { [key]: _, ...rest } = b
-    return (t ? { ...rest, [key]: t } : rest) as Box
-  })
+  return updateBox(plan, id, (b) => ({ ...b, [key]: text.trim() || undefined }))
 }
 export const setBoxFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'finish', finish)
 export const setBoxName = (plan: Plan, id: string, name: string) => setBoxText(plan, id, 'name', name)
@@ -769,15 +758,13 @@ export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan 
   const span = clearSpan(plan, w)
   if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return plan
   const offset = fitOffset(plan, w, o.offset + o.width / 2, width)
-  return withPlan(plan, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
+  return patch(plan, 'openings', id, (x) => ({ ...x, width, height, sillHeight, offset }))
 }
 
 const flipped = ({ hinge, side }: DoorDirection): DoorDirection => ({ hinge: hinge === 'start' ? 'end' : 'start', side: side === 1 ? -1 : 1 })
 
 function updateDoor(plan: Plan, id: string, change: (d: Door) => Door): Plan {
-  return plan.openings.some((o) => o.id === id && o.kind === 'door')
-    ? withPlan(plan, { openings: plan.openings.map((o) => (o.id === id && o.kind === 'door' ? change(o) : o)) })
-    : plan
+  return plan.openings.some((o) => o.id === id && o.kind === 'door') ? patch(plan, 'openings', id, (o) => change(o as Door)) : plan
 }
 
 export const setDoorType = (plan: Plan, id: string, doorType: DoorType) => updateDoor(plan, id, (d) => ({ ...d, doorType }))
@@ -1023,20 +1010,12 @@ function simple(pts: Point[]): boolean {
   return true
 }
 
-// Areas whose Sides can be typed: what each is called, and why an outline it may not have is refused. Give Flooring
-// or Spaces Side fields by adding a line here, e.g. `flooring: { name: 'Flooring', refusal: () => undefined }`.
-type Sided = { name: string; refusal: (plan: Plan, id: string) => string | undefined }
-const SIDED: { [K in 'countertops' | 'flooring' | 'spaces']?: Sided } = {
-  countertops: { name: 'Countertop', refusal: (plan, id) => (cabinetsUnder(plan, id).length ? undefined : 'A Countertop must cover a Base Cabinet or Island.') },
-}
-
-// Side `side` of area `id` at `length`, every other Side keeping its length: the Side's far corner slides along it, the
+// Side `side` of Countertop `id` at `length`, every other Side keeping its length: the Side's far corner slides along it, the
 // corner after that swings to where the next two Sides still reach (of the two such spots, the one nearer where it
 // was), and every other corner stays put; the angles give way. The edited plan, or why it is refused.
 function sideEdit(plan: Plan, id: string, side: number, length: number): { plan: Plan; refused?: string } {
-  const key = (Object.keys(SIDED) as (keyof typeof SIDED)[]).find((k) => plan[k].some((a) => a.id === id))
-  const pts = key && plan[key].find((a) => a.id === id)!.points
-  if (!key || !pts || !isPositive(length) || !(side >= 0 && side < pts.length)) return { plan }
+  const pts = plan.countertops.find((t) => t.id === id)?.points
+  if (!pts || !isPositive(length) || !(side >= 0 && side < pts.length)) return { plan }
   const n = pts.length
   const [far, swung, fixed] = [1, 2, 3].map((k) => (side + k) % n)
   const a = pts[side]
@@ -1052,10 +1031,9 @@ function sideEdit(plan: Plan, id: string, side: number, length: number): { plan:
   const b = { x: Math.round(a.x + length * u.x) || 0, y: Math.round(a.y + length * u.y) || 0 }
   const c = swingTo(b, r1, pts[fixed], r2, pts[swung])
   const moved = pts.map((p, i) => (i === far ? b : i === swung ? c : p))
-  if (!simple(moved)) return { plan, refused: `That length would make the ${SIDED[key]!.name}'s outline cross itself.` }
-  const next = withPlan(plan, { [key]: (plan[key] as { id: string; points: Point[] }[]).map((x) => (x.id === id ? { ...x, points: moved } : x)) })
-  const refused = SIDED[key]!.refusal(next, id)
-  return refused ? { plan, refused } : { plan: next }
+  if (!simple(moved)) return { plan, refused: `That length would make the Countertop's outline cross itself.` }
+  const next = patch(plan, 'countertops', id, (t) => ({ ...t, points: moved }))
+  return cabinetsUnder(next, id).length ? { plan: next } : { plan, refused: 'A Countertop must cover a Base Cabinet or Island.' }
 }
 
 // The corner `r1` from `b` and `r2` from `c`, the meeting point nearer `was`, rounded to the whole 1/16" (of the four
@@ -1096,7 +1074,7 @@ export function drawFlooring(plan: Plan, id: string, points: Point[], material: 
 
 export function setFlooringMaterial(plan: Plan, id: string, material: string): Plan {
   const m = label(material)
-  return m ? withPlan(plan, { flooring: plan.flooring.map((f) => (f.id === id ? { ...f, material: m } : f)) }) : plan
+  return m ? patch(plan, 'flooring', id, (f) => ({ ...f, material: m })) : plan
 }
 
 export function drawSpace(plan: Plan, id: string, points: Point[], name: string): Plan {
@@ -1107,17 +1085,13 @@ export function drawSpace(plan: Plan, id: string, points: Point[], name: string)
 
 export function setSpaceName(plan: Plan, id: string, name: string): Plan {
   const n = label(name)
-  return n ? withPlan(plan, { spaces: plan.spaces.map((s) => (s.id === id ? { ...s, name: n } : s)) }) : plan
+  return n ? patch(plan, 'spaces', id, (s) => ({ ...s, name: n })) : plan
 }
 
 // Sets a Space's Ceiling Height; `undefined` clears it.
 export function setCeilingHeight(plan: Plan, id: string, height: number | undefined): Plan {
   if (height !== undefined && !isPositive(height)) return plan
-  const set = (s: Space): Space => {
-    const { ceilingHeight: _, ...rest } = s
-    return height === undefined ? rest : { ...rest, ceilingHeight: height }
-  }
-  return withPlan(plan, { spaces: plan.spaces.map((s) => (s.id === id ? set(s) : s)) })
+  return patch(plan, 'spaces', id, (s) => ({ ...s, ceilingHeight: height }))
 }
 
 // Area-weighted centroid. ponytail: can fall outside a strongly L- or U-shaped area; use a pole of inaccessibility then.
@@ -1180,37 +1154,23 @@ export function tooTall(plan: Plan, id: string): { top: number; space: string; c
 
 // A material is trimmed; a blank one clears it.
 export function setCountertopMaterial(plan: Plan, id: string, material: string): Plan {
-  const m = material.trim()
-  const set = (t: Countertop): Countertop => {
-    const next: Countertop = { ...t, material: m }
-    if (!m) delete next.material
-    return next
-  }
-  return withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? set(t) : t)) })
+  return patch(plan, 'countertops', id, (t) => ({ ...t, material: material.trim() || undefined }))
 }
 
 export function setCountertopHeight(plan: Plan, id: string, height: number): Plan {
-  return isPositive(height) ? withPlan(plan, { countertops: plan.countertops.map((t) => (t.id === id ? { ...t, height } : t)) }) : plan
+  return isPositive(height) ? patch(plan, 'countertops', id, (t) => ({ ...t, height })) : plan
 }
 
-function detached(u: UtilityPoint): UtilityPoint {
-  const { servedId: _, ...rest } = u
-  return rest
-}
-
-function updateUtilityPoint(plan: Plan, id: string, change: (u: UtilityPoint) => UtilityPoint): Plan {
-  const list = plan.utilityPoints
-  return list.some((u) => u.id === id) ? withPlan(plan, { utilityPoints: list.map((u) => (u.id === id ? change(u) : u)) }) : plan
-}
+const detached = (u: UtilityPoint): UtilityPoint => ({ ...u, servedId: undefined })
 
 // A Utility Point serves at most one Appliance or Fixture; linking it again moves the link.
 export function linkUtilityPoint(plan: Plan, id: string, servedId: string): Plan {
   if (!servedElements(plan).some((b) => b.id === servedId)) return plan
-  return updateUtilityPoint(plan, id, (u) => ({ ...u, servedId }))
+  return patch(plan, 'utilityPoints', id, (u) => ({ ...u, servedId }))
 }
 
 export function detachUtilityPoint(plan: Plan, id: string): Plan {
-  return updateUtilityPoint(plan, id, detached)
+  return patch(plan, 'utilityPoints', id, detached)
 }
 
 // Everything a Utility Point can serve.
@@ -1226,5 +1186,5 @@ export function setUtilityPoint(plan: Plan, id: string, { height, rating }: Util
   if (!u || (height !== undefined && !isHeight(height))) return plan
   const r = rating === undefined ? u.rating : label(rating)
   if (rating !== undefined && (!r || u.rating === undefined)) return plan
-  return updateUtilityPoint(plan, id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
+  return patch(plan, 'utilityPoints', id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
 }

@@ -2,13 +2,13 @@ import { Fragment, type ReactNode } from 'react'
 import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
 import { budget, payments, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
-import { INSPECTIONS, inspectionTaskId, permitSuggestions, permits } from './domain/permits.ts'
+import { permitSuggestions, permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
-import { PHASES, tasks, tasksIn } from './domain/tasks.ts'
+import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { changeName, money, titled } from './useScreen.tsx'
+import { changeName, dollars, titled } from './useScreen.tsx'
 import {
   AFFECTED_QUOTE, PERMIT_REMINDER, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
@@ -39,7 +39,7 @@ function Table({ columns, className = '', children }: { columns: string[]; class
   )
 }
 
-const $ = (cents?: number) => cents !== undefined && money.format(cents / 100)
+const $ = (cents?: number) => cents !== undefined && dollars(cents)
 const None = () => <p>None yet.</p>
 const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 

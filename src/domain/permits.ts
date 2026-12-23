@@ -2,8 +2,6 @@ import { changes, type Change } from './changes.ts'
 import { UTILITIES, type ProjectDocument, type UtilityKind } from './project.ts'
 import { INSPECTIONS, inspectionTaskId, tasks, type InspectionKind, type InspectionRecord } from './tasks.ts'
 
-export { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, type InspectionKind, type InspectionRecord, type InspectionResult } from './tasks.ts'
-
 export const PERMIT_TYPES = ['building', 'plumbing', 'electrical', 'mechanical'] as const
 export type PermitType = (typeof PERMIT_TYPES)[number]
 export type PermitDecision = 'confirmed' | 'dismissed'

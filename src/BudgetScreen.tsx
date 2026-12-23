@@ -5,11 +5,10 @@ import { changes } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, money, useScreen } from './useScreen.tsx'
+import { cents, changeName, dollars, useScreen } from './useScreen.tsx'
 import { paidFor, paymentTargets } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
-const $ = (c: number) => money.format(c / 100)
 
 // The Budget per Change and overall: expected cost (with Contingency), what is committed, what has been paid and what
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded
@@ -22,7 +21,7 @@ export function BudgetScreen({ project, onChange }: Props) {
   const targets = paymentTargets(shown)
   const figures = (l: CostLine) => (
     <>
-      <td>{$(l.expected)}</td><td>{$(l.committed)}</td><td>{$(l.actual)}</td><td>{$(l.owed)}</td>
+      <td>{dollars(l.expected)}</td><td>{dollars(l.committed)}</td><td>{dollars(l.actual)}</td><td>{dollars(l.owed)}</td>
     </>
   )
   const amount = cents(draft.amount || undefined)
@@ -68,7 +67,7 @@ export function BudgetScreen({ project, onChange }: Props) {
           <ul>
             {payments(shown).map((p) => (
               <li key={p.id} className="task">
-                <b>{$(p.amount)}</b> {p.date} to {p.payee || '?'}, for {paidFor(targets, p.for)}
+                <b>{dollars(p.amount)}</b> {p.date} to {p.payee || '?'}, for {paidFor(targets, p.for)}
                 <button className="danger" onClick={() => run((d) => deletePayment(d, p.id))}>Delete</button>
               </li>
             ))}

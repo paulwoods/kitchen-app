@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { editPlan, createProject, deleteElement, drawWall, moveElement, placeElement, setUtilityPoint } from './project.ts'
-import { addPermit, decidePermit, deletePermit, gateWarnings, inspectionTaskId, permitSuggestions, recordInspection, type Permit } from './permits.ts'
-import { editTask, tasks } from './tasks.ts'
+import { addPermit, decidePermit, deletePermit, gateWarnings, permitSuggestions, recordInspection, type Permit } from './permits.ts'
+import { inspectionTaskId, editTask, tasks } from './tasks.ts'
 
 const IN = 16
 // The Existing Plan: one Wall, an outlet, a drain, a gas point, a register and a fridge.
