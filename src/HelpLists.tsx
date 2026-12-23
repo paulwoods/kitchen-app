@@ -184,7 +184,7 @@ export const PermitsHelp = () => (
       <li>After the visit, change the Result from <b>Pending</b> to <b>Passed</b> or <b>Failed</b>, and type what the inspector said under <b>Notes</b>.</li>
     </ol>
     <p>
-      Until the rough-in inspection has passed, or is at least scheduled first, closing up the Walls of a Change this Permit covers gets a warning on Tasks. After a failed one the warning
+      Until the rough-in inspection has passed, or is at least scheduled first, the “Close up” Task of a Change this Permit covers gets a warning on Tasks. After a failed one the warning
       stays until you record a pass.
     </p>
     <p><b>“Task deleted”</b> means you deleted the Inspection's Task. Only Undo on the Tasks screen can bring it back.</p>

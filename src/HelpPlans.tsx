@@ -248,7 +248,7 @@ export const ProposedHelp = () => (
 
     <h3>See your Changes</h3>
     <p>
-      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Those outside every Space are under “No Space”. Click a Change to select its Plan Element; a Remove has none left to select. There are five
+      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling; a Remove has none left to select. There are five
       Change Kinds:
     </p>
     <table>

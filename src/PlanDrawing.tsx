@@ -130,9 +130,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       ))}
       {/* a Space's outline runs under its Walls, so one with a Change is outlined again over them */}
       {plan.spaces.filter((a) => changeClass(a.id)).map((a) => (
-        <g key={a.id} className={`area space outline ${changeClass(a.id)}${a.id === selected ? ' selected' : ''}`}>
-          <polygon points={a.points.map((q) => `${q.x},${q.y}`).join(' ')} />
-        </g>
+        <AreaShape key={a.id} points={a.points} kind="space" className={`outline ${changeClass(a.id)}`} selected={a.id === selected} />
       ))}
       {children}
       {plan.utilityPoints.map((u) => (
@@ -209,7 +207,8 @@ function AreaShape({ points, kind, idPrefix, className, label, detail, selected,
         <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
           {detail ? (
             <>
-              <tspan x={mid.x} dy="-0.6em">{label}</tspan>
+              {/* both above the middle, where a Flooring with the same outline has its material */}
+              <tspan x={mid.x} dy="-2.3em">{label}</tspan>
               <tspan x={mid.x} dy="1.2em">{detail}</tspan>
             </>
           ) : label}
@@ -299,7 +298,7 @@ function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
   )
 }
 
-// Every Change of a Project, grouped by Space: only to read, unless `onSelect`; then clicking one selects its Plan Element
+// Every Change of a Project, grouped by Space: only to read, unless `onSelect`; then clicking one selects its Plan Element, or a ceiling's Space
 // (a removed one is no longer on this plan, unless `ghosts`: then one is drawn, and the Change of the selected element
 // (`active`) is highlighted). With `restore`, a Remove offers to Restore its Plan Element (the button first, so it
 // floats right of the text), or says why it can't yet.
