@@ -1,10 +1,11 @@
-import { proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type ElementKind, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { DOOR_DEFAULTS, proposedPlan, referencePoints, sideLengths, spaceOf, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
 // What a Change is to: a Plan Element or, the one exception, the ceiling of the Space `elementId` names.
 export type ChangedKind = PlanElementKind | 'ceiling'
-// One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined.
+// One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined. A door's
+// direction is told as it looks on the plan instead, e.g. from "left" to "right".
 export type Difference = { property: string; before?: string | number | boolean; after?: string | number | boolean }
 // `id` is stable across recomputation, so Tasks and Purchases can be keyed by it later. `space` names the Space it
 // falls in: where a Remove stood in the Existing Plan, where any other Change stands in the Proposed Plan. A Replace
@@ -70,6 +71,26 @@ function differences(before: Located, after: Located): Difference[] {
     .map((property) => ({ property, before: before.props[property], after: after.props[property] }) as Difference)
 }
 
+// Where a door's hinges, and the side it opens to, are on the plan.
+function doorWays(door: Door, wall: Wall): Record<string, string> {
+  const towards = (angle: number, sign: number) => {
+    const rad = (angle * Math.PI) / 180
+    const [x, y] = [sign * Math.cos(rad), sign * Math.sin(rad)]
+    return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'bottom' : 'top'
+  }
+  return { hinge: towards(wall.angle, door.hinge === 'end' ? 1 : -1), side: towards(wall.angle + 90, door.side) }
+}
+
+// A door's differences in words. Both plans' are told by its Wall on the Proposed Plan, so a turned Wall can't make a
+// flip read as none.
+function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: string): Difference[] {
+  const [was, now] = [before, after].map((p) => p.openings.find((o) => o.id === id))
+  if (was?.kind !== 'door' || now?.kind !== 'door') return diffs
+  const wall = openingWall(after, now)!
+  const [from, to] = [doorWays(was, wall), doorWays(now, wall)]
+  return diffs.map((d) => (d.property in to ? { property: d.property, before: from[d.property], after: to[d.property] } : d))
+}
+
 // A Space whose Ceiling Height differs is a Modify, in that Space itself, only when both plans give one: until it is
 // measured it is unknown. Nothing else about a Space is ever a Change.
 const ceilingChanges = (before: Plan, after: Plan): Change[] =>
@@ -98,7 +119,7 @@ export function changes(doc: ProjectDocument): Change[] {
     ...before.flatMap((e) => {
       const now = after.get(e.id)
       if (!now) return replaced.has(e.id) ? [] : [change('remove', e)]
-      const diffs = differences(e, now)
+      const diffs = doorDifferences(differences(e, now), doc.existingPlan, proposed, e.id)
       // A resized Countertop's corners move with its Sides: it is also a Relocate only if it was dragged.
       const resized = diffs.some((d) => d.property.startsWith(SIDE))
       const relocated = now.at !== e.at && (!resized || now.movedBy !== e.movedBy)
@@ -115,6 +136,9 @@ export function changes(doc: ProjectDocument): Change[] {
 // Element gone from it as a ghost (its id kept; a relocated one is a second ghost named `<id>@was`); `marks`, the
 // classes to draw each id with (its Change Kinds, and `ghost`); and an arrow per Relocate. Derived, never stored.
 export const WAS = '@was'
+// The Wall an Opening is drawn in: a ghost's is its Wall's own ghost, if that Wall moved too.
+export const openingWall = (plan: Plan, o: Opening) =>
+  (o.id.endsWith(WAS) ? plan.walls.find((w) => w.id === o.wallId + WAS) : undefined) ?? plan.walls.find((w) => w.id === o.wallId)
 export type Arrow = { id: string; from: Point; to: Point }
 export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[] }
 
@@ -125,7 +149,7 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
   const relocated = new Set(all.filter((c) => c.kind === 'relocate').map((c) => c.elementId))
   const marks = new Map<string, string>()
   // ponytail: a ghost keeps its old placing and knows nothing of the Proposed Plan: a ghost Wall has no Openings,
-  // and a ghost Opening is drawn on its Wall's ghost (PlanContents looks that up by `id + WAS`), which a removed
+  // and a ghost Opening is drawn on its Wall's ghost (`openingWall`), which a removed
   // Wall keeps as its own id; draw the Existing Plan's own Openings there if that misleads.
   // The Proposed Plan's Plan Elements, then its ghosts.
   const withGhosts = <T extends { id: string }>(before: T[], now: T[]): T[] => [
@@ -166,14 +190,18 @@ export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
 export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
   screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [] }
 
+const unlessDefault = (door: Partial<Door>, k: keyof typeof DOOR_DEFAULTS) => (door[k] === DOOR_DEFAULTS[k] ? undefined : door[k])
+
 // What each Change comes to as it stands, keyed by Change id: its kind and its Plan Element, as the Proposed Plan has
 // it (a Remove's as the Existing Plan had it), or only the new height of a ceiling. Work done or ordered for a Change keeps this, so a later edit that
 // alters the Change shows.
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
-  // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is.
-  const asBuilt = (e?: { id: string; name?: string }) => e && { ...e, name: undefined, movedBy: undefined }
+  // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is. A door's
+  // direction is left out while it is the default, as in what was recorded before doors had one.
+  const asBuilt = (e?: { id: string; name?: string } & Partial<Door>) =>
+    e && { ...e, name: undefined, movedBy: undefined, ...(e.kind === 'door' && { hinge: unlessDefault(e, 'hinge'), side: unlessDefault(e, 'side') }) }
   const now = (c: Change) =>
     c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))
   return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, now(c)])]))

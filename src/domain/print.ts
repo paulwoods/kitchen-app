@@ -1,5 +1,6 @@
 import { FOOT } from './length.ts'
-import { wallEnd, type Plan } from './project.ts'
+import { openingWall } from './changes.ts'
+import { wallEnd, wallPoint, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
 const SCALES = [
@@ -19,16 +20,22 @@ export const HOME_VIEW = { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT }
 // The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
 // the page turns: landscape, unless portrait prints the plan at a larger scale.
 export function printLayout(plan: Plan) {
-  // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls).
+  // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
+  // a door swings out of one).
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
     const r = Math.hypot(width, depth) / 2
     return [{ x: x - r, y: y - r }, { x: x + r, y: y + r }]
+  })
+  const doors = plan.openings.flatMap((o) => {
+    const w = openingWall(plan, o)
+    return o.kind === 'door' && w ? [0, o.width].map((along) => wallPoint(w, o.offset + along, o.side * o.width)) : []
   })
   const points = [
     ...plan.walls.flatMap((w) => [w.start, wallEnd(w)]),
     ...[...plan.spaces, ...plan.flooring, ...plan.countertops].flatMap((a) => a.points),
     ...plan.utilityPoints.map((u) => u.position),
     ...boxes,
+    ...doors,
   ]
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)

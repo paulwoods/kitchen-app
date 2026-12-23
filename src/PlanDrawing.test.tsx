@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, moveElement, placeElement, setCeilingHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -77,4 +77,31 @@ it("shows a Space's Ceiling Height under its name, and only its name without one
   expect(drawn(spaced)).toContain('>Dining</text>')
   expect(drawn(spaced)).not.toContain('Ceiling')
   expect(drawn(editPlan(spaced, 'existing', (p) => setCeilingHeight(p, 'k', 90 * 16)))).toMatch(/>Dining<\/tspan><tspan[^>]*>Ceiling 90&quot;<\/tspan>/)
+})
+
+// A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.
+const IN = 16
+const hung = (to: { x: number; y: number }, at: { x: number; y: number }) => placeElement(drawWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, to), 'd', 'door', at)
+const marks = (plan: ReturnType<typeof hung>) => {
+  const html = renderToStaticMarkup(<PlanDrawing project={{ ...createProject('p', 'k'), existingPlan: plan }} screen="existing" />)
+  const door = html.match(/<g class="opening door.*?<\/g>/)![0]
+  const inches = (s: string) => Math.round(Number(s) / IN) || 0
+  return [...door.matchAll(/<(line|path)([^>]*class="mark[^>]*)>/g)].map(([, tag, attrs]) => {
+    if (tag === 'line') return `line ${['x1', 'y1', 'x2', 'y2'].map((k) => inches(attrs.match(new RegExp(` ${k}="([^"]*)"`))![1])).join(' ')}`
+    const [, x1, y1, r, , sweep, x2, y2] = attrs.match(/M (\S+) (\S+) A (\S+) (\S+) 0 0 (\d) (\S+) ([^"]+)/)!
+    return `arc ${[x1, y1, r, x2, y2].map(inches).join(' ')} sweep ${sweep}`
+  })
+}
+
+it('draws a door hinged at either end and opening to either side of its Wall', () => {
+  const door = hung({ x: 120 * IN, y: 0 }, { x: 60 * IN, y: 0 })
+  const hinge = flipDoor(door, 'd', 'hinge')
+  expect(marks(door)).toEqual(['line 44 0 44 32', 'arc 76 0 32 44 32 sweep 1'])
+  expect(marks(hinge)).toEqual(['line 76 0 76 32', 'arc 44 0 32 76 32 sweep 0'])
+  expect(marks(flipDoor(door, 'd', 'side'))).toEqual(['line 44 0 44 -32', 'arc 76 0 32 44 -32 sweep 0'])
+  expect(marks(flipDoor(hinge, 'd', 'side'))).toEqual(['line 76 0 76 -32', 'arc 44 0 32 76 -32 sweep 1'])
+})
+
+it('draws a flipped door on a Wall at another angle', () => {
+  expect(marks(flipDoor(hung({ x: 0, y: 120 * IN }, { x: 0, y: 60 * IN }), 'd', 'side'))).toEqual(['line 0 44 32 44', 'arc 0 76 32 32 44 sweep 0'])
 })

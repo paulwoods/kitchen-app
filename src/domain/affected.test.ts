@@ -63,3 +63,9 @@ it('a done ceiling Task is flagged once the Ceiling Height is altered or set bac
   expect([...affectedTasks(set(done, 'proposed', 98))]).toEqual([DONE])
   expect([...affectedTasks(set(done, 'proposed', 90))]).toEqual([DONE])
 })
+
+it('nothing is flagged because the server gave the fields back in another order', () => {
+  const reversed = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(reversed) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reversed(x)])) : v
+  expect(flags(reversed(started) as typeof started)).toEqual(none)
+})

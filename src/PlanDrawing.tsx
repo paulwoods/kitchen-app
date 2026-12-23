@@ -1,6 +1,6 @@
 import { useId, type PointerEvent, type ReactNode } from 'react'
 import { SCREEN_TITLES } from './router.ts'
-import { changes, drawnPlan, WAS, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
+import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength } from './domain/length.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
@@ -10,6 +10,7 @@ import {
   UTILITIES,
   wallEnd,
   wallPoint,
+  type Door,
   type Opening,
   type Point,
   type ProjectDocument,
@@ -105,7 +106,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         )
       })}
       {plan.openings.map((o) => {
-        const w = plan.walls.find((w) => w.id === (o.id.endsWith(WAS) ? o.wallId + WAS : o.wallId))
+        const w = openingWall(plan, o)
         return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
       })}
       {[...plan.cabinets, ...plan.appliances, ...plan.fixtures].map((b) => {
@@ -157,21 +158,29 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
 function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Opening; w: Wall; upp: number; className?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
   const a = wallPoint(w, o.offset)
   const b = wallPoint(w, o.offset + o.width)
-  const leaf = wallPoint(w, o.offset, o.width)
   return (
     <g onPointerDown={onPointerDown} className={`opening ${o.kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
       {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
-      {o.kind === 'door' && (
-        <>
-          <line x1={a.x} y1={a.y} x2={leaf.x} y2={leaf.y} strokeWidth={12} className="mark" />
-          <path d={`M ${b.x} ${b.y} A ${o.width} ${o.width} 0 0 1 ${leaf.x} ${leaf.y}`} strokeWidth={6} className="mark swing" />
-        </>
-      )}
+      {o.kind === 'door' && <DoorLeaf door={o} w={w} />}
       <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
         {formatLength(o.width)}
       </DimLabel>
     </g>
+  )
+}
+
+// A door's leaf, standing open, and the arc it swings through.
+function DoorLeaf({ door: { offset, width, hinge, side }, w }: { door: Door; w: Wall }) {
+  const [hung, shut] = hinge === 'start' ? [offset, offset + width] : [offset + width, offset]
+  const from = wallPoint(w, hung)
+  const tip = wallPoint(w, hung, side * width)
+  const closed = wallPoint(w, shut)
+  return (
+    <>
+      <line x1={from.x} y1={from.y} x2={tip.x} y2={tip.y} strokeWidth={12} className="mark" />
+      <path d={`M ${closed.x} ${closed.y} A ${width} ${width} 0 0 ${(shut - hung) * side > 0 ? 1 : 0} ${tip.x} ${tip.y}`} strokeWidth={6} className="mark swing" />
+    </>
   )
 }
 
@@ -284,7 +293,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', hinge: 'hinges', side: 'opens to' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

@@ -128,7 +128,7 @@ export const ExistingHelp = () => (
       </thead>
       <tbody>
         <tr><th scope="row">Any Plan Element</th><td><b>Space</b>: the Space it stands in, or none. The app works this out.</td></tr>
-        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall.</td></tr>
+        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall. A door also has <b>Flip hinges</b> and <b>Flip side</b>.</td></tr>
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
@@ -148,6 +148,14 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Space</th><td><b>Name</b>, which can't be blank, and <b>Ceiling height</b>. Leave that blank until you have measured it.</td></tr>
       </tbody>
     </table>
+
+    <h3 id="door-swing">Set which way a door swings</h3>
+    <ol>
+      <li>Click the door.</li>
+      <li>Press <b>Flip hinges</b> to hang it from the other end of its Opening.</li>
+      <li>Press <b>Flip side</b> to open it to the other side of its Wall.</li>
+    </ol>
+    <p>The plan shows the result at once, on screen and in print. Press the same button again to go back.</p>
 
     <h3>Check that everything fits under the ceiling</h3>
     <ol>
@@ -266,6 +274,12 @@ export const ProposedHelp = () => (
     <p>
       One Plan Element can be both a Relocate and a Modify. Put it back as it was and its Change goes away. Giving it a name, and drawing, renaming or reshaping a Space, never makes a
       Change, because nobody has to do any work for it.
+    </p>
+
+    <h3>Rehang a door</h3>
+    <p>
+      Flip a door here as you do <a href="#door-swing">on the Existing Plan</a>. That is a Modify with the Task “Change Door”, and the list says how it differs as you see it on the plan, such as
+      <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b>. Flip it back and the Change goes away.
     </p>
 
     <h3>Raise or lower a ceiling</h3>

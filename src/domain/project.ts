@@ -13,7 +13,13 @@ export type Wall = { id: string; start: Point; length: number; angle: number; th
 
 export type OpeningKind = 'door' | 'window' | 'cased-opening'
 // An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
-export type Opening = { id: string; replaces?: string; kind: OpeningKind; wallId: string; offset: number; width: number; height: number; sillHeight: number }
+type OpeningOf<K extends OpeningKind> = { id: string; replaces?: string; kind: K; wallId: string; offset: number; width: number; height: number; sillHeight: number }
+// Which way a door swings, relative to its Wall's direction: `hinge` is the end of the Opening its leaf hangs from, `side`
+// the side of the Wall it opens to (+1 is clockwise of the Wall's direction).
+export type DoorDirection = { hinge: 'start' | 'end'; side: 1 | -1 }
+export const DOOR_DEFAULTS: DoorDirection = { hinge: 'start', side: 1 }
+export type Door = OpeningOf<'door'> & DoorDirection
+export type Opening = Door | OpeningOf<'window' | 'cased-opening'>
 
 export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island'
 export type ApplianceKind = 'range' | 'cooktop' | 'wall-oven' | 'fridge' | 'dishwasher' | 'microwave' | 'hood'
@@ -263,14 +269,17 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
   // What hangs off either Wall is re-measured along the joined one from where it stands, on the same face.
   const old = (wallId: string) => (wallId === a.id ? a : wallId === b.id ? b : undefined)
   const along = (w: Wall, at: number) => Math.round(wallFrame(joined, wallPoint(w, at)).along)
+  const opposed = (w: Wall) => Math.cos(((w.angle - joined.angle) * Math.PI) / 180) < 0
   const openings = plan.openings.map((o) => {
     const w = old(o.wallId)
-    return w ? { ...o, wallId: joined.id, offset: along(w, o.offset + o.width / 2) - o.width / 2 } : o
+    if (!w) return o
+    const moved = { ...o, wallId: joined.id, offset: along(w, o.offset + o.width / 2) - o.width / 2 }
+    return moved.kind === 'door' && opposed(w) ? { ...moved, ...flipped(moved) } : moved
   })
   const rehome = <B extends Cabinet | Appliance>(x: B): B => {
     const w = x.wall && old(x.wall.wallId)
     if (!w || !x.wall) return x
-    const side = Math.cos(((w.angle - joined.angle) * Math.PI) / 180) > 0 ? x.wall.side : (-x.wall.side as 1 | -1)
+    const side = opposed(w) ? (-x.wall.side as 1 | -1) : x.wall.side
     return { ...x, wall: { wallId: joined.id, along: along(w, x.wall.along), side } }
   }
   const walls = plan.walls.flatMap((w) => (w === kept ? [joined] : w === gone ? [] : [w]))
@@ -505,7 +514,7 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
     const { label: _, ...size } = OPENINGS[kind as OpeningKind]
     const { start, end } = clearSpan(plan, w)
     const width = Math.min(size.width, end - start)
-    const opening: Opening = { id, kind: kind as OpeningKind, wallId: w.id, ...size, width, offset: fitOffset(plan, w, wallFrame(w, at).along, width) }
+    const opening = { id, kind, wallId: w.id, ...size, width, offset: fitOffset(plan, w, wallFrame(w, at).along, width), ...(kind === 'door' && DOOR_DEFAULTS) } as Opening
     return withPlan(plan, { openings: [...plan.openings, opening] })
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
@@ -733,6 +742,15 @@ export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan 
   if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return plan
   const offset = fitOffset(plan, w, o.offset + o.width / 2, width)
   return withPlan(plan, { openings: plan.openings.map((x) => (x.id === id ? { ...x, width, height, sillHeight, offset } : x)) })
+}
+
+const flipped = ({ hinge, side }: DoorDirection): DoorDirection => ({ hinge: hinge === 'start' ? 'end' : 'start', side: side === 1 ? -1 : 1 })
+
+// Hangs a door from the other end of its Opening, or opens it to the other side of its Wall.
+export function flipDoor(plan: Plan, id: string, which: keyof DoorDirection): Plan {
+  const door = plan.openings.find((o) => o.id === id)
+  if (door?.kind !== 'door') return plan
+  return withPlan(plan, { openings: plan.openings.map((o) => (o === door ? { ...door, [which]: flipped(door)[which] } : o)) })
 }
 
 // Shoelace area; positive when the corners run clockwise on screen.

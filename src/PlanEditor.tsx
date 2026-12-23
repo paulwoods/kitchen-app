@@ -40,6 +40,7 @@ import {
   setCountertopMaterial,
   setFlooringMaterial,
   setOpeningSize,
+  flipDoor,
   setOverhang,
   setSideLength,
   setSpaceName,
@@ -635,6 +636,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
               {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
               {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
+              {opening.kind === 'door' && (
+                <p className="flips">
+                  <button onClick={() => record(edit(flipDoor, opening.id, 'hinge'))}>Flip hinges</button>
+                  <button onClick={() => record(edit(flipDoor, opening.id, 'side'))}>Flip side</button>
+                </p>
+              )}
               {elementActions(OPENINGS[opening.kind].label)}
             </>
           ) : box ? (
