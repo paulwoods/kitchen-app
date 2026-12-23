@@ -3,6 +3,7 @@ import type { ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
+import { Page } from './LeftBar.tsx'
 import { cents, money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -22,7 +23,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
   return (
     <div className="editor">
       {header}
-      <main className="tasks">
+      <Page className="tasks">
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {all.length > 0 && (
           <table className="purchases">
@@ -76,7 +77,7 @@ export function PurchaseScreen({ project, onChange }: Props) {
             </tbody>
           </table>
         )}
-      </main>
+      </Page>
     </div>
   )
 }

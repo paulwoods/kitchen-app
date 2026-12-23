@@ -8,6 +8,7 @@ import {
 import type { ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
 import { newId } from './id.ts'
+import { Page } from './LeftBar.tsx'
 import { cents, changeName, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -33,7 +34,7 @@ export function PermitScreen({ project, onChange }: Props) {
   return (
     <div className="editor">
       {header}
-      <main className="tasks">
+      <Page className="tasks">
         <section>
           <h2>Suggested</h2>
           <p className="hint">Only a guide: your building authority decides what needs a Permit.</p>
@@ -119,7 +120,7 @@ export function PermitScreen({ project, onChange }: Props) {
             <button onClick={create}>Add Permit</button>
           </p>
         </section>
-      </main>
+      </Page>
     </div>
   )
 }

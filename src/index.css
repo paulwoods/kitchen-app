@@ -26,7 +26,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 13px/1.4 Archivo, "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--pad); min-height: 100vh; }
 /* One panel surface, shared by every panel. */
-.home, .editor header, .palette, .workspace aside, .tasks { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.home, .editor header, .left-bar, .workspace aside, .tasks { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
 h1, h2, h3 { font-stretch: 75%; font-weight: 750; letter-spacing: 0.005em; }
 a { color: inherit; text-decoration-color: var(--ink-soft); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
@@ -41,16 +41,24 @@ input[type='file'] { border: 0; background: none; padding: 0; }
 ::file-selector-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 2px 10px; margin-right: 8px; cursor: pointer; }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
 
-.home { max-width: 720px; margin: 24px auto; padding: 12px 16px; }
+.home { flex: 1; min-width: 0; align-self: flex-start; max-width: 720px; margin: 24px auto; padding: 12px 16px; }
 @media (max-width: 760px) { .home { margin: 16px; } }
 .home h1 { font-size: 24px; font-stretch: 75%; line-height: 1.1; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .home form { display: flex; gap: 8px; }
 .link { background: none; border: none; color: inherit; text-decoration: underline; padding: 4px 0; min-height: 0; }
 
 .editor { display: flex; flex-direction: column; gap: var(--gap); height: 100vh; padding: var(--gap); }
+/* A save-trouble banner above the editor takes its height from the editor, not from the foot of the window. */
+@media screen and (min-width: 701px) {
+  #root:has(> .editor) { display: flex; flex-direction: column; height: 100vh; }
+  #root > .editor { flex: 1; min-height: 0; }
+}
 .editor header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; }
 .editor h1 { font-size: 16px; line-height: 1.1; margin: 0 8px 0 2px; }
-.workspace { display: flex; gap: var(--gap); flex: 1; min-height: 0; }
+.workspace, .page { display: flex; gap: var(--gap); flex: 1; min-height: 0; }
+/* Outside the editor the page itself scrolls, so the bar sticks to the window. */
+#root > .page { min-height: 100vh; padding: var(--gap); }
+#root > .page > .left-bar { position: sticky; top: var(--gap); height: calc(100vh - 2 * var(--gap)); }
 .workspace svg { flex: 1; background: var(--sheet); user-select: none; border-radius: var(--radius); border: 1px solid var(--rule); }
 .workspace svg.draw { cursor: crosshair; }
 .workspace aside { width: 240px; padding: 8px 10px; overflow-y: auto; }
@@ -66,7 +74,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .danger { color: var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.7; }
 
-.palette { width: 140px; padding: 4px 8px; overflow-y: auto; }
+.left-bar { flex: none; width: 140px; display: flex; flex-direction: column; }
+.version { margin-top: auto; padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
+.palette { flex: 1; min-height: 0; padding: 4px 8px; overflow-y: auto; }
 .palette summary { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; cursor: pointer; color: var(--ink-soft); }
 .palette summary::before { content: '▸'; transition: rotate 0.15s; }
 .palette details[open] > summary::before { rotate: 90deg; }
@@ -237,12 +247,17 @@ button[aria-pressed='true'] { font-weight: bold; }
 /* A phone's width cannot fit palette, plan and inspector side by side: stack them, or the plan's
    flex item collapses to zero and no one can draw. */
 @media (max-width: 700px) {
-  .workspace { flex-direction: column; }
+  .workspace, .page { flex-direction: column; }
   .workspace svg { flex: none; height: 60vh; min-width: 0; }
-  .workspace aside, .palette { width: auto; }
+  .workspace aside { width: auto; }
   /* The stacked panels would squeeze the palette to nothing in 100vh: let the page scroll instead. */
   .editor { height: auto; min-height: 100vh; }
-  .palette { flex: none; max-height: 25vh; }
+  /* No bar: the palette is a strip at the top and the version is the page's last line. */
+  .left-bar { display: contents; }
+  .version { order: 1; }
+  .palette { flex: none; max-height: 25vh; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+  #root > .page { padding: 0; gap: 0; }
+  .home { flex: none; align-self: stretch; }
   /* Touch: dense rows, but fingers still need room. */
   :root { --control-h: 40px; }
 }
@@ -254,15 +269,16 @@ button[aria-pressed='true'] { font-weight: bold; }
 @media print {
   :root { --sheet: #fff; }
   body { background: none; }
-  .home, .editor header, .palette, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
+  .home, .editor header, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
   .purchases thead th { position: static; }
   .task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
   .import, .projects .actions, .projects th:last-child { display: none; }
   .editor { padding: 0; gap: 0; }
   .editor { display: block; height: auto; }
   .editor header { border: 0; padding: 0; }
-  .editor header > :not(h1), .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
-  .workspace { display: block; }
+  .editor header > :not(h1), .left-bar, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
+  .workspace, .page { display: block; }
+  #root > .page { min-height: 0; padding: 0; }
   .workspace svg { flex: none; background: none; }
   .workspace aside { width: auto; border: 0; padding: 0; }
   .workspace aside > :not(.changes) { display: none; }

@@ -7,6 +7,7 @@ import type { ProjectDocument } from './domain/project.ts'
 import { purchases } from './domain/purchases.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { newId } from './id.ts'
+import { Page } from './LeftBar.tsx'
 import { cents, changeName, money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -39,7 +40,7 @@ export function BudgetScreen({ project, onChange }: Props) {
   return (
     <div className="editor">
       {header}
-      <main className="tasks">
+      <Page className="tasks">
         <label>
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
@@ -100,7 +101,7 @@ export function BudgetScreen({ project, onChange }: Props) {
           </form>
           {!targets.size && <p className="hint">Record a Quote, Purchase or Permit first: every Payment is against one.</p>}
         </section>
-      </main>
+      </Page>
     </div>
   )
 }

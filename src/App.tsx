@@ -5,6 +5,7 @@ import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
+import { Page } from './LeftBar.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
@@ -91,16 +92,16 @@ export default function App() {
   )
 
   if (redirectTo) return null
-  if (projects === null) return <p className="home">Loading…</p>
+  if (projects === null) return <Page className="home">Loading…</Page>
 
   if (route.name === 'project') {
     if (!project)
       return (
-        <main className="home">
+        <Page className="home">
           <h1>Project not found</h1>
           <p>This Project has been deleted, or the link is wrong.</p>
           <Link href="/">← All Projects</Link>
-        </main>
+        </Page>
       )
     return (
       <>
@@ -123,7 +124,7 @@ export default function App() {
   }
 
   return (
-    <main className="home list">
+    <Page className="home list">
       <div className="home-bar">
         <h1>{APP}</h1>
         <form
@@ -180,6 +181,6 @@ export default function App() {
         </table>
       </div>
       <p className="hint">Click a name to rename it. Delete asks once more before it removes a Project.</p>
-    </main>
+    </Page>
   )
 }

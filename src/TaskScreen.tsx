@@ -7,6 +7,7 @@ import { BlurInput } from './BlurInput.tsx'
 import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
 import { gateWarnings } from './domain/permits.ts'
 import { affectedTasks } from './domain/affected.ts'
+import { Page } from './LeftBar.tsx'
 import { titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -30,7 +31,7 @@ export function TaskScreen({ project, onChange }: Props) {
   return (
     <div className="editor">
       {header}
-      <main className="tasks">
+      <Page className="tasks">
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
           // Undated Tasks go last; the sort is stable, so they keep their template order.
@@ -135,7 +136,7 @@ export function TaskScreen({ project, onChange }: Props) {
           </select>
           <button>Add Task</button>
         </form>
-      </main>
+      </Page>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { PHASES, TRADES, tasks, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
+import { Page } from './LeftBar.tsx'
 import { money, titled, useScreen } from './useScreen.tsx'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -52,7 +53,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
     return (
       <div className="editor">
         {header}
-        <main className="tasks">
+        <Page className="tasks">
           <h2>Tasks for {sheetSub.name}</h2>
           <p>{[sheetSub.contact, sheetSub.trades.map(titled).join(', ')].filter(Boolean).join(' · ')}</p>
           {!theirs.length && <p>No Tasks assigned.</p>}
@@ -66,7 +67,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
               ))}
             </tbody>
           </table>
-        </main>
+        </Page>
       </div>
     )
   }
@@ -74,7 +75,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
   return (
     <div className="editor">
       {header}
-      <main className="tasks">
+      <Page className="tasks">
         <h2>Subcontractors</h2>
         {!subs.length && <p className="hint">No Subcontractors yet.</p>}
         <ul>
@@ -162,7 +163,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
           </fieldset>
           <button disabled={!quote.subcontractorId || quote.price === '' || !(price >= 0) || !quote.taskIds.length}>Add Quote</button>
         </form>
-      </main>
+      </Page>
     </div>
   )
 }
