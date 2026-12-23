@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { printLayout } from './domain/print.ts'
@@ -18,7 +19,13 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
-  const [today] = useState(() => new Date())
+  // Read again as it prints, in case the page was left open overnight.
+  const [today, setToday] = useState(() => new Date())
+  useEffect(() => {
+    const before = () => flushSync(() => setToday(new Date()))
+    window.addEventListener('beforeprint', before)
+    return () => window.removeEventListener('beforeprint', before)
+  }, [])
   const all = tasks(project)
   const { total } = budget(project)
   const figures = [

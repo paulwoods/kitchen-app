@@ -81,6 +81,14 @@ test('the contents jump to the plans and the Changes, and nothing can be edited'
   await expect(page.locator('header button')).toHaveText(['Print'])
 })
 
+test('a packet left open overnight prints the new date', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('.packet .cover')).toContainText('March 4, 2027')
+  await page.clock.setFixedTime(new Date('2027-03-05T12:00:00'))
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.packet .cover')).toContainText('March 5, 2027')
+})
+
 test('a Project with nothing in it still gives a packet', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const key of Object.keys(p)) if (!['id', 'name', 'existingPlan'].includes(key)) delete p[key]
@@ -96,7 +104,7 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
 
 // A Proposed Plan with a 59 foot Wall down the page, so that it and the Change Plan print portrait, as tall as a plan can
 // be, and the Existing Plan landscape.
-const tallProposal = (p: Parameters<Parameters<typeof editProject>[2]>[0]) =>
+const tallProposal = (p: { proposedPlan: { walls: object[] } }) =>
   p.proposedPlan.walls.push({ id: 'tall', start: { x: 1408, y: 352 }, length: 59 * 192, angle: 90, thickness: 72, loadBearing: false })
 
 // Letter pages, in points, as the PDF lists them.

@@ -285,7 +285,7 @@ button[aria-pressed='true'] { font-weight: bold; }
 .plan-drawing { display: block; background: var(--sheet); }
 @media screen { .plan-drawing { width: 100%; height: auto; } }
 
-/* The Project Packet: a report down the middle of the page. */
+/* The Project Packet: one column down the middle of the page. */
 .packet > * { max-width: 960px; margin: 0 auto 32px; }
 .packet h2 { font-size: 20px; margin: 14px 0 8px; }
 .packet .cover h2 { font-size: 32px; line-height: 1.1; margin: 4px 0; }
