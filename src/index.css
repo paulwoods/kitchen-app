@@ -297,6 +297,18 @@ button[aria-pressed='true'] { font-weight: bold; }
 .packet .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; }
 .packet .changes { border: 0; margin: 0; padding: 0; }
 @media screen { .packet .scale { display: none; } }
+.packet .list-page h3 { font-size: 15px; margin: 20px 0 4px; }
+.packet .purchases :is(th, td) { vertical-align: top; }
+.packet .purchases .group { padding-top: 12px; font-size: 14px; color: var(--ink-soft); }
+.packet .whole { white-space: nowrap; }
+.packet th b { font-weight: inherit; }
+@media screen { .packet .purchases th[scope="row"] { min-width: 180px; } } /* a phone scrolls the table rather than squeeze its names */
+.packet .purchases .note { width: fit-content; margin: 2px 0; font-weight: normal; color: var(--warn-fg); }
+.packet .purchases .note:is(.passed, .pending) { color: inherit; }
+.packet .purchases .note.failed { color: var(--red); }
+.packet .purchases .note.affected { color: var(--on-solid); font-weight: bold; }
+.packet .quotes caption { white-space: normal; }
+.packet .quotes { min-width: min(100%, 480px); } /* room for its caption */
 
 /* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
 .legend-panel { margin-bottom: 12px; }
@@ -355,7 +367,10 @@ button[aria-pressed='true'] { font-weight: bold; }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
   .editor:has(.packet) header { display: none; } /* its cover says whose it is */
   .packet > * { max-width: none; margin: 0; }
-  .packet .plan-page { break-before: page; }
+  .packet :is(.plan-page, .list-page) { break-before: page; }
+  .packet .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
+  .packet :is(thead, tr, .quotes) { break-inside: avoid; } /* headings that can't be split repeat on every page */
+  .packet :is(h3, tr:has(.group)) { break-after: avoid; }
   .packet .plan-page h2 { font-size: 16px; line-height: 1.1; margin: 0; } /* as tall as the title of a plan printed alone, so as much fits */
   .packet .landscape { page: landscape; }
   .packet .portrait { page: portrait; }

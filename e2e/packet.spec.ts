@@ -1,7 +1,9 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { editProject, projectPath, saveProjectWithEveryColour, test } from './fixtures'
 
 const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Tasks', 'Subcontractors']
+const LISTS = ['tasks', 'subcontractors']
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
 
 test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2027-03-04T12:00:00'))) // the cover's date
@@ -60,8 +62,8 @@ test("the cover's figures agree with the Tasks and Budget screens", async ({ pag
 test('the contents jump to the plans and the Changes, and nothing can be edited', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'packet'))
   const contents = page.getByRole('navigation', { name: 'Contents' }).getByRole('link')
-  await expect(contents).toHaveText(['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes'])
-  await expect(page.locator('.packet h2')).toHaveText(['test 1', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes'])
+  await expect(contents).toHaveText(SECTIONS)
+  await expect(page.locator('.packet h2')).toHaveText(['test 1', ...SECTIONS])
   for (const name of ['Existing Plan', 'Proposed Plan', 'Change Plan']) {
     const heading = page.locator('.packet').getByRole('heading', { name, exact: true })
     await expect(page.getByRole('img', { name, exact: true })).toBeVisible()
@@ -69,7 +71,7 @@ test('the contents jump to the plans and the Changes, and nothing can be edited'
     await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(120) // at the top of the page
     await contents.first().scrollIntoViewIfNeeded()
   }
-  await contents.last().click()
+  await contents.filter({ hasText: /^Changes$/ }).click()
   const changes = page.locator('.packet .changes')
   await expect(changes.getByRole('heading', { name: 'Changes' })).toBeInViewport()
   await expect(changes.getByRole('heading', { name: 'Kitchen' })).toBeInViewport()
@@ -96,6 +98,8 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   })
   await page.goto(projectPath(projectId, 'packet'))
   await expect(page.locator('.packet .changes')).toContainText('None yet')
+  await expect(page.locator('#tasks')).toHaveText('TasksNone yet.')
+  await expect(page.locator('#subcontractors')).toHaveText('SubcontractorsNone yet.QuotesNone yet.')
   await expect(figure(page, 'Changes')).toHaveText('0')
   await expect(figure(page, 'Tasks done')).toHaveText('0 of 0')
   await expect(figure(page, 'Budget expected')).toHaveText('$0.00')
@@ -139,7 +143,100 @@ test('in print the cover and each plan take a page, turned and scaled as the pla
   expect(packet).toEqual(alone)
   await expect(page.locator('header')).toBeHidden()
   await expect(page.locator('.packet .cover h2')).toBeVisible()
-  // The cover, the plans, then the Changes.
-  expect(await pdfPages(page)).toEqual([PORTRAIT, LANDSCAPE, PORTRAIT, PORTRAIT, PORTRAIT])
+  // The cover, the plans, then the Changes, Tasks and Subcontractors.
+  const pages = await pdfPages(page)
+  expect(pages.slice(0, 4)).toEqual([PORTRAIT, LANDSCAPE, PORTRAIT, PORTRAIT])
+  expect(pages.length).toBeGreaterThanOrEqual(4 + 1 + LISTS.length)
+  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual([])
   await expect(page).toHaveScreenshot()
+})
+
+const WALL = 'remove:1aade525-9949-435a-b13d-10cda3b7ed5c'
+const FRIDGE = 'replace:ea1ad585-900b-4824-bc84-d3b283722534'
+const [ENGINEER, DEMO] = ['212bdf12-3c91-44bc-8351-13a7bd510964', 'fced1b29-86ea-485a-838a-6f8babdedfb4']
+
+// A Project with something of everything the packet can tell, every warning among it.
+async function saveBusyProject(request: APIRequestContext, id: string) {
+  await saveProjectWithEveryColour(request, id) // makes the Wall removed load-bearing after it was taken out, and replaces the fridge
+  await editProject(request, id, (p) => {
+    p.subcontractors[0].contact = '555-0100'
+    p.quotes[0].accepted = true // for the Wall, which is assigned to the demo guys
+    p.quotes.push({ id: 'rival', subcontractorId: DEMO, price: 750050, taskIds: p.quotes[0].taskIds })
+    p.quotes.push({ id: 'other', subcontractorId: ENGINEER, price: 10000, taskIds: ['manual:gone', `${WALL}/Framing`] })
+    p.permits[0].inspections = { 'rough-in': { result: 'failed', notes: 'Header too short' } }
+    Object.assign(p.taskOverrides, {
+      [`${WALL}/Close up`]: { name: 'Close up', trade: 'drywall', phase: 'close-up', status: 'blocked', start: '2026-12-30', end: '2026-12-31' },
+      [`${FRIDGE}/Install Fridge`]: { name: 'Install Fridge', trade: 'appliance installer', phase: 'install', status: 'in progress', start: '2027-02-01' },
+      'add:gone/Install Sink': { name: 'Install Sink', trade: 'plumber', phase: 'install', status: 'done', doneFor: 'as it was' },
+    })
+    p.purchaseDetails = { [FRIDGE]: { status: 'ordered', ordered: '2027-01-20', leadTime: 30 } }
+  })
+}
+const row = (page: Page, section: string, name: string) => page.locator(`#${section} tbody tr`, { has: page.getByRole('rowheader', { name: new RegExp(`^${name}`) }) })
+
+test('the packet lists the Tasks as the Tasks screen does, with every warning', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'tasks'))
+  await expect(page.locator('.task').first()).toBeVisible()
+  const onScreen = { phases: await page.locator('.tasks h2').allTextContents(), names: await page.locator('.task b').allTextContents(), notes: await page.locator('.task .note').allTextContents() }
+
+  await page.goto(projectPath(projectId, 'packet'))
+  const section = page.locator('#tasks')
+  await expect(section.locator('thead th')).toHaveText(['Task', 'Start', 'End', 'Status', 'Trade', 'Subcontractor'])
+  await expect(section.locator('.group')).toHaveText(onScreen.phases)
+  await expect(section.locator('tbody b')).toHaveText(onScreen.names)
+  await expect(section.locator('.note')).toHaveText(onScreen.notes)
+  for (const [task, note] of [
+    ['Remove Wall', 'Done, but its Change has changed since: this work may be wrong now.'],
+    ['Remove Wall', 'Its accepted Quote is from load bearing people.'],
+    ['Close up', 'Starts before Remove Wall (Demo).'],
+    ['Close up', 'Starts before the rough-in inspection of its Building Permit has passed.'],
+    ['Install Fridge', 'Starts before its Fridge is expected (2027-02-19).'],
+    ['Install Sink', 'Orphaned: its Change is gone.'],
+    ['Install Sink', 'Done, but its Change has gone since: this work may be wrong now.'],
+    ['Building rough-in inspection', 'Failed: Header too short'],
+  ]) await expect(row(page, 'tasks', task).filter({ hasText: note }), `${task}: ${note}`).toHaveCount(1)
+  await expect(row(page, 'tasks', 'Remove Wall').locator('td')).toHaveText(['2027-01-01', '2027-01-02', 'Done', 'Demo', 'demo guys'])
+  await expect(row(page, 'tasks', 'Install Fridge').locator('td')).toHaveText(['2027-02-01', '', 'In progress', 'Appliance installer', ''])
+})
+
+test('the packet lists the Subcontractors, then their Quotes side by side', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(row(page, 'subcontractors', 'load bearing people').locator('td')).toHaveText(['555-0100', 'Engineer, Framer'])
+  await expect(row(page, 'subcontractors', 'sparky').locator('td')).toHaveText(['', 'Electrician'])
+  const quotes = page.locator('#subcontractors .quotes')
+  await expect(quotes.locator('caption')).toHaveText(['Covers Remove Wall', 'Covers a Task that no longer exists and Framing'])
+  await expect(quotes.first().locator('td')).toHaveText([
+    'load bearing people$9,000.00AcceptedCovers done work the Proposed Plan has since changed: renegotiate?', 'demo guys$7,500.50',
+  ])
+})
+
+test("on screen, a table too wide for the page scrolls within itself", async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('#tasks table')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+  const main = await page.locator('.packet').evaluate((e) => [e.scrollWidth, e.clientWidth])
+  expect(main[0]).toBe(main[1])
+  const table = await page.locator('#tasks .table-scroll').evaluate((e) => e.scrollWidth > e.clientWidth)
+  expect(table).toBe(page.viewportSize()!.width < 700)
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 6000 }) // so no list runs off the end of the page
+  for (const id of LISTS) await expect(page.locator(`#${id}`)).toHaveScreenshot()
+})
+
+test('in print each list starts a page, its headings repeat and its rows stay whole', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('#tasks table')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  for (const id of LISTS) {
+    const section = page.locator(`#${id}`)
+    await expect(section).toHaveCSS('break-before', 'page')
+    for (const scroll of await section.locator('.table-scroll').all()) await expect(scroll).toHaveCSS('overflow-x', 'visible') // or it prints clipped, and never breaks
+    // A browser repeats a table's headings only if they can't be split.
+    for (const head of await section.locator('thead').all()) await expect(head).toHaveCSS('break-inside', 'avoid')
+    for (const tr of await section.locator('tr').all()) await expect(tr).toHaveCSS('break-inside', 'avoid')
+  }
 })

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { acceptQuote, addQuote, addSubcontractor, quotes, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
+import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { PHASES, TRADES, tasks, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
 import { money, titled, useScreen } from './useScreen.tsx'
+import { AFFECTED_QUOTE, quoteGroups, subcontractorName } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 const HIRED = TRADES.filter((t) => t !== 'owner-builder')
@@ -23,14 +24,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
   const subs = subcontractors(shown)
   const affected = affectedQuotes(shown)
   const all = tasks(shown)
-  const nameOf = (id: string) => subs.find((s) => s.id === id)?.name ?? '?'
-  const taskName = (id: string) => all.find((t) => t.id === id)?.name ?? 'a Task that no longer exists'
-  // Quotes covering exactly the same Tasks, in the order the first of each set was recorded.
-  const groups = new Map<string, Quote[]>()
-  for (const q of quotes(shown)) {
-    const key = [...q.taskIds].sort().join('\n')
-    groups.set(key, [...(groups.get(key) ?? []), q])
-  }
+  const groups = quoteGroups(shown)
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
   const price = Math.round(Number(`${quote.price}e2`)) // shift the decimal in the string: 1.005 * 100 < 100.5
   const accept = (q: Quote) => {
@@ -111,15 +105,15 @@ export function SubcontractorScreen({ project, onChange }: Props) {
         </form>
 
         <h2>Quotes</h2>
-        {!groups.size && <p className="hint">No Quotes yet.</p>}
-        {[...groups.values()].map((group) => (
+        {!groups.length && <p className="hint">No Quotes yet.</p>}
+        {groups.map(({ covers, group }) => (
           <table key={group[0].id} className="quotes">
-            <caption>Covers {new Intl.ListFormat('en').format(group[0].taskIds.map(taskName))}</caption>
+            <caption>{covers}</caption>
             <tbody>
               <tr>
                 {group.map((q) => (
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
-                    <b>{nameOf(q.subcontractorId)}</b>
+                    <b>{subcontractorName(shown, q.subcontractorId)}</b>
                     <div>{money.format(q.price / 100)}</div>
                     {q.accepted ? (
                       <>
@@ -129,7 +123,7 @@ export function SubcontractorScreen({ project, onChange }: Props) {
                       <button onClick={() => accept(q)}>Accept</button>
                     )}
                     {refusal?.id === q.id && <p className="note">{refusal.reason}</p>}
-                    {affected.has(q.id) && <p className="note affected">Covers done work the Proposed Plan has since changed: renegotiate?</p>}
+                    {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
                   </td>
                 ))}
               </tr>

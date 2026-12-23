@@ -160,6 +160,10 @@ export function tasks(doc: ProjectDocument): Task[] {
   ]
 }
 
+// The Tasks of a Phase by planned start. Undated ones go last; the sort is stable, so they keep their template order.
+export const tasksIn = (phase: Phase, all: Task[]) =>
+  all.filter((t) => t.phase === phase).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
 const asOverride = ({ name, trade, phase, status, start, end, subcontractorId, doneFor }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId, doneFor })

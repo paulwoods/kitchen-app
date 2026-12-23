@@ -6,12 +6,15 @@ import { printLayout } from './domain/print.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
 import { Page } from './LeftBar.tsx'
+import { SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
-import { SCREEN_TITLES } from './router.ts'
+import { SCREEN_TITLES, type Screen } from './router.ts'
 import { money, ScreenHeader } from './useScreen.tsx'
 
 const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
-const CONTENTS = [...PLANS.map((id) => ({ id, title: SCREEN_TITLES[id] })), { id: 'changes', title: 'Changes' }]
+const LISTS = [{ id: 'tasks', List: TaskList }, { id: 'subcontractors', List: SubcontractorList }] as const
+const titles = (screens: Screen[]) => screens.map((id) => ({ id, title: SCREEN_TITLES[id] }))
+const CONTENTS = [...titles(PLANS), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
 
 // The Project Packet: the whole Project as it stands, only to read, on screen or printed.
 export function PacketScreen({ project }: { project: ProjectDocument }) {
@@ -57,6 +60,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
         </section>
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
         <div id="changes"><ChangeList project={project} /></div>
+        {LISTS.map(({ id, List }) => <List key={id} project={project} />)}
       </Page>
     </div>
   )

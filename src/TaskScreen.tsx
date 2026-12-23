@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { newId } from './id.ts'
-import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, phaseOrderWarnings, tasks, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
+import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, tasksIn, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { quoteMismatches, subcontractors } from './domain/subcontractors.ts'
+import { subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
-import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
-import { gateWarnings } from './domain/permits.ts'
 import { affectedTasks } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
 import { titled, useScreen } from './useScreen.tsx'
+import { taskNotes } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
@@ -21,11 +20,8 @@ export function TaskScreen({ project, onChange }: Props) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
   const all = tasks(shown)
-  const warnings = phaseOrderWarnings(shown)
+  const notes = taskNotes(shown)
   const subs = subcontractors(shown)
-  const mismatches = quoteMismatches(shown)
-  const late = deliveryWarnings(shown)
-  const gated = gateWarnings(shown)
   const affected = affectedTasks(shown)
 
   return (
@@ -34,8 +30,7 @@ export function TaskScreen({ project, onChange }: Props) {
       <Page className="tasks">
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
-          // Undated Tasks go last; the sort is stable, so they keep their template order.
-          const group = all.filter((t) => t.phase === phase).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+          const group = tasksIn(phase, all)
           return (
             group.length > 0 && (
               <section key={phase}>
@@ -44,19 +39,7 @@ export function TaskScreen({ project, onChange }: Props) {
                   {group.map((t) => (
                     <li key={t.id} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
                       <b>{t.name}</b>
-                      {t.orphaned && <span className="note">Orphaned: its Change is gone.</span>}
-                      {affected.has(t.id) && <span className="note affected">Done, but its Change has {t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.</span>}
-                      {warnings.has(t.id) && (
-                        <span className="note warning">
-                          Starts before {warnings.get(t.id)!.name} ({titled(warnings.get(t.id)!.phase)}).
-                        </span>
-                      )}
-                      {late.has(t.id) && <span className="note warning">Starts before its {late.get(t.id)!.name} is expected ({expectedDelivery(late.get(t.id)!)}).</span>}
-                      {gated.has(t.id) && <span className="note warning">Starts before the rough-in inspection of its {titled(gated.get(t.id)!.type)} Permit has passed.</span>}
-                      {t.inspection && <span className={`note ${t.inspection.result}`}>{titled(t.inspection.result)}{t.inspection.notes && `: ${t.inspection.notes}`}</span>}
-                      {mismatches.has(t.id) && (
-                        <span className="note warning">Its accepted Quote is from {subs.find((s) => s.id === mismatches.get(t.id)!.subcontractorId)?.name}.</span>
-                      )}
+                      {notes(t).map((n) => <span key={n.text} className={`note ${n.tone}`}>{n.text}</span>)}
                       <BlurInput type="date" label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} />
                       <BlurInput type="date" label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} />
                       <select aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>

@@ -1,0 +1,49 @@
+import { affectedTasks } from './domain/affected.ts'
+import { gateWarnings } from './domain/permits.ts'
+import type { ProjectDocument } from './domain/project.ts'
+import { deliveryWarnings, expectedDelivery } from './domain/purchases.ts'
+import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
+import { phaseOrderWarnings, tasks, type Task } from './domain/tasks.ts'
+import { titled } from './useScreen.tsx'
+
+// What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
+
+export const subcontractorName = (doc: ProjectDocument, id?: string) => subcontractors(doc).find((s) => s.id === id)?.name
+
+// Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in.
+export type Note = { text: string; tone: string }
+export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
+  const warnings = phaseOrderWarnings(doc)
+  const mismatches = quoteMismatches(doc)
+  const late = deliveryWarnings(doc)
+  const gated = gateWarnings(doc)
+  const affected = affectedTasks(doc)
+  return (t) => {
+    const before = warnings.get(t.id)
+    const purchase = late.get(t.id)
+    const permit = gated.get(t.id)
+    const quote = mismatches.get(t.id)
+    return [
+      t.orphaned && { tone: 'warning', text: 'Orphaned: its Change is gone.' },
+      affected.has(t.id) && { tone: 'affected', text: `Done, but its Change has ${t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.` },
+      before && { tone: 'warning', text: `Starts before ${before.name} (${titled(before.phase)}).` },
+      purchase && { tone: 'warning', text: `Starts before its ${purchase.name} is expected (${expectedDelivery(purchase)}).` },
+      permit && { tone: 'warning', text: `Starts before the rough-in inspection of its ${titled(permit.type)} Permit has passed.` },
+      t.inspection && { tone: t.inspection.result, text: `${titled(t.inspection.result)}${t.inspection.notes ? `: ${t.inspection.notes}` : ''}` },
+      quote && { tone: 'warning', text: `Its accepted Quote is from ${subcontractorName(doc, quote.subcontractorId)}.` },
+    ].filter((n) => !!n)
+  }
+}
+
+// Quotes covering exactly the same Tasks, to compare side by side, in the order the first of each set was recorded.
+export function quoteGroups(doc: ProjectDocument): { covers: string; group: Quote[] }[] {
+  const all = tasks(doc)
+  const taskName = (id: string) => all.find((t) => t.id === id)?.name ?? 'a Task that no longer exists'
+  const groups = new Map<string, Quote[]>()
+  for (const q of quotes(doc)) {
+    const key = [...q.taskIds].sort().join('\n')
+    groups.set(key, [...(groups.get(key) ?? []), q])
+  }
+  return [...groups.values()].map((group) => ({ covers: `Covers ${new Intl.ListFormat('en').format(group[0].taskIds.map(taskName))}`, group }))
+}
+export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since changed: renegotiate?'
