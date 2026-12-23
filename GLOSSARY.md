@@ -57,6 +57,10 @@ _Avoid_: Counter, slab
 One straight edge of a Countertop's outline, numbered from its first corner in drawing order ("Side 1", "Side 2", …); the last runs back to the first corner. Typing a Side's length slides its far corner along it and swings the corner after it, so every other Side keeps its length; the corners' angles give way.
 _Avoid_: Edge, segment
 
+**Overhang**:
+How far a Countertop reaches past the Cabinets and dishwashers it covers, wherever nothing stands in its way; one distance for the whole Project.
+_Avoid_: Lip, projection
+
 **Flooring**:
 An area of the plan covered by one floor material.
 
