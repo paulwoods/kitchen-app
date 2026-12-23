@@ -27,6 +27,7 @@ import {
   labelAt,
   moveElement,
   editPlan,
+  projectOverhang,
   proposedPlan,
   placeElement,
   snap,
@@ -38,6 +39,7 @@ import {
   setCountertopMaterial,
   setFlooringMaterial,
   setOpeningSize,
+  setOverhang,
   setSideLength,
   setSpaceName,
   sideLengthRefusal,
@@ -196,7 +198,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const landing = (p: Point): { point: Point; snapped?: boolean } => {
     if (mode !== 'countertop') return { point: p }
     if (closes(p)) return { point: corners[0] }
-    const { point, angle } = countertopCorner(plan, p)
+    const { point, angle } = countertopCorner(plan, p, projectOverhang(project))
     return { point, snapped: angle !== undefined }
   }
   const nextCorner = cursor && landing(cursor)
@@ -222,8 +224,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       setPress(null)
       if (mode !== 'draw') setMode('select')
     }
-    if (e.key === 'Enter' && isAreaTool(mode)) finishArea(mode)
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
+    if (e.key === 'Enter' && isAreaTool(mode) && !(typing && mode === 'countertop')) finishArea(mode) // there, it sets the Overhang
     const modified = e.metaKey || e.ctrlKey || e.altKey
     const key = e.key.toLowerCase()
     if ((e.metaKey || e.ctrlKey) && !typing && (key === 'z' || key === 'y')) {
@@ -323,8 +325,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const p = toCorner(e)
     if (mode === 'select' || dragged.current) return
     if (isAreaTool(mode)) {
-      if (closes(p)) return finishArea(mode)
       const { point } = landing(p)
+      // An Overhang can put the first corner further from the cabinet's than `closes` reaches: snapping to it again closes too.
+      const again = corners.length >= 3 && corners[0].x === point.x && corners[0].y === point.y
+      if (closes(p) || again) return finishArea(mode)
       const last = corners.at(-1)
       if (mode === 'countertop' && last?.x === point.x && last.y === point.y) return // snapped to the same corner again
       return setCorners([...corners, point])
@@ -392,7 +396,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     if (drag && drag.doc !== project) record(drag.doc)
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
-    if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to))
+    if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to, projectOverhang(project)))
     if (press?.pointerId === e.pointerId) setPress(null)
     setDrag(null)
     setPan(null)
@@ -636,7 +640,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <polyline points={[...corners, ...(nextCorner ? [nextCorner.point] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
           {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
-          {press?.to && <polygon points={countertopRectangle(plan, press.from, press.to).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
+          {press?.to && <polygon points={countertopRectangle(plan, press.from, press.to, projectOverhang(project)).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
@@ -761,7 +765,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </>
           ) : isAreaTool(mode) ? (
             <>
-              {mode !== 'countertop' && (
+              {mode === 'countertop' ? (
+                lengthField('Overhang', projectOverhang(project), (v) => setOverhang(project, v), 0)
+              ) : (
                 <label>
                   {mode === 'flooring' ? 'Material' : 'Name'}
                   <input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={mode === 'flooring' ? 'e.g. Oak strip' : 'e.g. Dining'} />

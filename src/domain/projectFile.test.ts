@@ -40,6 +40,12 @@ describe('checking a Project document', () => {
     expect(() => checkProject(unnamed)).toThrow('damaged')
     expect(() => checkProject({ ...doc, existingPlan: { ...doc.existingPlan, walls: [{ length: 3 }] } })).toThrow('damaged')
     expect(() => checkProject({ ...doc, contingency: -1 })).toThrow('damaged')
+    for (const overhang of [-1, 0.5, '24']) expect(() => checkProject({ ...doc, overhang })).toThrow('damaged')
+  })
+
+  it('an Overhang is kept, 0" included, and a Project saved without one still loads', () => {
+    expect(checkProject({ ...doc, overhang: 0 })).toEqual({ ...doc, overhang: 0 })
+    expect(checkProject(doc)).not.toHaveProperty('overhang')
   })
 })
 

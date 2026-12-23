@@ -70,7 +70,7 @@ export type Plan = {
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
 // `quotes`, `purchaseDetails`, `permitDecisions` and `allowances` (all keyed by Change id), `permits`, `contingency` (a
-// percentage) and `payments` until the first is recorded.
+// percentage) and `payments` until the first is recorded, and `overhang` until it is set.
 export type ProjectDocument = {
   id: string
   name: string
@@ -85,6 +85,7 @@ export type ProjectDocument = {
   allowances?: Record<string, number>
   contingency?: number
   payments?: Payment[]
+  overhang?: number
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
@@ -768,8 +769,14 @@ const underCounter = (plan: Plan): Box[] => [...plan.cabinets, ...plan.appliance
 
 const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
 
-// How far a Countertop reaches past what it covers.
-const OVERHANG = 1.5 * INCH
+// How far a Countertop reaches past what it covers, until the Owner-Builder says otherwise.
+const DEFAULT_OVERHANG = 1.5 * INCH
+export const projectOverhang = (doc: ProjectDocument) => doc.overhang ?? DEFAULT_OVERHANG
+
+// Sets the Project's Overhang, for the Countertop corners placed from then on; a negative one is refused.
+export function setOverhang(doc: ProjectDocument, overhang: number): ProjectDocument {
+  return Number.isInteger(overhang) && overhang >= 0 ? { ...doc, overhang } : doc
+}
 
 // What stands at counter height, so an Overhang can run into it; everything else hangs above the counter or sits in it.
 const AT_COUNTER: BoxKind[] = [...UNDER_COUNTER, 'tall-cabinet', 'range', 'fridge', 'wall-oven']
@@ -797,6 +804,11 @@ function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
 }
 
 const EPS = 2 // what only touches, to within rounding, is not run into
+// The distances out from an edge at which something is in its Overhang; none when there is no Overhang.
+const inOverhang = (overhang: number): Pair => {
+  const touching = overhang ? Math.min(EPS, overhang / 2) : EPS
+  return [touching, overhang - touching]
+}
 
 // The outlines of what an Overhang can run into, other than the box `but`.
 const inTheWay = (plan: Plan, but?: Box): Point[][] => [
@@ -807,8 +819,8 @@ const inTheWay = (plan: Plan, but?: Box): Point[][] => [
 // Where a Countertop's corner goes at one of a box's corners: an Overhang past each of the two edges meeting there, but
 // flush with one whose Overhang would run into something. What blocks only part of an edge counts at the corner it is
 // nearer, or at both if it is midway or within an Overhang of each.
-function overhangingCorner(plan: Plan, b: Box, corner: Pair): Point {
-  const strip: Pair = [EPS, OVERHANG - EPS]
+function overhangingCorner(plan: Plan, b: Box, corner: Pair, overhang: number): Point {
+  const strip = inOverhang(overhang)
   // Everything in the way, measured outward from this corner: x past the box's end, y past its front or back.
   const [i, j] = corner
   const obstacles = inTheWay(plan, b).map((pts) =>
@@ -820,7 +832,7 @@ function overhangingCorner(plan: Plan, b: Box, corner: Pair): Point {
   // `hit`: how far back along the edge from this corner something in its Overhang lies.
   const blocks = (hit: number[], length: number) => {
     const [near, far] = [Math.min(...hit), length - Math.max(...hit)]
-    return hit.length > 0 && (near <= far + EPS || near < OVERHANG)
+    return hit.length > 0 && (near <= far + EPS || near < overhang)
   }
   const end = obstacles.some((o) => blocks(clip(o, strip, [EPS - b.depth, -EPS]).map((p) => -p.y), b.depth))
   const face = obstacles.some( // the front or back, whichever meets this corner
@@ -828,13 +840,13 @@ function overhangingCorner(plan: Plan, b: Box, corner: Pair): Point {
   )
   // Something off the corner itself, clear of both edges, is in the way only of overhanging both.
   const diagonal = !end && !face && obstacles.some((o) => clip(o, strip, strip).length)
-  return boxCorner(b, corner, { end: end || diagonal ? 0 : OVERHANG, face: face || diagonal ? 0 : OVERHANG })
+  return boxCorner(b, corner, { end: end || diagonal ? 0 : overhang, face: face || diagonal ? 0 : overhang })
 }
 
 // The inside corner in reach of `at` where the fronts of two boxes at a right angle meet, an Overhang out from both, with
 // the `angle` of one. A front may stop up to SNAP_REACH short of the other's line: a filler, or the fraction of an inch
 // between boxes placed to the inch on two Walls. There is none where something stands in the way of the Overhangs.
-function insideCorner(plan: Plan, at: Point): { point: Point; angle: number } | undefined {
+function insideCorner(plan: Plan, at: Point, overhang: number): { point: Point; angle: number } | undefined {
   const boxes = underCounter(plan)
   // Where b's front line crosses a's front, `along` a from its middle, and which `way` along a b faces; null if a's front
   // does not run on that way from the crossing.
@@ -850,12 +862,12 @@ function insideCorner(plan: Plan, at: Point): { point: Point; angle: number } | 
       const c = crossing(a, b)
       if (!c || !crossing(b, a)) return []
       const out = (by: number) => unframe(a.position, a.angle, c.along + c.way * by, a.depth / 2 + by)
-      const point = out(OVERHANG)
+      const point = out(overhang)
       const away = Math.min(distance(point, at), distance(out(0), at))
       if (away > SNAP_REACH) return []
       const blocked = inTheWay(plan).some((pts) => {
         const local = pts.map((p) => frame(out(0), a.angle, p)).map(({ along, across }) => ({ x: c.way * along, y: across }))
-        return clip(local, [EPS, OVERHANG - EPS], [EPS, OVERHANG - EPS]).length > 0
+        return clip(local, inOverhang(overhang), inOverhang(overhang)).length > 0
       })
       return blocked ? [] : [{ point, angle: a.angle, away }]
     }),
@@ -867,17 +879,17 @@ function insideCorner(plan: Plan, at: Point): { point: Point; angle: number } | 
 // Cabinet, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
 // that box's `angle`. Otherwise on the nearest inch, with none. Boxes sharing that corner may be blocked differently:
 // it is the one `at` is in or nearest.
-export function countertopCorner(plan: Plan, at: Point): { point: Point; angle?: number } {
-  const inner = insideCorner(plan, at)
+export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERHANG): { point: Point; angle?: number } {
+  const inner = insideCorner(plan, at, overhang)
   if (inner) return { point: wholePoint(inner.point), angle: inner.angle }
   const corners = underCounter(plan)
     .flatMap((b) => {
       const { along, across } = frame(b.position, b.angle, at)
       const outside = Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2)) // 0 inside
       return CORNERS.map((c) => ({ c, corner: boxCorner(b, c) }))
-        .filter(({ corner }) => distance(corner, at) <= SNAP_REACH + 2 * OVERHANG) // none further off can be in reach
+        .filter(({ corner }) => distance(corner, at) <= SNAP_REACH + 2 * overhang) // none further off can be in reach
         .map(({ c, corner }) => {
-          const point = overhangingCorner(plan, b, c)
+          const point = overhangingCorner(plan, b, c, overhang)
           return { corner, point, angle: b.angle, outside, away: Math.min(distance(point, at), distance(corner, at)) }
         })
     })
@@ -890,9 +902,9 @@ export function countertopCorner(plan: Plan, at: Point): { point: Point; angle?:
 
 // The corners of a Countertop dragged from `from` to `to`, both snapped; the other two follow from the rectangle. It lies
 // along the box `from` snapped to, or else square to the screen.
-export function countertopRectangle(plan: Plan, from: Point, to: Point): Point[] {
-  const { point: a, angle = 0 } = countertopCorner(plan, from)
-  const c = countertopCorner(plan, to).point
+export function countertopRectangle(plan: Plan, from: Point, to: Point, overhang = DEFAULT_OVERHANG): Point[] {
+  const { point: a, angle = 0 } = countertopCorner(plan, from, overhang)
+  const c = countertopCorner(plan, to, overhang).point
   const turned = angle % 90 // a box turned a quarter has its sides along the same lines
   const { along, across } = frame(a, turned, c)
   return [a, unframe(a, turned, along, 0), c, unframe(a, turned, 0, across)].map(wholePoint)
