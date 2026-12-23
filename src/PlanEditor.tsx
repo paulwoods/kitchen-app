@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type Poin
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { LeftBar } from './LeftBar.tsx'
-import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents } from './PlanDrawing.tsx'
+import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { Link, projectPath, SCREEN_TITLES, SCREENS } from './router.ts'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
@@ -500,7 +500,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         </button>
       </header>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
-      {layout && <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>}
+      {layout && <ScaleLine layout={layout} />}
       {layout && <Legend changePlan={readOnly} />}
       <div className="workspace">
         <LeftBar>

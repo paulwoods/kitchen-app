@@ -6,6 +6,7 @@ import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { Page } from './LeftBar.tsx'
+import { PacketScreen } from './PacketScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
@@ -116,6 +117,8 @@ export default function App() {
           <PermitScreen key={project.id} project={project} onChange={save} />
         ) : route.screen === 'subcontractors' ? (
           <SubcontractorScreen key={project.id} project={project} onChange={save} />
+        ) : route.screen === 'packet' ? (
+          <PacketScreen key={project.id} project={project} />
         ) : (
           <PlanEditor key={`${project.id}/${route.screen}`} project={project} screen={route.screen} onChange={save} />
         )}

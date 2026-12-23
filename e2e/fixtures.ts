@@ -44,6 +44,14 @@ export async function saveProjectWithEveryColour(request: APIRequestContext, id:
   expect((await request.put(`/api/projects/${id}`, { data: { version: 1, project: { ...rest, id, existingPlan, proposedPlan } } })).ok()).toBe(true)
 }
 
+// Changes the saved Project before the page opens it. `edit` alters the document in place.
+export async function editProject(request: APIRequestContext, id: string, edit: (project: typeof fixture) => void) {
+  const rows: { version: number; project: typeof fixture }[] = await (await request.get('/api/projects')).json()
+  const { version, project } = rows.find((r) => r.project.id === id)!
+  edit(project)
+  expect((await request.put(`/api/projects/${id}`, { data: { version, project } })).ok()).toBe(true)
+}
+
 // `projectId`: the fixture saved through the API under a fresh id, so parallel tests never share a Project; deleted after.
 // `errors` fails every test that hit a console error or an uncaught exception.
 export const test = base.extend<{ projectId: string; errors: string[] }>({

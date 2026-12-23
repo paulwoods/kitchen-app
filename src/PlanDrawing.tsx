@@ -43,6 +43,11 @@ export function PlanDrawing({ project, screen }: { project: ProjectDocument; scr
   )
 }
 
+// What a plan laid out for paper says of its scale.
+export function ScaleLine({ layout }: { layout: ReturnType<typeof printLayout> }) {
+  return <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>
+}
+
 // Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is

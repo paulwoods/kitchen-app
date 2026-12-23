@@ -285,6 +285,19 @@ button[aria-pressed='true'] { font-weight: bold; }
 .plan-drawing { display: block; background: var(--sheet); }
 @media screen { .plan-drawing { width: 100%; height: auto; } }
 
+/* The Project Packet: a report down the middle of the page. */
+.packet > * { max-width: 960px; margin: 0 auto 32px; }
+.packet h2 { font-size: 20px; margin: 14px 0 8px; }
+.packet .cover h2 { font-size: 32px; line-height: 1.1; margin: 4px 0; }
+.packet .cover p { margin: 0; color: var(--ink-soft); }
+.packet dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 20px 0; padding: 12px 0; border: solid var(--rule); border-width: 1px 0; }
+.packet dt { color: var(--ink-soft); }
+.packet dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.packet nav a { display: inline-block; padding: 4px 0; }
+.packet .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; }
+.packet .changes { border: 0; margin: 0; padding: 0; }
+@media screen { .packet .scale { display: none; } }
+
 /* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
 .legend-panel { margin-bottom: 12px; }
 .legend-panel summary { cursor: pointer; font-weight: 600; }
@@ -315,6 +328,9 @@ button[aria-pressed='true'] { font-weight: bold; }
    turns the page); other pages print whichever way the print dialog says. */
 .scale { margin: 0 0 8px; }
 @page { margin: 0.5in; }
+/* The Project Packet's plans, each turned its own way; a change of page name starts a new page. */
+@page landscape { size: letter landscape; }
+@page portrait { size: letter portrait; }
 @media print {
   :root { --sheet: #fff; }
   body { background: none; }
@@ -337,4 +353,10 @@ button[aria-pressed='true'] { font-weight: bold; }
   input[type='date'][value=''] { visibility: hidden; }
   ::-webkit-calendar-picker-indicator { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
+  .editor:has(.packet) header { display: none; } /* its cover says whose it is */
+  .packet > * { max-width: none; margin: 0; }
+  .packet .plan-page { break-before: page; }
+  .packet .plan-page h2 { font-size: 16px; line-height: 1.1; margin: 0; } /* as tall as the title of a plan printed alone, so as much fits */
+  .packet .landscape { page: landscape; }
+  .packet .portrait { page: portrait; }
 }

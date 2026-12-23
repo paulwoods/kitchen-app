@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import type { Change } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
@@ -12,6 +12,28 @@ export const changeName = (c: Change) => `${titled(c.kind)} ${c.name ?? label(c.
 export const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 // Dollars typed in, to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.
 export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
+
+// The header of a screen that isn't a Plan: the screen links, then its own buttons, if any, then Print.
+export function ScreenHeader({ project, screen, children }: { project: ProjectDocument; screen: Screen; children?: ReactNode }) {
+  return (
+    <header>
+      <Link href="/">← Projects</Link>
+      <h1>
+        {project.name}
+      </h1>
+      <nav aria-label="Plans">
+        {SCREENS.map((s) => (
+          <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
+            {SCREEN_TITLES[s]}
+          </Link>
+        ))}
+      </nav>
+      <span className="gap" />
+      {children}
+      <button onClick={() => print()}>Print</button>
+    </header>
+  )
+}
 
 // What a screen that isn't a Plan shares: an undo history of the Project document, Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y)
 // outside form fields, and the header with the screen links, Undo/Redo and Print. `run` applies a command and saves it.
@@ -43,27 +65,14 @@ export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocumen
   }, [])
 
   const header = (
-    <header>
-      <Link href="/">← Projects</Link>
-      <h1>
-        {project.name}
-      </h1>
-      <nav aria-label="Plans">
-        {SCREENS.map((s) => (
-          <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
-            {SCREEN_TITLES[s]}
-          </Link>
-        ))}
-      </nav>
-      <span className="gap" />
+    <ScreenHeader project={project} screen={screen}>
       <button disabled={!history.past.length} onClick={() => travel(undo)} title="Undo (Ctrl+Z)">
         Undo
       </button>
       <button disabled={!history.future.length} onClick={() => travel(redo)} title="Redo (Ctrl+Shift+Z)">
         Redo
       </button>
-      <button onClick={() => print()}>Print</button>
-    </header>
+    </ScreenHeader>
   )
   return { shown, run, header }
 }

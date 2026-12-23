@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { budget } from './domain/budget.ts'
+import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
+import { printLayout } from './domain/print.ts'
+import type { ProjectDocument } from './domain/project.ts'
+import { tasks } from './domain/tasks.ts'
+import { Page } from './LeftBar.tsx'
+import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
+import { SCREEN_TITLES } from './router.ts'
+import { money, ScreenHeader } from './useScreen.tsx'
+
+const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
+const CONTENTS = [...PLANS.map((id) => ({ id, title: SCREEN_TITLES[id] })), { id: 'changes', title: 'Changes' }]
+
+// The Project Packet: the whole Project as it stands, only to read, on screen or printed.
+export function PacketScreen({ project }: { project: ProjectDocument }) {
+  // The Project loads after the browser has looked for the section an address names.
+  useEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [])
+  const [today] = useState(() => new Date())
+  const all = tasks(project)
+  const { total } = budget(project)
+  const figures = [
+    ['Changes', changes(project).length],
+    ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
+    ['Budget expected', money.format(total.expected / 100)],
+    ['Budget paid', money.format(total.actual / 100)],
+    ['Budget still owed', money.format(total.owed / 100)],
+  ]
+  return (
+    <div className="editor">
+      <ScreenHeader project={project} screen="packet" />
+      <Page className="tasks packet">
+        <section className="cover">
+          <p>Project Packet</p>
+          <h2>{project.name}</h2>
+          <p>{today.toLocaleDateString('en-US', { dateStyle: 'long' })}</p>
+          <dl>
+            {figures.map(([name, value]) => (
+              <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+          <nav aria-label="Contents">
+            <h3>Contents</h3>
+            <ol>
+              {CONTENTS.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
+            </ol>
+          </nav>
+        </section>
+        {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
+        <div id="changes"><ChangeList project={project} /></div>
+      </Page>
+    </div>
+  )
+}
+
+// One plan; on paper, a page of its own, turned as the plan printed alone is.
+function PlanSection({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
+  const layout = printLayout(drawnPlan(project, screen).plan)
+  return (
+    <section id={screen} className={`plan-page ${layout.orientation}`}>
+      <h2>{SCREEN_TITLES[screen]}</h2>
+      <ScaleLine layout={layout} />
+      <Legend changePlan={screen === 'change-plan'} />
+      <PlanDrawing project={project} screen={screen} />
+    </section>
+  )
+}
