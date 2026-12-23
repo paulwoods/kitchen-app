@@ -38,7 +38,7 @@ export function PlanDrawing({ project, screen }: { project: ProjectDocument; scr
       width={`${paper.w}in`}
       height={`${paper.h}in`}
     >
-      <PlanShapes drawing={drawing} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
+      <PlanContents drawing={drawing} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
     </svg>
   )
 }
@@ -47,7 +47,7 @@ export function PlanDrawing({ project, screen }: { project: ProjectDocument; scr
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
 // selected, the Utility Points `linked` to it, what pressing a Plan Element does, and `children`, drawn under the Utility Points.
-type PlanShapesProps = {
+type PlanContentsProps = {
   drawing: DrawnPlan
   sheet: typeof HOME_VIEW
   upp: number
@@ -57,7 +57,7 @@ type PlanShapesProps = {
   grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   children?: ReactNode
 }
-export function PlanShapes({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanShapesProps) {
+export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   return (

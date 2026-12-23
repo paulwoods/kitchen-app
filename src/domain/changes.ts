@@ -112,7 +112,7 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
   const relocated = new Set(all.filter((c) => c.kind === 'relocate').map((c) => c.elementId))
   const marks = new Map<string, string>()
   // ponytail: a ghost keeps its old placing and knows nothing of the Proposed Plan: a ghost Wall has no Openings,
-  // and a ghost Opening is drawn on its Wall's ghost (PlanShapes looks that up by `id + WAS`), which a removed
+  // and a ghost Opening is drawn on its Wall's ghost (PlanContents looks that up by `id + WAS`), which a removed
   // Wall keeps as its own id; draw the Existing Plan's own Openings there if that misleads.
   // The Proposed Plan's Plan Elements, then its ghosts.
   const withGhosts = <T extends { id: string }>(before: T[], now: T[]): T[] => [

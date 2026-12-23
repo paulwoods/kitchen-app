@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type Poin
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { LeftBar } from './LeftBar.tsx'
-import { ChangeList, CountertopFill, DimLabel, Legend, PlanShapes } from './PlanDrawing.tsx'
+import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents } from './PlanDrawing.tsx'
 import { Link, projectPath, SCREEN_TITLES, SCREENS } from './router.ts'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
@@ -546,7 +546,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           }}
           className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
-          <PlanShapes drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab}>
+          <PlanContents drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
@@ -554,7 +554,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               linked.map((u) => (
                 <line key={u.id} x1={focus.position.x} y1={focus.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
               ))}
-          </PlanShapes>
+          </PlanContents>
           {mode === 'countertop' && outline.length >= 3 && <CountertopFill points={outline} />}
           {corners.length > 0 && (
             <polyline points={outline.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
