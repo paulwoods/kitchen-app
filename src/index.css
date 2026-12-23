@@ -11,8 +11,8 @@
   /* A data-dense dashboard: neutral grey page, white panels with hairline borders, compact type and rows, one blue
      accent. --sheet is the plan's paper: an opening's gap erases its wall by stroking in it, so it stays opaque. */
   --pad: #f5f5f5; --sheet: #fff; --grid: #e6e8eb; --grid-line: #c9d8c0; --rule: #d0d7de;
-  --ink: #24292f; --ink-soft: #57606a; --ink-muted: #636c76; --red: #b3261e;
-  --accent: #1565c0; --accent-strong: #0d47a1; --accent-soft: #e3eefb; --accent-hover: #d2e3f8; --select: var(--accent); --select-soft: #bbdefb;
+  --ink: #24292f; --ink-soft: #57606a; --ink-muted: #636c76; --placeholder: #757575; --red: #b3261e;
+  --accent: #1565c0; --accent-strong: #0d47a1; --accent-soft: #e3eefb; --accent-hover: #d2e3f8; --select: #1565c0; --select-soft: #bbdefb;
   --plan-stroke: #333; --plan-dim: #555; --plan-label: #444; /* plan symbols keep their drawing greys */
   --plan-load-bearing: #000; /* blacker than ink */
   /* What the plan draws: the bare name is its outline, or a utility service's mark; -fill is what it is filled with. */
@@ -29,7 +29,22 @@
   --ok-bg: #e8f5e9; --warn-bg: #fff8e1; --warn-fg: #8a5200; --notice-bg: #fbe9a8; --notice-fg: #4d3a00; --danger-bg: #fdecea;
   --add: #1a7f37; --remove: #c62828; --relocate: var(--select); --replace: #6a1b9a; --modify: #b26a00;
   --add-text: #146c2e; /* plan strokes need 3:1, list text 4.5:1 */
+  --remove-text: var(--remove); --relocate-text: var(--relocate); --replace-text: var(--replace);
   accent-color: var(--accent);
+}
+/* Dark mode, on screen only: print is always light. The plan keeps its colours and its white sheet. index.html sets
+   data-theme, and color-scheme with it. */
+@media screen {
+  :root[data-theme='dark'] {
+    --pad: #121212; --grid: #2e2e2e; --rule: #404040;
+    --ink: #e6e6e6; --ink-soft: #b3b3b3; --ink-muted: #a0a0a0; --placeholder: var(--ink-muted); --red: #ff8a80;
+    --accent: #64b5f6; --accent-strong: #90caf9; --accent-soft: #1a3049; --accent-hover: #22405f;
+    --on-solid: #121212;
+    --surface: #1e1e1e; --surface-hover: #2a2a2a; --row-hover: rgba(100, 181, 246, 0.08);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --ok-bg: #1a3320; --warn-bg: #362b12; --warn-fg: #f0b95a; --notice-bg: #453a10; --notice-fg: #f7e3a1; --danger-bg: #401d1b;
+    --add-text: #6fcf87; --remove-text: var(--red); --relocate-text: var(--accent); --replace-text: #ce93d8;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 13px/1.4 Archivo, "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--pad); min-height: 100vh; }
@@ -45,6 +60,7 @@ button:disabled { color: var(--ink-muted); border-color: var(--rule); cursor: de
 button[aria-pressed='true'], button[aria-pressed='true']:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 input, select { font: inherit; color: inherit; padding: 2px 6px; min-height: var(--control-h); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 input:hover, select:hover { border-color: var(--ink-soft); }
+::placeholder { color: var(--placeholder); }
 input[type='file'] { border: 0; background: none; padding: 0; }
 ::file-selector-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 2px 10px; margin-right: 8px; cursor: pointer; }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
@@ -82,9 +98,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .error { margin: 0; padding: 6px 12px; background: var(--danger-bg); color: var(--red); border-radius: var(--radius-sm); }
 .danger { color: var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.7; }
+:root[data-theme='dark'] .danger kbd { opacity: 0.85; } /* the lighter red fades sooner */
 
 .left-bar { flex: none; width: 140px; display: flex; flex-direction: column; }
-.version { margin-top: auto; padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
+.bar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
+.theme { width: var(--control-h); margin: 4px 8px 0; padding: 0; font-size: 16px; line-height: 1; }
+.version { padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
 .palette { flex: 1; min-height: 0; padding: 4px 8px; overflow-y: auto; }
 .palette summary { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; cursor: pointer; color: var(--ink-soft); }
 .palette summary::before { content: '▸'; transition: rotate 0.15s; }
@@ -149,9 +168,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .changes h3 { font-size: 0.9em; margin: 8px 0 4px; }
 .changes ul { margin: 0; padding-left: 0; list-style: none; }
 .change.add { color: var(--add-text); }
-.change.remove { color: var(--remove); }
-.change.relocate { color: var(--relocate); }
-.change.replace { color: var(--replace); }
+.change.remove { color: var(--remove-text); }
+.change.relocate { color: var(--relocate-text); }
+.change.replace { color: var(--replace-text); }
 .change.modify { color: var(--warn-fg); }
 .changes .differences { padding-left: 1em; font-size: 0.9em; }
 .changes li { display: flow-root; margin-bottom: 2px; }
@@ -170,7 +189,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .tasks form { display: flex; gap: 6px; margin-top: 12px; }
 .tasks form input { flex: 1; }
 .editor header .gap { flex: 1; }
-.changes li.active { border-left: 3px solid var(--select); padding-left: 6px; margin-left: -9px; }
+.changes li.active { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
 /* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
 .change-plan .add { --change: var(--add); } .change-plan .remove { --change: var(--remove); } .change-plan .relocate { --change: var(--relocate); }
 .change-plan .replace { --change: var(--replace); } .change-plan .modify { --change: var(--modify); }
@@ -251,7 +270,7 @@ button[aria-pressed='true'] { font-weight: bold; }
 .legend-panel summary { cursor: pointer; font-weight: 600; }
 .legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
-.workspace .legend svg, .legend svg { flex: none; width: 27px; height: 18px; background: none; }
+.workspace .legend svg, .legend svg { flex: none; width: 27px; height: 18px; background: var(--sheet); }
 
 /* A phone's width cannot fit palette, plan and inspector side by side: stack them, or the plan's
    flex item collapses to zero and no one can draw. */
@@ -261,9 +280,10 @@ button[aria-pressed='true'] { font-weight: bold; }
   .workspace aside { width: auto; }
   /* The stacked panels would squeeze the palette to nothing in 100vh: let the page scroll instead. */
   .editor { height: auto; min-height: 100vh; }
-  /* No bar: the palette is a strip at the top and the version is the page's last line. */
+  /* No bar: the palette is a strip at the top and the version is the page's last line, the theme button beside it. */
   .left-bar { display: contents; }
-  .version { order: 1; }
+  .bar-foot { order: 1; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-end; }
+  .theme { margin: 0; }
   .palette { flex: none; max-height: 25vh; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
   #root > .page { padding: 0; gap: 0; }
   .home { flex: none; align-self: stretch; }

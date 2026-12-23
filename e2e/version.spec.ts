@@ -10,6 +10,9 @@ async function expectVersionInPlace(page: Page) {
   await expect(version).toBeVisible({ timeout: 10_000 })
   const { width, height } = page.viewportSize()!
   const box = (await version.boundingBox())!
+  const theme = page.getByRole('button', { name: 'Switch to dark mode' })
+  await expect(theme).toBeVisible()
+  const button = (await theme.boundingBox())!
   if (width > 700) {
     await expect(version).toBeInViewport({ ratio: 1 })
     expect(box.y + box.height).toBeGreaterThan(height - 40)
@@ -17,10 +20,14 @@ async function expectVersionInPlace(page: Page) {
     expect(bar.width).toBe(140)
     expect(bar.x).toBeLessThan(20)
     expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width)
+    expect(button.y + button.height).toBeLessThanOrEqual(box.y) // just above it
+    expect(button.y + button.height).toBeGreaterThan(box.y - 10)
   } else {
     const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
     expect(box.y + box.height).toBeGreaterThan(pageHeight - 40)
     expect(box.height).toBeLessThan(30)
+    expect(button.x).toBeGreaterThanOrEqual(box.x + box.width) // beside it
+    expect(button.y + button.height).toBeGreaterThan(pageHeight - 40)
   }
 }
 
@@ -33,6 +40,7 @@ for (const screen of ['existing', 'proposed', 'change-plan', 'tasks', 'subcontra
     await expectVersionInPlace(page)
     await page.emulateMedia({ media: 'print' })
     await expect(page.getByText(VERSION, { exact: true })).toBeHidden()
+    await expect(page.locator('.theme')).toBeHidden()
   })
 }
 
@@ -53,6 +61,7 @@ test('the Project list shows the version', async ({ page }) => {
   await expectVersionInPlace(page)
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText(VERSION, { exact: true })).toBeHidden()
+  await expect(page.locator('.theme')).toBeHidden()
 })
 
 test('a missing Project shows the version', async ({ page }) => {

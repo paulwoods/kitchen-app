@@ -1,5 +1,24 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { test, projectPath } from './fixtures'
+
+// The page, already in print media, prints the same when the screen is dark. Chromium can round an edge pixel by 1 in
+// 255 from one paint to the next, light to light too, so that much is let by and nothing more.
+async function expectSameFromDark(page: Page) {
+  const print = async () => (await page.screenshot({ fullPage: true, animations: 'disabled' })).toString('base64')
+  const light = await print()
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const furthest = await page.evaluate(async (pngs) => {
+    const [a, b] = await Promise.all(pngs.map(async (png) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob())
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return context.getImageData(0, 0, image.width, image.height).data
+    }))
+    return a.length === b.length ? a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0) : Infinity
+  }, [light, await print()])
+  expect(furthest).toBeLessThanOrEqual(1)
+}
 
 // Printed pages: the plan prints through the browser's beforeprint event, so the test raises it the way
 // the browser does, with print media emulated. The Subcontractor sheet is state-driven.
@@ -42,4 +61,16 @@ test("a Subcontractor's Tasks print as a sheet", async ({ page, projectId }) => 
   await expect(page.locator('h2', { hasText: 'Tasks for' })).toBeVisible()
   await page.emulateMedia({ media: 'print' }) // after the click: print CSS hides its button
   await expect(page).toHaveScreenshot()
+  await expectSameFromDark(page)
 })
+
+for (const screen of ['', 'existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
+  test(`${screen || 'projects list'} prints from dark mode as from light`, async ({ page, projectId }) => {
+    await page.goto(screen ? projectPath(projectId, screen) : '/')
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 })
+    await page.evaluate(() => document.fonts.ready)
+    await page.emulateMedia({ media: 'print' })
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+    await expectSameFromDark(page)
+  })
+}
