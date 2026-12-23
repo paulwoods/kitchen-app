@@ -80,7 +80,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       </defs>
       <rect x={sheet.x} y={sheet.y} width={sheet.w} height={sheet.h} fill={`url(#${idPrefix}grid)`} />
       {plan.spaces.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="space" label={a.name} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="space" label={a.name} detail={a.ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(a.ceilingHeight)}`} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
       ))}
       {plan.flooring.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
@@ -192,8 +192,8 @@ export function CountertopFill({ points, idPrefix = '' }: { points: Point[]; idP
   )
 }
 
-// A Countertop, Flooring or Space: selected by its outline (and label), so clicks inside reach what sits on it.
-function AreaShape({ points, kind, idPrefix, className, label, selected, onPointerDown }: { points: Point[]; kind: 'countertop' | 'flooring' | 'space'; idPrefix?: string; className?: string; label?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+// A Countertop, Flooring or Space: selected by its outline (and label, with any `detail` on a line below), so clicks inside reach what sits on it.
+function AreaShape({ points, kind, idPrefix, className, label, detail, selected, onPointerDown }: { points: Point[]; kind: 'countertop' | 'flooring' | 'space'; idPrefix?: string; className?: string; label?: string; detail?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
   const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
   return (
     <g onPointerDown={onPointerDown} className={`area ${kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
@@ -201,7 +201,12 @@ function AreaShape({ points, kind, idPrefix, className, label, selected, onPoint
       <polygon points={points.map((q) => `${q.x},${q.y}`).join(' ')} />
       {label && (
         <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
-          {label}
+          {detail ? (
+            <>
+              <tspan x={mid.x} dy="-0.6em">{label}</tspan>
+              <tspan x={mid.x} dy="1.2em">{detail}</tspan>
+            </>
+          ) : label}
         </text>
       )}
     </g>

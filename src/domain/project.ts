@@ -49,7 +49,7 @@ export type Box = Cabinet | Appliance | Fixture
 // so they can't tell whether a resized one also moved.
 export type Countertop = { id: string; replaces?: string; points: Point[]; movedBy?: Point; height: number; material?: string } // height: the counter top, off the floor; material: e.g. "quartz", so a new surface is a Modify
 export type Flooring = { id: string; replaces?: string; points: Point[]; material: string }
-export type Space = { id: string; points: Point[]; name: string }
+export type Space = { id: string; points: Point[]; name: string; ceilingHeight?: number } // ceilingHeight: absent until measured, never assumed
 
 export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register'
 // `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
@@ -1037,6 +1037,16 @@ export function setSpaceName(plan: Plan, id: string, name: string): Plan {
   return n ? withPlan(plan, { spaces: plan.spaces.map((s) => (s.id === id ? { ...s, name: n } : s)) }) : plan
 }
 
+// Sets a Space's Ceiling Height; `undefined` clears it.
+export function setCeilingHeight(plan: Plan, id: string, height: number | undefined): Plan {
+  if (height !== undefined && !isPositive(height)) return plan
+  const set = (s: Space): Space => {
+    const { ceilingHeight: _, ...rest } = s
+    return height === undefined ? rest : { ...rest, ceilingHeight: height }
+  }
+  return withPlan(plan, { spaces: plan.spaces.map((s) => (s.id === id ? set(s) : s)) })
+}
+
 // Area-weighted centroid. ponytail: can fall outside a strongly L- or U-shaped area; use a pole of inaccessibility then.
 function centroid(pts: Point[]): Point {
   const a = signedArea(pts)
@@ -1076,6 +1086,23 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
     if (holding.length) return holding.reduce((a, b) => (Math.abs(signedArea(b.points)) < Math.abs(signedArea(a.points)) ? b : a))
   }
   return undefined
+}
+
+// How high off the floor a Plan Element's top is; undefined for a Countertop, Flooring or Wall, never checked against a ceiling.
+function topOf(plan: Plan, id: string): number | undefined {
+  const box = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
+  if (box) return box.elevation + box.height
+  const o = plan.openings.find((o) => o.id === id)
+  if (o) return o.sillHeight + o.height
+  return plan.utilityPoints.find((u) => u.id === id)?.height
+}
+
+// A Plan Element whose top is above the ceiling of the Space it is in, if that is known. Only a warning: nothing is refused.
+export function tooTall(plan: Plan, id: string): { top: number; space: string; ceiling: number } | undefined {
+  const top = topOf(plan, id)
+  const space = spaceOf(plan, id)
+  if (top === undefined || space?.ceilingHeight === undefined || top <= space.ceilingHeight) return undefined
+  return { top, space: space.name, ceiling: space.ceilingHeight }
 }
 
 // A material is trimmed; a blank one clears it.

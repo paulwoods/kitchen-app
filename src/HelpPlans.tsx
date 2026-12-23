@@ -145,9 +145,19 @@ export const ExistingHelp = () => (
           <td>How many Cabinets it spans, a length for each <b>Side</b>, <b>Counter height</b> and <b>Material</b>.</td>
         </tr>
         <tr><th scope="row">Flooring</th><td><b>Material</b>. It can't be blank.</td></tr>
-        <tr><th scope="row">Space</th><td><b>Name</b>. It can't be blank.</td></tr>
+        <tr><th scope="row">Space</th><td><b>Name</b>, which can't be blank, and <b>Ceiling height</b>. Leave that blank until you have measured it.</td></tr>
       </tbody>
     </table>
+
+    <h3>Check that everything fits under the ceiling</h3>
+    <ol>
+      <li>Click a Space on its outline or its label.</li>
+      <li>Type its <b>Ceiling height</b> and press <kbd>Enter</kbd>. If the ceiling slopes, use its lowest height. It shows under the Space's name on the plan, on screen and in print.</li>
+    </ol>
+    <p>
+      From then on, a Cabinet, Appliance, Fixture, Opening or Utility Point that reaches above the ceiling says so in its panel, such as <b>“Too tall: its top is at 96", but the Kitchen's ceiling is
+      90".”</b> It is only a warning. Check its <b>Height</b> and its <b>Height off floor</b> or <b>Sill height</b>, or the Ceiling Height. Clear the field to go back to having none.
+    </p>
 
     <h3>Set the Sides of a Countertop</h3>
     <p>

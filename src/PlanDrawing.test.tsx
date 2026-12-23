@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawWall, editPlan, moveElement, placeElement } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, moveElement, placeElement, setCeilingHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -69,4 +69,12 @@ it('lists the Changes of a Project with nothing to press', () => {
 it('says there are no Changes yet, without asking for an edit', () => {
   const html = renderToStaticMarkup(<ChangeList project={createProject('p', 'Kitchen')} />)
   expect(html).toContain('<p>None yet.</p>')
+})
+
+it("shows a Space's Ceiling Height under its name, and only its name without one", () => {
+  const spaced = editPlan(room, 'existing', (p) => drawSpace(p, 'k', [{ x: 0, y: 0 }, { x: 20 * FOOT, y: 0 }, { x: 20 * FOOT, y: 12 * FOOT }], 'Dining'))
+  const drawn = (doc: typeof room) => renderToStaticMarkup(<PlanDrawing project={doc} screen="existing" />)
+  expect(drawn(spaced)).toContain('>Dining</text>')
+  expect(drawn(spaced)).not.toContain('Ceiling')
+  expect(drawn(editPlan(spaced, 'existing', (p) => setCeilingHeight(p, 'k', 90 * 16)))).toMatch(/>Dining<\/tspan><tspan[^>]*>Ceiling 90&quot;<\/tspan>/)
 })

@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { test, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
@@ -618,4 +618,49 @@ test("on the Change Plan a Countertop's outline has its Change Kind's colour, an
   const ghost = page.locator('.workspace > svg g.area.countertop.ghost')
   await expect(ghost).toHaveCSS('opacity', '0.5')
   await expect(ghost.locator('.countertop-fill')).toHaveCount(1)
+})
+
+// The panel of the fixture's Kitchen, opened by its name on the plan.
+const openKitchen = async (page: Page) => {
+  await page.locator('.workspace > svg .area.space').getByText('Kitchen').last().click()
+  await expect(page.locator('aside h2').first()).toHaveText('Space')
+}
+
+test('a Ceiling Height is set, warns of what is too tall for it, and is cleared', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const label = page.locator('.workspace > svg .area.space .area-label')
+  const ceiling = page.getByLabel('Ceiling height')
+  await expect(label).toHaveText('Kitchen')
+  await openKitchen(page)
+  await expect(ceiling).toHaveValue('')
+  for (const bad of ['tall', '0', '-90']) {
+    await ceiling.fill(bad)
+    await ceiling.press('Enter')
+    await expect(ceiling).toHaveAttribute('aria-invalid', 'true')
+    await expect(label).toHaveText('Kitchen')
+  }
+  await ceiling.fill("5'")
+  await ceiling.press('Enter')
+  await expect(ceiling).toHaveValue('60"')
+  await expect(label.locator('tspan')).toHaveText(['Kitchen', 'Ceiling 60"'])
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(label).toHaveText('Kitchen')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(label).toContainText('Ceiling 60"')
+
+  await page.locator('g.box.fridge rect').click()
+  const tall = page.locator('aside .too-tall')
+  const height = page.getByLabel('Height', { exact: true })
+  await height.fill('61')
+  await height.press('Enter')
+  await expect(tall).toHaveText('Too tall: its top is at 61", but the Kitchen\'s ceiling is 60".')
+  await height.fill('60')
+  await height.press('Enter')
+  await expect(height).toHaveValue('60"')
+  await expect(tall).toHaveCount(0)
+
+  await openKitchen(page)
+  await ceiling.fill('')
+  await ceiling.press('Enter')
+  await expect(label).toHaveText('Kitchen')
 })

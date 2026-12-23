@@ -35,6 +35,7 @@ import {
   setBoxSize,
   setBoxFinish,
   replaceElement,
+  setCeilingHeight,
   setCountertopHeight,
   setCountertopMaterial,
   setFlooringMaterial,
@@ -56,6 +57,7 @@ import {
   servedElements,
   type Plan,
   spaceOf,
+  tooTall,
   type Box,
   type ElementKind,
   type OpeningKind,
@@ -449,7 +451,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         }}
       />
     ))
-  const spaceLine = (id: string) => <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
+  const spaceLine = (id: string) => {
+    const tall = tooTall(plan, id)
+    return (
+      <>
+        <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
+        {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
+      </>
+    )
+  }
   const elementActions = (what: string) => (
     <>
       {screen === 'proposed' && !wall && !space && (
@@ -686,6 +696,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <>
               <h2>Space</h2>
               {textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))}
+              <Field // blank until measured, and blank again clears it
+                key={`${selected}-ceiling-${space.ceilingHeight}`}
+                label="Ceiling height"
+                value={space.ceilingHeight === undefined ? '' : formatLength(space.ceilingHeight)}
+                commit={(t) => {
+                  const v = t.trim() ? parseLength(t) : undefined
+                  return v !== null && apply(edit(setCeilingHeight, space.id, v))
+                }}
+              />
               {elementActions('Space')}
             </>
           ) : isAreaTool(mode) ? (

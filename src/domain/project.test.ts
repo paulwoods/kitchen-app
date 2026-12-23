@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -1410,5 +1410,69 @@ describe('restoring a Plan Element removed from the Proposed Plan', () => {
       expect(restoreRefusal(d, id)).toBe('Only a Plan Element removed from the Proposed Plan can be restored')
       expect(restoreElement(d, id)).toBe(d)
     }
+  })
+})
+
+describe('Ceiling Height', () => {
+  const square = (x: number) => [{ x, y: 0 }, { x: x + 120 * IN, y: 0 }, { x: x + 120 * IN, y: 120 * IN }, { x, y: 120 * IN }]
+  const kitchen = drawSpace(EMPTY, 'k', square(0), 'Kitchen')
+  const ceiling = (plan: Plan) => plan.spaces[0].ceilingHeight
+
+  it('is unknown until set, and can be cleared again', () => {
+    expect(ceiling(kitchen)).toBeUndefined()
+    const set = setCeilingHeight(kitchen, 'k', 90 * IN)
+    expect(ceiling(set)).toBe(90 * IN)
+    expect(setCeilingHeight(set, 'k', undefined)).toEqual(kitchen)
+  })
+
+  it('refuses a zero or negative height', () => {
+    expect(setCeilingHeight(kitchen, 'k', 0)).toBe(kitchen)
+    expect(setCeilingHeight(kitchen, 'k', -16)).toBe(kitchen)
+  })
+
+  it('a Correction carries into the Proposed Plan only where that height is untouched', () => {
+    const correct = (doc: ProjectDocument, height?: number) => editPlan(doc, 'existing', (p) => setCeilingHeight(p, 'k', height))
+    // The Proposed Plan is stored apart by a rename, which leaves the height untouched.
+    const renamed = editPlan(project(kitchen), 'proposed', (p) => setSpaceName(p, 'k', 'Kitchen-diner'))
+    const measured = correct(renamed, 90 * IN)
+    expect(proposedPlan(measured).spaces[0]).toMatchObject({ name: 'Kitchen-diner', ceilingHeight: 90 * IN })
+    expect(ceiling(proposedPlan(correct(measured)))).toBeUndefined()
+    const raised = editPlan(measured, 'proposed', (p) => setCeilingHeight(p, 'k', 96 * IN))
+    expect(ceiling(proposedPlan(correct(raised, 91 * IN)))).toBe(96 * IN)
+  })
+
+  describe('too tall', () => {
+    const at = { x: 60 * IN, y: 60 * IN }
+    const under = (height: number, plan: Plan) => setCeilingHeight(plan, 'k', height * IN)
+    // A tall Cabinet whose top is at 96": 84" high, 12" off the floor.
+    const tall = setBoxSize(placeElement(kitchen, 'c', 'tall-cabinet', at), 'c', { height: 84 * IN, elevation: 12 * IN })
+
+    it('an item whose top is above the ceiling of its Space is, by its top and that ceiling', () => {
+      expect(tooTall(under(90, tall), 'c')).toEqual({ top: 96 * IN, space: 'Kitchen', ceiling: 90 * IN })
+    })
+
+    it('one exactly as high as the ceiling is not', () => {
+      expect(tooTall(under(96, tall), 'c')).toBeUndefined()
+    })
+
+    it('nor is one outside every Space, or in a Space with no Ceiling Height', () => {
+      expect(tooTall(tall, 'c')).toBeUndefined()
+      expect(tooTall(under(90, moveElement(tall, 'c', { x: 200 * IN, y: 0 })), 'c')).toBeUndefined()
+    })
+
+    it('covers Appliances, Fixtures, Openings by sill plus height, and Utility Points by height off floor', () => {
+      let plan = placeElement(drawWall(kitchen, 'w', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o', 'window', { x: 60 * IN, y: 0 })
+      plan = setOpeningSize(plan, 'o', { sillHeight: 40 * IN, height: 51 * IN })
+      plan = setUtilityPoint(placeElement(plan, 'u', 'light', at), 'u', { height: 92 * IN })
+      plan = setBoxSize(placeElement(plan, 'a', 'hood', at), 'a', { height: 30 * IN, elevation: 63 * IN })
+      plan = under(90, setBoxSize(placeElement(plan, 's', 'sink', at), 's', { height: 10 * IN, elevation: 84 * IN }))
+      expect(['o', 'u', 'a', 's'].map((id) => tooTall(plan, id)?.top)).toEqual([91 * IN, 92 * IN, 93 * IN, 94 * IN])
+    })
+
+    it('Countertops and Walls are never checked', () => {
+      const plan = drawCountertop(placeElement(drawWall(kitchen, 'w', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'b', 'base-cabinet', at), 't', square(0))
+      expect(['w', 't'].map((id) => tooTall(under(1, plan), id))).toEqual([undefined, undefined])
+      expect(plan.countertops).toHaveLength(1)
+    })
   })
 })
