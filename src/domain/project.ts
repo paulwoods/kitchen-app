@@ -262,7 +262,15 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
 // It needs both plans to know whether the Correction can be carried (`refusal`), so it is not a plain command.
 export function joinWalls(doc: ProjectDocument, id: string, end: WallJoin['end']): ProjectDocument {
   const join = wallJoins(doc, id).find((j) => j.end === end)
-  return join && !join.refused ? editPlan(doc, 'existing', (plan) => joinOnPlan(plan, id, join.otherId, end)) : doc
+  if (!join || join.refused) return doc
+  const next = editPlan(doc, 'existing', (plan) => joinOnPlan(plan, id, join.otherId, end))
+  if (!doc.proposedPlan || !next.proposedPlan) return next
+  // A door on a Wall that ran the other way was turned round. On the Proposed Plan each turns from its own direction: one
+  // its type has no use for may differ there, and so was not carried.
+  const doorIn = (p: Plan, id: string) => p.openings.find((o): o is Door => o.id === id && o.kind === 'door')
+  const turned = (d: Door) => doorIn(doc.existingPlan, d.id)?.side !== doorIn(next.existingPlan, d.id)?.side
+  const openings = next.proposedPlan.openings.map((o) => (o.kind === 'door' && turned(o) ? { ...o, ...flipped(doorIn(doc.proposedPlan!, o.id)!) } : o))
+  return { ...next, proposedPlan: { ...next.proposedPlan, openings } }
 }
 
 function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end']): Plan {

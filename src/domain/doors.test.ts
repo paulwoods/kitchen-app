@@ -164,6 +164,16 @@ describe('Door Type', () => {
     expect([...affectedTasks(retype(done, 'proposed', 'double-swing'))]).toEqual(['modify:d/Change Door'])
   })
 
+  it('a direction only the Proposed Plan remembers turns with a Wall joined the other way round', () => {
+    const facing = drawWall(drawWall(createProject('p', 'k').existingPlan, 'a', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'b', { x: 240 * IN, y: 0 }, { x: 120 * IN, y: 0 })
+    const double = { ...createProject('p', 'k'), existingPlan: setDoorType(placeElement(facing, 'd', 'door', { x: 180 * IN, y: 0 }), 'd', 'double-swing') }
+    const hidden = retype(flip(retype(double, 'proposed', 'swing'), 'proposed', 'hinge'), 'proposed', 'double-swing')
+    const joined = joinWalls(hidden, 'a', 'end')
+    expect(changes(joined)).toEqual([])
+    expect(doorOf(joined.existingPlan)).toMatchObject({ hinge: 'end', side: -1 })
+    expect(doorOf(joined.proposedPlan!)).toMatchObject({ hinge: 'start', side: -1 })
+  })
+
   it('an unknown one is refused, and a door saved without one is Swing', () => {
     const typed = (doorType?: unknown) => ({ ...project, existingPlan: { ...project.existingPlan, openings: [{ ...doorOf(project.existingPlan), doorType }] } })
     for (const bad of ['revolving', 'toString', 3, null]) expect(() => importProject(JSON.stringify(typed(bad)))).toThrow('not a Kitchen Remodel Project')
