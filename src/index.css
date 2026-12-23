@@ -116,6 +116,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .left-bar { flex: none; width: 140px; display: flex; flex-direction: column; }
 .bar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
 .theme { width: var(--control-h); margin: 4px 8px 0; padding: 0; font-size: 16px; line-height: 1; }
+.help-link { padding: 4px 8px; }
 .version { padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
 .palette { flex: 1; min-height: 0; padding: 4px 8px; overflow-y: auto; }
 .palette summary { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; cursor: pointer; color: var(--ink-soft); }
@@ -312,6 +313,21 @@ button[aria-pressed='true'] { font-weight: bold; }
 .packet .quotes caption { white-space: normal; }
 .packet .quotes { min-width: min(100%, 480px); } /* room for its caption */
 
+/* The Help page: made to be read, so larger and airier than the screens it explains. */
+.help { font-size: 15px; line-height: 1.5; }
+.help section { border-top: 1px solid var(--rule); margin-top: 28px; }
+.help h2 { font-size: 20px; line-height: 1.2; margin: 14px 0 8px; }
+.help nav h2 { font-size: 15px; margin: 0; }
+.help h3 { font-size: 16px; line-height: 1.2; margin: 22px 0 4px; }
+.help p { margin: 6px 0; }
+.help :is(ol, ul):not(.legend) { margin: 6px 0; padding-left: 24px; }
+.help li { margin: 3px 0; }
+.help-note { padding: 6px 10px; background: var(--accent-soft); border-radius: var(--radius-sm); }
+.help kbd { font: inherit; font-size: 0.9em; white-space: nowrap; padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); }
+.help table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.help :is(th, td) { padding: 4px 8px 4px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); }
+.help tbody th { font-weight: 600; }
+
 /* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
 .legend-panel { margin-bottom: 12px; }
 .legend-panel summary { cursor: pointer; font-weight: 600; }
@@ -331,6 +347,7 @@ button[aria-pressed='true'] { font-weight: bold; }
   .left-bar { display: contents; }
   .bar-foot { order: 1; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-end; }
   .theme { margin: 0; }
+  .help-link { display: flex; align-items: center; min-height: var(--control-h); }
   .palette { flex: none; max-height: 25vh; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
   #root > .page { padding: 0; gap: 0; }
   .home { flex: none; align-self: stretch; }
@@ -368,6 +385,10 @@ button[aria-pressed='true'] { font-weight: bold; }
   ::-webkit-calendar-picker-indicator { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
   .editor:has(.packet) header { display: none; } /* its cover says whose it is */
+  .help { max-width: none; margin: 0; padding: 0; font-size: 11pt; }
+  .help :is(h2, h3) { break-after: avoid; }
+  .help :is(li, tr, .help-note) { break-inside: avoid; }
+  .help-note { background: none; border-left: 2px solid var(--rule); border-radius: 0; }
   .packet > * { max-width: none; margin: 0; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .packet .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */

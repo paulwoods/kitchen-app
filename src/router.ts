@@ -1,12 +1,13 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 
-// ponytail: hand-rolled router; every route is `/` or `/projects/:id/:screen`. Switch to a library if that stops holding.
+// ponytail: hand-rolled router; every route is `/`, `/help` or `/projects/:id/:screen`. Switch to a library if that stops holding.
 export const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet'] as const
 export type Screen = (typeof SCREENS)[number]
 export const SCREEN_TITLES: Record<Screen, string> = { existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
 
 export type Route =
   | { name: 'list' }
+  | { name: 'help' }
   | { name: 'project'; projectId: string; screen: Screen }
   | { name: 'redirect'; to: string }
 
@@ -15,6 +16,7 @@ export const projectPath = (projectId: string, screen: Screen = 'existing') =>
 
 export function parseRoute(path: string): Route {
   if (path === '/') return { name: 'list' }
+  if (/^\/help\/?$/.test(path)) return { name: 'help' }
   const m = /^\/projects\/([^/]+)(?:\/([^/]*))?\/?$/.exec(path)
   if (!m) return { name: 'redirect', to: '/' }
   const projectId = decodeURIComponent(m[1])

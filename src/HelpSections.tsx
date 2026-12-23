@@ -1,0 +1,153 @@
+import type { ComponentType } from 'react'
+import { BudgetHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
+import { Note, To } from './helpParts.tsx'
+import { ChangePlanHelp, ExistingHelp, ProposedHelp } from './HelpPlans.tsx'
+import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
+
+// What the Help page says, apart from the page itself, so a test can read it. A Screen with no section here is a type error.
+const SCREEN_HELP: Record<Screen, ComponentType> = {
+  existing: ExistingHelp,
+  proposed: ProposedHelp,
+  'change-plan': ChangePlanHelp,
+  tasks: TasksHelp,
+  subcontractors: SubcontractorsHelp,
+  purchases: PurchasesHelp,
+  permits: PermitsHelp,
+  budget: BudgetHelp,
+  packet: PacketHelp,
+}
+export const HELP: { id: string; title: string; Body: ComponentType }[] = [
+  { id: 'start', title: 'Getting started', Body: StartHelp },
+  { id: 'projects', title: 'Project list', Body: ProjectsHelp },
+  ...SCREENS.map((id) => ({ id, title: SCREEN_TITLES[id], Body: SCREEN_HELP[id] })),
+]
+
+export const HelpSections = () =>
+  HELP.map(({ id, title, Body }) => (
+    <section key={id} id={id}>
+      <h2>{title}</h2>
+      <Body />
+    </section>
+  ))
+
+function StartHelp() {
+  return (
+    <>
+      <p>
+        This app helps you, the Owner-Builder, plan a kitchen remodel and run it as your own general contractor. You draw the kitchen twice, as it is and as you
+        want it, and the app works out the rest from the differences.
+      </p>
+      <h3>From plans to a finished kitchen</h3>
+      <ol>
+        <li>On the <a href="#projects">Project list</a>, create a Project: one kitchen remodel.</li>
+        <li>Measure your kitchen and draw it on the <To screen="existing" />.</li>
+        <li>Turn the <To screen="proposed" /> into the kitchen you want. Each difference between the two plans becomes a Change, such as a Wall removed or a sink moved.</li>
+        <li>Check every Change on the <To screen="change-plan" />.</li>
+        <li>The Changes make your <To screen="tasks" />. Schedule them, then record <To screen="subcontractors" /> and the Quotes they give you.</li>
+        <li>The Changes also make your <To screen="purchases" /> and suggest <To screen="permits" />. Order the one and apply for the other in good time.</li>
+        <li>The accepted Quotes, prices and fees add up in the <To screen="budget" />. Record what you pay there. The <To screen="packet" /> puts the whole Project in one document.</li>
+      </ol>
+      <Note>You can go back and edit the plans at any time. The Tasks, Purchases and Permit suggestions follow, and work already done or ordered that no longer matches is flagged in red.</Note>
+
+      <h3>Saving</h3>
+      <p>There is no Save button: every edit is saved to the server as you make it. If a save goes wrong, a red message appears at the top of the page.</p>
+      <ul>
+        <li><b>“Not saved yet — retrying…”</b> The app can't reach the server and keeps trying. Leave the page open until the message goes; closing it loses the unsaved edits.</li>
+        <li>
+          <b>“Not saved: this Project was changed on another device.”</b> The Project was also edited somewhere else, perhaps in another tab. Press <b>Reload</b> to see
+          the latest, then make your last edit again. Nothing more is saved until you reload.
+        </li>
+        <li><b>“Not saved: the server refused this Project.”</b> Press <b>Reload</b> to see what is saved, and make your last edit again.</li>
+        <li><b>“Could not open saved Projects.”</b> The server can't be reached. Your Projects are still there: reload the page in a while.</li>
+      </ul>
+
+      <h3>Undo and Redo</h3>
+      <p>
+        Every Project screen you can edit has <b>Undo</b> and <b>Redo</b> buttons. You can also press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> to
+        redo (<kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac). While you are typing in a field, those keys undo your typing instead.
+      </p>
+      <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh.</Note>
+
+      <h3>Typing in a field</h3>
+      <p>A field on a plan or in a list takes effect when you press <kbd>Enter</kbd> or click elsewhere. On a plan, a red outline means the value can't be used, and the old one still stands.</p>
+
+      <h3>Typing lengths</h3>
+      <p>Type lengths in feet and inches or in inches alone. The app shows them all in inches, to the nearest 1/16".</p>
+      <table>
+        <thead>
+          <tr><th scope="col">You type</th><th scope="col">You get</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">10' 4 1/2"</th><td>124 1/2"</td></tr>
+          <tr><th scope="row">16'</th><td>192"</td></tr>
+          <tr><th scope="row">124.5</th><td>124 1/2" (a plain number is inches)</td></tr>
+          <tr><th scope="row">3/16"</th><td>3/16"</td></tr>
+        </tbody>
+      </table>
+      <p>Metric lengths, such as 2 m, are not understood.</p>
+
+      <h3>Printing</h3>
+      <p>
+        Every Project screen has a <b>Print</b> button. It prints the page without its buttons, always in light colours. Choose “Save as PDF” in your browser's print window to keep
+        a copy instead. Plans print to scale: see the <To screen="existing" />.
+      </p>
+
+      <h3>Light and dark</h3>
+      <p>The ☾ or ☀ button by the version number switches between light and dark mode. Until you press it, the app follows your device.</p>
+    </>
+  )
+}
+
+function ProjectsHelp() {
+  return (
+    <>
+      <p>The Project list is the first page of the app. It holds all your Projects. A Project is one kitchen remodel. To come back here from a Project, press <b>← Projects</b> at the top left.</p>
+      <h3>Create a Project</h3>
+      <ol>
+        <li>Type a name in <b>Project name</b>.</li>
+        <li>Press <b>New Project</b>. The new Project opens at its empty <To screen="existing" />.</li>
+      </ol>
+      <h3>Open a Project</h3>
+      <p>Press <b>Open</b> beside its name. It opens at its Existing Plan; the links along the top go to its other screens. You can bookmark any of them.</p>
+      <h3>Rename a Project</h3>
+      <ol>
+        <li>Click its name in the list and type the new one.</li>
+        <li>Press <kbd>Enter</kbd>, or click elsewhere.</li>
+      </ol>
+      <p>A Project must have a name: if you empty the field, the old name is kept, and shows again when you reload the page.</p>
+      <h3>Try another design</h3>
+      <p>
+        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and compare.
+      </p>
+      <h3>Keep a backup, or move a Project elsewhere</h3>
+      <ol>
+        <li>Press <b>Export</b>. Your browser downloads the whole Project as a file named after it, ending in .json.</li>
+        <li>To bring it back, press <b>Import JSON…</b> and choose the file.</li>
+      </ol>
+      <p>An import never overwrites anything: if the Project is still in the list, the imported one is added beside it. “Could not import…” means the file is not a Project from this app, or is damaged. Export it again, or choose another file.</p>
+      <h3>Delete a Project</h3>
+      <ol>
+        <li>Press <b>Delete</b>.</li>
+        <li>Press <b>Delete for good</b> to go ahead, or <b>Keep</b> to change your mind.</li>
+      </ol>
+      <Note>There is no Undo on this page. A deleted Project is gone, so export it first if you might want it again.</Note>
+    </>
+  )
+}
+
+function PacketHelp() {
+  return (
+    <>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Changes, and every list from Tasks to Budget.</p>
+      <h3>Read it</h3>
+      <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
+      <h3>Print it or save it</h3>
+      <ol>
+        <li>Press <b>Print</b>.</li>
+        <li>Choose your printer, or “Save as PDF”.</li>
+        <li>Print at 100% (actual size), so the plans come out to scale.</li>
+      </ol>
+      <Note>It holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, print their Tasks from <To screen="subcontractors" />.</Note>
+    </>
+  )
+}

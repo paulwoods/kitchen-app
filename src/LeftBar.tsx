@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { version } from '../package.json'
+import { parseRoute, usePath } from './router.ts'
 import { chooseTheme, useTheme } from './theme.ts'
 
 // Shows the theme it switches to. U+FE0E keeps the sun a plain glyph, not an emoji.
@@ -13,11 +14,19 @@ function ThemeButton() {
   )
 }
 
-export function LeftBar({ children }: { children?: ReactNode }) {
+// Opens Help in a new tab, so nothing on this page is lost, at the section `at`: this screen's, unless told otherwise.
+function HelpLink({ at }: { at?: string }) {
+  const route = parseRoute(usePath())
+  const section = at ?? (route.name === 'project' ? route.screen : route.name === 'list' ? 'projects' : '')
+  return <a className="help-link" href={`/help${section && `#${section}`}`} target="_blank" title="Opens in a new tab">Help</a>
+}
+
+export function LeftBar({ children, helpAt }: { children?: ReactNode; helpAt?: string }) {
   return (
     <div className="left-bar">
       {children}
       <div className="bar-foot">
+        <HelpLink at={helpAt} />
         <ThemeButton />
         <small className="version">v{version}</small>
       </div>
@@ -26,10 +35,10 @@ export function LeftBar({ children }: { children?: ReactNode }) {
 }
 
 // A page with no palette: an empty left bar beside its main content.
-export function Page({ className, children }: { className: string; children: ReactNode }) {
+export function Page({ className, children, helpAt }: { className: string; children: ReactNode; helpAt?: string }) {
   return (
     <div className="page">
-      <LeftBar />
+      <LeftBar helpAt={helpAt} />
       <main className={className}>{children}</main>
     </div>
   )

@@ -5,6 +5,7 @@ import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
+import { HelpScreen } from './HelpScreen.tsx'
 import { Page } from './LeftBar.tsx'
 import { PacketScreen } from './PacketScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
@@ -52,7 +53,9 @@ export default function App() {
         ? project
           ? `${project.name} — ${SCREEN_TITLES[route.screen]} · ${APP}`
           : `Project not found · ${APP}`
-        : APP
+        : route.name === 'help'
+          ? `Help · ${APP}`
+          : APP
   })
 
   // Every change to a Project is saved straight away.
@@ -93,12 +96,13 @@ export default function App() {
   )
 
   if (redirectTo) return null
+  if (route.name === 'help') return <HelpScreen />
   if (projects === null) return <Page className="home">Loading…</Page>
 
   if (route.name === 'project') {
     if (!project)
       return (
-        <Page className="home">
+        <Page className="home" helpAt="">
           <h1>Project not found</h1>
           <p>This Project has been deleted, or the link is wrong.</p>
           <Link href="/">← All Projects</Link>
