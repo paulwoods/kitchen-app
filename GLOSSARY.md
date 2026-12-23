@@ -31,8 +31,12 @@ Putting a Plan Element removed from the Proposed Plan back as it stands on the E
 _Avoid_: Undelete, undo, revert
 
 **Space**:
-A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches. Each plan has its own Spaces: the Proposed Plan's start as a copy of the Existing Plan's and can be reshaped, e.g. Kitchen and Dining merged into one Space once the wall between them comes out. A Space is not a Plan Element: reshaping, renaming or merging Spaces never produces a Change; it only changes how Changes are grouped.
+A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches. Each plan has its own Spaces: the Proposed Plan's start as a copy of the Existing Plan's and can be reshaped, e.g. Kitchen and Dining merged into one Space once the wall between them comes out. A Space is not a Plan Element: reshaping, renaming or merging Spaces never produces a Change; it only changes how Changes are grouped. The one exception is its Ceiling Height.
 _Avoid_: Room, zone, area
+
+**Ceiling Height**:
+How high the ceiling of a Space is off the floor. A Space whose Ceiling Height differs between the Existing Plan and the Proposed Plan is a Modify, since raising or lowering a ceiling is real work. It counts only when both plans give one: until it is measured, a Ceiling Height is unknown, never assumed.
+_Avoid_: Room height, headroom
 
 **Plan Element**:
 Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixture, flooring area or Utility Point.
@@ -44,6 +48,10 @@ A Plan Element with length and thickness, marked as load-bearing or not. Two Wal
 **Opening**:
 A door, window or cased opening that sits within a Wall.
 _Avoid_: Hole, gap
+
+**Door Type**:
+How a door opens. Every door is exactly one of: **Swing** (one hinged leaf, opening to one side of its Wall), **Double Swing** (two hinged leaves meeting in the middle, both opening to the same side, such as French doors), **Saloon** (two hinged leaves that each swing to both sides), **Pocket** (slides into its Wall) or **Barn** (slides along the face of its Wall). A different Door Type is a Modify, never a Replace.
+_Avoid_: Door style, double door (say Double Swing or Saloon)
 
 **Cabinet**:
 A box of casework: Base, Wall, Tall, or an Island.
