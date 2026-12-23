@@ -741,6 +741,87 @@ describe('snapping a Countertop corner to a cabinet', () => {
   })
 })
 
+describe('snapping to the inside corner of an L', () => {
+  const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })
+  // Base Cabinets 24" deep, placed as given: `angle` 0 faces down the screen, 270 to the right.
+  const boxes = (...bs: [x: number, y: number, angle: number, width?: number][]): Plan => {
+    const [b] = placeElement(EMPTY, 'b', 'base-cabinet', at(0, 0)).cabinets
+    return { ...EMPTY, cabinets: bs.map(([x, y, angle, width = 24], i) => ({ ...b, id: `b${i}`, position: at(x, y), angle, width: width * IN })) }
+  }
+  const corner = (plan: Plan, x: number, y: number) => countertopCorner(plan, at(x, y)).point
+  // One run along the top, its front at y 24", and one down the left, its front at x 24": the fronts meet at 24", 24".
+  const L = boxes([12, 12, 0], [36, 12, 0], [60, 12, 0], [12, 36, 270], [12, 60, 270])
+
+  it('lands one Overhang out from both fronts, even where a cabinet corner is nearer', () => {
+    expect(corner(L, 24, 24)).toEqual(at(25.5, 25.5)) // on the cabinets' own corner
+    expect(corner(L, 25.5, 25.5)).toEqual(at(25.5, 25.5))
+    expect(corner(L, 22, 23)).toEqual(at(25.5, 25.5))
+    expect(countertopCorner(L, at(24, 24)).angle).toBeDefined() // counts as snapped, so the preview marks it
+  })
+
+  it('reaches 3", then rounds to the nearest inch', () => {
+    expect(corner(L, 28.4, 25.5)).toEqual(at(25.5, 25.5))
+    expect(corner(L, 28.6, 25.5)).toEqual(at(29, 26))
+  })
+
+  it('leaves the other corners of the runs as they were', () => {
+    expect(corner(L, 72, 24)).toEqual(at(73.5, 25.5))
+    expect(corner(L, 24, 72)).toEqual(at(25.5, 73.5))
+  })
+
+  it('is there whether one run fills the corner or both stop at it', () => {
+    expect(corner(boxes([48, 12, 0, 48], [12, 48, 270, 48]), 24, 24)).toEqual(at(25.5, 25.5)) // the corner itself empty
+    expect(corner(boxes([36, 12, 0, 72], [12, 36, 270]), 24, 24)).toEqual(at(25.5, 25.5)) // one wide cabinet through it
+  })
+
+  it('is there where a run stops up to 3" short, as for a filler, and no further', () => {
+    expect(corner(boxes([36, 12, 0, 72], [12, 39, 270]), 24, 26)).toEqual(at(25.5, 25.5))
+    expect(corner(boxes([36, 12, 0, 72], [12, 40, 270]), 25.5, 25.5)).not.toEqual(at(25.5, 25.5))
+  })
+
+  it('goes by a dishwasher as by a cabinet, but not by a range', () => {
+    const plan = boxes([36, 12, 0, 72])
+    const beside = (kind: 'dishwasher' | 'range') => {
+      const [a] = placeElement(EMPTY, 'a', kind, at(0, 0)).appliances
+      return { ...plan, appliances: [{ ...a, position: at(12, 36), angle: 270, width: 24 * IN, depth: 24 * IN }] }
+    }
+    expect(corner(beside('dishwasher'), 24, 24)).toEqual(at(25.5, 25.5))
+    expect(corner(beside('range'), 25.5, 25.5)).toEqual(at(26, 26))
+  })
+
+  it('is not there where the runs do not meet at an inside corner', () => {
+    expect(corner(boxes([84, 12, 0], [12, 84, 270]), 25.5, 25.5)).toEqual(at(26, 26)) // both far from where the fronts would cross
+    expect(corner(boxes([12, 12, 0], [-12, 12, 270]), 0, 24)).not.toEqual(at(1.5, 25.5)) // one stands behind the other's front
+    expect(corner(boxes([36, 12, 0, 72], [12, 36, 90]), 25.5, 25.5)).not.toEqual(at(25.5, 25.5)) // backs onto the floor there
+  })
+
+  it('is not there between runs that are not at right angles', () => {
+    expect(corner(boxes([36, 12, 0, 72], [12, 36, 280]), 25.5, 25.5)).not.toEqual(at(25.5, 25.5))
+  })
+
+  it('is not there where something stands in the way', () => {
+    const [r] = placeElement(EMPTY, 'r', 'range', at(0, 0)).appliances
+    const plan = { ...L, appliances: [{ ...r, position: at(39, 39), width: 28 * IN, depth: 28 * IN }] } // its corner at 25", 25"
+    expect(corner(plan, 25, 24)).not.toEqual(at(25.5, 25.5))
+  })
+
+  it.each([30, 90, 143, 180, 270])('works with the whole L turned %i°', (by) => {
+    const [cos, sin] = [Math.cos((by * Math.PI) / 180), Math.sin((by * Math.PI) / 180)]
+    const turn = ({ x, y }: { x: number; y: number }) => ({ x: Math.round(x * cos - y * sin), y: Math.round(x * sin + y * cos) })
+    const turned = { ...L, cabinets: L.cabinets.map((c) => ({ ...c, position: turn(c.position), angle: (c.angle + by) % 360 })) }
+    const [got, want] = [countertopCorner(turned, turn(at(24, 24))).point, turn(at(25.5, 25.5))]
+    expect(Math.hypot(got.x - want.x, got.y - want.y)).toBeLessThanOrEqual(1.5)
+  })
+
+  it('an L clicked around the runs has straight inside Sides, one Overhang from each front', () => {
+    const clicks = [[0, 0], [72, 0], [72, 24], [24, 24], [24, 72], [0, 72]]
+    const t = drawCountertop(L, 't1', clicks.map(([x, y]) => corner(L, x, y)))
+    const [, , c, inner, e] = t.countertops[0].points
+    expect([c, inner, e]).toEqual([at(73.5, 25.5), at(25.5, 25.5), at(25.5, 73.5)])
+    expect(cabinetsUnder(t, 't1')).toHaveLength(5)
+  })
+})
+
 describe('a Countertop dragged from corner to corner', () => {
   const base = placeElement(EMPTY, 'b1', 'base-cabinet', { x: 60 * IN, y: 60 * IN })
   const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })

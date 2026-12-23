@@ -366,3 +366,25 @@ test('clicked Countertop corners snap to cabinet corners, and a click on the fir
   await page.mouse.click(first.x, first.y)
   await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', '3120,2260 3504,2260 3504,2668 3120,2668')
 })
+
+// The run along the bottom has its front at y 2284. A Base Cabinet put on the right-hand Wall stops 3/4" short of it, its
+// front at x 4828 (an inch more on a phone's coarser pixels): the two fronts, each with its Overhang (24), cross at 4804, 2260.
+test('clicked round two runs at a right angle, an L-shaped Countertop has straight inside Sides', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const click = async (x: number, y: number) => {
+    const at = await planToClient(page, x, y)
+    await page.mouse.click(at.x, at.y)
+  }
+  await page.getByRole('button', { name: 'Base', exact: true }).click()
+  await click(5020, 2080)
+  await page.getByRole('button', { name: 'Countertop', exact: true }).click()
+  await click(4280, 2290)
+  const near = await planToClient(page, 4828, 2276) // by the new cabinet's own corner
+  await page.mouse.move(near.x, near.y)
+  const mark = page.locator('.workspace svg circle.snap')
+  await expect(mark).toHaveAttribute('cx', '4804')
+  await expect(mark).toHaveAttribute('cy', '2260')
+  for (const [x, y] of [[4828, 2276], [4828, 1888], [5212, 1888], [5212, 2668], [4280, 2668], [4280, 2290]]) await click(x, y)
+  await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', /^4272,2260 4804,2260 4804,\d+ /)
+  await expect(page.locator('aside label', { hasText: /^Side/ })).toHaveCount(6)
+})

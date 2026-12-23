@@ -764,6 +764,7 @@ export const COUNTER_HEIGHT = 36 * INCH
 
 // What a Countertop's corners snap to: what it can lie on.
 const UNDER_COUNTER: BoxKind[] = [...CARRIES_COUNTERTOP, 'dishwasher']
+const underCounter = (plan: Plan): Box[] => [...plan.cabinets, ...plan.appliances].filter((b) => UNDER_COUNTER.includes(b.kind))
 
 const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
 
@@ -795,18 +796,22 @@ function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
   )
 }
 
+const EPS = 2 // what only touches, to within rounding, is not run into
+
+// The outlines of what an Overhang can run into, other than the box `but`.
+const inTheWay = (plan: Plan, but?: Box): Point[][] => [
+  ...plan.walls.map(wallCorners),
+  ...[...plan.cabinets, ...plan.appliances].filter((o) => o.id !== but?.id && AT_COUNTER.includes(o.kind)).map((o) => CORNERS.map((c) => boxCorner(o, c))),
+]
+
 // Where a Countertop's corner goes at one of a box's corners: an Overhang past each of the two edges meeting there, but
 // flush with one whose Overhang would run into something. What blocks only part of an edge counts at the corner it is
 // nearer, or at both if it is midway or within an Overhang of each.
 function overhangingCorner(plan: Plan, b: Box, corner: Pair): Point {
-  const EPS = 2 // what only touches, to within rounding, is not run into
   const strip: Pair = [EPS, OVERHANG - EPS]
   // Everything in the way, measured outward from this corner: x past the box's end, y past its front or back.
   const [i, j] = corner
-  const obstacles = [
-    ...plan.walls.map(wallCorners),
-    ...[...plan.cabinets, ...plan.appliances].filter((o) => o.id !== b.id && AT_COUNTER.includes(o.kind)).map((o) => CORNERS.map((c) => boxCorner(o, c))),
-  ].map((pts) =>
+  const obstacles = inTheWay(plan, b).map((pts) =>
     pts.map((p) => {
       const { along, across } = frame(b.position, b.angle, p)
       return { x: i * along - b.width / 2, y: j * across - b.depth / 2 }
@@ -826,12 +831,46 @@ function overhangingCorner(plan: Plan, b: Box, corner: Pair): Point {
   return boxCorner(b, corner, { end: end || diagonal ? 0 : OVERHANG, face: face || diagonal ? 0 : OVERHANG })
 }
 
-// Where a Countertop corner placed at `at` lands: at the nearest corner of a Base Cabinet, Island or dishwasher, with its
-// Overhang, if that corner or where it overhangs is within SNAP_REACH; it has that box's `angle`. Otherwise on the
-// nearest inch, with none. Boxes sharing that corner may be blocked differently: it is the one `at` is in or nearest.
+// The inside corner in reach of `at` where the fronts of two boxes at a right angle meet, an Overhang out from both, with
+// the `angle` of one. A front may stop up to SNAP_REACH short of the other's line: a filler, or the fraction of an inch
+// between boxes placed to the inch on two Walls. There is none where something stands in the way of the Overhangs.
+function insideCorner(plan: Plan, at: Point): { point: Point; angle: number } | undefined {
+  const boxes = underCounter(plan)
+  // Where b's front line crosses a's front, `along` a from its middle, and which `way` along a b faces; null if a's front
+  // does not run on that way from the crossing.
+  const crossing = (a: Box, b: Box) => {
+    const way = Math.sin(((a.angle - b.angle) * Math.PI) / 180)
+    if (Math.abs(way) < 1 - 1e-6) return null // not at a right angle, to within a tenth of a degree
+    const { along } = frame(a.position, a.angle, unframe(b.position, b.angle, 0, b.depth / 2))
+    const past = Math.sign(way) * along
+    return past < a.width / 2 - EPS && past >= -a.width / 2 - SNAP_REACH - EPS ? { along, way: Math.sign(way) } : null
+  }
+  const found = boxes.flatMap((a, i) =>
+    boxes.slice(i + 1).flatMap((b) => {
+      const c = crossing(a, b)
+      if (!c || !crossing(b, a)) return []
+      const out = (by: number) => unframe(a.position, a.angle, c.along + c.way * by, a.depth / 2 + by)
+      const point = out(OVERHANG)
+      const away = Math.min(distance(point, at), distance(out(0), at))
+      if (away > SNAP_REACH) return []
+      const blocked = inTheWay(plan).some((pts) => {
+        const local = pts.map((p) => frame(out(0), a.angle, p)).map(({ along, across }) => ({ x: c.way * along, y: across }))
+        return clip(local, [EPS, OVERHANG - EPS], [EPS, OVERHANG - EPS]).length > 0
+      })
+      return blocked ? [] : [{ point, angle: a.angle, away }]
+    }),
+  )
+  return found.length ? found.reduce((a, b) => (b.away < a.away ? b : a)) : undefined
+}
+
+// Where a Countertop corner placed at `at` lands: at an inside corner in reach, or else at the nearest corner of a Base
+// Cabinet, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
+// that box's `angle`. Otherwise on the nearest inch, with none. Boxes sharing that corner may be blocked differently:
+// it is the one `at` is in or nearest.
 export function countertopCorner(plan: Plan, at: Point): { point: Point; angle?: number } {
-  const corners = [...plan.cabinets, ...plan.appliances]
-    .filter((b) => UNDER_COUNTER.includes(b.kind))
+  const inner = insideCorner(plan, at)
+  if (inner) return { point: wholePoint(inner.point), angle: inner.angle }
+  const corners = underCounter(plan)
     .flatMap((b) => {
       const { along, across } = frame(b.position, b.angle, at)
       const outside = Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2)) // 0 inside
