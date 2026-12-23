@@ -126,7 +126,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .palette button { display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 8px; cursor: grab; }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
-.wall.load-bearing:not(.selected) { stroke: var(--plan-load-bearing); }
+.wall.load-bearing:where(:not(.selected)) { stroke: var(--plan-load-bearing); } /* :where, so a Change Kind still wins */
 .select .wall, .select .opening, .select .box { cursor: move; }
 .opening .gap { stroke: var(--sheet); }
 .opening .mark { stroke: var(--plan-stroke); fill: none; }

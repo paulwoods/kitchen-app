@@ -9,6 +9,8 @@ const fixture = JSON.parse(readFileSync(new URL('./kitchen-project.json', import
 // (864 + 48-unit gap + 384 on the same centreline at y=1920) that the Join button offers on.
 export const GAP_A = 'e2e00000-0000-4000-8000-000000000001'
 export const GAP_B = 'e2e00000-0000-4000-8000-000000000002'
+const NORTH_WALL = 'c61d8a40-2937-4bb4-a471-5088e111f2fa'
+const REMOVED_WALL = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
 export const projectPath = (id: string, screen = '') => `/projects/${id}/${screen}`.replace(/\/$/, '')
 
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
@@ -25,14 +27,14 @@ export async function planToClient(page: Page, x: number, y: number) {
   )
 }
 
-// Adds what the fixture has none of, so its plans use every plan colour: a load-bearing Wall, Flooring, a Countertop, a
-// served Appliance and a Replace. Call it before the page opens the Project.
-export async function saveEveryColour(request: APIRequestContext, id: string) {
+// Adds what the fixture has none of, so its plans use every plan colour: load-bearing Walls (one of
+// them removed), Flooring, a Countertop, a served Appliance and a Replace. Call it before the page opens the Project.
+export async function saveProjectWithEveryColour(request: APIRequestContext, id: string) {
   const { existingPlan, proposedPlan, ...rest } = structuredClone(fixture)
   const fridge = existingPlan.appliances.find((a: { kind: string }) => a.kind === 'fridge')
   const rectangle = (id: string, x: number, y: number, w: number, h: number) => ({ id, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] })
   for (const plan of [existingPlan, proposedPlan]) {
-    plan.walls.find((w: { start: { y: number } }) => w.start.y === 352).loadBearing = true
+    for (const w of plan.walls) w.loadBearing = [NORTH_WALL, REMOVED_WALL].includes(w.id)
     plan.flooring.push({ ...rectangle('flooring', 1472, 432, 1024, 832), material: 'Oak' })
   }
   existingPlan.countertops.push({ ...rectangle('countertop', 3120, 2272, 768, 416), height: 576 })

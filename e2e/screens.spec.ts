@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, projectPath, saveEveryColour } from './fixtures'
+import { test, projectPath, saveProjectWithEveryColour } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
 for (const screen of ['', 'existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
@@ -22,7 +22,7 @@ for (const screen of ['', 'existing', 'proposed', 'change-plan', 'tasks', 'subco
 // The three plans in dark mode, using every plan colour.
 for (const screen of ['existing', 'proposed', 'change-plan']) {
   test(`${screen} screen in dark mode`, async ({ page, projectId, request }) => {
-    await saveEveryColour(request, projectId)
+    await saveProjectWithEveryColour(request, projectId)
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto(projectPath(projectId, screen))
     const plan = page.locator('.workspace > svg')
