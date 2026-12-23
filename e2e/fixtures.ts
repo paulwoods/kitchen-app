@@ -1,9 +1,9 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 // JSON import attributes aren't passed through consistently, so read the fixture the plain way.
-const fixture = JSON.parse(readFileSync(new URL('./kitchen-project.json', import.meta.url), 'utf-8')) as object
+const fixture = JSON.parse(readFileSync(new URL('./kitchen-project.json', import.meta.url), 'utf-8'))
 
 // The Project document under test: the real "test 1" plan plus a gapped in-line Wall pair
 // (864 + 48-unit gap + 384 on the same centreline at y=1920) that the Join button offers on.
@@ -23,6 +23,23 @@ export async function planToClient(page: Page, x: number, y: number) {
     },
     [x, y],
   )
+}
+
+// Adds what the fixture has none of, so its plans use every plan colour: a load-bearing Wall, Flooring, a Countertop, a
+// served Appliance and a Replace. Call it before the page opens the Project.
+export async function saveEveryColour(request: APIRequestContext, id: string) {
+  const { existingPlan, proposedPlan, ...rest } = structuredClone(fixture)
+  const fridge = existingPlan.appliances.find((a: { kind: string }) => a.kind === 'fridge')
+  const rectangle = (id: string, x: number, y: number, w: number, h: number) => ({ id, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] })
+  for (const plan of [existingPlan, proposedPlan]) {
+    plan.walls.find((w: { start: { y: number } }) => w.start.y === 352).loadBearing = true
+    plan.flooring.push({ ...rectangle('flooring', 1472, 432, 1024, 832), material: 'Oak' })
+  }
+  existingPlan.countertops.push({ ...rectangle('countertop', 3120, 2272, 768, 416), height: 576 })
+  proposedPlan.countertops.push({ ...rectangle('countertop', 2496, 2832, 1152, 400), height: 576 })
+  existingPlan.utilityPoints.find((u: { kind: string }) => u.kind === 'outlet').servedId = fridge.id
+  proposedPlan.appliances = proposedPlan.appliances.map((a: { id: string }) => (a.id === fridge.id ? { ...a, id: 'new-fridge', replaces: fridge.id } : a))
+  expect((await request.put(`/api/projects/${id}`, { data: { version: 1, project: { ...rest, id, existingPlan, proposedPlan } } })).ok()).toBe(true)
 }
 
 // `projectId`: the fixture saved through the API under a fresh id, so parallel tests never share a Project; deleted after.

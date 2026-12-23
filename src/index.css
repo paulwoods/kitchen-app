@@ -21,6 +21,7 @@
   --plan-flooring: #66bb6a; --plan-flooring-fill: #e8f5e9; --plan-space: #ef6c00; --plan-space-fill: #fff3e0;
   --plan-area-label: #8d6e63; --plan-utility-fill: #fff; --plan-utility-linked-fill: #e3f2fd;
   --plan-plumbing: #1e88e5; --plan-electrical: #ef6c00; --plan-gas: #c62828; --plan-hvac: #2e7d32;
+  --plan-ghost-opacity: 0.5;
   --on-solid: #fff; /* text on a solid accent or red button or badge */
   --surface: #fff; --surface-hover: #f0f3f6; --row-hover: rgba(21, 101, 192, 0.06);
   --shadow: 0 1px 2px rgba(31, 35, 40, 0.06);
@@ -32,8 +33,8 @@
   --remove-text: var(--remove); --relocate-text: var(--relocate); --replace-text: var(--replace);
   accent-color: var(--accent);
 }
-/* Dark mode, on screen only: print is always light. The plan keeps its colours and its white sheet. index.html sets
-   data-theme, and color-scheme with it. */
+/* Dark mode, on screen only: print is always light. Every colour keeps its meaning. index.html sets data-theme, and
+   color-scheme with it. */
 @media screen {
   :root[data-theme='dark'] {
     --pad: #121212; --grid: #2e2e2e; --rule: #404040;
@@ -43,7 +44,17 @@
     --surface: #1e1e1e; --surface-hover: #2a2a2a; --row-hover: rgba(100, 181, 246, 0.08);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     --ok-bg: #1a3320; --warn-bg: #362b12; --warn-fg: #f0b95a; --notice-bg: #453a10; --notice-fg: #f7e3a1; --danger-bg: #401d1b;
-    --add-text: #6fcf87; --remove-text: var(--red); --relocate-text: var(--accent); --replace-text: #ce93d8;
+    --add-text: #6fcf87; --remove-text: var(--red); --replace-text: #ce93d8;
+    /* The plan: Flooring and Countertop fills are see-through, so what is under them reads. */
+    --sheet: #1e1e1e; --grid-line: #383838; --select: #4fb0ff; --select-soft: #3a6ea5;
+    --plan-stroke: #b4b4b4; --plan-dim: #d0d0d0; --plan-label: #e0e0e0; --plan-load-bearing: #fff; /* brighter than ink */
+    --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
+    --plan-fixture: #4289da; --plan-fixture-fill: #17293a; --plan-countertop: #9e9e9e; --plan-countertop-fill: #9e9e9e40;
+    --plan-flooring: #4f9e53; --plan-flooring-fill: #4caf5026; --plan-space: #ffa04d; --plan-space-fill: #33281b;
+    --plan-area-label: #d7c3ba; --plan-utility-fill: #1e1e1e; --plan-utility-linked-fill: #17293a;
+    --plan-plumbing: #a3d4fa; --plan-electrical: #ffa95c; --plan-gas: #ffa199; --plan-hvac: #81c784;
+    --plan-ghost-opacity: 0.75;
+    --add: var(--add-text); --remove: var(--remove-text); --replace: var(--replace-text); --modify: var(--warn-fg);
   }
 }
 * { box-sizing: border-box; }
@@ -115,7 +126,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .palette button { display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 8px; cursor: grab; }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
-.wall.load-bearing { stroke: var(--plan-load-bearing); }
+.wall.load-bearing:not(.selected) { stroke: var(--plan-load-bearing); }
 .select .wall, .select .opening, .select .box { cursor: move; }
 .opening .gap { stroke: var(--sheet); }
 .opening .mark { stroke: var(--plan-stroke); fill: none; }
@@ -194,7 +205,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .add { --change: var(--add); } .change-plan .remove { --change: var(--remove); } .change-plan .relocate { --change: var(--relocate); }
 .change-plan .replace { --change: var(--replace); } .change-plan .modify { --change: var(--modify); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
-.change-plan .ghost { opacity: 0.5; }
+.change-plan .ghost { opacity: var(--plan-ghost-opacity); }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }

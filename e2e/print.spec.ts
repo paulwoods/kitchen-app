@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, projectPath } from './fixtures'
+import { test, projectPath, saveEveryColour } from './fixtures'
 
 // The page, already in print media, prints the same when the screen is dark. Chromium can round an edge pixel by 1 in
 // 255 from one paint to the next, light to light too, so that much is let by and nothing more.
@@ -65,7 +65,8 @@ test("a Subcontractor's Tasks print as a sheet", async ({ page, projectId }) => 
 })
 
 for (const screen of ['', 'existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
-  test(`${screen || 'projects list'} prints from dark mode as from light`, async ({ page, projectId }) => {
+  test(`${screen || 'projects list'} prints from dark mode as from light`, async ({ page, projectId, request }) => {
+    await saveEveryColour(request, projectId)
     await page.goto(screen ? projectPath(projectId, screen) : '/')
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 })
     await page.evaluate(() => document.fonts.ready)
