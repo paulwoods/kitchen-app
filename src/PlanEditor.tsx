@@ -12,6 +12,8 @@ import {
   DEFAULT_WALL_THICKNESS,
   OPENINGS,
   cabinetsUnder,
+  countertopCorner,
+  countertopRectangle,
   deleteElement,
   drawCountertop,
   drawFlooring,
@@ -116,9 +118,9 @@ const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
 const CLOSE = 3 * 16
 // A press that moves no further than this many screen pixels is still a click.
 const CLICK_SLOP = 4
-// A Countertop being dragged out from the corner pressed; `to`, the opposite corner, once the press has become a drag.
+// A Countertop being dragged out from where it was pressed; `to`, the pointer, once the press has become a drag. Neither
+// is snapped: `countertopRectangle` does that.
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
-const rectangle = (a: Point, b: Point): Point[] => [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }]
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc: ProjectDocument }
@@ -189,6 +191,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
   const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
   const linked = focus ? utilityPointsOf(plan, focus.id) : []
+  // Where an area's corner placed at `p` lands, `snapped` if on a cabinet's; one that closes a Countertop, on its first.
+  const closes = (p: Point) => corners.length >= 3 && Math.hypot(p.x - corners[0].x, p.y - corners[0].y) <= CLOSE
+  const landing = (p: Point): { point: Point; snapped?: boolean } => {
+    if (mode !== 'countertop') return { point: p }
+    if (closes(p)) return { point: corners[0] }
+    const { point, angle } = countertopCorner(plan, p)
+    return { point, snapped: angle !== undefined }
+  }
+  const nextCorner = cursor && landing(cursor)
   const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
   const layout = printing ? printLayout(plan) : null
@@ -269,6 +280,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
+  // As toPlan, but unsnapped for the Countertop tool, whose corners may snap to a cabinet's instead.
+  const toCorner = (e: ClientPoint): Point => {
+    if (mode !== 'countertop') return toPlan(e)
+    const { x, y } = toSvg(e)
+    return { x, y }
+  }
 
   const place = (kind: ElementKind, at: Point) => {
     const id = newId()
@@ -303,12 +320,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   }
 
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
-    const p = toPlan(e)
+    const p = toCorner(e)
     if (mode === 'select' || dragged.current) return
     if (isAreaTool(mode)) {
-      const first = corners[0]
-      if (corners.length >= 3 && Math.hypot(p.x - first.x, p.y - first.y) <= CLOSE) return finishArea(mode)
-      return setCorners([...corners, p])
+      if (closes(p)) return finishArea(mode)
+      const { point } = landing(p)
+      const last = corners.at(-1)
+      if (mode === 'countertop' && last?.x === point.x && last.y === point.y) return // snapped to the same corner again
+      return setCorners([...corners, point])
     }
     if (mode !== 'draw') return place(mode, p)
     if (start) {
@@ -334,7 +353,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     dragged.current = false
     if (mode === 'countertop' && e.button === 0 && !corners.length) {
       svgRef.current!.setPointerCapture(e.pointerId)
-      return setPress({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, from: toPlan(e) })
+      return setPress({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, from: toCorner(e) })
     }
     if (mode === 'select') {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // commit an inspector Field before it unmounts
@@ -351,7 +370,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (press?.pointerId !== e.pointerId) return
     if (!press.to && Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) <= CLICK_SLOP) return
     dragged.current = true
-    return { ...press, to: toPlan(e) }
+    return { ...press, to: toCorner(e) }
   }
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
@@ -362,7 +381,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         y: pan.view.y - (e.clientY - pan.clientY) * pan.scale,
       })
     const p = toPlan(e)
-    setCursor(p)
+    setCursor(toCorner(e))
     const pulled = dragOut(e)
     if (pulled) setPress(pulled)
     if (!drag) return
@@ -373,7 +392,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     if (drag && drag.doc !== project) record(drag.doc)
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
-    if (pulled) finishArea('countertop', rectangle(pulled.from, pulled.to))
+    if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to))
     if (press?.pointerId === e.pointerId) setPress(null)
     setDrag(null)
     setPan(null)
@@ -614,9 +633,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd="url(#arrow)" />
           ))}
           {corners.length > 0 && (
-            <polyline points={[...corners, ...(cursor ? [cursor] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
+            <polyline points={[...corners, ...(nextCorner ? [nextCorner.point] : [])].map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
-          {press?.to && <polygon points={rectangle(press.from, press.to).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
+          {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
+          {press?.to && <polygon points={countertopRectangle(plan, press.from, press.to).map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />}
           {mode === 'draw' && start && cursor && preview && (
             <>
               <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />

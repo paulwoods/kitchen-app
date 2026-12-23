@@ -69,6 +69,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .wall.selected { stroke: var(--select); }
 .select .wall { cursor: pointer; }
 .preview { stroke: var(--select); stroke-dasharray: 24 16; }
+.snap { fill: var(--select); pointer-events: none; }
 .dim { text-anchor: middle; fill: var(--plan-dim); pointer-events: none; }
 .error { margin: 0; padding: 6px 12px; background: var(--danger-bg); color: var(--red); border-radius: var(--radius-sm); }
 .danger { color: var(--red); }

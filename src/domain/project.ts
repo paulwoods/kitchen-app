@@ -735,9 +735,9 @@ export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan 
 // Shoelace area; positive when the corners run clockwise on screen.
 const signedArea = (pts: Point[]) => pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]; return sum + p.x * q.y - q.x * p.y }, 0) / 2
 
-// The snapped corners of an area, or null when they don't enclose one.
-function area(points: Point[]): Point[] | null {
-  const pts = points.map(snapPoint)
+// The corners of an area, each rounded, or null when they don't enclose one.
+function area(points: Point[], round = snapPoint): Point[] | null {
+  const pts = points.map(round)
   return pts.length >= 3 && signedArea(pts) !== 0 ? pts : null
 }
 
@@ -762,9 +762,44 @@ export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
 
 export const COUNTER_HEIGHT = 36 * INCH
 
-// A Countertop is one continuous run; it must span at least one Cabinet.
+// What a Countertop's corners snap to: what it can lie on.
+const UNDER_COUNTER: BoxKind[] = [...CARRIES_COUNTERTOP, 'dishwasher']
+
+const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
+
+// Where a Countertop corner placed at `at` lands: on the nearest corner of a Base Cabinet, Island or dishwasher within
+// SNAP_REACH, with that box's `angle`, or else on the nearest inch, with none. Where boxes share the corner, the angle is
+// the one's `at` is in, or least outside.
+export function countertopCorner(plan: Plan, at: Point): { point: Point; angle?: number } {
+  const corners = [...plan.cabinets, ...plan.appliances]
+    .filter((b) => UNDER_COUNTER.includes(b.kind))
+    .flatMap((b) => {
+      const { along, across } = frame(b.position, b.angle, at)
+      const outside = Math.max(Math.abs(along) - b.width / 2, Math.abs(across) - b.depth / 2) // negative inside
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ point: unframe(b.position, b.angle, (i * b.width) / 2, (j * b.depth) / 2), angle: b.angle, outside }))
+    })
+    .filter((c) => distance(c.point, at) <= SNAP_REACH)
+    .sort((c, d) => distance(c.point, at) - distance(d.point, at))
+  if (!corners.length) return { point: snapPoint(at) }
+  const point = corners[0].point
+  const { angle } = corners.filter((c) => touches(c.point, point)).reduce((a, b) => (b.outside < a.outside ? b : a))
+  return { point: wholePoint(point), angle }
+}
+
+// The corners of a Countertop dragged from `from` to `to`, both snapped; the other two follow from the rectangle. It lies
+// along the box `from` snapped to, or else square to the screen.
+export function countertopRectangle(plan: Plan, from: Point, to: Point): Point[] {
+  const { point: a, angle = 0 } = countertopCorner(plan, from)
+  const c = countertopCorner(plan, to).point
+  const turned = angle % 90 // a box turned a quarter has its sides along the same lines
+  const { along, across } = frame(a, turned, c)
+  return [a, unframe(a, turned, along, 0), c, unframe(a, turned, 0, across)].map(wholePoint)
+}
+
+// A Countertop is one continuous run; it must span at least one Cabinet. Its corners are kept as placed, to 1/16": a
+// snapped one may be off the inch.
 export function drawCountertop(plan: Plan, id: string, points: Point[]): Plan {
-  const pts = area(points)
+  const pts = area(points, wholePoint)
   if (!pts) return plan
   const next = { ...plan, countertops: [...plan.countertops, { id, points: pts, height: COUNTER_HEIGHT }] }
   return cabinetsUnder(next, id).length ? next : plan

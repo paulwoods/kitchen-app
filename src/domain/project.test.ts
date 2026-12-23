@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setSpaceName, spaceOf, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -597,6 +597,126 @@ describe('Countertops', () => {
   it('needs an area: fewer than three corners, or corners in a line, are not placed', () => {
     expect(drawCountertop(kitchen, 't1', rect(0, 2, 72, 25).slice(0, 2))).toBe(kitchen)
     expect(drawCountertop(kitchen, 't1', [{ x: 0, y: 0 }, { x: 48 * IN, y: 0 }, { x: 96 * IN, y: 0 }])).toBe(kitchen)
+  })
+})
+
+describe('snapping a Countertop corner to a cabinet', () => {
+  // A 24" x 24" Base Cabinet, clear of any Wall: its corners are 48" and 72" along each axis.
+  const base = placeElement(EMPTY, 'b1', 'base-cabinet', { x: 60 * IN, y: 60 * IN })
+  const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })
+  const corner = (plan: Plan, x: number, y: number) => countertopCorner(plan, at(x, y)).point
+
+  it('within 3" of a corner takes that corner; further off, it rounds to the nearest inch', () => {
+    expect(corner(base, 45.1, 48)).toEqual(at(48, 48))
+    expect(corner(base, 74, 74)).toEqual(at(72, 72))
+    expect(corner(base, 44.9, 48)).toEqual(at(45, 48))
+    expect(corner(base, 45.4, 45.4)).toEqual(at(45, 45)) // 3 11/16" off, measured straight
+  })
+
+  it('takes the nearest of several in reach', () => {
+    const p = placeElement(base, 'b2', 'base-cabinet', { x: 88 * IN, y: 60 * IN }) // its near corners 4" on, at 76"
+    expect(corner(p, 73.5, 48)).toEqual(at(72, 48))
+    expect(corner(p, 74.5, 48)).toEqual(at(76, 48))
+  })
+
+  it.each(['island', 'dishwasher'] as const)('snaps to an %s', (kind) => {
+    const p = placeElement(EMPTY, 'x', kind, at(60, 60))
+    const b = [...p.cabinets, ...p.appliances][0]
+    const c = { x: b.position.x + b.width / 2, y: b.position.y + b.depth / 2 }
+    expect(countertopCorner(p, { x: c.x + IN, y: c.y + IN }).point).toEqual(c)
+  })
+
+  it.each(['wall-cabinet', 'tall-cabinet', 'range', 'fridge', 'cooktop', 'sink'] as const)('does not snap to a %s', (kind) => {
+    const p = placeElement(EMPTY, 'x', kind, at(60, 60))
+    const b = [...p.cabinets, ...p.appliances, ...p.fixtures][0]
+    const near = { x: b.position.x + b.width / 2 + 2 * IN, y: b.position.y + b.depth / 2 + 2 * IN }
+    expect(countertopCorner(p, near).point).toEqual({ x: Math.round(near.x / IN) * IN, y: Math.round(near.y / IN) * IN })
+  })
+
+  it('keeps a snapped corner that is off the inch, in the saved Countertop too', () => {
+    const p = setBoxSize(base, 'b1', { width: 23.5 * IN }) // corners at 48 1/4" and 71 3/4"
+    const c = corner(p, 47, 47)
+    expect(c).toEqual(at(48.25, 48))
+    const drawn = drawCountertop(p, 't1', [c, at(80, 48), at(80, 80), at(48, 80)])
+    expect(drawn.countertops[0].points[0]).toEqual(at(48.25, 48))
+  })
+})
+
+describe('a Countertop dragged from corner to corner', () => {
+  const base = placeElement(EMPTY, 'b1', 'base-cabinet', { x: 60 * IN, y: 60 * IN })
+  const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })
+
+  it('is square to the screen in open plan', () => {
+    expect(countertopRectangle(base, at(10, 10), at(30.2, 25))).toEqual([at(10, 10), at(30, 10), at(30, 25), at(10, 25)])
+  })
+
+  it('has both dragged corners snapped, and the other two follow without snapping themselves', () => {
+    expect(countertopRectangle(base, at(47, 47), at(73, 73))).toEqual([at(48, 48), at(72, 48), at(72, 72), at(48, 72)])
+    // The release is in open plan, but the corner above it is 2" from the cabinet's: it stays above.
+    expect(countertopRectangle(base, at(47, 47), at(74, 80))).toEqual([at(48, 48), at(74, 48), at(74, 80), at(48, 80)])
+  })
+
+  // The cabinet turned 30°, or attached to a Wall that runs at 30°: its sides run along 30° and 120°.
+  const rad = Math.PI / 6
+  const turned = { ...base, cabinets: base.cabinets.map((c) => ({ ...c, angle: 30 })) }
+  const [u, v] = [{ x: Math.cos(rad), y: Math.sin(rad) }, { x: -Math.sin(rad), y: Math.cos(rad) }]
+  const on = (along: number, across: number) => at(60 + along * u.x + across * v.x, 60 + along * u.y + across * v.y)
+  const expectNear = (got: { x: number; y: number }[], want: { x: number; y: number }[], within: number) => {
+    expect(got).toHaveLength(want.length)
+    want.forEach((w, i) => expect(Math.hypot(got[i].x - w.x, got[i].y - w.y), `corner ${i + 1}`).toBeLessThanOrEqual(within))
+  }
+
+  it('started from a cabinet at an angle, fits it', () => {
+    const r = countertopRectangle(turned, on(-13, -13), on(13, 13))
+    expectNear(r, [on(-12, -12), on(12, -12), on(12, 12), on(-12, 12)], 1.5)
+    expect(cabinetsUnder(drawCountertop(turned, 't1', r), 't1')).toHaveLength(1)
+  })
+
+  it('started from a cabinet at an angle and released in open plan, still lies along it', () => {
+    const r = countertopRectangle(turned, on(-12, -12), on(60, 14))
+    expectNear(r, [on(-12, -12), on(60, -12), on(60, 14), on(-12, 14)], IN) // the release rounds to the inch
+  })
+
+  it('started in open plan, is square to the screen even if released on a cabinet at an angle', () => {
+    const [a, b, c, d] = countertopRectangle(turned, at(20, 20), on(12, 12))
+    expect([b, d]).toEqual([{ x: c.x, y: a.y }, { x: a.x, y: c.y }])
+  })
+
+  it.each([['first'], ['last']])('where two cabinets share a corner, lies along the one pressed on (listed %s)', (order) => {
+    // `turned` and a square cabinet up and to the left of it, whose corner is on `turned`'s first.
+    const c = on(-12, -12)
+    const square = { ...base.cabinets[0], id: 'b0', position: { x: Math.round(c.x) - 12 * IN, y: Math.round(c.y) - 12 * IN } }
+    const p = { ...turned, cabinets: order === 'first' ? [...turned.cabinets, square] : [square, ...turned.cabinets] }
+    expectNear(countertopRectangle(p, on(-11, -11), on(12, 12)), [on(-12, -12), on(12, -12), on(12, 12), on(-12, 12)], 1.5)
+    const [a, b] = countertopRectangle(p, { x: c.x - IN, y: c.y - IN }, on(12, 12))
+    expect(b.y).toBe(a.y)
+  })
+
+  it('along a run on an angled Wall, fits the run', () => {
+    let p = drawWall(EMPTY, 'w1', at(0, 0), at(96, 72))
+    p = placeElement(p, 'r1', 'base-cabinet', at(24, 32))
+    p = placeElement(p, 'r2', 'base-cabinet', at(43.2, 46.4)) // 24" further along
+    const [r1, r2] = p.cabinets
+    expect([r1.wall?.wallId, r2.wall?.wallId]).toEqual(['w1', 'w1'])
+    const [cos, sin] = [Math.cos((r1.angle * Math.PI) / 180), Math.sin((r1.angle * Math.PI) / 180)]
+    const cornerOf = (b: typeof r1, i: number, j: number) => ({ x: b.position.x + 12 * IN * (i * cos - j * sin), y: b.position.y + 12 * IN * (i * sin + j * cos) })
+    // From the run's outer corner at one end to the opposite one at the other, whichever way the cabinets face.
+    const way = Math.sign((r2.position.x - r1.position.x) * cos + (r2.position.y - r1.position.y) * sin)
+    const [from, to] = [cornerOf(r1, -way, -1), cornerOf(r2, way, 1)]
+    const t = drawCountertop(p, 't1', countertopRectangle(p, from, to))
+    expect(cabinetsUnder(t, 't1').map((c) => c.id)).toEqual(['r1', 'r2'])
+    const sides = sideLengths(t.countertops[0].points).map((l) => l / IN).sort((x, y) => x - y)
+    ;[24, 24, 48, 48].forEach((w, i) => expect(Math.abs(sides[i] - w)).toBeLessThanOrEqual(1 / 8))
+  })
+
+  it('moved near a cabinet corner, does not snap to it', () => {
+    const p = moveElement(drawCountertop(base, 't1', countertopRectangle(base, at(40, 40), at(80, 80))), 't1', at(7, 7))
+    expect(p.countertops[0].points[0]).toEqual(at(47, 47)) // the cabinet's corner is at 48", 48"
+  })
+
+  it('over a dishwasher alone is not drawn', () => {
+    const p = placeElement(EMPTY, 'd1', 'dishwasher', at(60, 60))
+    expect(drawCountertop(p, 't1', countertopRectangle(p, at(48, 48), at(72, 72)))).toBe(p)
   })
 })
 
