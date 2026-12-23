@@ -86,6 +86,9 @@ function doorWords(door: Door, wall: Wall): Record<string, string | undefined> {
   }
 }
 
+// What a sliding door's directions are called instead.
+const SLIDING: Record<string, string> = { hinge: 'slide', side: 'face' }
+
 // A door's differences in words. Both plans' are told by its Wall on the Proposed Plan, so a turned Wall can't make a
 // flip read as none. A direction counts only if both plans' types have a use for it.
 function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: string): Difference[] {
@@ -96,7 +99,8 @@ function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: str
   return diffs.flatMap((d) => {
     if (!(d.property in to)) return [d]
     const [before, after] = [from[d.property], to[d.property]]
-    return before && after ? [{ property: d.property, before, after }] : []
+    const property = (DOOR_TYPES[now.doorType].slides && SLIDING[d.property]) || d.property
+    return before && after ? [{ property, before, after }] : []
   })
 }
 

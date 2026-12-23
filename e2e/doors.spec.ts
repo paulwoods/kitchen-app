@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, planToClient, projectPath, test } from './fixtures.ts'
 
 const door = (page: Page) => page.locator('.workspace > svg .opening.door')
 // How the fixture's one door is drawn: its leaf and arc.
@@ -71,14 +71,17 @@ test('a Door Type is chosen in the panel, with only the flips it has a use for',
   await expect(type).toHaveValue('swing')
   await expect(flips).toHaveText(['Flip hinges', 'Flip side'])
   const seen = new Set([await drawn(page)])
-  for (const [name, buttons] of [['Double Swing', ['Flip side']], ['Saloon', []]] as const) {
+  for (const [name, buttons] of [
+    ['Double Swing', ['Flip side']], ['Saloon', []], ['Pocket', ['Flip slide']], ['Barn', ['Flip slide', 'Flip side']],
+  ] as const) {
     await type.selectOption(name)
     await expect(change(page)).toContainText(`Door type: Swing → ${name}`)
     await expect(flips).toHaveText([...buttons])
     await expect(page.getByLabel('Width')).toHaveValue('32"')
     seen.add(await drawn(page))
   }
-  expect(seen.size).toBe(3)
+  expect(seen.size).toBe(5)
+  await type.selectOption('Saloon')
   await page.getByRole('link', { name: 'Change Plan' }).click()
   await expect(page.locator('.workspace > svg .opening.door.modify path.swing')).toHaveCount(4)
   const stroke = (part: string) => page.locator(`.workspace > svg .opening.door.modify ${part}`).first().evaluate((e) => getComputedStyle(e).stroke)
@@ -88,4 +91,40 @@ test('a Door Type is chosen in the panel, with only the flips it has a use for',
   await openDoor(page)
   await type.selectOption('Swing')
   await expect(change(page)).toHaveCount(0)
+})
+
+test('a sliding door with no room says why, until it is flipped, and is saved all the same', async ({ page, projectId, request }) => {
+  // The fixture's door, 20" from the start of its Wall and with all the rest of it free the other way.
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) {
+      const o = plan.openings.find((o: { kind: string }) => o.kind === 'door')
+      Object.assign(o, { offset: 20 * 16 })
+    }
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await openDoor(page)
+  const note = page.locator('aside .no-room')
+  await expect(page.getByLabel('Door type')).toHaveValue('swing')
+  await expect(note).toHaveCount(0)
+  for (const name of ['Pocket', 'Barn']) {
+    await page.getByLabel('Door type').selectOption(name)
+    await expect(note).toHaveText(/^No room to slide this way: the Wall ends (20|17 3\/4)" from the door\.$/)
+    await page.getByRole('button', { name: 'Flip slide' }).click()
+    await expect(note).toHaveCount(0)
+    await page.getByRole('button', { name: 'Flip slide' }).click()
+    await expect(note).toHaveCount(1)
+  }
+  await page.getByLabel('Width').fill('12')
+  await page.getByLabel('Width').press('Enter')
+  await expect(note).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(change(page)).toContainText('Door type: Swing → Barn')
+  await expect.poll(async () => {
+    const rows = await (await request.get('/api/projects')).json()
+    const saved = rows.find((r: { project: { id: string } }) => r.project.id === projectId).project
+    return saved.proposedPlan.openings.find((o: { kind: string }) => o.kind === 'door')
+  }).toMatchObject({ doorType: 'barn', hinge: 'start', width: 512 })
+  await page.reload()
+  await openDoor(page)
+  await expect(note).toHaveCount(1)
 })

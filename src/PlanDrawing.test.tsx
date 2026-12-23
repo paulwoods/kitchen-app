@@ -118,3 +118,18 @@ it('draws a Saloon door as two half leaves, shut, each swinging to both sides', 
     'line 76 0 60 0', 'arc 60 0 16 76 16 sweep 0', 'arc 60 0 16 76 -16 sweep 1',
   ])
 })
+
+it('draws a Pocket door partly shut, with its pocket dashed in the Wall it slides into', () => {
+  const door = setDoorType(hung({ x: 120 * IN, y: 0 }, { x: 60 * IN, y: 0 }), 'd', 'pocket')
+  expect(marks(door)).toEqual(['line 44 0 12 0', 'line 44 0 60 0'])
+  expect(marks(flipDoor(door, 'd', 'hinge'))).toEqual(['line 76 0 108 0', 'line 76 0 60 0'])
+})
+
+it('draws a Barn door partly shut against the face it hangs on, with its slide dashed', () => {
+  // The Wall is 4 1/2" thick, so its face is 2 1/4" off its middle, and the leaf's middle 3 3/4".
+  const door = setDoorType(hung({ x: 120 * IN, y: 0 }, { x: 60 * IN, y: 0 }), 'd', 'barn')
+  expect(marks(door)).toEqual(['line 76 4 12 4', 'line 28 4 60 4'])
+  expect(marks(flipDoor(flipDoor(door, 'd', 'hinge'), 'd', 'side'))).toEqual(['line 44 -4 108 -4', 'line 92 -4 60 -4'])
+  const upright = setDoorType(hung({ x: 0, y: 120 * IN }, { x: 0, y: 60 * IN }), 'd', 'barn')
+  expect(marks(upright)).toEqual(['line -4 76 -4 12', 'line -4 28 -4 60'])
+})

@@ -42,6 +42,7 @@ import {
   setOpeningSize,
   flipDoor,
   setDoorType,
+  slideBlockedBy,
   DOOR_TYPES,
   type DoorType,
   setOverhang,
@@ -464,6 +465,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       </>
     )
   }
+  const slideNote = (id: string) => {
+    const blocked = slideBlockedBy(plan, id)
+    if (!blocked) return null
+    const distance = formatLength(blocked.distance)
+    return (
+      <p className="no-room">
+        No room to slide this way: {blocked.by === 'wall' ? `the Wall ends ${distance} from the door` : `there is a ${OPENINGS[blocked.by].label} ${distance} from the door`}.
+      </p>
+    )
+  }
   const elementActions = (what: string) => (
     <>
       {screen === 'proposed' && !wall && !space && (
@@ -653,6 +664,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                       return flip && <button key={which} onClick={() => record(edit(flipDoor, opening.id, which))}>{flip}</button>
                     })}
                   </p>
+                  {slideNote(opening.id)}
                 </>
               )}
               {elementActions(OPENINGS[opening.kind].label)}

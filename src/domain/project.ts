@@ -14,10 +14,10 @@ export type Wall = { id: string; start: Point; length: number; angle: number; th
 export type OpeningKind = 'door' | 'window' | 'cased-opening'
 // An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
 type OpeningOf<K extends OpeningKind> = { id: string; replaces?: string; kind: K; wallId: string; offset: number; width: number; height: number; sillHeight: number }
-// Which way a door swings, relative to its Wall's direction: `hinge` is the end of the Opening its leaf hangs from, `side`
-// the side of the Wall it opens to (+1 is clockwise of the Wall's direction).
+// Which way a door swings, relative to its Wall's direction: `hinge` is the end of the Opening its leaf hangs from, or
+// slides towards; `side`, the side of the Wall it opens to, or hangs on (+1 is clockwise of the Wall's direction).
 export type DoorDirection = { hinge: 'start' | 'end'; side: 1 | -1 }
-export type DoorType = 'swing' | 'double-swing' | 'saloon'
+export type DoorType = 'swing' | 'double-swing' | 'saloon' | 'pocket' | 'barn'
 export const DOOR_DEFAULTS: DoorDirection & { doorType: DoorType } = { doorType: 'swing', hinge: 'start', side: 1 }
 // A direction the Door Type has no use for is kept, so it is there again when the type is switched back.
 export type Door = OpeningOf<'door'> & DoorDirection & { doorType: DoorType }
@@ -315,10 +315,12 @@ export const OPENINGS: Record<OpeningKind, { label: string; width: number; heigh
 }
 
 // `hinge` and `side` name the button that flips that direction; a type without one has no use for it.
-export const DOOR_TYPES: Record<DoorType, { label: string; hinge?: string; side?: string }> = {
+export const DOOR_TYPES: Record<DoorType, { label: string; hinge?: string; side?: string; slides?: boolean }> = {
   swing: { label: 'Swing', hinge: 'Flip hinges', side: 'Flip side' },
   'double-swing': { label: 'Double Swing', side: 'Flip side' },
   saloon: { label: 'Saloon' },
+  pocket: { label: 'Pocket', hinge: 'Flip slide', slides: true },
+  barn: { label: 'Barn', hinge: 'Flip slide', side: 'Flip side', slides: true },
 }
 
 // A door with any direction its type has no use for at its default, to compare doors by what can be seen of them.
@@ -776,6 +778,26 @@ export const setDoorType = (plan: Plan, id: string, doorType: DoorType) => updat
 export function flipDoor(plan: Plan, id: string, which: keyof DoorDirection): Plan {
   const door = plan.openings.find((o) => o.id === id)
   return door?.kind === 'door' && DOOR_TYPES[door.doorType][which] ? updateDoor(plan, id, (d) => ({ ...d, [which]: flipped(d)[which] })) : plan
+}
+
+// What stops a sliding door short of its own width of clear Wall on the side it slides to: the end of the Wall or another
+// Opening, whichever is nearer, and how far it is from the door. Only a warning: nothing is refused.
+// ponytail: a Wall that meets this one part way along isn't noticed; look for those here if it matters.
+export function slideBlockedBy(plan: Plan, id: string): { by: 'wall' | OpeningKind; distance: number } | undefined {
+  const door = plan.openings.find((o) => o.id === id)
+  const w = door && plan.walls.find((w) => w.id === door.wallId)
+  if (!w || door.kind !== 'door' || !DOOR_TYPES[door.doorType].slides) return undefined
+  const toStart = door.hinge === 'start'
+  const edge = toStart ? door.offset : door.offset + door.width
+  const span = clearSpan(plan, w)
+  const blocks = [
+    { by: 'wall' as const, distance: toStart ? edge - span.start : span.end - edge },
+    ...plan.openings
+      .filter((o) => o.id !== id && o.wallId === w.id && (toStart ? o.offset < edge : o.offset + o.width > edge))
+      .map((o) => ({ by: o.kind, distance: Math.max(0, toStart ? edge - (o.offset + o.width) : o.offset - edge) })),
+  ]
+  const nearest = blocks.reduce((a, b) => (b.distance < a.distance ? b : a))
+  return nearest.distance < door.width ? nearest : undefined
 }
 
 // Shoelace area; positive when the corners run clockwise on screen.

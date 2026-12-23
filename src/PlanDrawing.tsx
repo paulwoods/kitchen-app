@@ -171,7 +171,7 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
 }
 
 // A door's leaves and the arcs they swing through. A Swing or Double Swing door stands open; a Saloon door is shut, its
-// leaves swinging to both sides.
+// leaves swinging to both sides; a Pocket or Barn door slides.
 function DoorLeaves({ door: { doorType, offset, width, hinge, side }, w }: { door: Door; w: Wall }) {
   const end = offset + width
   const middle = offset + width / 2
@@ -182,6 +182,9 @@ function DoorLeaves({ door: { doorType, offset, width, hinge, side }, w }: { doo
       return <><Leaf w={w} hung={offset} shut={middle} sides={[side]} /><Leaf w={w} hung={end} shut={middle} sides={[side]} /></>
     case 'saloon':
       return <><Leaf w={w} hung={offset} shut={middle} sides={[1, -1]} /><Leaf w={w} hung={end} shut={middle} sides={[1, -1]} /></>
+    case 'pocket':
+    case 'barn':
+      return <SlidingLeaf w={w} edge={hinge === 'start' ? offset : end} by={hinge === 'start' ? -width : width} face={doorType === 'barn' ? side : 0} />
   }
 }
 
@@ -198,6 +201,23 @@ function Leaf({ w, hung, shut, sides }: { w: Wall; hung: number; shut: number; s
       {tips.map(({ side, x, y }) => (
         <path key={side} d={`M ${closed.x} ${closed.y} A ${r} ${r} 0 0 ${(shut - hung) * side > 0 ? 1 : 0} ${x} ${y}`} strokeWidth={6} className="mark swing" />
       ))}
+    </>
+  )
+}
+
+// A leaf that slides `by` its own width past an `edge` of its Opening, drawn half way across it, with its slide dashed:
+// against a face of its Wall, or, with no face, in a pocket cut into the Wall so that the dashes show.
+function SlidingLeaf({ w, edge, by, face }: { w: Wall; edge: number; by: number; face: Door['side'] | 0 }) {
+  const at = (along: number) => wallPoint(w, along, face * (w.thickness / 2 + 24))
+  const open = at(edge + by)
+  const [from, to] = face ? [at(edge + by / 2), at(edge - by / 2)] : [at(edge), at(edge - by / 2)]
+  const slideTo = face ? at(edge - by) : from
+  return (
+    <>
+      {/* a path: the Change Plan recolours lines */}
+      {!face && <path d={`M ${from.x} ${from.y} L ${open.x} ${open.y}`} strokeWidth={w.thickness / 2} className="pocket-slot" />}
+      <line x1={slideTo.x} y1={slideTo.y} x2={open.x} y2={open.y} strokeWidth={6} className="mark slide" />
+      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} strokeWidth={24} className="mark" />
     </>
   )
 }
@@ -311,7 +331,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', doorType: 'Door type', hinge: 'hinges', side: 'opens to' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

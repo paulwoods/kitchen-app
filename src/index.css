@@ -133,6 +133,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .select .wall, .select .opening, .select .box { cursor: move; }
 .opening .gap { stroke: var(--sheet); }
 .opening .mark { stroke: var(--plan-stroke); fill: none; }
+.opening .pocket-slot { stroke: var(--sheet); fill: none; pointer-events: none; }
+.opening .slide { stroke-dasharray: 32 20; pointer-events: none; } /* so a click reaches the Wall under it */
 .opening.selected .gap { stroke: var(--select-soft); }
 .box rect { stroke-width: 8; }
 .box .front { stroke-width: 24; } /* 3x the outline, and heavier than the selected one */
@@ -166,7 +168,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .side line { stroke: var(--modify); stroke-linecap: round; }
 .space-of { margin: -4px 0 10px; color: var(--ink-soft); }
 .flips { display: flex; gap: 6px; margin: 0 0 10px; }
-.too-tall { margin: 0 0 10px; color: var(--warn-fg); }
+.too-tall, .no-room { margin: 0 0 10px; color: var(--warn-fg); }
 .workspace svg.panning { cursor: grabbing; }
 .workspace svg { touch-action: none; }
 .utility circle { stroke-width: 8; fill: var(--plan-utility-fill); }
@@ -216,12 +218,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost { opacity: var(--plan-ghost-opacity); }
 /* A leaf that lies in its Opening would be lost in a coloured gap. */
-.change-plan .opening.saloon:not(.ghost) .gap { stroke: var(--sheet); }
+.change-plan .opening:is(.saloon, .pocket):not(.ghost) .gap { stroke: var(--sheet); }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
-.change-plan .add :is(polygon, .mark):not(.swing) { stroke-width: 24; }
+.change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
 .arrow { stroke: var(--select); }
 .arrowhead { fill: var(--select); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }

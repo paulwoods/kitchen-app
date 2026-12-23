@@ -1,6 +1,6 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
-import { wallEnd, wallPoint, type Door, type Plan } from './project.ts'
+import { DOOR_TYPES, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
 const SCALES = [
@@ -17,8 +17,10 @@ const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside
 // The 30' x 20' sheet the plan editor opens on, and an empty plan prints.
 export const HOME_VIEW = { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT }
 
-// The corners a door swings out to, along its Opening and across its Wall.
-function doorReach({ doorType, side, width }: Door): [along: number, across: number][] {
+// The corners a door swings or slides out to, along its Opening and across its Wall. (A Barn door on its Wall's face is
+// well within the margin.)
+function doorReach({ doorType, hinge, side, width }: Door): [along: number, across: number][] {
+  if (DOOR_TYPES[doorType].slides) return [[hinge === 'start' ? -width : 2 * width, 0]]
   const out = doorType === 'swing' ? [side * width] : doorType === 'saloon' ? [width / 2, -width / 2] : [(side * width) / 2]
   return out.flatMap((across) => [[0, across], [width, across]] as [number, number][])
 }

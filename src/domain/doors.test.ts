@@ -3,9 +3,10 @@ import { changePlan, changes, openingWall } from './changes.ts'
 import { commit, redo, startHistory, undo } from './history.ts'
 import { FOOT } from './length.ts'
 import { printLayout } from './print.ts'
-import { createProject, deleteElement, drawWall, duplicateProject, editPlan, flipDoor, joinWalls, moveElement, placeElement, restoreElement, setDoorType, setOpeningSize, setWallAngle, wallJoins, type Door, type DoorType, type Plan, type ProjectDocument } from './project.ts'
+import { createProject, deleteElement, drawWall, duplicateProject, editPlan, flipDoor, joinWalls, moveElement, placeElement, restoreElement, setDoorType, setOpeningSize, setWallAngle, slideBlockedBy, wallJoins, type Door, type DoorType, type Plan, type ProjectDocument } from './project.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 import { affectedTasks } from './affected.ts'
+import { purchases } from './purchases.ts'
 import { editTask, tasks } from './tasks.ts'
 
 const IN = 16
@@ -167,5 +168,61 @@ describe('Door Type', () => {
     const typed = (doorType?: unknown) => ({ ...project, existingPlan: { ...project.existingPlan, openings: [{ ...doorOf(project.existingPlan), doorType }] } })
     for (const bad of ['revolving', 'toString', 3, null]) expect(() => importProject(JSON.stringify(typed(bad)))).toThrow('not a Kitchen Remodel Project')
     expect(checkProject(typed())).toEqual(project)
+  })
+})
+
+describe('sliding doors', () => {
+  const as = (plan: Plan, doorType: DoorType) => setDoorType(plan, 'd', doorType)
+  // The door's near edges are 44" from either end of its 120" Wall: room for its 32", both ways.
+  const pocket = as(project.existingPlan, 'pocket')
+
+  it('one that slides the other way, or hangs on the other face, is a Modify and nothing to buy', () => {
+    const barn = { ...project, existingPlan: as(project.existingPlan, 'barn') }
+    const flipped = flip(flip(barn, 'proposed', 'hinge'), 'proposed', 'side')
+    expect(changes(flipped).map((c) => c.id)).toEqual(['modify:d'])
+    expect(differences(flipped)).toEqual([
+      { property: 'slide', before: 'left', after: 'right' },
+      { property: 'face', before: 'bottom', after: 'top' },
+    ])
+    expect(changes(flip(barn, 'existing', 'side'))).toEqual([])
+    expect(purchases(flipped)).toEqual([])
+    expect(purchases({ ...createProject('p', 'k'), proposedPlan: barn.existingPlan })).toEqual([])
+  })
+
+  it('a Pocket door has no side to flip', () => {
+    expect(flipDoor(pocket, 'd', 'side')).toBe(pocket)
+    expect(doorOf(flipDoor(pocket, 'd', 'hinge')).hinge).toBe('end')
+  })
+
+  it('there is room when the Wall beside it is as long as the door is wide, both ways', () => {
+    for (const plan of [pocket, flipDoor(pocket, 'd', 'hinge'), as(pocket, 'barn')]) expect(slideBlockedBy(plan, 'd')).toBeUndefined()
+    const exact = moveElement(pocket, 'd', { x: -12 * IN, y: 0 }) // 32" from the start
+    expect(slideBlockedBy(exact, 'd')).toBeUndefined()
+    expect(slideBlockedBy(moveElement(exact, 'd', { x: -IN, y: 0 }), 'd')).toEqual({ by: 'wall', distance: 31 * IN })
+  })
+
+  it('it would run past the end of its Wall, until it is flipped, moved or narrowed', () => {
+    const near = moveElement(pocket, 'd', { x: -24 * IN, y: 0 })
+    expect(slideBlockedBy(near, 'd')).toEqual({ by: 'wall', distance: 20 * IN })
+    expect(slideBlockedBy(flipDoor(near, 'd', 'hinge'), 'd')).toBeUndefined()
+    expect(slideBlockedBy(setOpeningSize(near, 'd', { width: 24 * IN }), 'd')).toBeUndefined() // 24" from the start
+    const far = flipDoor(moveElement(pocket, 'd', { x: 24 * IN, y: 0 }), 'd', 'hinge')
+    expect(slideBlockedBy(far, 'd')).toEqual({ by: 'wall', distance: 20 * IN })
+    for (const type of ['swing', 'double-swing', 'saloon'] as const) expect(slideBlockedBy(as(near, type), 'd')).toBeUndefined()
+  })
+
+  it('it would run across another Opening, whichever is nearer', () => {
+    // A 36" window from 2" to 38", 6" from the door.
+    const windowed = placeElement(pocket, 'win', 'window', { x: 20 * IN, y: 0 })
+    expect(slideBlockedBy(windowed, 'd')).toEqual({ by: 'window', distance: 6 * IN })
+    expect(slideBlockedBy(flipDoor(windowed, 'd', 'hinge'), 'd')).toBeUndefined()
+    const other = flipDoor(placeElement(pocket, 'o', 'cased-opening', { x: 100 * IN, y: 0 }), 'd', 'hinge')
+    expect(slideBlockedBy(other, 'd')).toEqual({ by: 'cased-opening', distance: 6 * IN })
+    expect(slideBlockedBy(flipDoor(other, 'd', 'hinge'), 'd')).toBeUndefined()
+  })
+
+  it('a Wall across the end of its own leaves it less room', () => {
+    const cornered = drawWall(moveElement(pocket, 'd', { x: -12 * IN, y: 0 }), 'x', { x: 0, y: 0 }, { x: 0, y: 96 * IN })
+    expect(slideBlockedBy(cornered, 'd')).toEqual({ by: 'wall', distance: 29.75 * IN }) // half of 4 1/2" less than 32"
   })
 })
