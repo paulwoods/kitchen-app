@@ -58,7 +58,7 @@ export const TasksHelp = () => (
       </li>
       <li><b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task, but the Task is assigned to someone else or to nobody. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.</li>
       <li>
-        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (or “has gone since”). You edited the Proposed Plan after the work was done. Check the work. If it is fine, set the status to
+        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (or “has gone since”). You edited the Proposed Plan after the work was done, or changed a Cabinet's Cabinet Code. Check the work. If it is fine, set the status to
         something else and then back to Done; if not, set it to Not started. If its Change is gone, press Keep or Discard.
       </li>
     </ul>

@@ -90,6 +90,7 @@ describe('a Cabinet Code changed after the Cabinet was ordered and installed', (
     expect(flags(code(code(b24, 'DB24'), 'B24'))).toEqual(none)
   })
 
+  // Also what was recorded before there were Cabinet Codes: a blank one is not in the snapshot.
   it('flags nothing when it was blank at the time and is filled in later', () => {
     expect(flags(code(installed(''), 'B24'))).toEqual(none)
   })

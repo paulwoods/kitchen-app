@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, createProject, deleteElement, drawCountertop, drawFlooring, drawWall, moveElement, placeElement, replaceElement } from './project.ts'
+import { editPlan, createProject, deleteElement, drawCountertop, drawFlooring, drawWall, moveElement, placeElement, replaceElement, setBoxCode } from './project.ts'
 import { deliveryWarnings, editPurchase, expectedDelivery, purchases } from './purchases.ts'
 import { editTask } from './tasks.ts'
 
@@ -80,6 +80,12 @@ describe('the delivery warning', () => {
     const floor = editPlan(existing, 'proposed', (d) => drawFlooring(d, 'fl', square, 'Vinyl'))
     const doc = editPurchase(editTask(floor, 'add:fl/Install Flooring', { start: '2027-03-01' }), 'add:fl', { expected: '2027-03-05' })
     expect(warned(doc)).toEqual(['add:fl/Install Flooring < Flooring'])
+  })
+
+  it('covers a Cabinet with a Cabinet Code, even once its install Task is moved to another Phase', () => {
+    const coded = editPlan(existing, 'proposed', (d) => setBoxCode(placeElement(d, 'c1', 'base-cabinet', { x: 20 * IN, y: 20 * IN }), 'c1', 'B24'))
+    const doc = editPurchase(editTask(coded, 'add:c1/Install Base', { phase: 'finish', start: '2027-03-01' }), 'add:c1', { expected: '2027-03-05' })
+    expect(warned(doc)).toEqual(['add:c1/Install Base < Base B24'])
   })
 })
 

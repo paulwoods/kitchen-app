@@ -713,7 +713,7 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await expect(task).toHaveCount(0)
 })
 
-test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ page, projectId }) => {
+test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const cabinet = page.locator('g.box.base-cabinet').filter({ hasNotText: 'Plates' }).first()
   await cabinet.locator('rect').click({ position: { x: 3, y: 3 } })
@@ -727,8 +727,10 @@ test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await page.getByRole('link', { name: 'Proposed Plan' }).click() // which also saves it
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
   await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
+  // A reload drops a save still on its way, so wait for the server to have it.
+  await expect.poll(async () => JSON.stringify((await (await request.get('/api/projects')).json()).find((r: { project: { id: string } }) => r.project.id === projectId))).toContain('SB24')
   await page.reload()
   await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
   await page.locator('g.box.fridge rect').first().click()
@@ -751,11 +753,17 @@ test('a new Cabinet is bought and budgeted by its Cabinet Code', async ({ page, 
   await expect(page.getByRole('rowheader', { name: /Add U2484/ })).toHaveCount(1)
 })
 
-test('changing the Cabinet Code of an ordered Cabinet warns on Purchases', async ({ page, projectId, request }) => {
+test('changing the Cabinet Code of an ordered Cabinet warns on Purchases, Tasks and Subcontractors', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
     p.proposedPlan.cabinets.push({ ...tall, id: 'coded', code: 'U2484' })
+    p.quotes.push({ ...p.quotes[0], id: 'installer', taskIds: ['add:coded/Install Tall'], accepted: true })
   })
+  await page.goto(projectPath(projectId, 'tasks'))
+  const task = page.getByRole('listitem').filter({ has: page.getByText('Its accepted Quote is from') }).filter({ has: page.getByLabel('Status of Install Tall') })
+  const affected = task.getByText('Done, but its Change has changed since') // the fixture has other Tasks already flagged
+  await task.getByRole('combobox', { name: 'Status of Install Tall' }).selectOption('done')
+  await expect(affected).toHaveCount(0)
   await page.goto(projectPath(projectId, 'purchases'))
   await page.getByLabel('Status of Tall U2484').selectOption('ordered')
   const warning = page.getByRole('row', { name: /Tall (U|T)2484/ }).getByText('Its Change has changed since it was ordered')
@@ -766,4 +774,8 @@ test('changing the Cabinet Code of an ordered Cabinet warns on Purchases', async
   await page.getByLabel('Cabinet Code').press('Enter')
   await page.getByRole('link', { name: 'Purchases' }).click()
   await expect(warning).toHaveCount(1)
+  await page.getByRole('link', { name: 'Tasks', exact: true }).click()
+  await expect(affected).toHaveCount(1)
+  await page.getByRole('link', { name: 'Subcontractors' }).click()
+  await expect(page.getByText('Covers done work the Proposed Plan has since changed')).toHaveCount(1)
 })

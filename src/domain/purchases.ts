@@ -71,7 +71,7 @@ export function deliveryWarnings(doc: ProjectDocument): Map<string, Purchase> {
   for (const p of purchases(doc)) {
     const due = expectedDelivery(p)
     if (!due || p.status === 'delivered') continue
-    const installs = (t: Task) => t.changeId === p.changeId && (t.phase === 'install' || t.id === `${p.changeId}/Install ${p.name}`)
+    const installs = (t: Task) => t.changeId === p.changeId && (t.phase === 'install' || t.id.startsWith(`${p.changeId}/Install `))
     for (const t of all) if (installs(t) && t.start && t.start < due) warnings.set(t.id, p)
   }
   return warnings

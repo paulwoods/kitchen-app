@@ -207,7 +207,7 @@ const doorBuilt = (door: Door) => {
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
-  // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is. A door's
+  // A rename alters nothing done or ordered (a new Cabinet Code does: it may be another Cabinet); nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
   const asBuilt = (e?: { id: string; name?: string; kind?: string }) =>
     e && { ...e, name: undefined, movedBy: undefined, ...(e.kind === 'door' && doorBuilt(e as Door)) }

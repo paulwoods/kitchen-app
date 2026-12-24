@@ -47,7 +47,8 @@ type BoxOf<K extends BoxKind> = {
 // A Cabinet or Appliance backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
 export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
-// `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: like `name`, only a label, never a Change.
+// `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: only a label, never a Change, though a
+// different one flags what was ordered or done.
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
