@@ -735,3 +735,18 @@ test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ pag
   await expect(page.getByLabel('Finish')).toBeVisible()
   await expect(field).toHaveCount(0)
 })
+
+test('a new Cabinet is bought and budgeted by its Cabinet Code', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'coded', code: 'U2484' })
+  })
+  await page.goto(projectPath(projectId, 'purchases'))
+  await expect(page.getByText('Tall U2484', { exact: true })).toBeVisible()
+  await page.goto(projectPath(projectId, 'budget'))
+  await expect(page.getByRole('row', { name: /Add U2484/ })).toBeVisible()
+  await expect(page.locator('option', { hasText: 'Purchase: Tall U2484' })).toHaveCount(1)
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.getByRole('rowheader', { name: 'Tall U2484', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('rowheader', { name: /Add U2484/ })).toHaveCount(1)
+})

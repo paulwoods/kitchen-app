@@ -17,6 +17,7 @@ export type Change = {
   elementId: string
   elementKind: ChangedKind
   name?: string // the Plan Element's own name, if the Owner-Builder gave it one
+  code?: string // a Cabinet's Cabinet Code, if typed
   space?: string
   replaces?: string
   differences?: Difference[]
@@ -31,15 +32,16 @@ const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wa
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
 // middle of its back, so a deeper one is a Modify, not a Relocate. A Countertop's Side lengths are properties too, named
 // "Side 1", "Side 2", …, so a resized one is a Modify; its `movedBy` tells whether it is a Relocate too.
-type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; props: Record<string, unknown>; replaces?: string; name?: string }
+type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; props: Record<string, unknown>; replaces?: string; name?: string; code?: string }
 function elements(plan: Plan): Located[] {
-  const el = (e: { id: string; replaces?: string; name?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
+  const el = (e: { id: string; replaces?: string; name?: string; code?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
     id: e.id,
     kind,
     at: JSON.stringify(at),
     props: Object.fromEntries(Object.entries(e).filter(([k]) => !PLACING.has(k))),
     replaces: e.replaces,
     name: e.name,
+    code: e.code,
   })
   const backOf = (b: (typeof plan.cabinets | typeof plan.appliances)[number]) => {
     if (!b.wall) return b.position
@@ -125,8 +127,8 @@ export function changes(doc: ProjectDocument): Change[] {
   const replaced = new Set([...after.values()].filter(isReplace).map((e) => e.replaces))
   const change = (kind: ChangeKind, e: Located, extra: Partial<Change> = {}): Change => {
     const space = spaceOf(kind === 'remove' ? doc.existingPlan : proposed, e.id)?.name
-    const name = (kind === 'remove' ? e : (after.get(e.id) ?? e)).name
-    return { id: `${kind}:${extra.replaces ?? e.id}`, kind, elementId: e.id, elementKind: e.kind, ...(name && { name }), ...(space && { space }), ...extra }
+    const { name, code } = kind === 'remove' ? e : (after.get(e.id) ?? e)
+    return { id: `${kind}:${extra.replaces ?? e.id}`, kind, elementId: e.id, elementKind: e.kind, ...(name && { name }), ...(code && { code }), ...(space && { space }), ...extra }
   }
   return [
     ...before.flatMap((e) => {

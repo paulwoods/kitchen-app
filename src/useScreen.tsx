@@ -7,8 +7,8 @@ import { Link, projectPath, SCREENS, SCREEN_TITLES, type Screen } from './router
 
 // A Trade, Phase or status as a heading or option reads it.
 export const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s === 'hvac' ? 'HVAC' : s[0].toUpperCase() + s.slice(1))
-// e.g. "Remove Wall (Kitchen)", or "Modify Main DW (Kitchen)" for a box the Owner-Builder named
-export const changeName = (c: Change) => `${titled(c.kind)} ${c.name ?? label(c.elementKind)}${c.space ? ` (${c.space})` : ''}`
+// e.g. "Remove Wall (Kitchen)", or "Modify Main DW (Kitchen)" for a box the Owner-Builder named, or "Add B24 (Kitchen)" for a Cabinet by its code
+export const changeName = (c: Change) => `${titled(c.kind)} ${c.name ?? c.code ?? label(c.elementKind)}${c.space ? ` (${c.space})` : ''}`
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export const dollars = (c: number) => money.format(c / 100)
 // Dollars typed in, to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.

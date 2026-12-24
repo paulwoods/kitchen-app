@@ -153,6 +153,7 @@ export const ExistingHelp = () => (
     <p>
       A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Cabinet Code</b>, as your
       supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own.
+      So do <To screen="permits" /> and <To screen="budget" />. <To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.
     </p>
     <p>
       While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island gets none, nor does a size that isn't whole inches.

@@ -117,7 +117,7 @@ export const PurchasesHelp = () => (
     <h3>Where Purchases come from</h3>
     <p>
       Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. You can't add one here by hand. Small materials, such
-      as pipe, wire and drywall, are not listed. Until there is something to buy, the page says so.
+      as pipe, wire and drywall, are not listed. A Cabinet with a <a href="#cabinet-code">Cabinet Code</a> is listed with it, such as “Base B24”. Until there is something to buy, the page says so.
     </p>
 
     <h3>Follow an item from needed to delivered</h3>

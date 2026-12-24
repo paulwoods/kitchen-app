@@ -35,7 +35,7 @@ export const isOrdered = (p: PurchaseDetails) => p.status === 'ordered' || p.sta
 export function purchases(doc: ProjectDocument): Purchase[] {
   const current = changes(doc)
     .filter((c) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring'))
-    .map((c): Purchase => ({ changeId: c.id, name: label(c.elementKind), status: 'needed', ...doc.purchaseDetails?.[c.id] }))
+    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...doc.purchaseDetails?.[c.id] }))
   const gone = Object.entries(doc.purchaseDetails ?? {})
     .filter(([id, d]) => isOrdered(d) && !current.some((p) => p.changeId === id))
     .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? 'Purchase', status: 'needed', ...d, orphaned: true }))

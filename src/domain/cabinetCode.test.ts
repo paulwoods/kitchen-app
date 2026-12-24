@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { changeName } from '../useScreen.tsx'
 import { changes } from './changes.ts'
 import { boxName, cabinetCodeHint, createProject, drawWall, editPlan, placeElement, proposedPlan, replaceElement, setBoxCode, setBoxName, setBoxSize, type BoxKind, type Plan } from './project.ts'
+import { editPurchase, purchases } from './purchases.ts'
+import { tasks } from './tasks.ts'
 
 const IN = 16
 const at = { x: 40 * IN, y: 20 * IN }
@@ -55,5 +58,27 @@ describe('the hint for a Cabinet Code', () => {
     expect(placed('base-cabinet', { width: 24.5 * IN })).toBeUndefined()
     expect(placed('wall-cabinet', { height: 30.5 * IN })).toBeUndefined()
     expect(placed('base-cabinet', { height: 30.25 * IN })).toBe('B24') // its height is not in the code
+  })
+})
+
+describe('a new Cabinet with a Cabinet Code', () => {
+  const added = editPlan(existing, 'proposed', (p) => placeElement(p, 'c2', 'base-cabinet', { x: 100 * IN, y: 20 * IN }))
+  const coded = (doc: typeof added, text: string) => editPlan(doc, 'proposed', (p) => setBoxCode(p, 'c2', text))
+
+  it('is a Purchase named by its kind and code, keeping its details when the code changes', () => {
+    expect(purchases(added)[0].name).toBe('Base')
+    const priced = editPurchase(coded(added, 'B24'), 'add:c2', { price: 30000 })
+    expect(purchases(priced)[0]).toMatchObject({ name: 'Base B24', price: 30000 })
+    expect(purchases(coded(priced, 'DB24'))[0]).toMatchObject({ name: 'Base DB24', price: 30000 })
+  })
+
+  it('has its Change named by its own name, then its code, then its kind', () => {
+    expect(changeName(changes(added)[0])).toBe('Add Base')
+    expect(changeName(changes(coded(added, 'B24'))[0])).toBe('Add B24')
+    expect(changeName(changes(editPlan(coded(added, 'B24'), 'proposed', (p) => setBoxName(p, 'c2', 'Pantry left')))[0])).toBe('Add Pantry left')
+  })
+
+  it('keeps the same Tasks', () => {
+    expect(tasks(coded(added, 'B24'))).toEqual(tasks(added))
   })
 })
