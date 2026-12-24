@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, editProject, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
+import { test, deleteProject, editProject, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -464,7 +464,7 @@ test("one Project's Overhang does not affect another's", async ({ page, projectI
       await expect(page.getByRole('textbox', { name: 'Overhang' })).toHaveValue(value)
     }
   } finally {
-    await request.delete(`/api/projects/${other}?version=1`)
+    await deleteProject(request, other)
   }
 })
 

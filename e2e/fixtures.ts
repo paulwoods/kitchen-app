@@ -52,6 +52,16 @@ export async function editProject(request: APIRequestContext, id: string, edit: 
   expect((await request.put(`/api/projects/${id}`, { data: { version, project } })).ok()).toBe(true)
 }
 
+// Deletes a Project a test made. The page may still be saving it, which makes the version just read stale (409), so this
+// tries again until it is gone, and fails the test if it never is.
+export async function deleteProject(request: APIRequestContext, id: string) {
+  await expect(async () => {
+    const rows: { version: number; project: { id: string } }[] = await (await request.get('/api/projects')).json()
+    const version = rows.find((r) => r.project.id === id)?.version
+    if (version) expect((await request.delete(`/api/projects/${id}?version=${version}`)).status()).toBe(204)
+  }).toPass({ timeout: 10_000 })
+}
+
 // `projectId`: the fixture saved through the API under a fresh id, so parallel tests never share a Project; deleted after.
 // `errors` fails every test that hit a console error or an uncaught exception.
 export const test = base.extend<{ projectId: string; errors: string[] }>({
@@ -59,9 +69,7 @@ export const test = base.extend<{ projectId: string; errors: string[] }>({
     const id = randomUUID()
     expect((await request.put(`/api/projects/${id}`, { data: { version: 0, project: { ...fixture, id } } })).ok()).toBe(true)
     await provide(id)
-    const rows: { version: number; project: { id: string } }[] = await (await request.get('/api/projects')).json()
-    const version = rows.find((r) => r.project.id === id)?.version
-    if (version) await request.delete(`/api/projects/${id}?version=${version}`)
+    await deleteProject(request, id)
   },
   errors: [
     async ({ page }, use) => {
