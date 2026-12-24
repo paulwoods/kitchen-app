@@ -17,6 +17,7 @@ import {
   countertopCorner,
   countertopRectangle,
   deleteElement,
+  duplicateElement,
   drawCountertop,
   drawFlooring,
   drawSpace,
@@ -136,6 +137,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [corners, setCorners] = useState<Point[]>([])
   const [press, setPress] = useState<Press | null>(null)
   const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
+  const presses = useRef<(string | null)[]>([]) // what the last two presses grabbed, if anything
   const [areaText, setAreaText] = useState('')
   const [view, setView] = useState(HOME_VIEW)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
@@ -201,6 +203,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
   const upp = layout ? paperUnitsPerPixel(layout) : Math.max(view.w / size.w, view.h / size.h)
   const sheet = layout ? shownView : { ...view, w: size.w * upp, h: size.h * upp } // what the grid covers
+
+  const duplicateSelected = () => {
+    if (!box) return
+    const id = newId()
+    const next = edit(duplicateElement, box.id, id)
+    if (next === project) return setNotice(`No room beside this ${BOXES[box.kind].label}${cabinet && box.kind !== 'island' ? ' Cabinet' : ''}.`)
+    record(next)
+    setNotice(null)
+    setSelected(id)
+  }
 
   const removeSelected = () => {
     if (!selected) return
@@ -333,8 +345,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (mode !== 'select' || e.button !== 0) return
     e.stopPropagation()
     svgRef.current!.setPointerCapture(e.pointerId)
+    presses.current = [presses.current.at(-1) ?? null, id]
+    setNotice(null)
     setSelected(id)
     setDrag({ id, grab: toPlan(e), doc: project })
+  }
+
+  // Both presses must have grabbed the same element: the first may instead have placed it, or finished an area over it.
+  const onDoubleClick = () => {
+    const [first, second] = presses.current
+    if (second && first === second) duplicateSelected()
   }
 
   // Middle-drag pans in any mode; in Select mode, so does dragging empty plan. With the Countertop tool, a drag before
@@ -342,6 +362,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (press) return // a second finger
     dragged.current = false
+    presses.current = [presses.current.at(-1) ?? null, null]
     if (mode === 'countertop' && e.button === 0 && !corners.length) {
       svgRef.current!.setPointerCapture(e.pointerId)
       return setPress({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, from: toCorner(e) })
@@ -468,6 +489,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       {screen === 'proposed' && !wall && !space && (
         <button onClick={() => { const id = newId(); record(edit(replaceElement, selected!, id)); setSelected(id) }}>Replace {what}</button>
       )}
+      {box && <button onClick={duplicateSelected}>Duplicate {what}</button>}
       <button className="danger" onClick={removeSelected}>
         Delete {what} <kbd>Del</kbd>
       </button>
@@ -527,6 +549,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           style={paper ? { width: `${paper.w}in`, height: `${paper.h}in` } : undefined}
           preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
+          onDoubleClick={onDoubleClick}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

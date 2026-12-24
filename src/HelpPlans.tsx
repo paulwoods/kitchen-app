@@ -214,6 +214,17 @@ export const ExistingHelp = () => (
       serving nothing.
     </p>
 
+    <h3 id="duplicate">Duplicate a Cabinet, Appliance or Fixture</h3>
+    <p>
+      With <b>Select</b> on, double-click it, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you didn't mean to.
+    </p>
+    <ul>
+      <li>It goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
+      <li>It is the same in every way, Cabinet Code included, but has no <b>Name</b> yet, and no Utility Points serve it.</li>
+      <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot for it along that Wall, so nothing was added.</li>
+    </ul>
+    <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Flooring and Spaces can't be duplicated.</p>
+
     <h3>Delete a Plan Element or a Space</h3>
     <p>Select it, then press the red <b>Delete</b> button in its panel, or the <kbd>Del</kbd> key. Press <b>Undo</b> if you didn't mean to.</p>
     <Note>Deleting a Wall also deletes the doors and windows in it. Cabinets and Appliances against it stay, standing free.</Note>
@@ -255,6 +266,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag with the middle button</th><td>Move the plan, whichever tool is on</td></tr>
         <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
         <tr><th scope="row">Drag a Plan Element</th><td>Move it, with Select on</td></tr>
+        <tr><th scope="row">Double-click a Cabinet, Appliance or Fixture</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
         <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed</td></tr>
@@ -277,7 +289,7 @@ export const ProposedHelp = () => (
     <h3>Draw the new kitchen</h3>
     <p>
       You draw, place, move, edit and delete here just as on the Existing Plan: see <a href="#draw-walls">drawing Walls</a>, <a href="#place">placing Plan Elements</a>, <a href="#edit-element">changing
-      them</a> and the <a href="#shortcuts">shortcuts</a>. The Existing Plan is not affected.
+      them</a>, <a href="#duplicate">duplicating them</a> and the <a href="#shortcuts">shortcuts</a>. The Existing Plan is not affected.
     </p>
     <Note>If you find that you measured something wrong, correct it on the Existing Plan, not here. Otherwise your mistake turns into work to be done.</Note>
 

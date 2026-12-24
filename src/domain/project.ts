@@ -718,6 +718,68 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
   return updateBox(plan, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
+// The centre nearest 0 where something `width` wide, 0 being where the original is centred, touches one of the `taken`
+// stretches without overlapping any or leaving `span`; the right-hand one of two as near. `slack` forgives rounding.
+function nearestFree(width: number, taken: Pair[], [start, end]: Pair, slack = 0): number | undefined {
+  const free = (at: number) => {
+    const [from, to] = [at - width / 2 + slack, at + width / 2 - slack]
+    return from >= start && to <= end && taken.every(([lo, hi]) => to <= lo || from >= hi)
+  }
+  const touching = taken.flatMap(([lo, hi]) => [hi + width / 2, lo - width / 2])
+  return touching.filter(free).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)[0]
+}
+
+// The stretch of b's line (along its width, from its centre) where a convex outline reaches as deep as b does, if any.
+function stretchTaken(b: Box, outline: Point[]): Pair[] {
+  const local = outline.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
+  const deep = Math.max(b.depth / 2 - EPS, 0) // what only touches b's front or back takes nothing
+  const xs = clip(local, [-Infinity, Infinity], [-deep, deep]).map((p) => p.x)
+  return xs.length ? [[Math.round(Math.min(...xs)), Math.round(Math.max(...xs))]] : []
+}
+
+// Whether `o` keeps a duplicate of `b` out of the spot it stands in. Sinks, faucets and cooktops sit in Cabinets and
+// Countertops, so only each other: a faucet stands at its sink, so it only keeps out faucets.
+function keepsOut(b: Box, o: Box): boolean {
+  const inCounter = NEVER_SNAPS.includes(b.kind)
+  if (inCounter !== NEVER_SNAPS.includes(o.kind)) return false
+  if (inCounter) return (b.kind === 'faucet') === (o.kind === 'faucet')
+  return o.elevation < b.elevation + b.height && b.elevation < o.elevation + o.height
+}
+
+function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
+  const { replaces: _, name: __, ...copy } = b
+  const wall = 'wall' in b ? b.wall : undefined
+  const on = wall && plan.walls.find((w) => w.id === wall.wallId)
+  const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
+  // A Wall it isn't against is in the way too, except of what sits in a Countertop.
+  const walls = NEVER_SNAPS.includes(b.kind) ? [] : plan.walls.filter((w) => w !== on)
+  const outlines = [...boxes.filter((o) => keepsOut(b, o)).map((o) => CORNERS.map((c) => boxCorner(o, c))), ...walls.map(wallCorners)]
+  const taken = outlines.flatMap((o) => stretchTaken(b, o))
+  if (!on || !wall) {
+    const at = nearestFree(b.width, taken, [-Infinity, Infinity], 1)
+    if (at === undefined) return undefined
+    const p = unframe(b.position, b.angle, at, 0)
+    return { ...copy, id: newId, position: { x: Math.round(p.x), y: Math.round(p.y) } } as Box
+  }
+  // Its width runs along the Wall on one side of it, and against it on the other.
+  const { start, end } = clearSpan(plan, on)
+  const span: Pair = wall.side > 0 ? [start - wall.along, end - wall.along] : [wall.along - end, wall.along - start]
+  const at = nearestFree(b.width, taken, span, 1)
+  return at === undefined ? undefined : attachTo(plan, { ...copy, id: newId } as Cabinet, on, wall.along + wall.side * at, wall.side)
+}
+
+// Adds a copy of a Cabinet, Appliance or Fixture beside it: against its right-hand end as seen from in front of it, or
+// its left, or in the nearest free spot along the same line. It has no name, replaces nothing and is served by no
+// Utility Points. With no room, or for any other id, the Plan is left as it was.
+export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
+  for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
+    const b = plan[group].find((b) => b.id === id)
+    const copy = b && duplicateBox(plan, b, newId)
+    if (copy) return withPlan(plan, { [group]: [...plan[group], copy] })
+  }
+  return plan
+}
+
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
 // its centre as it turns. (Cabinets are never Served Elements, so the lookup simply finds nothing for one.)
 function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
