@@ -57,6 +57,10 @@ _Avoid_: Door style, double door (say Double Swing or Saloon)
 A box of casework: Base, Wall, Tall, or an Island.
 _Avoid_: Unit, cupboard
 
+**Cabinet Code**:
+The industry catalog code for a Cabinet, such as B24 (Base, 24" wide), W3030 (Wall, 30" wide by 30" high) or SB36 (Sink Base, 36" wide). It is separate from the Owner-Builder's own name for the Cabinet, such as "Pantry left".
+_Avoid_: Standard name, cabinet name, SKU, model number
+
 **Countertop**:
 One continuous run of counter surface spanning one or more Cabinets, bought and installed as a single piece.
 _Avoid_: Counter, slab
