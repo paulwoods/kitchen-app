@@ -1,8 +1,10 @@
 import { Fragment, type ReactNode } from 'react'
 import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
 import { budget, payments, type CostLine } from './domain/budget.ts'
+import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals } from './domain/cabinetLines.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
+import { formatLength } from './domain/length.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
@@ -10,7 +12,7 @@ import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, PERMIT_REMINDER, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, PERMIT_REMINDER, TOTAL_COVERS, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -42,6 +44,41 @@ function Table({ columns, className = '', children }: { columns: string[]; class
 const $ = (cents?: number) => cents !== undefined && dollars(cents)
 const None = () => <p>None yet.</p>
 const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
+
+export function CabinetList({ project }: { project: ProjectDocument }) {
+  const lines = cabinetLines(project)
+  const rows = cabinetRows(project)
+  const chosen = chosenLine(project)
+  return (
+    <ListSection screen="cabinets">
+      {!lines.length && <p>No Cabinet Lines yet.</p>}
+      {lines.map((l) => {
+        const totals = lineTotals(project, l)
+        return (
+          <Fragment key={l.id}>
+            <h3>{cabinetLineName(l)}{l === chosen && ' (chosen)'}</h3>
+            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Company code', 'List price', 'Sale price']}>
+              <tbody>
+                {rows.map((r) => {
+                  const price = linePrice(l, r.changeId)
+                  return (
+                    <tr key={r.changeId}>
+                      <th scope="row">{r.name}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td>
+                      {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="whole">{$(price.list)}</td><td className="whole">{$(price.sale)}</td></>}
+                    </tr>
+                  )
+                })}
+              </tbody>
+              <tfoot>
+                <tr><th scope="row" colSpan={4}>Total <small>({TOTAL_COVERS})</small></th><td>{leftOut(totals)}</td><td className="whole">{$(totals.list)} list</td><td className="whole">{$(totals.toPay)} to pay</td></tr>
+              </tfoot>
+            </Table>
+          </Fragment>
+        )
+      })}
+    </ListSection>
+  )
+}
 
 export function TaskList({ project }: { project: ProjectDocument }) {
   const all = tasks(project)

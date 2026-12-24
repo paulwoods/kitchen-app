@@ -9,7 +9,7 @@ import type { ProjectDocument } from './domain/project.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, Options, titled, useScreen } from './useScreen.tsx'
+import { cents, changeName, dollarsTyped, Options, titled, useScreen } from './useScreen.tsx'
 import { PERMIT_REMINDER, permitName } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -70,7 +70,7 @@ export function PermitScreen({ project, onChange }: Props) {
                   <label>Applied <BlurInput label={`Application date of ${name}`} type="date" value={p.applied} onCommit={(applied) => edit({ applied })} /></label>
                   <label>Issued <BlurInput label={`Issue date of ${name}`} type="date" value={p.issued} onCommit={(issued) => edit({ issued })} /></label>
                   <label>Expires <BlurInput label={`Expiry date of ${name}`} type="date" value={p.expires} onCommit={(expires) => edit({ expires })} /></label>
-                  <label>Fee ($) <BlurInput label={`Fee of ${name}`} type="number" min="0" step="0.01" value={p.fee === undefined ? undefined : String(p.fee / 100)} onCommit={(v) => edit({ fee: cents(v) })} /></label>
+                  <label>Fee ($) <BlurInput label={`Fee of ${name}`} type="number" min="0" step="0.01" value={dollarsTyped(p.fee)} onCommit={(v) => edit({ fee: cents(v) })} /></label>
                   <button className="danger" onClick={() => run((d) => deletePermit(d, p.id))}>Delete</button>
                 </div>
                 <fieldset>

@@ -8,7 +8,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue
 
 // An input committed once the Owner-Builder leaves it (or presses Enter), not on every keystroke: half-typed values
 // would otherwise re-sort lists under them and each fill an Undo step. Keyed by value so Undo shows through. An
-// emptied input commits `undefined`.
+// emptied input commits `undefined`, unless it is `required`: then the saved value is put back.
 export function BlurInput({ label, value, onCommit, ...rest }: Props) {
   return (
     <input
@@ -18,7 +18,7 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
       defaultValue={value ?? ''}
       onBlur={(e) => {
         // A number the browser can't read shows as '': put the saved value back rather than clear it.
-        if (e.target.validity.badInput) e.target.value = value ?? ''
+        if (e.target.validity.badInput || (rest.required && !e.target.value.trim())) e.target.value = value ?? ''
         else if (e.target.value !== (value ?? '')) onCommit(e.target.value || undefined)
       }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

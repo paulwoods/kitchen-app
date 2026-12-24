@@ -1,5 +1,6 @@
 import { affectedTasks } from './domain/affected.ts'
 import type { Payment } from './domain/budget.ts'
+import type { lineTotals } from './domain/cabinetLines.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
@@ -52,6 +53,13 @@ export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since chan
 export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId) ?? '?'}, ${dollars(q.price)}`
 export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
 export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
+
+// What a Cabinet Line's totals leave out, e.g. "2 Cabinets not priced, 1 not supplied"; blank if nothing.
+export function leftOut({ unpriced, notSupplied }: ReturnType<typeof lineTotals>): string {
+  const parts = [[unpriced, 'not priced'], [notSupplied, 'not supplied']].filter(([n]) => n)
+  return parts.map(([n, what], i) => `${n} ${i ? '' : n === 1 ? 'Cabinet ' : 'Cabinets '}${what}`).join(', ')
+}
+export const TOTAL_COVERS = 'Cabinets only, before tax and shipping'
 
 export const PERMIT_REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 export const permitName = (p: Permit) => `${titled(p.type)} Permit${p.number ? ` ${p.number}` : ''}`

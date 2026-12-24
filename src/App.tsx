@@ -6,6 +6,7 @@ import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
+import { CabinetScreen } from './CabinetScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { Page } from './LeftBar.tsx'
 import { PacketScreen } from './PacketScreen.tsx'
@@ -20,7 +21,7 @@ const APP = 'Kitchen Remodel'
 
 // Every screen that isn't a Plan's.
 const PAGES: Record<Exclude<Screen, PlanScreen>, ComponentType<{ project: ProjectDocument; onChange: (p: ProjectDocument) => void }>> = {
-  tasks: TaskScreen, subcontractors: SubcontractorScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
+  cabinets: CabinetScreen, tasks: TaskScreen, subcontractors: SubcontractorScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
 }
 const isPage = (s: Screen): s is keyof typeof PAGES => s in PAGES
 

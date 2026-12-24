@@ -48,7 +48,8 @@ const isProject = (v: unknown): v is ProjectDocument =>
   typeof v.id === 'string' && v.id !== '' &&
   typeof v.name === 'string' && v.name.trim() !== '' &&
   isPlan(v.existingPlan) && optional(v.proposedPlan, isPlan) &&
-  ['subcontractors', 'quotes', 'permits', 'payments'].every((k) => optional(v[k], isList)) &&
+  ['subcontractors', 'quotes', 'permits', 'payments', 'cabinetLines'].every((k) => optional(v[k], isList)) &&
   ['taskOverrides', 'purchaseDetails', 'permitDecisions', 'allowances'].every((k) => optional(v[k], isObject)) &&
+  optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
   optional(v.overhang, (n) => Number.isInteger(n) && (n as number) >= 0)

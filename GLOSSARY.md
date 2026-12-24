@@ -61,6 +61,10 @@ _Avoid_: Unit, cupboard
 The industry catalog code for a Cabinet, such as B24 (Base, 24" wide), W3030 (Wall, 30" wide by 30" high) or SB36 (Sink Base, 36" wide). It is separate from the Owner-Builder's own name for the Cabinet, such as "Pantry left".
 _Avoid_: Standard name, cabinet name, SKU, model number
 
+**Cabinet Line**:
+One company's cabinets in one style, such as "RTA Wood Cabinets, Haven Harbor Shaker", with that company's own code, list price and sale price for each Cabinet the Project needs. The Owner-Builder compares several; two styles from one company are two Cabinet Lines.
+_Avoid_: Quote (a Subcontractor's offer to do Tasks), cabinet quote, brand, vendor
+
 **Countertop**:
 One continuous run of counter surface spanning one or more Cabinets, bought and installed as a single piece.
 _Avoid_: Counter, slab
@@ -104,7 +108,7 @@ _Avoid_: Demo (for Remove), move, swap
 ## Running the Project
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, Cabinet Lines, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:

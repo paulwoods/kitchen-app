@@ -2,6 +2,48 @@ import { Note, To } from './helpParts.tsx'
 
 // Help for the screens that list rather than draw.
 
+export const CabinetsHelp = () => (
+  <>
+    <p>
+      Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width
+      and height. To correct one of those, edit the Cabinet on the plan.
+    </p>
+    <h3>Add a Cabinet Line</h3>
+    <p>A Cabinet Line is one company's cabinets in one style. Two styles from the same company are two Cabinet Lines.</p>
+    <ol>
+      <li>At the foot of the page, type the <b>Company</b> and the <b>Style</b>.</li>
+      <li>Press <b>Add Cabinet Line</b>. It gets columns of its own, beside any others.</li>
+    </ol>
+    <p>To correct a company or style, type over it at the top of its columns. Neither can be left empty.</p>
+
+    <h3>Fill in the prices</h3>
+    <ol>
+      <li>Type the company's own code for the Cabinet under <b>Company code</b>. The price fields can't be filled in before that.</li>
+      <li>Type its <b>List price ($)</b> and, if there is one, its <b>Sale price ($)</b>.</li>
+      <li>If the company doesn't make that Cabinet, tick <b>Not supplied</b> instead.</li>
+    </ol>
+    <Note>
+      Prices belong to the company code. Type the same code for another Cabinet in that Cabinet Line and its prices fill in by themselves; change a price, and it changes for every Cabinet with that code.
+    </Note>
+
+    <h3>Compare the totals</h3>
+    <p>
+      The last row adds up each Cabinet Line: at list prices, marked “list”, and at what you would pay, marked “to pay”, which is the sale price or, without one, the list price. A Cabinet with only a sale price counts at that in both. A total that leaves something out
+      says so, such as “2 Cabinets not priced, 1 not supplied”, so check that before you compare. Totals cover Cabinets only, before tax and shipping: panels, fillers and trim are not in them.
+    </p>
+
+    <h3>Choose a Cabinet Line</h3>
+    <p>
+      Press <b>Choose</b> above its columns. It is then the one for the whole kitchen, in place of any other. The Purchase of each Cabinet you gave a company code takes that code on <To screen="purchases" />, with the company, style and
+      price to pay, and the <To screen="budget" /> counts that price. If you change a price here, they follow. Press <b>Un-choose</b> to go back to none.
+    </p>
+    <Note>An item you have already ordered keeps the values it was ordered with, whatever you change or choose here.</Note>
+
+    <h3>Delete a Cabinet Line</h3>
+    <p>Press <b>Delete</b> above its columns. Its codes and prices go with it. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+  </>
+)
+
 export const TasksHelp = () => (
   <>
     <p>
@@ -133,9 +175,15 @@ export const PurchasesHelp = () => (
     </ol>
     <p>The expected date is checked against your <To screen="tasks" />: one that installs the item too early gets a warning.</p>
     <Note>
-      The dates don't change the Status, and the Status doesn't fill in the dates. A returned item's price still counts in the Budget while its Change is there; clear the price if you got
-      your money back.
+      The dates don't change the Status, and the Status doesn't fill in the dates. A returned item's price still counts in the Budget while its Change is there; if you got
+      your money back, clear the price, or type 0 over a grey one.
     </Note>
+
+    <h3>When you have chosen a Cabinet Line</h3>
+    <p>
+      A Cabinet's Item, Supplier and Price show in grey what the Cabinet Line chosen on <To screen="cabinets" /> says, and the Budget counts that price. Type over one to use your own; empty the field to
+      go back to the grey one. Once the item is no longer Needed, the grey values stay as they were when you ordered it. Set it back to Needed and they follow the chosen Cabinet Line again.
+    </p>
 
     <h3>When a Quote includes the item</h3>
     <p>
@@ -146,7 +194,7 @@ export const PurchasesHelp = () => (
     <h3>When you edit the plan after ordering</h3>
     <ul>
       <li>
-        <b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits. A Cabinet whose Cabinet Code you changed or cleared since may be the wrong one; filling in a code that was blank gives no warning. If it does fit, set its Status to Needed and then back to what it was. If not, cancel the
+        <b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits. A Cabinet whose Cabinet Code you changed or cleared since may be the wrong one; filling in a code that was blank gives no warning. If it does fit, set its Status to Needed and then back to what it was. That also takes the grey values from the Cabinet Line chosen now, so if you have changed or chosen another since, type over them what you ordered. If it doesn't fit, cancel the
         order and set it to Needed, or send the item back and set it to Returned.
       </li>
       <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>

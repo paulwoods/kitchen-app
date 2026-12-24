@@ -1,5 +1,6 @@
 import { INCH, formatLength } from './length.ts'
 import type { Payment } from './budget.ts'
+import type { CabinetLine } from './cabinetLines.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
@@ -80,7 +81,8 @@ export type Plan = {
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
 // `quotes`, `purchaseDetails`, `permitDecisions` and `allowances` (all keyed by Change id), `permits`, `contingency` (a
-// percentage) and `payments` until the first is recorded, and `overhang` until it is set.
+// percentage) and `payments` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
+// until one is chosen, and `overhang` until it is set.
 export type ProjectDocument = {
   id: string
   name: string
@@ -89,6 +91,8 @@ export type ProjectDocument = {
   taskOverrides?: TaskOverrides
   subcontractors?: Subcontractor[]
   quotes?: Quote[]
+  cabinetLines?: CabinetLine[]
+  cabinetLineId?: string
   purchaseDetails?: Record<string, PurchaseDetails>
   permitDecisions?: Record<string, PermitDecision>
   permits?: Permit[]

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BudgetHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
+import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
 import { Note, To } from './helpParts.tsx'
 import { ChangePlanHelp, ExistingHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
@@ -9,6 +9,7 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   existing: ExistingHelp,
   proposed: ProposedHelp,
   'change-plan': ChangePlanHelp,
+  cabinets: CabinetsHelp,
   tasks: TasksHelp,
   subcontractors: SubcontractorsHelp,
   purchases: PurchasesHelp,
@@ -43,6 +44,7 @@ function StartHelp() {
         <li>Measure your kitchen and draw it on the <To screen="existing" />.</li>
         <li>Turn the <To screen="proposed" /> into the kitchen you want. Each difference between the two plans becomes a Change, such as a Wall removed or a sink moved.</li>
         <li>Check every Change on the <To screen="change-plan" />.</li>
+        <li>Compare what your new Cabinets cost from different companies on <To screen="cabinets" />, and choose one.</li>
         <li>The Changes make your <To screen="tasks" />. Schedule them, then record <To screen="subcontractors" /> and the Quotes they give you.</li>
         <li>The Changes also make your <To screen="purchases" /> and suggest <To screen="permits" />. Order the one and apply for the other in good time.</li>
         <li>The accepted Quotes, prices and fees add up in the <To screen="budget" />. Record what you pay there. The <To screen="packet" /> puts the whole Project in one document.</li>
@@ -139,7 +141,7 @@ function ProjectsHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Changes, and every list from Tasks to Budget.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Changes, and every list from Cabinets to Budget.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <h3>Print it or save it</h3>

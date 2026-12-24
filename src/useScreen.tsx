@@ -13,6 +13,8 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 export const dollars = (c: number) => money.format(c / 100)
 // Dollars typed in, to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.
 export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
+// Cents as a field for dollars holds them.
+export const dollarsTyped = (c?: number) => (c === undefined ? undefined : String(c / 100))
 
 // An <option> for each of a list of Trades, Phases or statuses.
 export const Options = ({ of }: { of: readonly string[] }) => of.map((x) => <option key={x} value={x}>{titled(x)}</option>)

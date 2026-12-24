@@ -237,6 +237,17 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases th, .purchases td { border-bottom: 1px solid var(--grid); padding: 3px 6px; text-align: left; }
 .purchases thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; border-bottom: 1px solid var(--rule); }
 .purchases input { width: 100%; box-sizing: border-box; }
+/* The Cabinet Lines side by side: each one's columns start with a rule, and the chosen one's are tinted. */
+.cabinet-lines .line { border-left: 1px solid var(--rule); }
+.purchases.cabinet-lines .chosen { background: var(--ok-bg); }
+.cabinet-lines tbody th, .cabinet-lines .size { white-space: nowrap; }
+.cabinet-lines .names { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cabinet-lines td input:not([type='checkbox']) { min-width: 84px; }
+.cabinet-lines input[type='checkbox'] { width: auto; }
+.cabinet-lines .names input { min-width: 110px; }
+.cabinet-lines input:read-only:not([type='checkbox']) { background: none; border-style: dashed; }
+.tasks .add-line { flex-wrap: wrap; }
+.cabinet-lines small { font-weight: normal; }
 .purchases tr.delivered { background: var(--ok-bg); }
 .purchases tr.returned { color: var(--ink-muted); }
 
@@ -249,7 +260,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .task .note.failed { color: var(--red); }
 .task.dismissed { color: var(--ink-muted); }
 button[aria-pressed='true'] { font-weight: bold; }
-.budget tfoot th, .budget tfoot td { border-top: 1px solid var(--ink-soft); font-weight: bold; }
+:is(.budget, .cabinet-lines) tfoot :is(th, td) { border-top: 1px solid var(--ink-soft); font-weight: bold; }
 
 .note.affected { color: var(--on-solid); background: var(--red); padding: 1px 6px; border-radius: var(--radius-sm); font-weight: bold; }
 .task.affected, .purchases tr.affected { outline: 2px solid var(--red); }
@@ -397,7 +408,8 @@ button[aria-pressed='true'] { font-weight: bold; }
   .help-note { background: none; border-left: 2px solid var(--rule); border-radius: 0; }
   .packet > * { max-width: none; margin: 0; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
-  .packet .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
+  .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
+  :is(.packet, .tasks) .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
   .packet :is(thead, tr, .quotes) { break-inside: avoid; } /* headings that can't be split repeat on every page */
   .packet tfoot { display: table-row-group; } /* the total once, not at the foot of every page */
   .packet .quotes td { min-width: 0; } /* however many Quotes there are, side by side on the page */

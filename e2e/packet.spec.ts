@@ -1,9 +1,9 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { editProject, projectPath, saveProjectWithEveryColour, test } from './fixtures'
 
-const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
-const LISTS = ['tasks', 'subcontractors', 'purchases', 'permits', 'budget']
+const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
+const LISTS = ['cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
 
@@ -99,6 +99,7 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   })
   await page.goto(projectPath(projectId, 'packet'))
   await expect(page.locator('.packet .changes')).toContainText('None yet')
+  await expect(page.locator('#cabinets')).toHaveText('CabinetsNo Cabinet Lines yet.')
   await expect(page.locator('#tasks')).toHaveText('TasksNone yet.')
   await expect(page.locator('#subcontractors')).toHaveText('SubcontractorsNone yet.QuotesNone yet.')
   await expect(page.locator('#purchases')).toHaveText('PurchasesNone yet.')
@@ -161,6 +162,12 @@ const HOOD = 'modify:94272488-2c83-4b3c-b7f7-0bd753c0320c'
 const [ENGINEER, DEMO] = ['212bdf12-3c91-44bc-8351-13a7bd510964', 'fced1b29-86ea-485a-838a-6f8babdedfb4']
 const LONG_ITEM = 'RF28R7351SR/AA_counter_depth_stainless_with_the_ice_maker_on_the_left'
 
+const TALL = 'add:10f6d05e-5114-483f-9db5-fd108f11cf10' // the one Cabinet the fixture adds
+const CABINET_LINES = [
+  { id: 'hh', company: 'RTA Wood Cabinets', style: 'Haven Harbor Shaker', codes: { [TALL]: 'HH-U249024' }, prices: { 'HH-U249024': { list: 131432, sale: 84116 } }, notSupplied: [] },
+  { id: 'co', company: 'Cabinets.com', style: 'Colonial', codes: {}, prices: {}, notSupplied: [TALL] },
+]
+
 // A Project with something of everything the packet can tell, every warning among it.
 async function saveBusyProject(request: APIRequestContext, id: string) {
   await saveProjectWithEveryColour(request, id) // makes the Wall removed load-bearing after it was taken out, and replaces the fridge
@@ -184,6 +191,8 @@ async function saveBusyProject(request: APIRequestContext, id: string) {
     Object.assign(p.permits[0], { number: 'B-17', applied: '2027-01-03', issued: '2027-01-10', expires: '2028-01-10', fee: 25050, changeIds: [WALL, 'add:gone'] })
     p.taskOverrides[`permit:${p.permits[0].id}/rough-in`] = { name: 'Building rough-in inspection', trade: 'building authority', phase: 'inspection', start: '2027-01-15' }
     p.taskOverrides[`permit:${p.permits[0].id}/final`] = null
+    p.cabinetLines = CABINET_LINES
+    p.cabinetLineId = 'hh'
     p.contingency = 10
     p.allowances = { [HOOD]: 40000 }
     p.payments = [
@@ -252,6 +261,17 @@ test('the packet lists the Purchases as the Purchases screen does, flagging thos
   await expect(row(page, 'purchases', 'Cooktop').locator('td')).toHaveText(['', '', '', 'Needed', '', '', '', '', ''])
 })
 
+test('the packet lists each Cabinet Line, the chosen one marked, and its Purchase', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  const section = page.locator('#cabinets')
+  await expect(section.locator('h3')).toHaveText(['RTA Wood Cabinets, Haven Harbor Shaker (chosen)', 'Cabinets.com, Colonial'])
+  await expect(section.locator('tbody tr')).toHaveText(['Tall cabinet24"84"HH-U249024$1,314.32$841.16', 'Tall cabinet24"84"Not supplied'])
+  await expect(section.locator('tfoot tr').first().locator('td')).toHaveText(['', '$1,314.32 list', '$841.16 to pay'])
+  await expect(section.locator('tfoot tr').last().locator('td')).toHaveText(['1 Cabinet not supplied', '$0.00 list', '$0.00 to pay'])
+  await expect(row(page, 'purchases', 'Tall').locator('td')).toHaveText(['HH-U249024', 'RTA Wood Cabinets, Haven Harbor Shaker', '$841.16', 'Needed', '', '', '', '', ''])
+})
+
 test('the packet lists the Permits suggested, then each Permit with only the Changes it covers', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await page.goto(projectPath(projectId, 'packet'))
@@ -284,7 +304,7 @@ test("the packet's Budget agrees with the Budget screen and the cover", async ({
   await expect(row(page, 'budget', 'Modify Hood').locator('td')).toHaveText(['$400.00', '$440.00', '$0.00', '$0.00', '$0.00'])
   await expect(row(page, 'budget', 'Not tied to a Change').locator('td').nth(2)).toHaveText('$125.25') // half the Permit's fee
   const total = section.locator('.budget tfoot td')
-  await expect(total.nth(2)).toHaveText('$9,250.50')
+  await expect(total.nth(2)).toHaveText('$10,091.66') // the Quote's $9,000, the Permit's $250.50 and the chosen Cabinet Line's $841.16
   for (const [i, name] of [[1, 'Budget expected'], [3, 'Budget paid'], [4, 'Budget still owed']] as const) await expect(figure(page, name)).toHaveText((await total.nth(i).textContent())!)
   await expect(section.locator('.payments tbody tr')).toHaveText([
     '2027-01-02$3,000.00load bearing peopleQuote: load bearing people, $9,000.00', '2027-01-11$250.50Permit: Building B-17', '2027-01-12$5.00Barnsomething since deleted',

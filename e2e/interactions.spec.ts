@@ -779,3 +779,68 @@ test('changing the Cabinet Code of an ordered Cabinet warns on Purchases, Tasks 
   await page.getByRole('link', { name: 'Subcontractors' }).click()
   await expect(page.getByText('Covers done work the Proposed Plan has since changed')).toHaveCount(1)
 })
+
+test('Cabinet Lines are compared, and the chosen one prices the Purchases', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'left', name: 'Left', code: 'U2484' }, { ...tall, id: 'right', name: 'Right', code: 'U2484' })
+  })
+  await page.goto(projectPath(projectId, 'cabinets'))
+  const type = async (label: string, value: string, key = 'Enter') => {
+    await page.getByLabel(label, { exact: true }).fill(value)
+    await page.getByLabel(label, { exact: true }).press(key)
+  }
+  for (const [company, style] of [['RTA', 'Harbor'], ['City', 'Shaker']]) {
+    await page.getByLabel('Company', { exact: true }).fill(company)
+    await page.getByLabel('Style', { exact: true }).fill(style)
+    await page.getByRole('button', { name: 'Add Cabinet Line' }).click()
+  }
+  await expect(page.getByLabel('List price of Left from RTA, Harbor')).not.toBeEditable()
+  await type('Company code of Left from RTA, Harbor', 'HH-U24', 'Tab')
+  await expect(page.getByLabel('List price of Left from RTA, Harbor')).toBeFocused()
+  await page.keyboard.type('1000')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('600.50')
+  await page.keyboard.press('Tab')
+  await type('Company code of Right from RTA, Harbor', 'HH-U24') // the same code, so the same prices
+  await expect(page.getByLabel('Sale price of Right from RTA, Harbor')).toHaveValue('600.5')
+  const total = page.locator('tfoot td')
+  await expect(total.nth(0)).toHaveText('1 Cabinet not priced')
+  await expect(total.nth(1)).toHaveText('$2,000.00 list')
+  await expect(total.nth(2)).toHaveText('$1,201.00 to pay')
+  await page.getByLabel('Not supplied: Left from City, Shaker').check()
+  await expect(page.getByLabel('Company code of Left from City, Shaker')).toHaveCount(0)
+  await expect(total.nth(3)).toHaveText('2 Cabinets not priced, 1 not supplied')
+  // A blank style is refused, and the old one put back.
+  await type('Style of City, Shaker', ' ')
+  await expect(page.getByLabel('Style of City, Shaker')).toHaveValue('Shaker')
+  // Deleting and Undo.
+  await page.getByRole('button', { name: 'Delete City, Shaker' }).click()
+  await expect(page.getByLabel('Style of City, Shaker')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByLabel('Style of City, Shaker')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Choose RTA, Harbor' }).click()
+  await expect(page.getByRole('button', { name: 'Un-choose RTA, Harbor' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Purchases' }).click()
+  const price = page.getByLabel('Price of Tall U2484').first()
+  await expect(price).toHaveValue('')
+  await expect(price).toHaveAttribute('placeholder', '600.5')
+  await expect(page.getByLabel('Item for Tall U2484').first()).toHaveAttribute('placeholder', 'HH-U24')
+  await expect(page.getByLabel('Supplier for Tall U2484').first()).toHaveAttribute('placeholder', 'RTA, Harbor')
+  await price.fill('550')
+  await price.press('Enter')
+  await page.getByLabel('Status of Tall U2484').last().selectOption('ordered')
+
+  await page.getByRole('link', { name: 'Budget' }).click()
+  await expect(page.getByRole('row', { name: /Add Left/ })).toContainText('$550.00')
+  await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50')
+  await page.getByRole('link', { name: 'Cabinets' }).click()
+  await type('Sale price of Left from RTA, Harbor', '700')
+  await page.getByRole('link', { name: 'Budget' }).click()
+  await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50') // ordered, so it stays
+  // A reload drops a save still on its way, so wait for the server to have it.
+  await expect.poll(async () => JSON.stringify((await (await request.get('/api/projects')).json()).find((r: { project: { id: string } }) => r.project.id === projectId))).toContain('70000')
+  await page.reload()
+  await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50')
+})

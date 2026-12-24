@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { test, projectPath, saveProjectWithEveryColour } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
-for (const screen of ['', 'existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
+for (const screen of ['', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
   test(`${screen || 'projects list'} screen`, async ({ page, projectId }) => {
     if (screen === '') {
       // Other tests' Projects share the database: the list shows only this test's.

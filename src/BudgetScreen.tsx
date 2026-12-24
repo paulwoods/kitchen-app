@@ -5,7 +5,7 @@ import { changes } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, dollars, useScreen } from './useScreen.tsx'
+import { cents, changeName, dollars, dollarsTyped, useScreen } from './useScreen.tsx'
 import { paidFor, paymentTargets } from './wording.ts'
 
 type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
@@ -47,7 +47,7 @@ export function BudgetScreen({ project, onChange }: Props) {
                   <BlurInput
                     label={`Allowance for ${changeName(c)}`}
                     type="number" min="0" step="0.01"
-                    value={shown.allowances?.[c.id] === undefined ? undefined : String(shown.allowances[c.id] / 100)}
+                    value={dollarsTyped(shown.allowances?.[c.id])}
                     onCommit={(v) => run((d) => setAllowance(d, c.id, cents(v)))}
                   />
                 </td>

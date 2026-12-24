@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { projectPath, test } from './fixtures'
 
-const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
+const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
 const helpLink = (page: Page) => page.getByRole('link', { name: 'Help', exact: true })
 const openHelp = async (page: Page) => {
   const [help] = await Promise.all([page.waitForEvent('popup'), helpLink(page).click()])
@@ -65,7 +65,7 @@ test('the Help page is in order, works from the keyboard, fits the window and pr
 
   const contents = page.getByRole('navigation', { name: 'Contents' }).getByRole('link')
   await expect(contents).toHaveText([
-    'Getting started', 'Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget', 'Project Packet',
+    'Getting started', 'Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget', 'Project Packet',
   ])
   await contents.filter({ hasText: 'Tasks' }).focus()
   await page.keyboard.press('Enter')
