@@ -214,14 +214,16 @@ export const ExistingHelp = () => (
       serving nothing.
     </p>
 
-    <h3 id="duplicate">Duplicate a Cabinet, Appliance or Fixture</h3>
+    <h3 id="duplicate">Duplicate a Plan Element</h3>
     <p>
-      With <b>Select</b> on, double-click it, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you didn't mean to.
+      With <b>Select</b> on, double-click a Cabinet, Appliance, Fixture, Opening or Utility Point, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you didn't mean to.
     </p>
     <ul>
-      <li>It goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
-      <li>It is the same in every way, Cabinet Code included, but has no <b>Name</b> yet, and no Utility Points serve it.</li>
-      <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot for it along that Wall, so nothing was added.</li>
+      <li>A Cabinet, Appliance or Fixture's copy goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
+      <li>A door or window's copy goes beside it in the same Wall, on whichever side there is room, or else in the nearest free stretch of that Wall.</li>
+      <li>A Utility Point's copy goes 6" to its right, or a further 6" along while another is in the way.</li>
+      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
+      <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</li>
     </ul>
     <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Flooring and Spaces can't be duplicated.</p>
 
@@ -266,7 +268,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag with the middle button</th><td>Move the plan, whichever tool is on</td></tr>
         <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
         <tr><th scope="row">Drag a Plan Element</th><td>Move it, with Select on</td></tr>
-        <tr><th scope="row">Double-click a Cabinet, Appliance or Fixture</th><td>Duplicate it, with Select on</td></tr>
+        <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
         <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed</td></tr>

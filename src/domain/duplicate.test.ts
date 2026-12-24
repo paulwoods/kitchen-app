@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changes } from './changes.ts'
-import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, duplicateElement, editPlan, linkUtilityPoint, moveElement, placeElement, proposedPlan, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, type BoxKind, type Plan } from './project.ts'
+import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, duplicateElement, editPlan, flipDoor, linkUtilityPoint, moveElement, placeElement, proposedPlan, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOpeningSize, setUtilityPoint, type BoxKind, type Plan } from './project.ts'
 
 const IN = 16
 const empty = createProject('p', 'k').existingPlan
@@ -51,10 +51,16 @@ describe('where a duplicate goes', () => {
     expect(xOf(duplicateElement(base(round, 'a', 115), 'a', 'b'), 'b')).toBe(91)
   })
 
-  it('steps over a Wall that comes off the middle of its own', () => {
+  it('stops at a Wall that comes off the middle of its own', () => {
     const tee = drawWall(walled, 'w2', { x: 80 * IN, y: 0 }, { x: 80 * IN, y: 60 * IN })
     const plan = duplicateElement(base(base(tee, 'a', 60), 'l', 36), 'a', 'b')
-    expect(xOf(plan, 'b')).toBe(94.25) // the Wall is 4 1/2" thick
+    expect(xOf(plan, 'b')).toBe(12)
+  })
+
+  it('is not in a Wall or beyond it, for a sink as for a Cabinet', () => {
+    const room = drawWall(empty, 'w1', { x: 0, y: 0 }, { x: 0, y: 100 * IN })
+    const sinks = placeElement(placeElement(room, 'a', 'sink', { x: 30 * IN, y: 50 * IN }), 'r', 'sink', { x: 70 * IN, y: 50 * IN })
+    expect(xOf(duplicateElement(sinks, 'a', 'b'), 'b')).toBe(103)
   })
 
   it('builds out a run without overlaps, on a Wall at any angle and free-standing', () => {
@@ -103,6 +109,59 @@ describe('what keeps a duplicate out', () => {
   })
 })
 
+describe('a duplicate of an Opening', () => {
+  const opening = (plan: Plan, id: string, kind: 'door' | 'window' | 'cased-opening', offset: number, width: number) => {
+    const sized = setOpeningSize(placeElement(plan, id, kind, { x: 80 * IN, y: 0 }), id, { width: width * IN })
+    return moveElement(sized, id, { x: (offset - sized.openings.at(-1)!.offset / IN) * IN, y: 0 })
+  }
+  const copyOf = (plan: Plan) => duplicateElement(plan, 'a', 'b').openings.find((o) => o.id === 'b')
+  const offsetOf = (plan: Plan) => copyOf(plan)!.offset / IN
+
+  it('goes further along its Wall, or else back along it, or else in the nearest stretch it fits', () => {
+    const door = opening(walled, 'a', 'door', 60, 30)
+    expect(offsetOf(door)).toBe(90)
+    const right = opening(door, 'r', 'window', 100, 20)
+    expect(offsetOf(right)).toBe(30)
+    expect(offsetOf(opening(right, 'l', 'window', 40, 10))).toBe(10) // nearer than 120, past the window
+  })
+
+  it('keeps its width, so with no stretch as wide the plan is left as it was', () => {
+    const plan = opening(opening(walled, 'a', 'cased-opening', 60, 60), 'r', 'window', 125, 20)
+    expect(copyOf(plan)).toMatchObject({ offset: 0, width: 60 * IN })
+    const full = opening(plan, 'l', 'window', 20, 20)
+    expect(duplicateElement(full, 'a', 'b')).toBe(full)
+  })
+
+  it('stays clear of a Wall that meets the end of its own', () => {
+    const corner = drawWall(walled, 'w2', { x: 160 * IN, y: 0 }, { x: 160 * IN, y: 100 * IN })
+    expect(offsetOf(opening(corner, 'a', 'door', 100, 30))).toBe(70)
+  })
+
+  it('has its size and the way it opens, and is not kept out by a Cabinet', () => {
+    const door = flipDoor(flipDoor(setDoorType(opening(base(walled, 'c', 100), 'a', 'door', 60, 30), 'a', 'barn'), 'a', 'hinge'), 'a', 'side')
+    const { id: _, offset: __, ...same } = door.openings[0]
+    expect(same).toMatchObject({ doorType: 'barn', hinge: 'end', side: -1 })
+    expect(copyOf(door)).toEqual({ ...same, id: 'b', offset: 90 * IN })
+  })
+})
+
+describe('a duplicate of a Utility Point', () => {
+  const outlet = (plan: Plan, id: string, x: number, y = 0) => placeElement(plan, id, 'outlet', { x: x * IN, y: y * IN })
+  const copyOf = (plan: Plan) => duplicateElement(plan, 'a', 'b').utilityPoints.at(-1)!
+
+  it('is 6" to the right, or at the next 6" step with no Utility Point there', () => {
+    expect(copyOf(outlet(walled, 'a', 10)).position).toEqual({ x: 16 * IN, y: 0 })
+    expect(copyOf(outlet(outlet(outlet(walled, 'a', 10), 'o', 16), 'p', 23)).position).toEqual({ x: 28 * IN, y: 0 })
+    expect(copyOf(outlet(outlet(walled, 'a', 10), 'o', 16, 6)).position).toEqual({ x: 16 * IN, y: 0 })
+  })
+
+  it('has its height and rating, but serves nothing', () => {
+    const set = setUtilityPoint(outlet(placeElement(walled, 'f', 'fridge', { x: 60 * IN, y: 20 * IN }), 'a', 60), 'a', { height: 20 * IN, rating: '240 V 50 A' })
+    const b = copyOf(linkUtilityPoint(set, 'a', 'f'))
+    expect(b).toEqual({ id: 'b', kind: 'outlet', position: { x: 66 * IN, y: 0 }, height: 20 * IN, rating: '240 V 50 A' })
+  })
+})
+
 describe('what a duplicate is', () => {
   it('has all the original has but its name', () => {
     const sized = setBoxFinish(setBoxCode(setBoxSize(base(walled, 'a', 60), 'a', { width: 30 * IN, height: 30 * IN, elevation: 4 * IN }), 'a', 'B30'), 'a', 'oak')
@@ -132,6 +191,16 @@ describe('what a duplicate is', () => {
     expect(changes(editPlan(doc, 'proposed', duplicate('a'))).map((c) => c.kind)).toEqual(['add'])
     const replaced = editPlan(doc, 'proposed', (p) => replaceElement(p, 'a', 'a2'))
     expect(changes(editPlan(replaced, 'proposed', duplicate('a2'))).map((c) => c.kind).sort()).toEqual(['add', 'replace'])
+  })
+
+  it('is a Correction or an Add for an Opening and a Utility Point too', () => {
+    const fitted = editPlan(doc, 'existing', (p) => placeElement(placeElement(p, 'd', 'door', { x: 60 * IN, y: 0 }), 'u', 'outlet', { x: 10 * IN, y: 0 }))
+    for (const id of ['d', 'u']) {
+      expect(changes(editPlan(fitted, 'existing', duplicate(id)))).toEqual([])
+      expect(changes(editPlan(fitted, 'proposed', duplicate(id))).map((c) => c.kind)).toEqual(['add'])
+      const replaced = editPlan(fitted, 'proposed', (p) => replaceElement(p, id, 'new'))
+      expect(changes(editPlan(replaced, 'proposed', duplicate('new'))).map((c) => c.kind).sort()).toEqual(['add', 'replace'])
+    }
   })
 
   it('is never made of a Wall, Countertop, Flooring or Space', () => {

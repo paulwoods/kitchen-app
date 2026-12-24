@@ -77,3 +77,28 @@ test('with no room along its Wall, a Cabinet is not duplicated and a notice says
   await expect(boxes(page, 'base-cabinet')).toHaveCount(1)
   await expect(undo(page)).toBeDisabled()
 })
+
+test('double-clicking a door or a Utility Point adds one beside it', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  const doors = page.locator('.workspace > svg .opening.door')
+  await expect(doors).toHaveCount(1)
+  const before = await adds(page).count()
+  const [x, y] = await doors.locator('.gap').evaluate((l: SVGLineElement) => [(l.x1.baseVal.value + l.x2.baseVal.value) / 2, (l.y1.baseVal.value + l.y2.baseVal.value) / 2])
+  await doubleClick(page, x, y)
+  await expect(doors).toHaveCount(2)
+  await expect(selected(page)).toHaveText('Door')
+  await expect(adds(page)).toHaveCount(before + 1)
+  await undo(page).click()
+  await expect(doors).toHaveCount(1)
+
+  await page.getByRole('link', { name: 'Existing Plan' }).click()
+  const points = page.locator('.workspace > svg g.utility')
+  await expect(points).toHaveCount(6)
+  await doubleClick(page, 3824, 1312) // the outlet
+  await expect(points).toHaveCount(7)
+  await page.getByRole('button', { name: 'Duplicate Outlet' }).click()
+  await expect(points).toHaveCount(8)
+  await undo(page).click()
+  await undo(page).click()
+  await expect(points).toHaveCount(6)
+})

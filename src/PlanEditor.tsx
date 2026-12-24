@@ -179,6 +179,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const flooring = plan.flooring.find((f) => f.id === picked)
   const space = plan.spaces.find((s) => s.id === picked)
   const utilityPoint = plan.utilityPoints.find((u) => u.id === picked)
+  const duplicable = box ?? opening ?? utilityPoint
   const served = servedElements(plan)
   // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
   const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
@@ -205,10 +206,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const sheet = layout ? shownView : { ...view, w: size.w * upp, h: size.h * upp } // what the grid covers
 
   const duplicateSelected = () => {
-    if (!box) return
+    if (!duplicable) return
     const id = newId()
-    const next = edit(duplicateElement, box.id, id)
-    if (next === project) return setNotice(`No room beside this ${BOXES[box.kind].label}${cabinet && box.kind !== 'island' ? ' Cabinet' : ''}.`)
+    const next = edit(duplicateElement, duplicable.id, id)
+    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' ? ' Cabinet' : ''}.`)
     record(next)
     setNotice(null)
     setSelected(id)
@@ -485,15 +486,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     )
   }
   const elementActions = (what: string) => (
-    <>
+    <div className="actions">
       {screen === 'proposed' && !wall && !space && (
         <button onClick={() => { const id = newId(); record(edit(replaceElement, selected!, id)); setSelected(id) }}>Replace {what}</button>
       )}
-      {box && <button onClick={duplicateSelected}>Duplicate {what}</button>}
+      {duplicable && <button onClick={duplicateSelected}>Duplicate {what}</button>}
       <button className="danger" onClick={removeSelected}>
         Delete {what} <kbd>Del</kbd>
       </button>
-    </>
+    </div>
   )
 
   return (

@@ -167,6 +167,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .side line { stroke: var(--modify); stroke-linecap: round; }
 .space-of { margin: -4px 0 10px; color: var(--ink-soft); }
 .flips { display: flex; gap: 6px; margin: 0 0 10px; }
+.workspace aside .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .too-tall, .no-room { margin: 0 0 10px; color: var(--warn-fg); }
 .workspace svg.panning { cursor: grabbing; }
 .workspace svg { touch-action: none; }

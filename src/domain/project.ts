@@ -751,33 +751,59 @@ function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
   const wall = 'wall' in b ? b.wall : undefined
   const on = wall && plan.walls.find((w) => w.id === wall.wallId)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
-  // A Wall it isn't against is in the way too, except of what sits in a Countertop.
-  const walls = NEVER_SNAPS.includes(b.kind) ? [] : plan.walls.filter((w) => w !== on)
-  const outlines = [...boxes.filter((o) => keepsOut(b, o)).map((o) => CORNERS.map((c) => boxCorner(o, c))), ...walls.map(wallCorners)]
-  const taken = outlines.flatMap((o) => stretchTaken(b, o))
-  if (!on || !wall) {
-    const at = nearestFree(b.width, taken, [-Infinity, Infinity], 1)
-    if (at === undefined) return undefined
-    const p = unframe(b.position, b.angle, at, 0)
-    return { ...copy, id: newId, position: { x: Math.round(p.x), y: Math.round(p.y) } } as Box
+  const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => stretchTaken(b, CORNERS.map((c) => boxCorner(o, c))))
+  // The Walls across its line end it on either side, so the copy never lands in one or in the next room.
+  const across = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(b, wallCorners(w)))
+  let from = Math.max(-Infinity, ...across.map(([, hi]) => hi).filter((hi) => hi < 0))
+  let to = Math.min(Infinity, ...across.map(([lo]) => lo).filter((lo) => lo > 0))
+  if (on && wall) {
+    // Its width runs along the Wall on one side of it, and against it on the other.
+    const { start, end } = clearSpan(plan, on)
+    from = Math.max(from, wall.side > 0 ? start - wall.along : wall.along - end)
+    to = Math.min(to, wall.side > 0 ? end - wall.along : wall.along - start)
   }
-  // Its width runs along the Wall on one side of it, and against it on the other.
-  const { start, end } = clearSpan(plan, on)
-  const span: Pair = wall.side > 0 ? [start - wall.along, end - wall.along] : [wall.along - end, wall.along - start]
-  const at = nearestFree(b.width, taken, span, 1)
-  return at === undefined ? undefined : attachTo(plan, { ...copy, id: newId } as Cabinet, on, wall.along + wall.side * at, wall.side)
+  const at = nearestFree(b.width, taken, [from, to], 1)
+  if (at === undefined) return undefined
+  if (on && wall) return attachTo(plan, { ...copy, id: newId } as Cabinet, on, wall.along + wall.side * at, wall.side)
+  const p = unframe(b.position, b.angle, at, 0)
+  return { ...copy, id: newId, position: { x: Math.round(p.x), y: Math.round(p.y) } } as Box
 }
 
-// Adds a copy of a Cabinet, Appliance or Fixture beside it: against its right-hand end as seen from in front of it, or
-// its left, or in the nearest free spot along the same line. It has no name, replaces nothing and is served by no
-// Utility Points. With no room, or for any other id, the Plan is left as it was.
+// Further along the same Wall, or back along it: an Opening has no front to tell its right from.
+function duplicateOpening(plan: Plan, o: Opening, newId: string): Opening | undefined {
+  const { replaces: _, ...copy } = o
+  const { start, end } = clearSpan(plan, plan.walls.find((w) => w.id === o.wallId)!)
+  const middle = o.offset + o.width / 2
+  const taken = plan.openings.filter((n) => n.wallId === o.wallId).map((n): Pair => [n.offset - middle, n.offset + n.width - middle])
+  const at = nearestFree(o.width, taken, [start - middle, end - middle])
+  return at === undefined ? undefined : { ...copy, id: newId, offset: o.offset + at }
+}
+
+const POINT_STEP = 6 * INCH
+// The first step to the right with no Utility Point within half a step.
+function duplicateUtilityPoint(plan: Plan, u: UtilityPoint, newId: string): UtilityPoint {
+  const { replaces: _, servedId: __, ...copy } = u
+  const position = { ...u.position }
+  do position.x += POINT_STEP
+  while (plan.utilityPoints.some((o) => distance(o.position, position) < POINT_STEP / 2))
+  return { ...copy, id: newId, position }
+}
+
+// Adds a copy of a Cabinet, Appliance, Fixture, Opening or Utility Point beside it: on its right (a box's, as seen from
+// in front of it), or else its left, or else in the nearest free spot along the same line; a Utility Point's only ever
+// to the right. It has no name, replaces nothing, and neither serves nor is served by anything. With no room, or for any
+// other id, the Plan is left as it was.
 export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const b = plan[group].find((b) => b.id === id)
     const copy = b && duplicateBox(plan, b, newId)
     if (copy) return withPlan(plan, { [group]: [...plan[group], copy] })
   }
-  return plan
+  const o = plan.openings.find((o) => o.id === id)
+  const opening = o && duplicateOpening(plan, o, newId)
+  if (opening) return withPlan(plan, { openings: [...plan.openings, opening] })
+  const u = plan.utilityPoints.find((u) => u.id === id)
+  return u ? withPlan(plan, { utilityPoints: [...plan.utilityPoints, duplicateUtilityPoint(plan, u, newId)] }) : plan
 }
 
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
