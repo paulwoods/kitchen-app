@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type ProjectDocument, createProject, deleteElement, drawSpace, drawWall, setCeilingHeight, moveElement, placeElement, replaceElement, setBoxSize, setWallLoadBearing, drawCountertop, setSideLength } from './project.ts'
+import { editPlan, type ProjectDocument, createProject, deleteElement, drawSpace, drawWall, setCeilingHeight, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallLoadBearing, setWallThickness, drawCountertop, setSideLength } from './project.ts'
 import { permitSuggestions } from './permits.ts'
 import { purchases } from './purchases.ts'
 import { PHASES, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
@@ -55,6 +55,8 @@ describe('Tasks generated from a Change', () => {
     ['a sink removed', (b) => editPlan(editPlan(b, 'existing', (p) => placeElement(p, 's1', 'sink', { x: 60 * IN, y: 60 * IN })), 'proposed', (d) => deleteElement(d, 's1')), ['demo: Remove Sink (plumber)']],
     ['a Base removed', (b) => editPlan(editPlan(b, 'existing', (p) => placeElement(p, 'c1', 'base-cabinet', { x: 30 * IN, y: 30 * IN })), 'proposed', (d) => deleteElement(d, 'c1')), ['demo: Remove Base (cabinet installer)']],
     ['a Wall moved', (b) => editPlan(b, 'proposed', (d) => moveElement(d, 'w1', { x: 0, y: 16 * IN })), ['rough-in: Move Wall (framer)']],
+    ['a Wall made thicker', (b) => editPlan(b, 'proposed', (d) => setWallThickness(d, 'w1', 6 * IN)), ['rough-in: Change Wall (framer)', 'close-up: Close up (drywall)', 'finish: Finish (painter)']],
+    ['a door resized', (b) => editPlan(editPlan(b, 'existing', (p) => placeElement(p, 'o1', 'door', { x: 60 * IN, y: 0 })), 'proposed', (d) => setOpeningSize(d, 'o1', { width: 28 * IN })), ['rough-in: Change Door (framer)']],
     ['a Wall made load-bearing', (b) => editPlan(b, 'proposed', (d) => setWallLoadBearing(d, 'w1', true)), ['planning: Structural engineer (engineer)', 'planning: Permit (owner-builder)', 'rough-in: Change Wall (framer)', 'inspection: Inspection (building authority)', 'close-up: Close up (drywall)', 'finish: Finish (painter)']],
     ['a sink replaced', (b) => editPlan(editPlan(b, 'existing', (p) => placeElement(p, 's1', 'sink', { x: 60 * IN, y: 60 * IN })), 'proposed', (d) => replaceElement(d, 's1', 's2')), ['demo: Remove Sink (plumber)', 'rough-in: Plumber rough-in (plumber)', 'inspection: Inspection (building authority)', 'install: Install Sink (plumber)', 'finish: Plumber finish (plumber)']],
     ['an HVAC register relocated', (b) => editPlan(editPlan(b, 'existing', (p) => placeElement(p, 'h1', 'hvac-register', { x: 60 * IN, y: 60 * IN })), 'proposed', (d) => moveElement(d, 'h1', { x: 16 * IN, y: 0 })), ['rough-in: HVAC rough-in (hvac)', 'inspection: Inspection (building authority)', 'finish: HVAC finish (hvac)']],

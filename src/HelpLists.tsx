@@ -53,7 +53,7 @@ export const TasksHelp = () => (
     <h3>Where Tasks come from</h3>
     <p>
       Each Change on the <To screen="proposed" /> makes the Tasks it needs. A removed Wall, for example, gives “Remove Wall”, “Close up” and “Finish”, and a load-bearing one also a
-      structural engineer, a Permit and new framing. Each Permit you record adds its three Inspections. Until you have a Change, the page says “No Tasks yet”.
+      structural engineer, a Permit and new framing. A Wall you keep but alter gives “Change Wall”, “Close up” and “Finish”. Each Permit you record adds its three Inspections. Until you have a Change, the page says “No Tasks yet”.
     </p>
 
     <h3 id="schedule">Schedule a Task and track it</h3>
