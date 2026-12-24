@@ -665,6 +665,51 @@ test('a Ceiling Height is set, warns of what is too tall for it, and is cleared'
   await expect(label).toHaveText('Kitchen')
 })
 
+// Selects the Wall at a place on the plan (a straight line has no size for Playwright to click).
+const openWall = async (page: Page, x: number, y: number) => {
+  await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+  const at = await planToClient(page, x, y)
+  await page.mouse.click(at.x, at.y)
+  await expect(page.locator('aside h2').first()).toHaveText('Wall')
+}
+
+test('a Wall is given a height, drawn and listed as a Modify, and runs to the ceiling again once cleared', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  const plan = page.locator('.workspace > svg')
+  const height = page.getByLabel('Height', { exact: true })
+  const change = page.locator('.changes .differences li', { hasText: 'height: to the ceiling → 42"' })
+  await openWall(page, 500, 1920)
+  await expect(height).toHaveValue('')
+  await expect(height).toHaveAttribute('placeholder', 'To the ceiling')
+  for (const bad of ['tall', '0', '-42']) {
+    await height.fill(bad)
+    await height.press('Enter')
+    await expect(height).toHaveAttribute('aria-invalid', 'true')
+  }
+  await expect(plan.locator('.short-wall')).toHaveCount(0)
+  await height.fill(`3' 6"`)
+  await height.press('Enter')
+  await expect(height).toHaveValue('42"')
+  await expect(plan.locator('.short-wall')).toHaveCount(1)
+  await expect(plan.locator('.dim', { hasText: ' · 42" high' })).toHaveCount(1)
+  await expect(change).toHaveCount(1)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(change).toHaveCount(0)
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(change).toHaveCount(1)
+
+  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await expect(plan.locator('.modify .short-wall')).toHaveCount(1)
+  await expect(plan.locator('.modify:has(.short-wall) .wall')).toHaveCSS('stroke', 'rgb(178, 106, 0)')
+
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openWall(page, 500, 1920)
+  await height.fill('')
+  await height.press('Enter')
+  await expect(change).toHaveCount(0)
+  await expect(plan.locator('.short-wall')).toHaveCount(0)
+})
+
 test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line in the Budget, until it is set back', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const plan of [p.existingPlan, p.proposedPlan]) plan.spaces[0].ceilingHeight = 90 * 16

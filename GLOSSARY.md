@@ -47,7 +47,7 @@ Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixt
 _Avoid_: Object, item, component, shape
 
 **Wall**:
-A Plan Element with length and thickness, marked as load-bearing or not. Two Walls that carry straight on from each other can be joined into one on the Existing Plan: a correction, never a Change.
+A Plan Element with length and thickness, marked as load-bearing or not. It runs to the ceiling unless it is given a height of its own, as a half wall is; no height means "to the ceiling", never "unknown". Two Walls that carry straight on from each other can be joined into one on the Existing Plan: a correction, never a Change.
 
 **Opening**:
 A door, window or cased opening that sits within a Wall.

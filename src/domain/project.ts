@@ -10,7 +10,7 @@ import type { TaskOverrides } from './tasks.ts'
 export type Point = { x: number; y: number }
 
 // A Wall is stored as start + typed length + angle, so typed measurements stay authoritative.
-export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number; loadBearing: boolean }
+export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number; loadBearing: boolean; height?: number } // height: only a Wall that stops short of the ceiling has one
 
 export type OpeningKind = 'door' | 'window' | 'cased-opening'
 // An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
@@ -198,9 +198,17 @@ export function setWallThickness(plan: Plan, id: string, thickness: number): Pla
   return isPositive(thickness) ? updateWall(plan, id, { thickness }) : plan
 }
 
+// Sets the height of a Wall that stops short of the ceiling; `undefined` runs it to the ceiling again.
+export function setWallHeight(plan: Plan, id: string, height: number | undefined): Plan {
+  return height === undefined || isPositive(height) ? updateWall(plan, id, { height }) : plan
+}
+
 export function setWallLoadBearing(plan: Plan, id: string, loadBearing: boolean): Plan {
   return updateWall(plan, id, { loadBearing })
 }
+
+// A Wall's height in words: without one it runs to the ceiling.
+export const wallHeightText = (height?: number) => (height === undefined ? 'to the ceiling' : formatLength(height))
 
 export type WallJoin = { end: 'start' | 'end'; otherId: string; refused?: string }
 
@@ -249,6 +257,7 @@ function joining(a: Wall, b: Wall, at: Point) {
 // (ADR-0004), which only holds if the Proposed Plan left both Walls, and all it re-measures, as they are.
 function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof joining>): { refused?: string } {
   if (kept.thickness !== gone.thickness) return { refused: `Thickness differs: ${formatLength(kept.thickness)} vs ${formatLength(gone.thickness)}` }
+  if (kept.height !== gone.height) return { refused: `Height differs: ${wallHeightText(kept.height)} vs ${wallHeightText(gone.height)}` }
   if (kept.loadBearing !== gone.loadBearing) return { refused: 'Only one of these Walls is load-bearing' }
   const proposed = doc.proposedPlan
   if (!proposed) return {}

@@ -9,6 +9,7 @@ import {
   labelAt,
   UTILITIES,
   wallEnd,
+  wallHeightText,
   wallPoint,
   type Door,
   type Opening,
@@ -99,8 +100,10 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
               strokeLinecap="square"
               className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
             />
+            {/* a path: the Change Plan recolours lines. It lightens all but the edges of whatever colour the Wall has */}
+            {w.height !== undefined && <path d={`M ${w.start.x} ${w.start.y} L ${end.x} ${end.y}`} strokeWidth={(w.thickness * 2) / 3} strokeLinecap="square" className="short-wall" />}
             <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>
-              {formatLength(w.length)}
+              {`${formatLength(w.length)}${w.height === undefined ? '' : ` · ${formatLength(w.height)} high`}`}
             </DimLabel>
           </g>
         )
@@ -335,7 +338,11 @@ const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor',
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"
-const differenceText = (d: Difference) => `${PROPERTY_LABELS[d.property] ?? d.property}: ${propertyValue(d.before)} → ${propertyValue(d.after)}`
+const differenceText = (d: Difference) => {
+  // only a Wall can be without a height
+  const value = (v: Difference['before']) => (d.property === 'height' && v === undefined ? wallHeightText() : propertyValue(v))
+  return `${PROPERTY_LABELS[d.property] ?? d.property}: ${value(d.before)} → ${value(d.after)}`
+}
 
 function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
+import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -532,6 +532,18 @@ describe('a box\'s own name', () => {
     expect(proposedPlan(p).fixtures[0]).toMatchObject({ id: 's2', name: 'Prep sink' })
     expect(changes(p)[0]).toMatchObject({ kind: 'replace', name: 'Prep sink' })
   })
+})
+
+it('a different Wall height is a Modify, even to or from the ceiling, until it is set back', () => {
+  const at = (doc: ProjectDocument, which: 'existing' | 'proposed', inches?: number) => editPlan(doc, which, (p) => setWallHeight(p, 'w', inches && inches * IN))
+  const full = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 'w', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }))
+  const low = at(full, 'existing', 42)
+  const differs = (doc: ProjectDocument) => changes(doc).map((c) => [c.kind, c.differences])
+  expect(differs(at(full, 'proposed', 42))).toEqual([['modify', [{ property: 'height', before: undefined, after: 42 * IN }]]])
+  expect(differs(at(low, 'proposed'))).toEqual([['modify', [{ property: 'height', before: 42 * IN, after: undefined }]]])
+  expect(differs(at(low, 'proposed', 48))).toEqual([['modify', [{ property: 'height', before: 42 * IN, after: 48 * IN }]]])
+  expect(changes(at(at(full, 'proposed', 42), 'proposed'))).toEqual([])
+  expect(changes(at(at(low, 'proposed'), 'proposed', 42))).toEqual([])
 })
 
 describe('a changed Ceiling Height', () => {

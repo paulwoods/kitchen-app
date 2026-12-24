@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -1308,6 +1308,14 @@ describe('joining two in-line Walls on the Existing Plan', () => {
     expect(wallJoins(project(bearing), 'b')).toEqual([{ end: 'start', otherId: 'a', refused: 'Only one of these Walls is load-bearing' }])
   })
 
+  it('refuses, saying why, when heights differ, and joins two of the same height', () => {
+    const low = setWallHeight(pair, 'a', 42 * IN)
+    expect(wallJoins(project(low), 'a')).toEqual([{ end: 'end', otherId: 'b', refused: 'Height differs: 42" vs to the ceiling' }])
+    expect(joined(low, 'a', 'end')).toBe(low)
+    const both = joined(setWallHeight(low, 'b', 42 * IN), 'a', 'end')
+    expect(both.walls.map((w) => w.height)).toEqual([42 * IN])
+  })
+
   it('refuses when the Proposed Plan has changed either Wall or anything on the absorbed one', () => {
     const furnished = placeElement(placeElement(pair, 'c1', 'base-cabinet', { x: 20 * IN, y: 160 * IN }), 'c2', 'base-cabinet', { x: 20 * IN, y: 60 * IN })
     const said = 'The Proposed Plan has changed the 33" Wall or something on it'
@@ -1410,6 +1418,35 @@ describe('restoring a Plan Element removed from the Proposed Plan', () => {
       expect(restoreRefusal(d, id)).toBe('Only a Plan Element removed from the Proposed Plan can be restored')
       expect(restoreElement(d, id)).toBe(d)
     }
+  })
+})
+
+describe('the height of a Wall', () => {
+  const walled = drawWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, { x: 120 * IN, y: 0 })
+  const height = (plan: Plan) => plan.walls[0].height
+
+  it('is absent until set, as the Wall runs to the ceiling, and again once cleared', () => {
+    expect(height(walled)).toBeUndefined()
+    const low = setWallHeight(walled, 'w', 42 * IN)
+    expect(height(low)).toBe(42 * IN)
+    expect(setWallHeight(low, 'w', undefined)).toEqual(walled)
+  })
+
+  it('must be positive', () => {
+    expect(setWallHeight(walled, 'w', 0)).toBe(walled)
+    expect(setWallHeight(walled, 'w', -16)).toBe(walled)
+  })
+
+  it('corrected or cleared on the Existing Plan, follows into the Proposed Plan unless changed there', () => {
+    const correct = (doc: ProjectDocument, h?: number) => editPlan(doc, 'existing', (p) => setWallHeight(p, 'w', h))
+    const apart = editPlan({ ...createProject('p', 'k'), existingPlan: walled }, 'proposed', (p) => setWallThickness(p, 'w', 6 * IN))
+    const low = correct(apart, 42 * IN)
+    expect(proposedPlan(low).walls[0]).toMatchObject({ height: 42 * IN, thickness: 6 * IN })
+    expect(height(proposedPlan(correct(low)))).toBeUndefined()
+    const lower = editPlan(low, 'proposed', (p) => setWallHeight(p, 'w', 36 * IN))
+    expect(height(proposedPlan(correct(lower)))).toBe(36 * IN)
+    const full = editPlan(low, 'proposed', (p) => setWallHeight(p, 'w', undefined))
+    expect(height(proposedPlan(correct(full, 48 * IN)))).toBeUndefined()
   })
 })
 

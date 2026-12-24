@@ -129,6 +129,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
 .wall.load-bearing:where(:not(.selected)) { stroke: var(--plan-load-bearing); } /* :where, so a Change Kind still wins */
+.short-wall { stroke: var(--sheet); stroke-opacity: 0.7; fill: none; pointer-events: none; }
 .select .wall, .select .opening, .select .box { cursor: move; }
 .opening .gap { stroke: var(--sheet); }
 .opening .mark { stroke: var(--plan-stroke); fill: none; }

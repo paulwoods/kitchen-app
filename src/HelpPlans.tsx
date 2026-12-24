@@ -37,6 +37,10 @@ export const ExistingHelp = () => (
       <li><b>Length</b>: the end you drew first stays put and the other end moves. See <a href="#start">Getting started</a> for how to type lengths.</li>
       <li><b>Angle (°)</b>: 0 runs to the right, 90 runs down the page.</li>
       <li><b>Thickness</b>: a new Wall is 4 1/2" thick.</li>
+      <li>
+        <b>Height</b>: leave it blank for a Wall that runs to the ceiling. For one that stops short, such as a half wall, type how high it is: the plan then draws it lighter, with its height
+        after its length, such as <b>96" · 42" high</b>. Clear it to run the Wall to the ceiling again.
+      </li>
       <li><b>Load-bearing</b>: tick this if the Wall holds up the building. Such a Wall is drawn in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
     </ul>
     <Note>Changing one Wall's length or angle does not move the Walls next to it. Drag them, or correct them in turn, until the corners meet.</Note>
@@ -48,6 +52,7 @@ export const ExistingHelp = () => (
     </p>
     <ul>
       <li><b>“Thickness differs”</b>: give both Walls the same Thickness first.</li>
+      <li><b>“Height differs”</b>: give both Walls the same Height, or clear both.</li>
       <li><b>“Only one of these Walls is load-bearing”</b>: tick or untick Load-bearing so that both match.</li>
       <li>
         <b>“The Proposed Plan has changed the 120" Wall or something on it”</b>: joining would disturb what you chose there. Put that Wall back as it was on the Proposed Plan first, or leave
@@ -321,6 +326,12 @@ export const ProposedHelp = () => (
     <p>
       Choose another Door type for a door, or flip it, as you do <a href="#door-swing">on the Existing Plan</a>. That is a Modify with the Task “Change Door”, and the list says how it differs as you see
       it on the plan, such as <b>“Door type: Swing → Saloon”</b>, <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b>, or for a sliding door <b>“slides: left → right”</b> or <b>“hangs on: bottom → top”</b>. Set it back and the Change goes away.
+    </p>
+
+    <h3>Cut a Wall down, or build it up</h3>
+    <p>
+      Click the Wall and type its new <b>Height</b>, or clear it to run the Wall to the ceiling. That is a Modify, such as <b>“height: to the ceiling → 42"”</b>, with the Tasks “Change Wall”, “Close up”
+      and “Finish”, and more if the Wall is load-bearing. Set it back and the Change goes away.
     </p>
 
     <h3>Raise or lower a ceiling</h3>

@@ -55,6 +55,7 @@ import {
   setWallAngle,
   setWallLength,
   setWallLoadBearing,
+  setWallHeight,
   setWallThickness,
   UTILITIES,
   detachUtilityPoint,
@@ -434,6 +435,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
+  // A length that may be blank, which clears it.
+  const optionalLengthField = (label: string, value: number | undefined, set: (v: number | undefined) => ProjectDocument, hint?: string) => (
+    <Field
+      key={`${selected}-${label}-${value}`}
+      label={label}
+      value={value === undefined ? '' : formatLength(value)}
+      hint={hint}
+      commit={(t) => {
+        const v = t.trim() ? parseLength(t) : undefined
+        return v !== null && apply(set(v))
+      }}
+    />
+  )
   const angleField = (value: number, set: (v: number) => ProjectDocument) => (
     <Field
       key={`${selected}-angle-${value}`}
@@ -610,6 +624,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
               {angleField(wall.angle, (v) => edit(setWallAngle, wall.id, v))}
               {lengthField('Thickness', wall.thickness, (v) => edit(setWallThickness, wall.id, v))}
+              {optionalLengthField('Height', wall.height, (v) => edit(setWallHeight, wall.id, v), 'To the ceiling')}
               <label className="check">
                 <input
                   type="checkbox"
@@ -722,15 +737,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <>
               <h2>Space</h2>
               {textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))}
-              <Field // blank until measured, and blank again clears it
-                key={`${selected}-ceiling-${space.ceilingHeight}`}
-                label="Ceiling height"
-                value={space.ceilingHeight === undefined ? '' : formatLength(space.ceilingHeight)}
-                commit={(t) => {
-                  const v = t.trim() ? parseLength(t) : undefined
-                  return v !== null && apply(edit(setCeilingHeight, space.id, v))
-                }}
-              />
+              {optionalLengthField('Ceiling height', space.ceilingHeight, (v) => edit(setCeilingHeight, space.id, v))}
               {elementActions('Space')}
             </>
           ) : isAreaTool(mode) ? (

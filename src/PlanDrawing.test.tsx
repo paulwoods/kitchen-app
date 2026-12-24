@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setWallHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -77,6 +77,15 @@ it("shows a Space's Ceiling Height under its name, and only its name without one
   expect(drawn(spaced)).toContain('>Dining</text>')
   expect(drawn(spaced)).not.toContain('Ceiling')
   expect(drawn(editPlan(spaced, 'existing', (p) => setCeilingHeight(p, 'k', 90 * 16)))).toMatch(/>Dining<\/tspan><tspan[^>]*>Ceiling 90&quot;<\/tspan>/)
+})
+
+it('draws a Wall that stops short of the ceiling lighter, with its height beside its length, and its Change in words', () => {
+  const low = editPlan(room, 'proposed', (p) => setWallHeight(p, 'w0', 42 * 16))
+  const drawn = (screen: 'existing' | 'proposed') => renderToStaticMarkup(<PlanDrawing project={low} screen={screen} />)
+  expect(drawn('proposed')).toContain('>240&quot; · 42&quot; high</text>')
+  expect(drawn('proposed').match(/class="short-wall"/g)).toHaveLength(1)
+  expect(drawn('existing')).not.toMatch(/ high<|short-wall/)
+  expect(renderToStaticMarkup(<ChangeList project={low} />)).toContain('height: to the ceiling → 42&quot;')
 })
 
 // A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.
