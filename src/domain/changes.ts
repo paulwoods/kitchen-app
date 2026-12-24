@@ -22,9 +22,9 @@ export type Change = {
   differences?: Difference[]
 }
 
-// Fields that place a Plan Element, link it or only label it (`name`), rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`, `code`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedId', 'replaces', 'name'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedId', 'replaces', 'name', 'code'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
@@ -205,10 +205,10 @@ const doorBuilt = (door: Door) => {
 export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
   const find = (plan: Plan, id: string) =>
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
-  // A rename alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is. A door's
+  // A rename or new Cabinet Code alters nothing done or ordered; nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
   const asBuilt = (e?: { id: string; name?: string; kind?: string }) =>
-    e && { ...e, name: undefined, movedBy: undefined, ...(e.kind === 'door' && doorBuilt(e as Door)) }
+    e && { ...e, name: undefined, code: undefined, movedBy: undefined, ...(e.kind === 'door' && doorBuilt(e as Door)) }
   const now = (c: Change) =>
     c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))
   return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, now(c)])]))

@@ -12,6 +12,7 @@ import {
   DEFAULT_WALL_THICKNESS,
   OPENINGS,
   boxName,
+  cabinetCodeHint,
   cabinetsUnder,
   countertopCorner,
   countertopRectangle,
@@ -30,6 +31,7 @@ import {
   projectOverhang,
   placeElement,
   snap,
+  setBoxCode,
   setBoxName,
   setBoxSize,
   setBoxFinish,
@@ -98,12 +100,12 @@ const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
 const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES || k in UTILITIES
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
 
-// A box's own name if it has one; otherwise a Served Element's kind, numbered when the plan has more than one of its
+// A box's own name if it has one; a Cabinet's code; otherwise a Served Element's kind, numbered when the plan has more than one of its
 // kind ("Sink 2"), counting named ones too so numbers never shift on a rename.
 function servedName(plan: Plan, b: Box) {
   if (b.name) return b.name
   const same = servedElements(plan).filter((o) => o.kind === b.kind)
-  return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : BOXES[b.kind].label
+  return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : boxName(b)
 }
 
 // Areas are drawn corner by corner, or a Countertop by dragging out a rectangle; Flooring and Spaces take their material or name before they are finished.
@@ -170,6 +172,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const wall = plan.walls.find((w) => w.id === picked)
   const opening = plan.openings.find((o) => o.id === picked)
   const box = boxes.find((b) => b.id === picked)
+  const cabinet = plan.cabinets.find((c) => c.id === picked)
   const countertop = plan.countertops.find((t) => t.id === picked)
   const flooring = plan.flooring.find((f) => f.id === picked)
   const space = plan.spaces.find((s) => s.id === picked)
@@ -420,8 +423,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
-  const textField = (label: string, value: string, set: (t: string) => ProjectDocument) => (
-    <Field key={`${selected}-${label}-${value}`} label={label} value={value} commit={(t) => apply(set(t))} />
+  const textField = (label: string, value: string, set: (t: string) => ProjectDocument, hint?: string) => (
+    <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} commit={(t) => apply(set(t))} />
   )
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
@@ -639,6 +642,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <>
               <h2>{servedName(plan, box)}</h2>
               {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
+              {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), cabinetCodeHint(cabinet))}
               {spaceLine(box.id)}
               {lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
@@ -762,8 +766,8 @@ function SideNumbers({ points, lit, upp }: { points: Point[]; lit: number | null
 }
 
 // Text field that commits on Enter or blur; an invalid entry is flagged and kept for correction. `light` hears whether
-// it is pointed at or focused.
-function Field({ label, value, commit, light }: { label: string; value: string; commit: (text: string) => boolean; light?: (on: boolean) => void }) {
+// it is pointed at or focused; `hint` shows greyed while it is empty.
+function Field({ label, value, hint, commit, light }: { label: string; value: string; hint?: string; commit: (text: string) => boolean; light?: (on: boolean) => void }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
   const apply = () => {
@@ -783,6 +787,7 @@ function Field({ label, value, commit, light }: { label: string; value: string; 
       {label}
       <input
         value={text}
+        placeholder={hint}
         aria-invalid={bad}
         onChange={(e) => setText(e.target.value)}
         onFocus={() => light?.(true)}

@@ -712,3 +712,26 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await expect(page.locator('header h1')).toBeVisible()
   await expect(task).toHaveCount(0)
 })
+
+test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const cabinet = page.locator('g.box.base-cabinet').filter({ hasNotText: 'Plates' }).first()
+  await cabinet.locator('rect').click({ position: { x: 3, y: 3 } })
+  const field = page.getByLabel('Cabinet Code')
+  await expect(field).toHaveValue('')
+  await expect(field).toHaveAttribute('placeholder', 'B24')
+  await expect(cabinet.locator('tspan').first()).toHaveText('Base') // the hint stays off the plan
+  await field.fill('SB24')
+  await field.press('Enter')
+  await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await page.getByRole('link', { name: 'Proposed Plan' }).click() // which also saves it
+  await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
+  await page.reload()
+  await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
+  await page.locator('g.box.fridge rect').first().click()
+  await expect(page.getByLabel('Finish')).toBeVisible()
+  await expect(field).toHaveCount(0)
+})

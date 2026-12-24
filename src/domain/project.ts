@@ -47,7 +47,8 @@ type BoxOf<K extends BoxKind> = {
 // A Cabinet or Appliance backing onto a Wall is attached to it and follows it: `along` is its centre's distance from the Wall's
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
 export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment }
+// `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: like `name`, only a label, never a Change.
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
@@ -440,8 +441,16 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   sink: box('fixtures', 'Sink', 33, 22, 9, 27),
   faucet: box('fixtures', 'Faucet', 2, 2, 14, 36),
 }
-// A box's own name if it has one; otherwise its kind's.
-export const boxName = (b: Box) => b.name ?? BOXES[b.kind].label
+// A box's own name if it has one; otherwise a Cabinet's code; otherwise its kind's name.
+export const boxName = (b: Box) => b.name ?? ('code' in b ? b.code : undefined) ?? BOXES[b.kind].label
+
+// The usual catalog code for a Cabinet of this kind and size, only ever suggested: manufacturers differ. None for an
+// Island, usually built of several Cabinets, or when a size in the code isn't whole inches.
+export function cabinetCodeHint({ kind, width, height }: Cabinet): string | undefined {
+  if (kind === 'island') return undefined
+  const sizes = (kind === 'base-cabinet' ? [width] : [width, height]).map((s) => s / INCH)
+  return sizes.every(Number.isInteger) ? `${BOXES[kind].label[0]}${sizes.join('')}` : undefined
+}
 
 // The cooktop sits in the Countertop and an Island stands free; neither attaches.
 const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'range', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']
@@ -740,12 +749,13 @@ export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   return updateBox(plan, id, (b) => placeBox(plan, { ...b, ...size } as Box, b.position))
 }
 
-// A finish or name is trimmed; a blank one clears it.
-function setBoxText(plan: Plan, id: string, key: 'finish' | 'name', text: string): Plan {
+// A finish, name or Cabinet Code is trimmed; a blank one clears it.
+function setBoxText(plan: Plan, id: string, key: 'finish' | 'name' | 'code', text: string): Plan {
   return updateBox(plan, id, (b) => ({ ...b, [key]: text.trim() || undefined }))
 }
 export const setBoxFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'finish', finish)
 export const setBoxName = (plan: Plan, id: string, name: string) => setBoxText(plan, id, 'name', name)
+export const setBoxCode = (plan: Plan, id: string, code: string) => setBoxText(plan, id, 'code', code)
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 

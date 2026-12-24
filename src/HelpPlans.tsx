@@ -133,7 +133,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -148,6 +148,16 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Space</th><td><b>Name</b>, which can't be blank, and <b>Ceiling height</b>. Leave that blank until you have measured it.</td></tr>
       </tbody>
     </table>
+
+    <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
+    <p>
+      A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Cabinet Code</b>, as your
+      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own.
+    </p>
+    <p>
+      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island gets none, nor does a size that isn't whole inches.
+    </p>
+    <Note>The code is only a label, so it never makes a Change. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
 
     <h3 id="door-swing">Set how a door opens</h3>
     <ol>
