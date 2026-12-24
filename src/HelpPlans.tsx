@@ -158,7 +158,7 @@ export const ExistingHelp = () => (
     <p>
       While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island gets none, nor does a size that isn't whole inches.
     </p>
-    <Note>The code is only a label, so it never makes a Change. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
+    <Note>The code is only a label, so it never makes a Change, but a different code after you have ordered the Cabinet gets a warning on <To screen="purchases" />. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
 
     <h3 id="door-swing">Set how a door opens</h3>
     <ol>

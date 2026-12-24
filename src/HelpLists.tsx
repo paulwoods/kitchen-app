@@ -146,7 +146,7 @@ export const PurchasesHelp = () => (
     <h3>When you edit the plan after ordering</h3>
     <ul>
       <li>
-        <b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits. If it does, set its Status to Needed and then back to what it was. If not, cancel the
+        <b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits. A Cabinet whose Cabinet Code you changed or cleared since may be the wrong one; filling in a code that was blank gives no warning. If it does fit, set its Status to Needed and then back to what it was. If not, cancel the
         order and set it to Needed, or send the item back and set it to Returned.
       </li>
       <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>

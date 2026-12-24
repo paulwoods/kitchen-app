@@ -10,14 +10,19 @@ import { tasks } from './tasks.ts'
 // Whether a Change comes to something else than it did. Compared field by field, whatever their order: Postgres keeps a
 // saved Project's fields in an order of its own.
 const inOrder = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
-const canonical = (snapshot: string) => {
+const canonical = (snapshot: unknown) => JSON.stringify(snapshot, inOrder)
+function altered(then: string, now?: string): boolean {
+  if (now === undefined) return true
+  if (then === now) return false
   try {
-    return JSON.stringify(JSON.parse(snapshot), inOrder)
+    const [was, is] = [JSON.parse(then), JSON.parse(now)]
+    // A Cabinet Code still blank at the time and filled in since says nothing about what was ordered or done.
+    if (is[1]?.code && !was[1]?.code) delete is[1].code
+    return canonical(was) !== canonical(is)
   } catch {
-    return snapshot // not one this app recorded, so it matches nothing
+    return true // not one this app recorded, so it matches nothing
   }
 }
-const altered = (then: string, now?: string) => now === undefined || (then !== now && canonical(then) !== canonical(now))
 
 // The done Tasks, by id, whose Change has disappeared or been altered since they were marked done.
 export function affectedTasks(doc: ProjectDocument): Set<string> {

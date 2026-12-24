@@ -750,3 +750,20 @@ test('a new Cabinet is bought and budgeted by its Cabinet Code', async ({ page, 
   await expect(page.getByRole('rowheader', { name: 'Tall U2484', exact: true })).toHaveCount(1)
   await expect(page.getByRole('rowheader', { name: /Add U2484/ })).toHaveCount(1)
 })
+
+test('changing the Cabinet Code of an ordered Cabinet warns on Purchases', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'coded', code: 'U2484' })
+  })
+  await page.goto(projectPath(projectId, 'purchases'))
+  await page.getByLabel('Status of Tall U2484').selectOption('ordered')
+  const warning = page.getByRole('row', { name: /Tall (U|T)2484/ }).getByText('Its Change has changed since it was ordered')
+  await expect(warning).toHaveCount(0)
+  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await page.locator('g.box.tall-cabinet', { hasText: 'U2484' }).locator('rect').click({ position: { x: 3, y: 3 } })
+  await page.getByLabel('Cabinet Code').fill('T2484')
+  await page.getByLabel('Cabinet Code').press('Enter')
+  await page.getByRole('link', { name: 'Purchases' }).click()
+  await expect(warning).toHaveCount(1)
+})

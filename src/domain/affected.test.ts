@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedQuotes, affectedTasks } from './affected.ts'
-import { editPlan, createProject, deleteElement, drawSpace, drawWall, linkUtilityPoint, moveElement, placeElement, setBoxFinish, setCeilingHeight, setSpaceName } from './project.ts'
+import { editPlan, createProject, deleteElement, drawSpace, drawWall, linkUtilityPoint, moveElement, placeElement, setBoxCode, setBoxFinish, setBoxName, setCeilingHeight, setSpaceName } from './project.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
 import { editTask, tasks } from './tasks.ts'
@@ -68,4 +68,35 @@ it('nothing is flagged because the server gave the fields back in another order'
   const reversed = (v: unknown): unknown =>
     Array.isArray(v) ? v.map(reversed) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reversed(x)])) : v
   expect(flags(reversed(started) as typeof started)).toEqual(none)
+})
+
+describe('a Cabinet Code changed after the Cabinet was ordered and installed', () => {
+  const INSTALL = 'add:c1/Install Base'
+  const code = (doc: typeof started, text: string) => editPlan(doc, 'proposed', (d) => setBoxCode(d, 'c1', text))
+  // The Cabinet ordered and installed, the installer's Quote accepted, with this code at the time.
+  const installed = (text: string) => {
+    let doc = editPurchase(started, 'add:c1', { status: 'needed' })
+    doc = editPurchase(code(doc, text), 'add:c1', { status: 'ordered' })
+    doc = acceptQuote(addQuote(doc, { id: 'q2', subcontractorId: 'acme', price: 50000, taskIds: [INSTALL] }), 'q2')
+    return editTask(doc, INSTALL, { status: 'done' })
+  }
+  const flagged = { tasks: [INSTALL], quotes: ['q2'], purchases: ['add:c1'] }
+
+  it('flags them all when it becomes another code or is cleared, until it is put back', () => {
+    const b24 = installed('B24')
+    expect(flags(b24)).toEqual(none)
+    expect(flags(code(b24, 'DB24'))).toEqual(flagged)
+    expect(flags(code(b24, ''))).toEqual(flagged)
+    expect(flags(code(code(b24, 'DB24'), 'B24'))).toEqual(none)
+  })
+
+  it('flags nothing when it was blank at the time and is filled in later', () => {
+    expect(flags(code(installed(''), 'B24'))).toEqual(none)
+  })
+
+  it('still flags any other edit made along with filling it in, but not a new name', () => {
+    const filled = code(installed(''), 'B24')
+    expect(flags(editPlan(filled, 'proposed', (d) => setBoxFinish(d, 'c1', 'walnut')))).toEqual(flagged)
+    expect(flags(editPlan(filled, 'proposed', (d) => setBoxName(d, 'c1', 'Pantry left')))).toEqual(none)
+  })
 })
