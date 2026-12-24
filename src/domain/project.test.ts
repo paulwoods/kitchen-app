@@ -1458,8 +1458,8 @@ describe('too tall for its Wall', () => {
   const under = (height: number, p = plan) => setWallHeight(p, 'w', height * IN)
 
   it('an Opening or attached Wall Cabinet whose top is above its Wall is, by its top and that Wall', () => {
-    expect(tooTallForWall(under(42), 'o')).toEqual({ top: 80 * IN, wall: 42 * IN })
-    expect(tooTallForWall(under(42), 'c')).toEqual({ top: 84 * IN, wall: 42 * IN })
+    expect(tooTallForWall(under(42), 'o')).toEqual({ top: 80 * IN, wallHeight: 42 * IN })
+    expect(tooTallForWall(under(42), 'c')).toEqual({ top: 84 * IN, wallHeight: 42 * IN })
   })
 
   it('one exactly as high as its Wall is not, nor one whose Wall runs to the ceiling', () => {

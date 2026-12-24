@@ -488,7 +488,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       <>
         <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
         {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
-        {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wall)} high.</p>}
+        {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wallHeight)} high.</p>}
       </>
     )
   }

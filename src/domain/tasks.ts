@@ -131,8 +131,7 @@ const steps = (c: Change, doc: ProjectDocument): Step[] => {
       if (carpentry(k)) return [...one(`Frame ${name}`, trade, 'rough-in'), ...CLOSE_UP]
       return served ? service(served, is<UtilityKind>(k, UTILITIES) ? undefined : name) : one(`Install ${name}`, trade, k === 'flooring' ? 'finish' : 'install')
     case 'modify':
-      if (bearing) return [...engineered(`Change ${name}`), ...CLOSE_UP]
-      if (k === 'wall') return [...one('Change Wall', 'framer', 'rough-in'), ...CLOSE_UP]
+      if (k === 'wall') return [...(bearing ? engineered('Change Wall') : one('Change Wall', 'framer', 'rough-in')), ...CLOSE_UP]
       return one(`Change ${name}`, trade, served || carpentry(k) ? 'rough-in' : k === 'flooring' ? 'finish' : 'install')
     case 'replace':
       return [...one(`Remove ${name}`, trade, 'demo'), ...(served ? service(served, name) : one(`Install ${name}`, trade, 'install'))]
