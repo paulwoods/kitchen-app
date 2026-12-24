@@ -30,6 +30,10 @@ _Avoid_: New plan, after plan, design
 Putting a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, which cancels its Remove Change. Its Openings and any links the removal broke come back with it, unless the Owner-Builder has since edited them. Only a Plan Element on the Existing Plan can be restored.
 _Avoid_: Undelete, undo, revert
 
+**Duplicate**:
+A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
+_Avoid_: Copy (the Proposed Plan starts as one), clone
+
 **Space**:
 A named area of a plan, such as Kitchen, Dining or Pantry. A plan may extend beyond the kitchen into neighbouring Spaces that the Project touches. Each plan has its own Spaces: the Proposed Plan's start as a copy of the Existing Plan's and can be reshaped, e.g. Kitchen and Dining merged into one Space once the wall between them comes out. A Space is not a Plan Element: reshaping, renaming or merging Spaces never produces a Change; it only changes how Changes are grouped. The one exception is its Ceiling Height.
 _Avoid_: Room, zone, area

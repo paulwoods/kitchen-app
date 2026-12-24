@@ -17,6 +17,19 @@ describe('where a duplicate goes', () => {
     expect(plan.cabinets[1]).toMatchObject({ id: 'b', angle: 0, wall: { wallId: 'w1', side: 1 } })
   })
 
+  it('is on the right at any width and angle', () => {
+    for (const width of [383, 384, 385, 399, 401]) {
+      const wide = duplicateElement(setBoxSize(base(walled, 'a', 60), 'a', { width }), 'a', 'b')
+      expect(wide.cabinets[1].wall!.along - wide.cabinets[0].wall!.along).toBe(width)
+      for (const angle of [0, 37, 180, 213]) {
+        const free = duplicateElement(setBoxSize(placeElement(empty, 'a', 'island', { x: 0, y: 0 }), 'a', { width, angle }), 'a', 'b')
+        const [{ position: a }, { position: b }] = free.cabinets
+        const rad = (angle * Math.PI) / 180
+        expect(Math.abs((b.x - a.x) * Math.cos(rad) + (b.y - a.y) * Math.sin(rad) - width)).toBeLessThan(1)
+      }
+    }
+  })
+
   it('is against the left-hand end when the right is taken or past the end of the Wall', () => {
     expect(xOf(duplicateElement(base(base(walled, 'a', 60), 'r', 84), 'a', 'b'), 'b')).toBe(36)
     expect(xOf(duplicateElement(base(walled, 'a', 148), 'a', 'b'), 'b')).toBe(124)

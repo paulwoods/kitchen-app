@@ -491,6 +491,8 @@ function endGap(n: Box, b: Box, p: Point) {
   return Math.abs(across) < (n.depth + b.depth) / 2 - 1 ? Math.abs(along) - (n.width + b.width) / 2 : Infinity
 }
 
+const heightsOverlap = (a: Box, b: Box) => a.elevation < b.elevation + b.height && b.elevation < a.elevation + a.height
+
 // A dropped or dragged box whose end lands within SNAP_REACH of a neighbour's end slides over to touch it, and one dropped
 // partly on top of a neighbour is pushed out to its nearer end. Neighbours face the same way, have overlapping heights,
 // and are not sinks, faucets or cooktops. A free-standing box lines its front up with the neighbour's; an attached one
@@ -498,8 +500,7 @@ function endGap(n: Box, b: Box, p: Point) {
 function snapToNeighbours(plan: Plan, b: Box): Box {
   if (NEVER_SNAPS.includes(b.kind)) return b
   const sameWay = (n: Box) => (((n.angle - b.angle) % 360) + 360) % 360 === 0
-  const heights = (n: Box) => n.elevation < b.elevation + b.height && b.elevation < n.elevation + n.height
-  const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n) && heights(n))
+  const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n) && heightsOverlap(n, b))
   const [n] = neighbours.filter((n) => endGap(n, b, b.position) <= SNAP_REACH).sort((m, n) => endGap(m, b, b.position) - endGap(n, b, b.position))
   if (!n) return b
   const { along, across } = frame(n.position, n.angle, b.position)
@@ -725,7 +726,7 @@ function nearestFree(width: number, taken: Pair[], [start, end]: Pair, slack = 0
     const [from, to] = [at - width / 2 + slack, at + width / 2 - slack]
     return from >= start && to <= end && taken.every(([lo, hi]) => to <= lo || from >= hi)
   }
-  const touching = taken.flatMap(([lo, hi]) => [hi + width / 2, lo - width / 2])
+  const touching = taken.flatMap(([lo, hi]) => [hi + width / 2, lo - width / 2]).map((at) => Math.round(at * 2) / 2) // to 1/32", so rounding can't favour one side
   return touching.filter(free).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)[0]
 }
 
@@ -734,7 +735,7 @@ function stretchTaken(b: Box, outline: Point[]): Pair[] {
   const local = outline.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
   const deep = Math.max(b.depth / 2 - EPS, 0) // what only touches b's front or back takes nothing
   const xs = clip(local, [-Infinity, Infinity], [-deep, deep]).map((p) => p.x)
-  return xs.length ? [[Math.round(Math.min(...xs)), Math.round(Math.max(...xs))]] : []
+  return xs.length ? [[Math.min(...xs), Math.max(...xs)]] : []
 }
 
 // Whether `o` keeps a duplicate of `b` out of the spot it stands in. Sinks, faucets and cooktops sit in Cabinets and
@@ -743,7 +744,7 @@ function keepsOut(b: Box, o: Box): boolean {
   const inCounter = NEVER_SNAPS.includes(b.kind)
   if (inCounter !== NEVER_SNAPS.includes(o.kind)) return false
   if (inCounter) return (b.kind === 'faucet') === (o.kind === 'faucet')
-  return o.elevation < b.elevation + b.height && b.elevation < o.elevation + o.height
+  return heightsOverlap(o, b)
 }
 
 function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
@@ -753,9 +754,9 @@ function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => stretchTaken(b, CORNERS.map((c) => boxCorner(o, c))))
   // The Walls across its line end it on either side, so the copy never lands in one or in the next room.
-  const across = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(b, wallCorners(w)))
-  let from = Math.max(-Infinity, ...across.map(([, hi]) => hi).filter((hi) => hi < 0))
-  let to = Math.min(Infinity, ...across.map(([lo]) => lo).filter((lo) => lo > 0))
+  const crossing = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(b, wallCorners(w)))
+  let from = Math.max(-Infinity, ...crossing.map(([, hi]) => hi).filter((hi) => hi < 0))
+  let to = Math.min(Infinity, ...crossing.map(([lo]) => lo).filter((lo) => lo > 0))
   if (on && wall) {
     // Its width runs along the Wall on one side of it, and against it on the other.
     const { start, end } = clearSpan(plan, on)
