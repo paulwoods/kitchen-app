@@ -1265,6 +1265,15 @@ export function tooTall(plan: Plan, id: string): { top: number; space: string; c
   return { top, space: space.name, ceiling: space.ceilingHeight }
 }
 
+// An Opening, or a Wall Cabinet attached to a Wall, whose top is above a Wall with a height of its own; anything else
+// may rise above a half wall. Only a warning, as `tooTall` is.
+export function tooTallForWall(plan: Plan, id: string): { top: number; wall: number } | undefined {
+  const wallId = plan.openings.find((o) => o.id === id)?.wallId ?? plan.cabinets.find((c) => c.id === id && c.kind === 'wall-cabinet')?.wall?.wallId
+  const wall = plan.walls.find((w) => w.id === wallId)?.height
+  const top = topOf(plan, id)
+  return top === undefined || wall === undefined || top <= wall ? undefined : { top, wall }
+}
+
 // A material is trimmed; a blank one clears it.
 export function setCountertopMaterial(plan: Plan, id: string, material: string): Plan {
   return patch(plan, 'countertops', id, (t) => ({ ...t, material: material.trim() || undefined }))

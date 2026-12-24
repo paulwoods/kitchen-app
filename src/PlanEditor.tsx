@@ -66,6 +66,7 @@ import {
   type Plan,
   spaceOf,
   tooTall,
+  tooTallForWall,
   type Box,
   type ElementKind,
   type OpeningKind,
@@ -482,10 +483,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     ))
   const spaceLine = (id: string) => {
     const tall = tooTall(plan, id)
+    const overWall = tooTallForWall(plan, id)
     return (
       <>
         <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
         {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
+        {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wall)} high.</p>}
       </>
     )
   }

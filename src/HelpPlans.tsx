@@ -198,6 +198,10 @@ export const ExistingHelp = () => (
       From then on, a Cabinet, Appliance, Fixture, Opening or Utility Point that reaches above the ceiling says so in its panel, such as <b>“Too tall: its top is at 96", but the Kitchen's ceiling is
       90".”</b> It is only a warning. Check its <b>Height</b> and its <b>Height off floor</b> or <b>Sill height</b>, or the Ceiling Height. Clear the field to go back to having none.
     </p>
+    <p>
+      In a Wall with a <b>Height</b> of its own, an Opening, or a Wall Cabinet hung on it, that reaches above the Wall says so in the same way, such as <b>“Too tall: its top is at 80", but its Wall is 42"
+      high.”</b> One too tall for both its Wall and the ceiling shows both notes.
+    </p>
 
     <h3>Set the Sides of a Countertop</h3>
     <p>

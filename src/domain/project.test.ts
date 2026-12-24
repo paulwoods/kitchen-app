@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -1447,6 +1447,34 @@ describe('the height of a Wall', () => {
     expect(height(proposedPlan(correct(lower)))).toBe(36 * IN)
     const full = editPlan(low, 'proposed', (p) => setWallHeight(p, 'w', undefined))
     expect(height(proposedPlan(correct(full, 48 * IN)))).toBeUndefined()
+  })
+})
+
+describe('too tall for its Wall', () => {
+  // A door whose top is at 80" and a Wall Cabinet whose top is at 84", both on Wall `w`.
+  const walled = drawWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, { x: 240 * IN, y: 0 })
+  const hung = placeElement(setOpeningSize(placeElement(walled, 'o', 'door', { x: 40 * IN, y: 0 }), 'o', { height: 80 * IN }), 'c', 'wall-cabinet', { x: 120 * IN, y: 6 * IN })
+  const plan = setBoxSize(hung, 'c', { height: 30 * IN, elevation: 54 * IN })
+  const under = (height: number, p = plan) => setWallHeight(p, 'w', height * IN)
+
+  it('an Opening or attached Wall Cabinet whose top is above its Wall is, by its top and that Wall', () => {
+    expect(tooTallForWall(under(42), 'o')).toEqual({ top: 80 * IN, wall: 42 * IN })
+    expect(tooTallForWall(under(42), 'c')).toEqual({ top: 84 * IN, wall: 42 * IN })
+  })
+
+  it('one exactly as high as its Wall is not, nor one whose Wall runs to the ceiling', () => {
+    expect(tooTallForWall(under(80), 'o')).toBeUndefined()
+    expect(tooTallForWall(under(84), 'c')).toBeUndefined()
+    expect(['o', 'c'].map((id) => tooTallForWall(plan, id))).toEqual([undefined, undefined])
+  })
+
+  it('nor is what stands on the floor, an Appliance, or a Wall Cabinet on no Wall', () => {
+    const kinds = ['base-cabinet', 'tall-cabinet', 'fridge', 'hood'] as const
+    const more = kinds.reduce<Plan>((p, k, i) => placeElement(p, k, k, { x: (150 + i * 24) * IN, y: 12 * IN }), plan)
+    expect([...more.cabinets, ...more.appliances].map((b) => b.wall?.wallId)).toEqual(['w', 'w', 'w', 'w', 'w'])
+    const away = placeElement(more, 'away', 'wall-cabinet', { x: 120 * IN, y: 200 * IN })
+    expect(away.cabinets.find((c) => c.id === 'away')!.wall).toBeUndefined()
+    expect([...kinds, 'away', 'w'].map((id) => tooTallForWall(under(1, away), id))).toEqual(Array(6).fill(undefined))
   })
 })
 

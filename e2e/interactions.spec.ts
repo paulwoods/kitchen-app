@@ -710,6 +710,29 @@ test('a Wall is given a height, drawn and listed as a Modify, and runs to the ce
   await expect(plan.locator('.short-wall')).toHaveCount(0)
 })
 
+test('a door taller than its half wall says so, beside the note about the ceiling', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const door = p.proposedPlan.openings.find((o: { kind: string }) => o.kind === 'door')
+    p.proposedPlan.walls.find((w: { id: string }) => w.id === door.wallId).height = 42 * 16
+    p.proposedPlan.spaces[0].ceilingHeight = 60 * 16
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  const gap = page.locator('.workspace > svg .opening.door .gap')
+  await expect(gap).toHaveCount(1)
+  const [x1, x2, y1, y2] = await gap.evaluate((line) => ['x1', 'x2', 'y1', 'y2'].map((k) => Number(line.getAttribute(k))))
+  await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+  const at = await planToClient(page, (x1 + x2) / 2, (y1 + y2) / 2)
+  await page.mouse.click(at.x, at.y)
+  await expect(page.locator('aside h2').first()).toHaveText('Door')
+  const tall = page.locator('aside .too-tall')
+  await expect(tall).toHaveText(['Too tall: its top is at 80", but the Kitchen\'s ceiling is 60".', 'Too tall: its top is at 80", but its Wall is 42" high.'])
+  const height = page.getByLabel('Height', { exact: true })
+  await height.fill('42')
+  await height.press('Enter')
+  await expect(height).toHaveValue('42"')
+  await expect(tall).toHaveCount(0)
+})
+
 test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line in the Budget, until it is set back', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const plan of [p.existingPlan, p.proposedPlan]) plan.spaces[0].ceilingHeight = 90 * 16
