@@ -17,6 +17,22 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - Before making claims about branch names, run `git branch -a` and `git remote show origin`. Don't assume a 'main' branch exists.
 - Close issues by name in commit messages, or close them with `gh issue close` and a summary comment.
 
+## Running locally
+
+Start (the `PG*` variables are not set in the shell, and without them the API can't reach the database):
+
+```sh
+docker compose -f ../room-layout/docker-compose.yml up -d postgres   # Postgres, shared with room-layout
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=kitchenapp npm run dev   # http://localhost:5173/
+```
+
+Check it with `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:5173/api/projects`: 200 means the app and the database are both up. If the `kitchenapp` database is missing, create it as described in `README.md`.
+
+Stop:
+
+- Dev server: Ctrl+C, or stop the background task if Claude started it.
+- Postgres: `docker compose -f ../room-layout/docker-compose.yml stop postgres`. Room-layout uses it too, so leave it running unless asked. Use `stop`, not `down -v`, which deletes the data.
+
 ## Help page
 
 - A change to what the Owner-Builder can see or do (a screen, button, field, message or shortcut) updates the Help page (`src/HelpSections.tsx`, `src/HelpPlans.tsx`, `src/HelpLists.tsx`) in the same commit. Try each instruction in the running app before writing it.
