@@ -58,20 +58,20 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
         return (
           <Fragment key={l.id}>
             <h3>{cabinetLineName(l)}{l === chosen && ' (chosen)'}</h3>
-            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Company code', 'List price', 'Sale price']} money={['List price', 'Sale price']}>
+            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Company code', 'List price', 'Sale price']} money={['List price', 'Sale price']}>
               <tbody>
                 {rows.map((r) => {
                   const price = linePrice(l, r.changeId)
                   return (
                     <tr key={r.changeId}>
-                      <th scope="row">{r.name}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
+                      <th scope="row">{r.name}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td><td>{r.finishedSides}</td>
                       {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
                     </tr>
                   )
                 })}
               </tbody>
               <tfoot>
-                <tr><th scope="row" colSpan={5}>Total <small>({TOTAL_COVERS})</small></th><td>{leftOut(totals)}</td><td className="money">{$(totals.list)} list</td><td className="money">{$(totals.toPay)} to pay</td></tr>
+                <tr><th scope="row" colSpan={6}>Total <small>({TOTAL_COVERS})</small></th><td>{leftOut(totals)}</td><td className="money">{$(totals.list)} list</td><td className="money">{$(totals.toPay)} to pay</td></tr>
               </tfoot>
             </Table>
           </Fragment>

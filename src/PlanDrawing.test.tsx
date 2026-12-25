@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setWallHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -86,6 +86,13 @@ it('draws a Wall that stops short of the ceiling lighter, with its height beside
   expect(drawn('proposed').match(/class="short-wall"/g)).toHaveLength(1)
   expect(drawn('existing')).not.toMatch(/ high<|short-wall/)
   expect(renderToStaticMarkup(<ChangeList project={low} />)).toContain('height: to the ceiling → 42&quot;')
+})
+
+it('tells a finished side ticked or unticked in words', () => {
+  const list = (doc: typeof room) => renderToStaticMarkup(<ChangeList project={doc} />)
+  expect(list(editPlan(room, 'proposed', (p) => setFinishedSide(p, 'i', 'left', true)))).toContain('<li>finished left side: no → yes</li>')
+  const was = editPlan(room, 'existing', (p) => setFinishedSide(p, 'i', 'right', true))
+  expect(list(editPlan(was, 'proposed', (p) => setFinishedSide(p, 'i', 'right', false)))).toContain('<li>finished right side: yes → no</li>')
 })
 
 // A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.

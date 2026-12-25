@@ -334,13 +334,14 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"
 const differenceText = (d: Difference) => {
+  const yesNo = [d.before, d.after].some((v) => typeof v === 'boolean')
   // only a Wall can be without a height
-  const value = (v: Difference['before']) => (d.property === 'height' && v === undefined ? wallHeightText() : propertyValue(v))
+  const value = (v: Difference['before']) => (d.property === 'height' && v === undefined ? wallHeightText() : propertyValue(yesNo ? !!v : v))
   return `${PROPERTY_LABELS[d.property] ?? d.property}: ${value(d.before)} → ${value(d.after)}`
 }
 

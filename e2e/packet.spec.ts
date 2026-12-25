@@ -221,11 +221,31 @@ test('the packet lists each Cabinet Line, the chosen one marked, and its Purchas
   await page.goto(projectPath(projectId, 'packet'))
   const section = page.locator('#cabinets')
   await expect(section.locator('h3')).toHaveText(['RTA Wood Cabinets, Haven Harbor Shaker (chosen)', 'Cabinets.com, Colonial'])
-  await expect(section.locator('thead').first().locator('th')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Company code', 'List price', 'Sale price'])
+  await expect(section.locator('thead').first().locator('th')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Company code', 'List price', 'Sale price'])
   await expect(section.locator('tbody tr')).toHaveText(['Tall cabinet24"84"Painted navy blueHH-U249024$1,314.32$841.16', 'Tall cabinet24"84"Painted navy blueNot supplied'])
   await expect(section.locator('tfoot tr').first().locator('td')).toHaveText(['', '$1,314.32 list', '$841.16 to pay'])
   await expect(section.locator('tfoot tr').last().locator('td')).toHaveText(['1 Cabinet not supplied', '$0.00 list', '$0.00 to pay'])
   await expect(row(page, 'purchases', 'Tall').locator('td')).toHaveText(['HH-U249024', 'RTA Wood Cabinets, Haven Harbor Shaker', '$841.16', 'Needed', '', '', '', '', ''])
+})
+
+test("the packet and the Cabinets page list a Cabinet's finished sides, and still fit the printed page", async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    Object.assign(tall, { finishedLeft: true, finishedRight: true })
+    p.proposedPlan.cabinets.push({ ...tall, id: 'one', name: 'One', finishedRight: undefined }, { ...tall, id: 'none', name: 'None', finishedLeft: undefined, finishedRight: undefined })
+  })
+  const sides = ['Left and right', 'Left', '']
+  await page.setViewportSize({ width: 720, height: 960 }) // 7.5in by 10in, inside the margins
+  await page.goto(projectPath(projectId, 'packet'))
+  const inPacket = page.locator('#cabinets tbody td:nth-child(6)')
+  await expect(inPacket).toHaveText([...sides, ...sides])
+  await page.emulateMedia({ media: 'print' })
+  expect(await page.locator('#cabinets').evaluate((e) => e.scrollWidth)).toBeLessThanOrEqual(720)
+  await page.goto(projectPath(projectId, 'cabinets'))
+  await expect(page.locator('.cabinet-lines tbody td:nth-child(6)')).toHaveText(sides)
+  await expect(page.locator('.cabinet-lines tbody td:nth-child(6) input')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(720)
 })
 
 test("the packet prints a Cabinet's Notes under its name in every Cabinet Line, line breaks and all, and nothing where there are none", async ({ page, projectId, request }) => {

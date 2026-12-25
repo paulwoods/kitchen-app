@@ -1,5 +1,5 @@
 import { changes } from './changes.ts'
-import { BOXES, proposedPlan, type CabinetKind, type ProjectDocument } from './project.ts'
+import { BOXES, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
 // One company's cabinets in one style. `codes` is that company's own code for each Cabinet, by Change id, and `prices`
 // what each of its codes costs, in cents, so Cabinets with the same code share a price. A code no Cabinet has any more
@@ -8,18 +8,21 @@ export type LinePrice = { list?: number; sale?: number }
 export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; notSupplied: string[] }
 
 // A Cabinet the Project needs to buy, by the Change that adds or replaces it.
-export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; notes?: string }
+export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
 const kindName = (k: CabinetKind) => (k === 'island' ? BOXES[k].label : `${BOXES[k].label} cabinet`)
+
+// Which of a Cabinet's sides are finished, in words; undefined for neither.
+const finishedSides = (c: Cabinet) => (c.finishedLeft ? (c.finishedRight ? 'Left and right' : 'Left') : c.finishedRight && 'Right')
 
 // The Cabinets to price, in the order of their Purchases. Derived, never stored.
 export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   const cabinets = new Map(proposedPlan(doc).cabinets.map((c) => [c.id, c]))
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish, notes: c.notes }] : []
+    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes }] : []
   })
 }
 

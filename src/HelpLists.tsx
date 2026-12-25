@@ -6,7 +6,7 @@ export const CabinetsHelp = () => (
   <>
     <p>
       Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width,
-      height and <b>Finish</b>, which is blank if you haven't typed one. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish, a code or a word in its Notes.
+      height, <b>Finish</b>, which is blank if you haven't typed one, and <b>Finished sides</b>: “Left”, “Right”, “Left and right”, or blank for neither, <a href="#finished-sides">as you face its front</a>. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish, its finished sides, a code or a word in its Notes.
     </p>
     <h3>Write Notes while you compare</h3>
     <p>

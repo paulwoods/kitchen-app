@@ -44,6 +44,10 @@ it("explains a Cabinet's Notes", () => {
   for (const words of ['Write Notes on a Cabinet', 'for a new line', 'never make a Change or a warning', 'starts with no Notes']) expect(text('existing')).toContain(words)
 })
 
+it("explains a Cabinet's finished sides, and which side is left", () => {
+  for (const words of ['Finished left side', 'Finished right side', 'facing the Cabinet']) expect(text('existing')).toContain(words)
+})
+
 it('explains every Door Type and its buttons', () => {
   for (const { label, hinge, side } of Object.values(DOOR_TYPES)) for (const word of [label, hinge ?? '', side ?? '']) expect(text('existing')).toContain(word)
   expect(text('existing')).toContain('No room to slide this way: the Wall ends 20" from the door.')
@@ -66,7 +70,7 @@ it.each(Object.entries({
   purchases: ['Item (model/SKU)', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?'],
   permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
   budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted'],
-  cabinets: ['Notes', 'starts a new line', 'Add Cabinet Line', 'Company', 'Style', 'Finish', 'Company code', 'List price ($)', 'Sale price ($)', 'Not supplied', 'not priced', 'before tax and shipping', 'Choose', 'Un-choose', 'Delete'],
+  cabinets: ['Notes', 'starts a new line', 'Add Cabinet Line', 'Company', 'Style', 'Finish', 'Finished sides', 'Left and right', 'Company code', 'List price ($)', 'Sale price ($)', 'Not supplied', 'not priced', 'before tax and shipping', 'Choose', 'Un-choose', 'Delete'],
 }))('covers the fields, buttons and messages of %s', (id, words) => {
   for (const word of words) expect(text(id)).toContain(word)
 })

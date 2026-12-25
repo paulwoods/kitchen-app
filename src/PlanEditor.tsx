@@ -34,6 +34,7 @@ import {
   setBoxCode,
   setBoxName,
   setBoxNotes,
+  setFinishedSide,
   setBoxSize,
   setBoxFinish,
   replaceElement,
@@ -706,6 +707,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
+              {cabinet && (['left', 'right'] as const).map((side) => (
+                <label key={side} className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!(side === 'left' ? cabinet.finishedLeft : cabinet.finishedRight)}
+                    onChange={(e) => record(edit(setFinishedSide, cabinet.id, side, e.target.checked))}
+                  />
+                  Finished {side} side
+                </label>
+              ))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}

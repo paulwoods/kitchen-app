@@ -550,8 +550,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet > * { max-width: none; margin: 0; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
-  /* Tight, so that two Cabinet Lines beside a readable Notes column still fit a letter page. */
+  /* Small and tight, so that two Cabinet Lines beside a readable Notes column still fit a letter page. */
+  .cabinet-lines.quiet { font-size: 11px; }
+  .cabinet-lines.quiet thead th { font-size: 9px; }
   .cabinet-lines.quiet :is(td, th) { padding: 4px 2px; }
+  .packet .cabinet-lines :is(td, th) { padding-inline: 4px; }
   .cabinet-lines.quiet tbody th { white-space: normal; }
   .cabinet-lines.quiet thead th { letter-spacing: 0; }
   .cabinet-lines .notes { min-width: 80px; }

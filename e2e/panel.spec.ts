@@ -245,3 +245,48 @@ test('an Appliance or Fixture has no Notes field', async ({ page, projectId }) =
     await expect(notes(page)).toHaveCount(0)
   }
 })
+
+const side = (page: Page, which: 'left' | 'right') => page.locator('aside').getByRole('checkbox', { name: `Finished ${which} side` })
+test("a Cabinet's finished sides are ticked in its panel, carried to the Proposed Plan, and a Modify when changed there", async ({ page, projectId }) => {
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click()
+  await expect(side(page, 'left')).not.toBeChecked()
+  await expect(side(page, 'right')).not.toBeChecked()
+  let done = saved()
+  await side(page, 'left').check()
+  await done
+  await page.reload()
+  await cabinet(page, 0).click()
+  await expect(side(page, 'left')).toBeChecked()
+  await expect(side(page, 'right')).not.toBeChecked()
+
+  await page.goto(projectPath(projectId, 'proposed'))
+  const differences = page.locator('aside .changes .differences li', { hasText: 'finished' })
+  await cabinet(page, 0).click()
+  await expect(side(page, 'left')).toBeChecked() // carried there
+  await expect(differences).toHaveCount(0)
+  await side(page, 'left').uncheck()
+  await side(page, 'right').check()
+  await expect(differences).toHaveText(['finished left side: yes → no', 'finished right side: no → yes'])
+  await undo(page).click()
+  await expect(differences).toHaveText(['finished left side: yes → no'])
+  await cabinet(page, 0).click()
+  await expect(side(page, 'right')).not.toBeChecked()
+  await side(page, 'left').check()
+  await expect(differences).toHaveCount(0)
+
+  await page.locator('aside').getByRole('button', { name: /^Replace/ }).click()
+  await expect(side(page, 'left')).toBeChecked()
+  await page.locator('aside').getByRole('button', { name: /^Duplicate/ }).click()
+  await expect(side(page, 'left')).not.toBeChecked() // the copy's
+})
+
+test('an Appliance or Fixture has no finished sides', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  for (const kind of ['appliances', 'fixtures']) {
+    await page.locator(`.workspace svg g.box.${kind}`).first().click()
+    await expect(field(page, 'Finish')).toBeVisible()
+    await expect(page.locator('aside').getByRole('checkbox')).toHaveCount(0)
+  }
+})

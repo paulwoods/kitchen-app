@@ -73,7 +73,7 @@ function permitRows(doc: ProjectDocument): Row[] {
 }
 
 const cabinetLineRows = (doc: ProjectDocument): Row[] =>
-  cabinetRows(doc).map((r) => ({ id: r.changeId, words: [r.name, r.code, r.finish, r.notes, ...cabinetLines(doc).map((l) => (l.notSupplied.includes(r.changeId) ? 'Not supplied' : l.codes[r.changeId]))] }))
+  cabinetRows(doc).map((r) => ({ id: r.changeId, words: [r.name, r.code, r.finish, r.finishedSides, r.notes, ...cabinetLines(doc).map((l) => (l.notSupplied.includes(r.changeId) ? 'Not supplied' : l.codes[r.changeId]))] }))
 
 // The Changes, what is tied to none if there is any, then the Payments.
 function budgetRows(doc: ProjectDocument): Row[] {
