@@ -616,7 +616,7 @@ test("on the Change Plan a Countertop's outline has its Change Kind's colour, an
     for (const path of await g.locator('.countertop-fill path').all()) await expect(path).toHaveCSS('stroke', 'none')
   }
   const ghost = page.locator('.workspace > svg g.area.countertop.ghost')
-  await expect(ghost).toHaveCSS('opacity', '0.5')
+  await expect(ghost).toHaveCSS('opacity', '0.75')
   await expect(ghost.locator('.countertop-fill')).toHaveCount(1)
 })
 

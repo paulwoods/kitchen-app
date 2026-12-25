@@ -85,15 +85,19 @@ it('gives every colour the plan draws with a contrast to meet', () => {
 })
 
 const sheet = parse('sheet').rgb
-const wash = (name: string) => (under: Colour) => {
-  const { rgb, alpha } = parse(name)
+const wash = (name: string, from = darkValues) => (under: Colour) => {
+  const { rgb, alpha } = parse(name, from)
   return over(rgb, under, alpha * Number(rules.match(new RegExp(`fill: var\\(--${name}\\); fill-opacity: ([\\d.]+)`))![1]))
+}
+// Every floor a plan can have: the bare sheet, and each wash alone and together.
+const floorsOf = (from = darkValues) => {
+  const [bare, space, flooring] = [parse('sheet', from).rgb, wash('plan-space-fill', from), wash('plan-flooring-fill', from)]
+  return [bare, space(bare), flooring(bare), flooring(space(bare))]
 }
 
 it('reads on the dark sheet: lines at 3:1 or more, text at 4.5:1', () => {
   expect(luminance(sheet)).toBeLessThan(0.02)
-  const [space, flooring] = [wash('plan-space-fill'), wash('plan-flooring-fill')]
-  const floors = [sheet, space(sheet), flooring(sheet), flooring(space(sheet))]
+  const floors = floorsOf()
   const failures: string[] = []
   for (const { names, least, on, under, ghost } of DRAWN)
     for (const name of names) {
@@ -106,6 +110,19 @@ it('reads on the dark sheet: lines at 3:1 or more, text at 4.5:1', () => {
   expect(contrast(parse('select').rgb, sheet), 'Side numbers').toBeGreaterThanOrEqual(4.5)
   expect(contrast(parse('select-soft').rgb, sheet), "a selected Opening's gap").toBeGreaterThanOrEqual(3)
   expect(failures).toEqual([])
+})
+
+it("keeps a ghost's outline at 3:1 or more in light mode, on every floor and fill with no Countertop over it", () => {
+  const opacity = Number(value('plan-ghost-opacity', lightValues))
+  const floors = floorsOf(lightValues)
+  const fills = [...BOXES, ...UTILITIES].map((fill) => parse(fill, lightValues).rgb)
+  for (const name of ['remove', 'relocate', 'replace']) {
+    const drawn = (under: Colour) => over(parse(name, lightValues).rgb, under, opacity)
+    // On a floor or another item's fill, then on the ghost's own fill, which fades with it.
+    const ratios = [...floors, ...fills].map((ground) => contrast(drawn(ground), ground))
+    for (const floor of floors) for (const fill of fills) ratios.push(contrast(drawn(floor), over(fill, floor, opacity)))
+    expect(Math.min(...ratios), name).toBeGreaterThanOrEqual(3)
+  }
 })
 
 it('keeps the grid visible but fainter than any line that carries meaning', () => {

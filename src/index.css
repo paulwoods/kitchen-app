@@ -24,7 +24,7 @@
   --plan-flooring: #43a047; --plan-flooring-fill: #e8f5e9; --plan-space: #ef6c00; --plan-space-fill: #fff3e0;
   --plan-area-label: #8d6e63; --plan-utility-fill: #fff; --plan-utility-linked-fill: #e3f2fd;
   --plan-plumbing: #1e88e5; --plan-electrical: #ef6c00; --plan-gas: #c62828; --plan-hvac: #2e7d32;
-  --plan-ghost-opacity: 0.5;
+  --plan-ghost-opacity: 0.75;
   --on-solid: #fff; /* text on a solid emerald or red button or badge */
   --surface: #fff; --surface-hover: #f1f5f9; --row-hover: rgba(79, 70, 229, 0.05);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06); --backdrop: rgba(15, 23, 42, 0.5);
@@ -55,7 +55,6 @@
     --plan-flooring: #4f9e53; --plan-flooring-fill: #4caf5026; --plan-space: #ffa04d; --plan-space-fill: #33281b;
     --plan-area-label: #d7c3ba; --plan-utility-fill: #1e1e1e; --plan-utility-linked-fill: #17293a;
     --plan-plumbing: #a3d4fa; --plan-electrical: #ffa95c; --plan-gas: #ffa199; --plan-hvac: #81c784;
-    --plan-ghost-opacity: 0.75;
     --add: #a3e635; --remove: var(--red); --relocate: #38bdf8; --replace: #e879f9; --modify: var(--warn-fg);
   }
 }
