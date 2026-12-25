@@ -58,7 +58,6 @@ import {
   setWallHeight,
   setWallThickness,
   UTILITIES,
-  detachUtilityPoint,
   linkUtilityPoint,
   setUtilityPoint,
   utilityPointsOf,
@@ -703,9 +702,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 Serves
                 <select
                   value={utilityPoint.servedId ?? ''}
-                  onChange={(e) =>
-                    record(e.target.value ? edit(linkUtilityPoint, utilityPoint.id, e.target.value) : edit(detachUtilityPoint, utilityPoint.id))
-                  }
+                  onChange={(e) => record(edit(linkUtilityPoint, utilityPoint.id, e.target.value || undefined))}
                 >
                   <option value="">Nothing (detached)</option>
                   {served.map((b) => (

@@ -172,7 +172,7 @@ export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {
   const measured = measureWall(from, to, plan.walls)
   if (!measured) return plan
   const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
-  return withPlan(plan, refit({ ...plan, walls: [...plan.walls, wall] }))
+  return refit({ ...plan, walls: [...plan.walls, wall] })
 }
 
 export function wallEnd(w: Wall): Point {
@@ -307,7 +307,7 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
     return { ...x, wall: { wallId: joined.id, along: along(w, x.wall.along), side } }
   }
   const walls = plan.walls.flatMap((w) => (w === kept ? [joined] : w === gone ? [] : [w]))
-  return withPlan(plan, refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) }))
+  return refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) })
 }
 
 // Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings with it
@@ -414,6 +414,12 @@ function attachTo<B extends Cabinet | Appliance>(plan: Plan, b: B, w: Wall, alon
   }
 }
 
+// Takes a Cabinet or Appliance off its Wall, where it stands.
+function freeStanding<B extends Cabinet | Appliance>(b: B): B {
+  const { wall: _, ...free } = b
+  return free as B // TypeScript can't see that B less its optional `wall` is still a B
+}
+
 // Re-seats everything that hangs off a Wall after Walls change: Openings stay in their Wall's clear span (narrowed if
 // they no longer fit), attached Cabinets and Appliances follow their Wall, and those whose Wall is gone stay put,
 // free-standing. An Appliance the Wall moves takes its linked Utility Points along.
@@ -427,9 +433,7 @@ function refit(plan: Plan): Plan {
   const follow = <B extends Cabinet | Appliance>(b: B): B => {
     if (!b.wall) return b
     const w = wallOf(b.wall.wallId)
-    if (w) return attachTo(plan, b, w, b.wall.along, b.wall.side)
-    const { wall: _, ...free } = b
-    return free as B // TypeScript can't see that B less its optional `wall` is still a B
+    return w ? attachTo(plan, b, w, b.wall.along, b.wall.side) : freeStanding(b)
   }
   const next = { ...plan, openings, cabinets: plan.cabinets.map(follow), appliances: plan.appliances.map(follow) }
   return plan.appliances.reduce((p, a) => (a.wall ? carryUtilityPoints(plan, p, a.id) : p), next)
@@ -546,7 +550,7 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
   if (kind in UTILITIES) {
     const { group: _, label: __, rating, ...rest } = UTILITIES[kind as UtilityKind]
     const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...(rating && { rating }) }
-    return withPlan(plan, { utilityPoints: [...plan.utilityPoints, u] })
+    return { ...plan, utilityPoints: [...plan.utilityPoints, u] }
   }
   if (kind in OPENINGS) {
     const w = nearestWall(plan, at)
@@ -555,14 +559,12 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
     const { start, end } = clearSpan(plan, w)
     const width = Math.min(size.width, end - start)
     const opening = { id, kind, wallId: w.id, ...size, width, offset: fitOffset(plan, w, wallFrame(w, at).along, width), ...(kind === 'door' && DOOR_DEFAULTS) } as Opening
-    return withPlan(plan, { openings: [...plan.openings, opening] })
+    return { ...plan, openings: [...plan.openings, opening] }
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  return withPlan(plan, { [group]: [...plan[group], placed] })
+  return { ...plan, [group]: [...plan[group], placed] }
 }
-
-const withPlan = (plan: Plan, change: Partial<Plan>): Plan => ({ ...plan, ...change })
 
 // Applies `change` to the one of `plan[key]` with this id; an unknown id leaves the Plan as it was.
 function patch<K extends keyof Plan>(plan: Plan, key: K, id: string, change: (e: Plan[K][number]) => Plan[K][number]): Plan {
@@ -666,11 +668,7 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
       const old = olds.find((x) => x.id === e.id)
       return old && loose(old) && same(e, freed(old)) ? old : e
     }
-    const unhung = <B extends Cabinet | Appliance>(b: B): B => {
-      const { wall: _, ...free } = b
-      return free as B
-    }
-    const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, unhung)
+    const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, freeStanding)
     const served = new Set(servedElements(back).map((b) => b.id))
     return refit({
       ...back,
@@ -693,7 +691,7 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   if (!key) return plan
   const swap = (e: Entry) => (e.id === id ? { ...e, id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
-  return withPlan(plan, { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) })
+  return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) }
 }
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
@@ -807,13 +805,13 @@ export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const b = plan[group].find((b) => b.id === id)
     const copy = b && duplicateBox(plan, b, newId)
-    if (copy) return withPlan(plan, { [group]: [...plan[group], copy] })
+    if (copy) return { ...plan, [group]: [...plan[group], copy] }
   }
   const o = plan.openings.find((o) => o.id === id)
   const opening = o && duplicateOpening(plan, o, newId)
-  if (opening) return withPlan(plan, { openings: [...plan.openings, opening] })
+  if (opening) return { ...plan, openings: [...plan.openings, opening] }
   const u = plan.utilityPoints.find((u) => u.id === id)
-  return u ? withPlan(plan, { utilityPoints: [...plan.utilityPoints, duplicateUtilityPoint(plan, u, newId)] }) : plan
+  return u ? { ...plan, utilityPoints: [...plan.utilityPoints, duplicateUtilityPoint(plan, u, newId)] } : plan
 }
 
 // A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
@@ -834,7 +832,7 @@ function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
 function updateBox(plan: Plan, id: string, change: (b: Box) => Box): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const list: Box[] = plan[group]
-    if (list.some((b) => b.id === id)) return withPlan(plan, carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id))
+    if (list.some((b) => b.id === id)) return carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id)
   }
   return plan
 }
@@ -1182,7 +1180,7 @@ const label = (text: string) => text.trim() || null
 export function drawFlooring(plan: Plan, id: string, points: Point[], material: string): Plan {
   const pts = area(points)
   const m = label(material)
-  return pts && m ? withPlan(plan, { flooring: [...plan.flooring, { id, points: pts, material: m }] }) : plan
+  return pts && m ? { ...plan, flooring: [...plan.flooring, { id, points: pts, material: m }] } : plan
 }
 
 export function setFlooringMaterial(plan: Plan, id: string, material: string): Plan {
@@ -1193,7 +1191,7 @@ export function setFlooringMaterial(plan: Plan, id: string, material: string): P
 export function drawSpace(plan: Plan, id: string, points: Point[], name: string): Plan {
   const pts = area(points)
   const n = label(name)
-  return pts && n ? withPlan(plan, { spaces: [...plan.spaces, { id, points: pts, name: n }] }) : plan
+  return pts && n ? { ...plan, spaces: [...plan.spaces, { id, points: pts, name: n }] } : plan
 }
 
 export function setSpaceName(plan: Plan, id: string, name: string): Plan {
@@ -1285,14 +1283,10 @@ export function setCountertopHeight(plan: Plan, id: string, height: number): Pla
 
 const detached = (u: UtilityPoint): UtilityPoint => ({ ...u, servedId: undefined })
 
-// A Utility Point serves at most one Appliance or Fixture; linking it again moves the link.
-export function linkUtilityPoint(plan: Plan, id: string, servedId: string): Plan {
-  if (!servedElements(plan).some((b) => b.id === servedId)) return plan
+// A Utility Point serves at most one Appliance or Fixture; linking it again moves the link, and linking it to nothing detaches it.
+export function linkUtilityPoint(plan: Plan, id: string, servedId?: string): Plan {
+  if (servedId !== undefined && !servedElements(plan).some((b) => b.id === servedId)) return plan
   return patch(plan, 'utilityPoints', id, (u) => ({ ...u, servedId }))
-}
-
-export function detachUtilityPoint(plan: Plan, id: string): Plan {
-  return patch(plan, 'utilityPoints', id, detached)
 }
 
 // Everything a Utility Point can serve.

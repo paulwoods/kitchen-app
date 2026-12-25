@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type Plan, type ProjectDocument, createProject, detachUtilityPoint, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
+import { editPlan, type Plan, type ProjectDocument, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -385,7 +385,7 @@ describe('Utility Points following their Served Element', () => {
   })
 
   it('a Utility Point detached in the Proposed Plan stays where it is when the sink moves', () => {
-    const p = editPlan(editPlan(served, 'proposed', (d) => detachUtilityPoint(d, 'hot')), 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    const p = editPlan(editPlan(served, 'proposed', (d) => linkUtilityPoint(d, 'hot', undefined)), 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:cold'])
     expect(proposedPlan(p).utilityPoints.find((u) => u.id === 'hot')).toMatchObject({ position: { x: 64 * IN, y: 70 * IN } })
   })

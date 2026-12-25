@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, detachUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, labelAt, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -1154,7 +1154,7 @@ describe('Utility Points', () => {
     const relinked = linkUtilityPoint(linked, 'd1', 'r1')
     expect(point(relinked).servedId).toBe('r1')
     expect(utilityPointsOf(relinked, 's1')).toEqual([])
-    const detached = detachUtilityPoint(relinked, 'd1')
+    const detached = linkUtilityPoint(relinked, 'd1', undefined)
     expect(point(detached).servedId).toBeUndefined()
     expect(utilityPointsOf(detached, 'r1')).toEqual([])
   })

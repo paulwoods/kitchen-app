@@ -928,3 +928,20 @@ test('an Orphaned Task is kept or discarded, and any other Task is deleted', asy
   await task('Fit the old hood').getByRole('button', { name: 'Discard' }).click()
   await expect(task('Fit the old hood')).toHaveCount(0)
 })
+
+test('a Utility Point is detached from what it serves, and Undo links it again', async ({ page, projectId, request }) => {
+  await saveProjectWithEveryColour(request, projectId) // links the outlet to the fridge
+  const fridge = 'ea1ad585-900b-4824-bc84-d3b283722534'
+  await page.goto(projectPath(projectId, 'existing'))
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  const at = await planToClient(page, 3824, 1312) // the outlet
+  await page.mouse.click(at.x, at.y)
+  const serves = page.getByLabel('Serves')
+  await expect(serves).toHaveValue(fridge)
+  await serves.selectOption('Nothing (detached)')
+  await expect(serves).toHaveValue('')
+  await page.getByRole('button', { name: 'Undo' }).click() // which also clears the selection
+  await expect(serves).toHaveCount(0)
+  await page.mouse.click(at.x, at.y)
+  await expect(serves).toHaveValue(fridge)
+})
