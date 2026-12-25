@@ -10,10 +10,10 @@ import { editTask, tasks } from './tasks.ts'
 
 const IN = 16
 const existing = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 160 * IN, y: 0 }), 'c1', 'base-cabinet', { x: 40 * IN, y: 20 * IN }))
-const tick = (side: 'left' | 'right', finished = true, id = 'c1') => (p: Plan) => setFinishedSide(p, id, side, finished)
+const tick = (side: 'left' | 'right', finished = true, id = 'c1') => (p: Plan) => setFinishedSide(p, id, side === 'left' ? 'finishedLeft' : 'finishedRight', finished)
 const cabinet = (p: Plan, id = 'c1') => p.cabinets.find((c) => c.id === id)!
 
-describe("a Cabinet's finished sides", () => {
+describe("a Cabinet's Finished Sides", () => {
   it('are a Modify with its Task and Budget line when changed on a kept Cabinet, until set back', () => {
     const ticked = editPlan(existing, 'proposed', tick('left'))
     expect(changes(ticked)).toMatchObject([{ id: 'modify:c1', differences: [{ property: 'finishedLeft', before: undefined, after: true }] }])

@@ -44,7 +44,7 @@ it("explains a Cabinet's Notes", () => {
   for (const words of ['Write Notes on a Cabinet', 'for a new line', 'never make a Change or a warning', 'starts with no Notes']) expect(text('existing')).toContain(words)
 })
 
-it("explains a Cabinet's finished sides, and which side is left", () => {
+it("explains a Cabinet's Finished Sides, and which side is left", () => {
   for (const words of ['Finished left side', 'Finished right side', 'facing the Cabinet']) expect(text('existing')).toContain(words)
 })
 

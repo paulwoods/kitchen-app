@@ -88,11 +88,11 @@ it('draws a Wall that stops short of the ceiling lighter, with its height beside
   expect(renderToStaticMarkup(<ChangeList project={low} />)).toContain('height: to the ceiling → 42&quot;')
 })
 
-it('tells a finished side ticked or unticked in words', () => {
+it('tells a Finished Side ticked or unticked in words', () => {
   const list = (doc: typeof room) => renderToStaticMarkup(<ChangeList project={doc} />)
-  expect(list(editPlan(room, 'proposed', (p) => setFinishedSide(p, 'i', 'left', true)))).toContain('<li>finished left side: no → yes</li>')
-  const was = editPlan(room, 'existing', (p) => setFinishedSide(p, 'i', 'right', true))
-  expect(list(editPlan(was, 'proposed', (p) => setFinishedSide(p, 'i', 'right', false)))).toContain('<li>finished right side: yes → no</li>')
+  expect(list(editPlan(room, 'proposed', (p) => setFinishedSide(p, 'i', 'finishedLeft', true)))).toContain('<li>finished left side: no → yes</li>')
+  const was = editPlan(room, 'existing', (p) => setFinishedSide(p, 'i', 'finishedRight', true))
+  expect(list(editPlan(was, 'proposed', (p) => setFinishedSide(p, 'i', 'finishedRight', false)))).toContain('<li>finished right side: yes → no</li>')
 })
 
 // A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.

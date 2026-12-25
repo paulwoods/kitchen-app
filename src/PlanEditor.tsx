@@ -34,9 +34,9 @@ import {
   setBoxCode,
   setBoxName,
   setBoxNotes,
-  setFinishedSide,
   setBoxSize,
   setBoxFinish,
+  setFinishedSide,
   replaceElement,
   setCeilingHeight,
   setCountertopHeight,
@@ -707,14 +707,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
-              {cabinet && (['left', 'right'] as const).map((side) => (
+              {cabinet && (['finishedLeft', 'finishedRight'] as const).map((side) => (
                 <label key={side} className="check">
                   <input
                     type="checkbox"
-                    checked={!!(side === 'left' ? cabinet.finishedLeft : cabinet.finishedRight)}
+                    checked={!!cabinet[side]}
                     onChange={(e) => record(edit(setFinishedSide, cabinet.id, side, e.target.checked))}
                   />
-                  Finished {side} side
+                  {side === 'finishedLeft' ? 'Finished left side' : 'Finished right side'}
                 </label>
               ))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}

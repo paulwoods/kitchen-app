@@ -14,7 +14,7 @@ export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinet
 
 const kindName = (k: CabinetKind) => (k === 'island' ? BOXES[k].label : `${BOXES[k].label} cabinet`)
 
-// Which of a Cabinet's sides are finished, in words; undefined for neither.
+// A Cabinet's Finished Sides, in words; undefined for neither.
 const finishedSides = (c: Cabinet) => (c.finishedLeft ? (c.finishedRight ? 'Left and right' : 'Left') : c.finishedRight && 'Right')
 
 // The Cabinets to price, in the order of their Purchases. Derived, never stored.

@@ -228,7 +228,7 @@ test('the packet lists each Cabinet Line, the chosen one marked, and its Purchas
   await expect(row(page, 'purchases', 'Tall').locator('td')).toHaveText(['HH-U249024', 'RTA Wood Cabinets, Haven Harbor Shaker', '$841.16', 'Needed', '', '', '', '', ''])
 })
 
-test("the packet and the Cabinets page list a Cabinet's finished sides, and still fit the printed page", async ({ page, projectId, request }) => {
+test("the packet and the Cabinets page list a Cabinet's Finished Sides, and still fit the printed page", async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await editProject(request, projectId, (p) => {
     const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')

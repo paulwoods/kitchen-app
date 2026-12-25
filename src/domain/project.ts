@@ -51,7 +51,7 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: only a label, never a Change, though a
 // different one flags what was ordered or done. `notes` are the Owner-Builder's reminders about it, of one or more
 // lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
-// `finishedLeft` and `finishedRight` are its finished sides, left and right as you stand facing its front (left is the
+// `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
@@ -809,7 +809,7 @@ function duplicateUtilityPoint(plan: Plan, u: UtilityPoint, newId: string): Util
 
 // Adds a copy of a Cabinet, Appliance, Fixture, Opening or Utility Point beside it: on its right (a box's, as seen from
 // in front of it), or else its left, or else in the nearest free spot along the same line; a Utility Point's only ever
-// to the right. It has no name, notes or finished sides, replaces nothing, and neither serves nor is served by anything. With no room, or for any
+// to the right. It has no name, notes or Finished Sides, replaces nothing, and neither serves nor is served by anything. With no room, or for any
 // other id, the Plan is left as it was.
 export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
@@ -870,8 +870,8 @@ export const setBoxCode = (plan: Plan, id: string, code: string) => setBoxText(p
 export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText(plan, id, 'notes', notes)
 
 // Marks a Cabinet's left or right side as finished, or takes that back.
-export const setFinishedSide = (plan: Plan, id: string, side: 'left' | 'right', finished: boolean) =>
-  updateBox(plan, id, (b) => ({ ...b, [side === 'left' ? 'finishedLeft' : 'finishedRight']: finished || undefined }))
+export const setFinishedSide = (plan: Plan, id: string, side: 'finishedLeft' | 'finishedRight', finished: boolean) =>
+  updateBox(plan, id, (b) => ({ ...b, [side]: finished || undefined }))
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 

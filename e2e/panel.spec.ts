@@ -247,7 +247,7 @@ test('an Appliance or Fixture has no Notes field', async ({ page, projectId }) =
 })
 
 const side = (page: Page, which: 'left' | 'right') => page.locator('aside').getByRole('checkbox', { name: `Finished ${which} side` })
-test("a Cabinet's finished sides are ticked in its panel, carried to the Proposed Plan, and a Modify when changed there", async ({ page, projectId }) => {
+test("a Cabinet's Finished Sides are ticked in its panel, carried to the Proposed Plan, and a Modify when changed there", async ({ page, projectId }) => {
   const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
   await page.goto(projectPath(projectId, 'existing'))
   await cabinet(page, 0).click()
@@ -282,7 +282,7 @@ test("a Cabinet's finished sides are ticked in its panel, carried to the Propose
   await expect(side(page, 'left')).not.toBeChecked() // the copy's
 })
 
-test('an Appliance or Fixture has no finished sides', async ({ page, projectId }) => {
+test('an Appliance or Fixture has no Finished Sides', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   for (const kind of ['appliances', 'fixtures']) {
     await page.locator(`.workspace svg g.box.${kind}`).first().click()

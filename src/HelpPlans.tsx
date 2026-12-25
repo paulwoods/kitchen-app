@@ -142,7 +142,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">finished sides</a> and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -227,12 +227,12 @@ export const ExistingHelp = () => (
       serving nothing.
     </p>
 
-    <h3 id="finished-sides">Mark the finished sides of a Cabinet</h3>
+    <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
-      Some Cabinets need a finished side because it will be seen, such as at the end of a run. Click the Cabinet and tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
+      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. Click the Cabinet and tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
       facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark them. If the Cabinet is one to buy, <To screen="cabinets" /> lists them under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
-    <Note>A finished side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>
+    <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>
 
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
@@ -249,7 +249,7 @@ export const ExistingHelp = () => (
       <li>A Cabinet, Appliance or Fixture's copy goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
       <li>A door or window's copy goes beside it in the same Wall, on whichever side there is room, or else in the nearest free stretch of that Wall.</li>
       <li>A Utility Point's copy goes 6" to its right, or a further 6" along while another is in the way.</li>
-      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b>, <b>Notes</b> or <a href="#finished-sides">finished sides</a> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
+      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b>, <b>Notes</b> or <a href="#finished-sides">Finished Sides</a> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
       <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</li>
     </ul>
     <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Flooring and Spaces can't be duplicated.</p>
@@ -335,7 +335,7 @@ export const ProposedHelp = () => (
         <tr><th scope="row">Add</th><td>Placed or drew something that isn't there today.</td></tr>
         <tr><th scope="row">Remove</th><td>Deleted something that is there today.</td></tr>
         <tr><th scope="row">Relocate</th><td>Moved something to another place, or turned it.</td></tr>
-        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size, finish or finished sides. The old and new values are listed below it.</td></tr>
+        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size, finish or Finished Sides. The old and new values are listed below it.</td></tr>
         <tr><th scope="row">Replace</th><td>Swapped something for a new one, with the Replace button.</td></tr>
       </tbody>
     </table>

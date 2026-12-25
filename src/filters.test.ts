@@ -75,8 +75,8 @@ describe('matching', () => {
     expect(found('cabinets', '?q=navy')).toEqual([])
   })
 
-  it('finds a Cabinet by its finished sides', () => {
-    const d = editPlan(doc, 'proposed', (p) => setFinishedSide(setFinishedSide(p, 'c1', 'left', true), 'c1', 'right', true))
+  it('finds a Cabinet by its Finished Sides', () => {
+    const d = editPlan(doc, 'proposed', (p) => setFinishedSide(setFinishedSide(p, 'c1', 'finishedLeft', true), 'c1', 'finishedRight', true))
     expect(found('cabinets', '?q=left+and+right', d)).toEqual(['add:c1'])
     expect(found('cabinets', '?q=right')).toEqual([])
   })
