@@ -128,7 +128,7 @@ export const ExistingHelp = () => (
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element.</li>
       <li>
         If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel instead, or go on to another Plan Element, the old value stays and a message says so, such as
-        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan.
+        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop may give its own reason.
       </li>
     </ul>
     <table>
@@ -207,7 +207,7 @@ export const ExistingHelp = () => (
       high.”</b> One too tall for both its Wall and the ceiling shows both notes.
     </p>
 
-    <h3>Set the Sides of a Countertop</h3>
+    <h3 id="sides">Set the Sides of a Countertop</h3>
     <p>
       While a Countertop is selected, its Sides are numbered on the plan to match the fields in the panel, and the Side you are typing in lights up. Type a length and press <kbd>Enter</kbd>.
       The other Sides keep theirs as far as the shape allows, so sometimes a length can't work:

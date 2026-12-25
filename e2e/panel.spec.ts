@@ -126,15 +126,63 @@ test('no message follows deleting the Cabinet whose field held the value', async
   await expect(page.getByRole('status')).toHaveCount(0)
 })
 
-test('a Side length its Countertop refuses says why when another object is pressed, in place of that message', async ({ page, projectId, request }) => {
-  await saveProjectWithEveryColour(request, projectId)
+for (const [name, go] of WAYS.filter(([name]) => name !== 'empty plan is pressed'))
+  test(`a Side length its Countertop refuses says why when ${name}, in place of that message`, async ({ page, projectId, request }) => {
+    await saveProjectWithEveryColour(request, projectId)
+    await page.goto(projectPath(projectId, 'proposed'))
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+    const at = await planToClient(page, 2496, 3000) // on its outline
+    await page.mouse.click(at.x, at.y)
+    await expect(page.locator('aside h2').first()).toHaveText('Countertop')
+    await field(page, 'Side 1').fill('900')
+    await go(page)
+    await expect(field(page, 'Side 1')).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText(/^Side 1 can be at most/)
+  })
+
+test('the message about one Cabinet stays when another is deleted', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await page.locator('.workspace > svg .area.countertop').scrollIntoViewIfNeeded()
-  const at = await planToClient(page, 3120, 2480) // on its outline
-  await page.mouse.click(at.x, at.y)
-  await expect(page.locator('aside h2')).toHaveText('Countertop')
-  await field(page, 'Side 1').fill('900')
   await cabinet(page, 0).click()
-  await expect(page.locator('aside h2')).not.toHaveText('Countertop')
-  await expect(page.getByRole('status')).toHaveText(/^Side 1 can be at most/)
+  await field(page, 'Width').fill('abc')
+  await cabinet(page, 1).click()
+  await page.locator('aside').getByRole('button', { name: 'Delete' }).click()
+  await expect(undo(page)).toBeEnabled()
+  await expect(unsaved(page)).toHaveCount(1)
 })
+
+test('the same value typed another way adds no Undo step', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click()
+  await field(page, 'Width').fill('24')
+  await cabinet(page, 1).click()
+  await expect(undo(page)).toBeDisabled()
+  await expect(page.getByRole('status')).toHaveCount(0)
+})
+
+test('double-clicking a Cabinet after typing in its panel saves the value and duplicates it', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click()
+  const count = await page.locator('.workspace svg g.box.cabinets').count()
+  await field(page, 'Finish').fill('oak')
+  await cabinet(page, 0).dblclick()
+  await expect(page.locator('.workspace svg g.box.cabinets')).toHaveCount(count + 1)
+  await expect(field(page, 'Finish')).toHaveValue('oak') // the copy's
+})
+
+for (const [typed, message] of [['3', []], ['wide', ['Overhang not changed: “wide” can\'t be used here.']]] as const)
+  test(`an Overhang of ${typed}, being typed when a Countertop is dragged out by touch, is ${message.length ? 'named' : 'saved'}`, async ({ page, projectId }) => {
+    await page.goto(projectPath(projectId, 'existing'))
+    const tool = page.getByRole('button', { name: 'Countertop', exact: true })
+    await tool.click()
+    await field(page, 'Overhang').fill(typed)
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+    const [a, b] = [await planToClient(page, 3184, 2272), await planToClient(page, 3568, 2688)]
+    const cdp = await page.context().newCDPSession(page) // a finger, unlike a mouse, moves no focus while it drags
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [b] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(page.locator('aside h2')).toHaveText('Countertop')
+    await expect(page.getByRole('status')).toHaveText([...message])
+    await tool.click()
+    await expect(field(page, 'Overhang')).toHaveValue(message.length ? '1 1/2"' : '3"')
+  })
