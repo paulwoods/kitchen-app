@@ -881,7 +881,7 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await page.keyboard.press('Tab')
   await page.keyboard.type('600.50')
   await page.keyboard.press('Tab')
-  await type('SKU of Right from RTA, Harbor', 'HH-U24') // the same code, so the same prices
+  await type('SKU of Right from RTA, Harbor', 'HH-U24') // the same SKU, so the same prices
   await expect(page.getByLabel('Sale price of Right from RTA, Harbor')).toHaveValue('600.5')
   const total = page.locator('tfoot td')
   await expect(total.nth(0)).toHaveText('1 Cabinet not priced')
@@ -948,6 +948,11 @@ test("a SKU links to the company's page for it, typed once for every Cabinet wit
   await page.keyboard.press('Enter')
   await expect(refused).toHaveText("Link not changed: “javascript:alert(1)” can't be used here. Type an http or https address.")
   await expect(link('Left')).toHaveValue('')
+  await sku('Left').fill('HH-U30') // the message was about the other SKU
+  await page.keyboard.press('Enter')
+  await expect(refused).toHaveCount(0)
+  await sku('Left').fill('HH-U24')
+  await page.keyboard.press('Enter')
   await link('Left').fill('rta.example/hh-u24')
   await expect(refused).toHaveCount(0)
   await page.keyboard.press('Tab')

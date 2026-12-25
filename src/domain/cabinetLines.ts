@@ -37,17 +37,17 @@ export const addCabinetLine = (doc: ProjectDocument, line: Pick<CabinetLine, 'id
   ({ ...doc, cabinetLines: [...cabinetLines(doc), { ...line, codes: {}, prices: {}, notSupplied: [] }] })
 
 // Sets the SKU of a Cabinet; a blank one clears it.
-export function setSku(doc: ProjectDocument, lineId: string, changeId: string, code = ''): ProjectDocument {
+export function setSku(doc: ProjectDocument, lineId: string, changeId: string, sku = ''): ProjectDocument {
   return updateLine(doc, lineId, (l) => {
     const { [changeId]: _, ...codes } = l.codes
-    return { ...l, codes: code.trim() ? { ...codes, [changeId]: code.trim() } : codes }
+    return { ...l, codes: sku.trim() ? { ...codes, [changeId]: sku.trim() } : codes }
   })
 }
 
 // Prices the SKU a Cabinet has, so every Cabinet with that SKU; refused while it has none.
 export function setLinePrice(doc: ProjectDocument, lineId: string, changeId: string, price: LinePrice): ProjectDocument {
-  const code = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
-  return code ? updateLine(doc, lineId, (l) => ({ ...l, prices: { ...l.prices, [code]: { ...l.prices[code], ...price } } })) : doc
+  const sku = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
+  return sku ? updateLine(doc, lineId, (l) => ({ ...l, prices: { ...l.prices, [sku]: { ...l.prices[sku], ...price } } })) : doc
 }
 
 // In browsers and Node alike, but not in the language's own types, which are all the domain is given.
@@ -60,9 +60,10 @@ function webAddress(address: unknown): string | undefined {
 }
 
 // The same for one typed, which gets `https://` if it has no scheme but does look like a site: "rta.com", "rta.com:8080/w".
-function typedAddress(typed: string): string | undefined {
+export function typedAddress(text: string): string | undefined {
+  const typed = text.trim()
   if (/^[a-z][a-z\d+.-]*:(?!\d+([/?#]|$))/i.test(typed)) return webAddress(typed)
-  return /^[^/?#]*\./.test(typed) ? webAddress(`https://${typed}`) : undefined
+  return /^[^/?#@]*\.[^/?#@]*([/?#]|$)/.test(typed) ? webAddress(`https://${typed}`) : undefined
 }
 
 // The address of the company's page for a Cabinet's SKU, if there is one to open.
@@ -73,8 +74,9 @@ export const skuLink = (line: CabinetLine, changeId: string): string | undefined
 // for anything but a web address.
 export function setSkuLink(doc: ProjectDocument, lineId: string, changeId: string, typed = ''): ProjectDocument {
   const sku = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
-  const address = typedAddress(typed.trim())
+  const address = typedAddress(typed)
   if (!sku || (typed.trim() && !address)) return doc
+  if (cabinetLines(doc).find((l) => l.id === lineId)?.links?.[sku] === address) return doc
   return updateLine(doc, lineId, (l) => {
     const { [sku]: _, ...links } = l.links ?? {}
     return { ...l, links: address ? { ...links, [sku]: address } : links }

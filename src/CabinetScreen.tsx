@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { BlurInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
 import {
-  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink,
+  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink, typedAddress,
 } from './domain/cabinetLines.ts'
 import { formatLength } from './domain/length.ts'
 import { editPlan, setBoxNotes } from './domain/project.ts'
@@ -66,12 +66,13 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)
+                      const sku: string | undefined = l.codes[r.changeId]
                       const link = skuLink(l, r.changeId)
                       const cell = `${r.name} from ${cabinetLineName(l)}`
-                      // Read-only, not disabled, without a code: Tab from the code just typed still lands on it.
+                      // Read-only, not disabled, without a SKU, as the link is: Tab from the SKU just typed still lands on them.
                       const priceField = (field: 'list' | 'sale', label: string) => (
                         <QuietInput
-                          label={`${label} of ${cell}`} type="number" min="0" step="0.01" readOnly={!l.codes[r.changeId]} title={l.codes[r.changeId] ? undefined : 'Type the SKU first'}
+                          label={`${label} of ${cell}`} type="number" min="0" step="0.01" readOnly={!sku} title={sku ? undefined : 'Type the SKU first'}
                           value={dollarsTyped(price[field])} onCommit={(v) => run((d) => setLinePrice(d, l.id, r.changeId, { [field]: cents(v) }))}
                         />
                       )
@@ -84,20 +85,16 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                                 onBlur={(e) => {
                                   // Tab from a SKU that has a link already: Open takes the field's place, so it takes the focus too.
                                   const next = e.relatedTarget
-                                  const cell = next?.closest('.sku-link')
-                                  if (cell) setTimeout(() => !next?.isConnected && document.activeElement === document.body && cell.querySelector<HTMLElement>('a, input')?.focus())
+                                  const linkCell = next?.closest('.sku-link')
+                                  if (linkCell) setTimeout(() => !next?.isConnected && document.activeElement === document.body && linkCell.querySelector<HTMLElement>('a, input')?.focus())
                                 }}
                               >
-                                <QuietInput label={`SKU of ${cell}`} value={l.codes[r.changeId]} onCommit={(code) => run((d) => setSku(d, l.id, r.changeId, code))} />
+                                <QuietInput label={`SKU of ${cell}`} value={sku} onCommit={(v) => run((d) => setSku(d, l.id, r.changeId, v))} />
                               </td>
                               <td className={`sku-link ${tint(l.id)}`}>
                                 <SkuLink
-                                  key={link} cell={cell} address={link} hasSku={!!l.codes[r.changeId]}
-                                  onCommit={(address) => {
-                                    const next = setSkuLink(shown, l.id, r.changeId, address)
-                                    if (next === shown) return false
-                                    run(() => next)
-                                  }}
+                                  key={link} cell={cell} address={link} sku={sku}
+                                  onCommit={(address) => run((d) => setSkuLink(d, l.id, r.changeId, address))}
                                 />
                               </td>
                               <td className={`money ${tint(l.id)}`}>{priceField('list', 'List price')}</td>
@@ -150,25 +147,28 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
 }
 
 // The company's page for a SKU: a field for its address until there is one, then Open and Edit. An address that can't be
-// used is refused with a message, until the cell is gone back to.
-function SkuLink({ cell, address, hasSku, onCommit }: { cell: string; address?: string; hasSku: boolean; onCommit: (address?: string) => void | false }) {
+// used is refused with a message, until the cell is gone back to or the SKU changes.
+function SkuLink({ cell, address, sku, onCommit }: { cell: string; address?: string; sku?: string; onCommit: (address: string) => void }) {
   const [editing, setEditing] = useState(false)
-  const [refused, setRefused] = useState<string>()
+  const [refused, setRefused] = useState<{ sku?: string; typed: string }>()
   return (
     <div onFocus={() => setRefused(undefined)} onBlur={(e) => e.target instanceof HTMLInputElement && setEditing(false)}>
       {address && !editing ? (
         <><WebLink href={address} label={`Open the page for ${cell}`}>Open</WebLink> <button aria-label={`Edit the link of ${cell}`} onClick={() => setEditing(true)}>Edit</button></>
       ) : (
         <QuietInput
-          label={`Link of ${cell}`} inputMode="url" autoFocus={editing} readOnly={!hasSku} title={hasSku ? undefined : 'Type the SKU first'} value={address}
-          onCommit={(typed) => {
-            const ok = onCommit(typed)
-            if (ok === false) setRefused(typed)
-            return ok
+          label={`Link of ${cell}`} inputMode="url" autoFocus={editing} readOnly={!sku} title={sku ? undefined : 'Type the SKU first'} value={address}
+          onCommit={(typed = '') => {
+            if (!typed.trim() && !address) return false // only spaces: nothing to clear
+            if (typed.trim() && !typedAddress(typed)) {
+              setRefused({ sku, typed })
+              return false
+            }
+            onCommit(typed)
           }}
         />
       )}
-      {refused && <p role="alert" className="error">Link not changed: “{refused}” can't be used here. Type an http or https address.</p>}
+      {refused && refused.sku === sku && <p role="alert" className="error">Link not changed: “{refused.typed}” can't be used here. Type an http or https address.</p>}
     </div>
   )
 }

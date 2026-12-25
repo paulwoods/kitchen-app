@@ -68,6 +68,8 @@ describe('the link of a SKU', () => {
 
   it('needs a SKU, is cleared by a blank, and is kept but not shown while not supplied', () => {
     expect(setSkuLink(doc, 'hh', 'add:u1', PAGE)).toBe(doc)
+    expect(setSkuLink(linked, 'hh', 'add:u1', PAGE.replace('https://', ''))).toBe(linked) // no change, so nothing to undo
+    expect(setSkuLink(coded, 'hh', 'add:u1', ' ')).toBe(coded)
     expect(link(setSkuLink(linked, 'hh', 'add:u2', ' '))).toBeUndefined()
     const none = setNotSupplied(linked, 'hh', 'add:u1', true)
     expect(link(none)).toBeUndefined()
@@ -78,7 +80,7 @@ describe('the link of a SKU', () => {
     [' rta.example/w ', 'https://rta.example/w'], ['rta.example:8080/w', 'https://rta.example:8080/w'], ['HTTP://rta.example/w', 'http://rta.example/w'], ['http://localhost/w', 'http://localhost/w'],
   ])('takes %j as %s', (typed, saved) => expect(link(setSkuLink(linked, 'hh', 'add:u1', typed))).toBe(saved))
 
-  it.each(['javascript:alert(1)', 'java\tscript:alert(1)', 'javascript:1', 'data:text/html,hi', 'ftp://rta.example', 'file:///etc/hosts', 'mailto:a@rta.example', 'HH-W3030', 'not a page.', 'https://'])('refuses %j and keeps the saved one', (typed) =>
+  it.each(['javascript:alert(1)', 'java\tscript:alert(1)', 'javascript:1', 'data:text/html,hi', 'ftp://rta.example', 'file:///etc/hosts', 'mailto:a@rta.example', 'a.b@rta.example', 'HH-W3030', 'not a page.', 'https://'])('refuses %j and keeps the saved one', (typed) =>
     expect(setSkuLink(linked, 'hh', 'add:u1', typed)).toBe(linked))
 
   it('survives a Project file, whose other addresses are never links', () => {
@@ -113,7 +115,7 @@ describe('the totals of a Cabinet Line', () => {
     expect(lineTotals(free, line(free))).toEqual({ list: 74020, toPay: 100, unpriced: 1, notSupplied: 0 })
   })
 
-  it('leave out a Cabinet not supplied, whose code is there again when that is unticked', () => {
+  it('leave out a Cabinet not supplied, whose SKU is there again when that is unticked', () => {
     const none = setNotSupplied(setNotSupplied(d, 'hh', 'add:t1', true), 'hh', 'replace:b1', true)
     expect(lineTotals(none, line(none))).toEqual({ list: 73920, toPay: 47308, unpriced: 0, notSupplied: 2 })
     expect(lineTotals(d, line(setNotSupplied(setNotSupplied(none, 'hh', 'add:t1', false), 'hh', 'replace:b1', false)))).toEqual(lineTotals(d, line(d)))
