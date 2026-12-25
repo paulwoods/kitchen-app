@@ -26,8 +26,8 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
   )
 }
 
-// The same for several lines of text, where Enter starts a new one. Space around the text is dropped.
-export function BlurTextarea({ label, value = '', onCommit }: { label: string; value?: string; onCommit: (v: string) => void }) {
+// A quiet field for several lines of text, where Enter starts a new one. Space around the text is dropped.
+export function QuietTextarea({ label, value = '', onCommit }: { label: string; value?: string; onCommit: (v: string) => void }) {
   return (
     <textarea
       key={value}

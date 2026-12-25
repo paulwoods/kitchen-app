@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { BlurInput, BlurTextarea, QuietInput } from './BlurInput.tsx'
+import { BlurInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
 import {
   addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied,
 } from './domain/cabinetLines.ts'
@@ -11,7 +11,8 @@ import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './use
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
 // The Cabinets to buy, a row each, priced in every Cabinet Line side by side: the company's code, its list price and its
-// sale price, with totals. Its Notes are the ones in the plan editor. One can be chosen for the whole kitchen; Purchases and the Budget then follow it.
+// sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it. A Cabinet's
+// Notes are the same ones as in the plan editor.
 export function CabinetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'cabinets')
   const { bar, shows, filtered } = useFilters('cabinets', shown, run)
@@ -61,7 +62,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                 {rows.filter((r) => shows(r.changeId)).map((r) => (
                   <tr key={r.changeId}>
                     <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
-                    <td className="notes"><BlurTextarea label={`Notes on ${r.name}`} value={r.notes} onCommit={(notes) => run((d) => editPlan(d, 'proposed', (p) => setBoxNotes(p, r.elementId, notes)))} /></td>
+                    <td className="notes"><QuietTextarea label={`Notes on ${r.name}`} value={r.notes} onCommit={(notes) => run((d) => editPlan(d, 'proposed', (p) => setBoxNotes(p, r.elementId, notes)))} /></td>
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)

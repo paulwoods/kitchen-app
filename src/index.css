@@ -267,7 +267,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 @media screen { .cabinet-lines .finish { min-width: 140px; } } /* scrolls the table rather than squeeze it to a word a line */
 .cabinet-lines input:read-only:not([type='checkbox']) { border-style: dashed; }
 .cabinet-lines small { font-weight: normal; }
-.cabinet-lines textarea { display: block; resize: none; field-sizing: content; }
+.cabinet-lines textarea { display: block; resize: vertical; field-sizing: content; }
 @media screen { .cabinet-lines .notes { min-width: 200px; } .cabinet-lines textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
 .cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -550,6 +550,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet > * { max-width: none; margin: 0; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
+  /* Tight, so that two Cabinet Lines beside a readable Notes column still fit a letter page. */
   .cabinet-lines.quiet :is(td, th) { padding: 4px 2px; }
   .cabinet-lines.quiet tbody th { white-space: normal; }
   .cabinet-lines.quiet thead th { letter-spacing: 0; }
