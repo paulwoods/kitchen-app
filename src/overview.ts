@@ -12,9 +12,12 @@ import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, per
 
 // What the Overview says of a Project, worked out from it.
 
-// One thing that needs attention: what it is, what is wrong in its own screen's words, and that screen, with the filters
-// that show it there.
-export type AttentionLine = { serious: boolean; name: string; text: string; screen: Screen; search: string }
+// A line of the Overview: what it is about, what it says of it, up to a `date` if it has one, and the screen that has it,
+// with the search or filters that show it there.
+export type Line = { name: string; text: string; date?: string; screen: Screen; search: string }
+
+// One thing that needs attention, in its own screen's words.
+export type AttentionLine = Line & { serious: boolean }
 
 export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   const all = new Map(tasks(doc).map((t) => [t.id, t]))
@@ -44,8 +47,8 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   })
 }
 
-// A Task starting or a Purchase expected on a `date`, or `overdue` since then, and the search that finds it on its screen.
-export type ComingLine = { overdue: boolean; date: string; name: string; text: string; screen: Screen; search: string }
+// A Task starting or a Purchase expected on a `date`, or `overdue` since then.
+export type ComingLine = Line & { overdue: boolean; date: string }
 export const COMING_DAYS = 14
 
 // What is overdue on the date `today`, then what comes in the next 14 days, each by date.

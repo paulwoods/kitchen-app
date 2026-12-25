@@ -125,6 +125,13 @@ test('what is coming up is by date, the overdue first, and each line finds it on
   await page.getByLabel('Start of Building rough-in inspection').blur()
   await openScreen(page, 'Overview')
   await expect(coming(page)).toHaveText([said[2], 'Building rough-in inspection Starts Feb 10, 2027 Tasks', said[3]])
+  // Or once its Purchase is Delivered.
+  await page.clock.setFixedTime(new Date('2027-02-20T12:00:00'))
+  await page.reload()
+  await coming(page).filter({ hasText: 'Fridge Overdue: expected Feb 19, 2027' }).click()
+  await page.getByLabel('Status of Fridge').selectOption('Delivered')
+  await openScreen(page, 'Overview')
+  await expect(coming(page)).toHaveText([said[2], 'Building rough-in inspection Overdue: planned start Feb 10, 2027 Tasks'])
 })
 
 test.describe('far from Greenwich', () => {
