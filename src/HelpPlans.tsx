@@ -125,7 +125,7 @@ export const ExistingHelp = () => (
     <ul>
       <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
-      <li>In the panel, type a new value and press <kbd>Enter</kbd>.</li>
+      <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element.</li>
     </ul>
     <table>
       <thead>

@@ -122,7 +122,7 @@ const CLICK_SLOP = 4
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
-type Drag = { id: string; grab: Point; doc: ProjectDocument }
+type Drag = { id: string; grab: Point; doc?: ProjectDocument } // `doc`: the Project with the element where it has been dragged to
 type Props = { project: ProjectDocument; screen: PlanScreen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
@@ -341,6 +341,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setStart(p) // chain: the next Wall starts where this one ended
   }
 
+  // Saves the panel's field being typed in: a press on the plan can close the panel before the field loses the focus.
+  const leaveField = () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }
+
   // In Select mode, pressing an element selects it and starts dragging it.
   const grab = (id: string) => (e: PointerEvent<SVGGElement>) => {
     if (mode !== 'select' || e.button !== 0) return
@@ -348,8 +353,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     svgRef.current!.setPointerCapture(e.pointerId)
     presses.current = [presses.current.at(-1) ?? null, id]
     setNotice(null)
+    leaveField()
     setSelected(id)
-    setDrag({ id, grab: toPlan(e), doc: project })
+    setDrag({ id, grab: toPlan(e) })
   }
 
   // Both presses must have grabbed the same element: the first may instead have placed it, or finished an area over it.
@@ -369,7 +375,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       return setPress({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, from: toCorner(e) })
     }
     if (mode === 'select') {
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // commit an inspector Field before it unmounts
+      leaveField()
       setSelected(null)
     }
     if (e.button !== 1 && !(e.button === 0 && mode === 'select')) return
@@ -399,11 +405,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (pulled) setPress(pulled)
     if (!drag) return
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
-    setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : project })
+    setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined })
   }
 
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
-    if (drag && drag.doc !== project) record(drag.doc)
+    if (drag?.doc && drag.doc !== project) record(drag.doc)
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
     if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to, projectOverhang(project)))
     if (press?.pointerId === e.pointerId) setPress(null)
