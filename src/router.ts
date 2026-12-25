@@ -33,8 +33,10 @@ export function parseRoute(path: string): Route {
 }
 
 export function navigate(to: string, { replace = false } = {}) {
+  const from = location.pathname
   history[replace ? 'replaceState' : 'pushState'](null, '', to)
   dispatchEvent(new PopStateEvent('popstate'))
+  if (location.pathname !== from) scrollTo(0, 0) // another page starts at its top, where the whole page scrolls; a filter stays put
 }
 
 const subscribe = (cb: () => void) => {

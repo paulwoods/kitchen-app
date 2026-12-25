@@ -4,7 +4,7 @@ import { createProject, deleteElement, drawWall, editPlan, moveElement, placeEle
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { deleteTask, editTask, inspectionTaskId } from './domain/tasks.ts'
-import { attentionLines, summary } from './overview.ts'
+import { attentionLines, counts } from './overview.ts'
 
 const IN = 16
 // The Proposed Plan removes a Wall and adds a fridge.
@@ -64,7 +64,7 @@ it('counts the Tasks and Purchases by status, and the Inspections by result, one
   doc = editPurchase(recordInspection(doc, 'pm', 'framing', { result: 'passed' }), 'add:f', { status: 'ordered' })
   doc = deleteTask(doc, inspectionTaskId('pm', 'framing'))
   // Remove Wall, Close up, Finish, Install Fridge and the two Inspections left
-  expect(summary(doc)).toEqual({
+  expect(counts(doc)).toEqual({
     tasks: { 'not started': 4, 'in progress': 1, blocked: 0, done: 1 },
     purchases: { needed: 0, ordered: 1, delivered: 0, returned: 0 },
     inspections: { pending: 2, passed: 1, failed: 0 },

@@ -85,7 +85,7 @@ export const TasksHelp = () => (
     <p>Press <b>Delete</b>. You aren't asked to confirm, but <b>Undo</b> brings the Task back until you leave the screen.</p>
     <Note>A Task made from a Change doesn't come back by itself. To get it back later, add it by hand.</Note>
 
-    <h3>When a Task's Change is gone</h3>
+    <h3 id="orphaned">When a Task's Change is gone</h3>
     <p>
       If you undo a Change on the Proposed Plan, its Tasks go too. One that you had already edited stays, with <b>“Orphaned: its Change is gone.”</b>, so you don't lose what you recorded.
       Press <b>Keep</b> to make it a Task in its own right, or <b>Discard</b> to delete it.

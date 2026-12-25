@@ -19,17 +19,20 @@ export type AttentionLine = { serious: boolean; name: string; text: string; scre
 export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   const all = new Map(tasks(doc).map((t) => [t.id, t]))
   const notes = taskNotes(doc)
+  const names = new Map(changes(doc).map((c) => [c.id, changeName(c)]))
+  const bought = purchases(doc)
+  const suggestions = permitSuggestions(doc)
   // By its Task's id, which a deleted Task's result keeps.
   const inspections = new Map(permits(doc).flatMap((p) => INSPECTIONS.map((kind) => [inspectionTaskId(p.id, kind), { permit: p, kind }] as const)))
   return needsAttention(doc).map(({ serious, on, id, why }): AttentionLine => {
     if (on === 'quote') return { serious, name: `Quote: ${quoteName(doc, quotes(doc).find((q) => q.id === id)!)}`, text: AFFECTED_QUOTE, screen: 'subcontractors', search: '' }
     if (on === 'purchase') {
-      const p = purchases(doc).find((x) => x.changeId === id)!
+      const p = bought.find((x) => x.changeId === id)!
       return { serious, name: p.name, text: affectedPurchase(p), screen: 'purchases', search: writeFilters({ attention: 'yes' }) }
     }
     if (on === 'suggestion') {
-      const { type } = permitSuggestions(doc).find((s) => s.changeId === id)!
-      return { serious, name: changeName(changes(doc).find((c) => c.id === id)!), text: `${titled(type)} Permit suggested: ${PERMIT_DECISIONS.undecided}`, screen: 'permits', search: writeFilters({ type }) }
+      const { type } = suggestions.find((s) => s.changeId === id)!
+      return { serious, name: names.get(id)!, text: `${titled(type)} Permit suggested: ${PERMIT_DECISIONS.undecided}`, screen: 'permits', search: writeFilters({ type }) }
     }
     if (why === 'failed') { // recorded on Permits, so put right there
       const { permit, kind } = inspections.get(id)!
@@ -44,7 +47,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
 const count = <K extends string>(kinds: readonly K[], each: K[]) => Object.fromEntries(kinds.map((k) => [k, each.filter((x) => x === k).length])) as Record<K, number>
 
 // How many Tasks and Purchases have each status, and Inspections each result, as Permits lists them.
-export const summary = (doc: ProjectDocument) => ({
+export const counts = (doc: ProjectDocument) => ({
   tasks: count(STATUSES, tasks(doc).map((t) => t.status)),
   purchases: count(PURCHASE_STATUSES, purchases(doc).map((p) => p.status)),
   inspections: count(INSPECTION_RESULTS, permits(doc).flatMap((p) => INSPECTIONS.map((kind) => p.inspections?.[kind]?.result ?? 'pending'))),

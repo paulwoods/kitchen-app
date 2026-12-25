@@ -65,6 +65,20 @@ test('each thing that needs attention is a line, serious first, that leads to wh
   }
 })
 
+test('a link low on the page opens its screen at the top, and a filter there leaves the scroll alone', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.setViewportSize({ width: 390, height: 844 }) // where the whole page scrolls
+  await page.goto(projectPath(projectId, 'overview'))
+  await card(page, 'Permits').getByRole('link').click()
+  await expect(page.locator('.screen-name')).toHaveText('Permits')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await page.evaluate(() => scrollTo(0, 100))
+  await page.getByRole('searchbox').fill('a')
+  await page.getByLabel('Filter by type').selectOption('Building')
+  await expect(page).toHaveURL(/type=building/)
+  expect(await page.evaluate(() => scrollY)).toBe(100)
+})
+
 test('with nothing wrong or nothing at all, it says so', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const key of Object.keys(p)) if (!['id', 'name', 'schemaVersion', 'existingPlan'].includes(key)) delete p[key]

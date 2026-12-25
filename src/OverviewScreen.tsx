@@ -3,7 +3,7 @@ import { budget } from './domain/budget.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { STATUSES } from './domain/tasks.ts'
 import { ATTENTION, writeFilters } from './filters.ts'
-import { attentionLines, summary } from './overview.ts'
+import { attentionLines, counts } from './overview.ts'
 import { Link, SCREEN_TITLES, projectPath, type Screen } from './router.ts'
 import { ScreenHeader, dollars, titled } from './useScreen.tsx'
 
@@ -11,7 +11,7 @@ import { ScreenHeader, dollars, titled } from './useScreen.tsx'
 // Permits. Everything links to the screen it comes from.
 export function OverviewScreen({ project }: { project: ProjectDocument }) {
   const lines = attentionLines(project)
-  const { tasks, purchases, inspections } = summary(project)
+  const { tasks, purchases, inspections } = counts(project)
   const { total } = budget(project)
   const all = Object.values(tasks).reduce((sum, n) => sum + n, 0)
   const path = (screen: Screen, search = '') => projectPath(project.id, screen) + search

@@ -174,17 +174,17 @@ function ProjectsHelp() {
 function OverviewHelp() {
   return (
     <>
-      <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and each thing on it links to the screen where you can change it.</p>
+      <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and links to the screens where you can change things.</p>
       <h3>See what needs attention</h3>
       <p>
         <b>Needs attention</b> has a line for each thing that is wrong, in the words its own screen uses, with that screen's name at the end. Press a line to go there. Where that screen has a filter that fits, it is already set; press <b>Clear</b> there to see
         the whole list. When there is nothing to put right, it says “Nothing needs attention.”
       </p>
       <ul>
-        <li><b>Red</b> lines come first and are serious: a Task done, a Quote accepted or a Purchase ordered for a Change you have since edited or undone, or a failed Inspection.</li>
+        <li><b>Red</b> lines come first and are serious: a Task done or a Purchase ordered for a Change you have since edited or undone, an accepted Quote that covers such a Task, or a failed Inspection.</li>
         <li><b>Amber</b> lines come after: a Task that starts too early, is Blocked or has lost its Change, or a Permit suggestion you haven't decided on.</li>
       </ul>
-      <p>A line goes once you put right what it points out. <a href="#warnings">What the warnings mean</a> says how for Tasks.</p>
+      <p>A line goes once you put right what it points out. For a Task, see <a href="#warnings">what the warnings mean</a> and <a href="#orphaned">when its Change is gone</a>; one that is Blocked needs only another status.</p>
       <h3>Read the cards</h3>
       <p>Press a card's title to open its screen.</p>
       <ul>
@@ -193,7 +193,7 @@ function OverviewHelp() {
         <li><b>Purchases</b>: how many are <b>Needed</b>, <b>Ordered</b> and <b>Delivered</b>. One you returned is not counted.</li>
         <li><b>Permits</b>: how many Inspections have <b>Passed</b>, are <b>Pending</b> or have <b>Failed</b>.</li>
       </ul>
-      <p><b>Print</b> prints the page as you see it. The <To screen="packet" /> does not include it.</p>
+      <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> does not include it.</p>
     </>
   )
 }
