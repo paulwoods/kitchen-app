@@ -12,7 +12,7 @@
      a screen. --sheet is the plan's paper: an opening's gap erases its wall by stroking in it, so it stays opaque. */
   --pad: #f1f5f9; --sheet: #fff; --grid: #e2e8f0; --grid-line: #c9d8c0; --rule: #cbd5e1;
   --ink: #1e293b; --ink-soft: #475569; --ink-muted: #5b6a80; --placeholder: #64748b; --red: #b3261e;
-  --accent: #4f46e5; --accent-strong: #4338ca; --accent-soft: #eef2ff; --accent-hover: #e0e7ff; --select: #4f46e5; --select-soft: #c7d2fe;
+  --accent: #4f46e5; --accent-strong: #4338ca; --accent-soft: #eef2ff; --accent-hover: #e0e7ff; --select: #4f46e5; --select-soft: #7c86f5;
   --main: #047857; --main-strong: #065f46;
   --plan-stroke: #333; --plan-dim: #555; --plan-label: #444; /* plan symbols keep their drawing greys */
   --plan-load-bearing: #000; /* blacker than ink */
@@ -113,8 +113,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .dim { text-anchor: middle; fill: var(--plan-dim); pointer-events: none; }
 .error { margin: 0; padding: 6px 12px; background: var(--danger-bg); color: var(--red); border-radius: var(--radius-sm); }
 .danger { color: var(--red); }
-.danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.7; }
-:root[data-theme='dark'] .danger kbd { opacity: 0.85; } /* the lighter red fades sooner */
+.danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }
 
 .left-bar { flex: none; width: 140px; display: flex; flex-direction: column; }
 .bar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
@@ -378,7 +377,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   /* Touch: dense rows, but fingers still need room. */
   :root { --control-h: 44px; }
   .palette button, .changes :is(.restore, .pick) { min-height: var(--control-h); }
-  :is(.picks, .permit fieldset, .workspace aside) label:has([type='checkbox']) { min-height: var(--control-h); align-items: center; }
+  :is(.picks, .permit fieldset, .workspace aside) label:has([type='checkbox']) { min-height: var(--control-h); }
 }
 
 /* Printing: the page as it is, less the controls. A Plan prints whole and to scale (PlanEditor sizes it in inches and
@@ -391,7 +390,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 @media print {
   :root { --sheet: #fff; }
   body { background: none; }
-  a { color: inherit; }
+  a, a:hover { color: inherit; }
   .home, .editor header, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
   .purchases thead th { position: static; }
   .task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }

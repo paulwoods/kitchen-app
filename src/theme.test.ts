@@ -33,15 +33,15 @@ it('names every colour as a variable, except the white sheet that print forces',
   expect(literals(print)).toEqual(['--sheet: #fff'])
 })
 
-// The plan's colours in dark mode, checked as they are drawn: through every wash and fade, on everything beneath them.
+// Every variable's value in each theme.
 const variables = (block: string): Record<string, string> => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]))
-const light = variables(definitions)
-const values = variables(definitions + dark)
-const value = (name: string, from = values): string => from[name].replace(/^var\(--(.*)\)$/, (_, other) => value(other, from))
+const lightValues = variables(definitions)
+const darkValues = variables(definitions + dark)
+const value = (name: string, from = darkValues): string => from[name].replace(/^var\(--(.*)\)$/, (_, other) => value(other, from))
 
 type Colour = [r: number, g: number, b: number]
 const over = (top: Colour, under: Colour, alpha: number) => top.map((v, i) => v * alpha + under[i] * (1 - alpha)) as Colour
-const parse = (name: string, from = values) => {
+const parse = (name: string, from = darkValues) => {
   const [, hex, alpha = 'ff'] = value(name, from).match(/^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/)!
   return { rgb: (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)!).map((c) => parseInt(c, 16)) as Colour, alpha: parseInt(alpha, 16) / 255 }
 }
@@ -52,7 +52,7 @@ const contrast = (a: Colour, b: Colour) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 // Distance in OKLab, where equal steps look equally different: 0.02 is just visible, 0.1 is plainly another colour.
-const difference = (a: string, b: string, from = values) => {
+const difference = (a: string, b: string, from = darkValues) => {
   const lab = ([r, g, b]: Colour) => {
     const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0815 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt)
     return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
@@ -61,6 +61,7 @@ const difference = (a: string, b: string, from = values) => {
   return Math.hypot(...p.map((v, i) => v - q[i]))
 }
 
+// The plan's colours in dark mode, checked as they are drawn: through every wash and fade, on everything beneath them.
 // What each plan colour is for, and what can be drawn beneath and over it. A colour used for both text and lines is held
 // to text's contrast, except --select: its text is haloed in the sheet.
 const FLOORS = ['sheet', 'plan-space-fill', 'plan-flooring-fill'] // the bare sheet, and what is washed over it
@@ -80,7 +81,7 @@ it('gives every colour the plan draws with a contrast to meet', () => {
   // Only drawings are stroked and filled, so these are all the plan's colours. --change stands for each Change Kind.
   const drawn = new Set([...rules.matchAll(/(?:stroke|fill|--change):\s*var\(--([\w-]+)\)/g)].map((m) => m[1]).filter((n) => n !== 'change'))
   expect([...drawn].sort()).toEqual([...DRAWN.flatMap((d) => d.names), ...FLOORS, ...BOXES, ...UTILITIES, ...OTHER].sort())
-  expect(Object.keys(values).filter((n) => n.startsWith('plan-') && !drawn.has(n))).toEqual(['plan-ghost-opacity'])
+  expect(Object.keys(darkValues).filter((n) => n.startsWith('plan-') && !drawn.has(n))).toEqual(['plan-ghost-opacity'])
 })
 
 const sheet = parse('sheet').rgb
@@ -140,7 +141,7 @@ it('tells the Change Kinds from each other, and a selection from what it marks',
   expect(pairs.filter(([a, b]) => difference(a, b) < 0.1).map((p) => p.join(' / '))).toEqual([])
 })
 
-for (const [theme, from] of Object.entries({ light, dark: values }))
+for (const [theme, from] of Object.entries({ light: lightValues, dark: darkValues }))
   it(`reads in the lists and controls in ${theme} mode, and never draws a Relocate as a selection`, () => {
     const text: [string, string[]][] = [
       ['ink', ['pad', 'surface', 'surface-hover', 'ok-bg', 'warn-bg', 'danger-bg', 'accent-soft']],
@@ -152,10 +153,11 @@ for (const [theme, from] of Object.entries({ light, dark: values }))
       ['on-solid', ['main', 'main-strong', 'red']],
       ['red', ['surface', 'surface-hover', 'danger-bg', 'warn-bg']],
       ['warn-fg', ['surface', 'warn-bg']],
-      ...['add', 'remove', 'relocate', 'replace'].map((kind): [string, string[]] => [kind, ['surface', 'sheet']]), // the Changes list too
+      ...CHANGE_KINDS.filter((kind) => kind !== 'modify').map((kind): [string, string[]] => [kind, ['surface', 'sheet']]), // the Changes list too, where a Modify is in --warn-fg
     ]
     const failures = text.flatMap(([name, grounds]) => grounds.map((ground) => ({ pair: `${name} on ${ground}`, ratio: contrast(parse(name, from).rgb, parse(ground, from).rgb) }))).filter((c) => c.ratio < 4.5)
     expect(failures).toEqual([])
-    expect(contrast(parse('select', from).rgb, parse('sheet', from).rgb)).toBeGreaterThanOrEqual(3)
+    for (const name of ['select', 'select-soft']) expect(contrast(parse(name, from).rgb, parse('sheet', from).rgb), name).toBeGreaterThanOrEqual(3)
+    expect(contrast(parse('plan-stroke', from).rgb, parse('select-soft', from).rgb), "a window's mark in a selected Opening").toBeGreaterThan(2)
     expect(difference('relocate', 'select', from)).toBeGreaterThan(0.1)
   })
