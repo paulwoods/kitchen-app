@@ -152,6 +152,10 @@ Approval from the local building authority to carry out a set of Changes: buildi
 A Task in which the building authority checks work under a Permit, with a result of pending, passed or failed. An Inspection is a gate: close-up Tasks covering the same Changes should not start until it passes; the app warns but does not prevent it.
 _Avoid_: Check, review, sign-off
 
+**Needs attention**:
+Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, and a Permit suggestion not decided on. It is worked out from the Project, never entered.
+_Avoid_: Issue, alert, error
+
 ## Money
 
 **Budget**:

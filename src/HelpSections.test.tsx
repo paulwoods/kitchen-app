@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { BOXES, DOOR_TYPES, OPENINGS, UTILITIES } from './domain/project.ts'
+import { LISTS } from './filters.ts'
 import { HelpSections } from './HelpSections.tsx'
 import { SCREENS, SCREEN_TITLES } from './router.ts'
 import { AFFECTED_QUOTE } from './wording.ts'
@@ -28,6 +29,11 @@ const text = (id: string) => sections.get(id)!.body.replace(/<[^>]+>/g, '').repl
 it('names everything the palette can place, and shows the legend itself', () => {
   for (const { label } of [...Object.values(OPENINGS), ...Object.values(BOXES), ...Object.values(UTILITIES)]) expect(text('existing')).toContain(label)
   expect(sections.get('existing')?.body).toContain('<ul class="legend">')
+})
+
+it('explains the search and filters, and every list with them links there', () => {
+  for (const word of ['Any Trade', '7 of 43 Tasks', 'Needs attention', 'Clear', 'Totals always count everything']) expect(text('start')).toContain(word)
+  for (const screen of Object.keys(LISTS)) expect(sections.get(screen)?.body, screen).toContain('href="#filters"')
 })
 
 it('explains every Door Type and its buttons', () => {

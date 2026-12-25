@@ -41,6 +41,8 @@ const subscribe = (cb: () => void) => {
   return () => removeEventListener('popstate', cb)
 }
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname)
+// The query string, where a list keeps its search and filters (useFilters.tsx).
+export const useSearch = () => useSyncExternalStore(subscribe, () => location.search)
 
 // A real <a href> (bookmarkable, middle-click opens a tab) that navigates in-app on a plain click.
 export function Link({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {

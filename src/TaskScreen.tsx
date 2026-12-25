@@ -5,6 +5,7 @@ import { subcontractors } from './domain/subcontractors.ts'
 import { DateInput } from './BlurInput.tsx'
 import { Notes } from './PacketLists.tsx'
 import { affectedTasks } from './domain/affected.ts'
+import { useFilters } from './useFilters.tsx'
 import { Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { taskNotes } from './wording.ts'
 
@@ -12,9 +13,10 @@ import { taskNotes } from './wording.ts'
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
 // Inspection it waits on has passed is flagged, never refused. An Inspection shows its result. A done Task whose
-// Change has changed or gone since is flagged prominently.
+// Change has changed or gone since is flagged prominently. The search and filters choose which Tasks are listed.
 export function TaskScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
+  const { bar, shows, add } = useFilters('tasks', shown, run)
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
   const all = tasks(shown)
   const notes = taskNotes(shown)
@@ -25,9 +27,10 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
+        {bar}
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
-          const group = tasksIn(phase, all)
+          const group = tasksIn(phase, all).filter((t) => shows(t.id))
           return (
             group.length > 0 && (
               <section key={phase}>
@@ -91,7 +94,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
           onSubmit={(e) => {
             e.preventDefault()
             if (!draft.name.trim()) return
-            run((d) => addTask(d, newId(), { ...draft, name: draft.name.trim() }))
+            add((d) => addTask(d, newId(), { ...draft, name: draft.name.trim() }))
             setDraft({ name: '', trade: 'owner-builder', phase: 'planning' })
           }}
         >

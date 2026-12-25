@@ -4,6 +4,7 @@ import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { Notes } from './PacketLists.tsx'
+import { useFilters } from './useFilters.tsx'
 import { cents, dollarsTyped, Options, useScreen, type ScreenProps } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
 
@@ -14,7 +15,9 @@ import { affectedPurchase, coveringQuote } from './wording.ts'
 // Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces.
 export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
+  const { bar, shows } = useFilters('purchases', shown, run)
   const all = purchases(shown)
+  const listed = all.filter((p) => shows(p.changeId))
   const set = (changeId: string, details: PurchaseDetails) => run((d) => editPurchase(d, changeId, details))
   const affected = affectedPurchases(shown)
   const chosen = chosenLine(shown)
@@ -25,9 +28,10 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
+        {bar}
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {chosen && <p className="hint">Values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
-        {all.length > 0 && (
+        {listed.length > 0 && (
           <section className="many-columns">
             <table className="purchases quiet purchase-table" aria-label="Purchases">
               <thead>
@@ -36,7 +40,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                 </tr>
               </thead>
               <tbody>
-                {all.map((p) => (
+                {listed.map((p) => (
                   <tr key={p.changeId} className={affected.has(p.changeId) ? 'affected' : undefined}>
                     <th scope="row"><b>{p.name}</b>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                     <td data-label="Item (model/SKU)"><QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} /></td>

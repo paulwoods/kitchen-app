@@ -7,6 +7,7 @@ import {
 } from './domain/permits.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
+import { useFilters } from './useFilters.tsx'
 import { cents, changeName, dollarsTyped, Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { PERMIT_DECISIONS, PERMIT_REMINDER, permitName } from './wording.ts'
 
@@ -15,33 +16,36 @@ import { PERMIT_DECISIONS, PERMIT_REMINDER, permitName } from './wording.ts'
 // covering the confirmed suggestions of its type that no Permit covers yet.
 export function PermitScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'permits')
+  const { bar, shows, add } = useFilters('permits', shown, run)
   const [type, setType] = useState<PermitType>('building')
   const all = changes(shown)
   const suggestions = permitSuggestions(shown)
   const recorded = permits(shown)
   const scheduled = tasks(shown)
+  const listed = { suggestions: suggestions.filter((s) => shows(s.changeId)), permits: recorded.filter((p) => shows(p.id)) }
   const named = (id: string) => all.find((c) => c.id === id)
 
   const create = () => {
     const covered = new Set(recorded.flatMap((p) => p.changeIds))
     const changeIds = suggestions.filter((s) => s.type === type && s.decision === 'confirmed' && !covered.has(s.changeId)).map((s) => s.changeId)
-    run((d) => addPermit(d, { id: newId(), type, changeIds }))
+    add((d) => addPermit(d, { id: newId(), type, changeIds }))
   }
 
   return (
     <div className="editor">
       {header}
       <main className="tasks">
+        {bar}
         <section className="few-columns">
           <h2 id="suggested">Suggested</h2>
           <p className="hint">{PERMIT_REMINDER}</p>
-          {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p> : (
+          {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p> : !listed.suggestions.length ? <p>None match.</p> : (
             <table className="purchases quiet suggestion-table" aria-labelledby="suggested">
               <thead>
                 <tr><th>Change</th><th>Permit</th><th>Decision</th><th className="actions">Actions</th></tr>
               </thead>
               <tbody>
-                {suggestions.map((s) => {
+                {listed.suggestions.map((s) => {
                   const change = changeName(named(s.changeId)!)
                   const decision = s.decision ?? 'undecided'
                   const decide = (to: 'confirmed' | 'dismissed') => run((d) => decidePermit(d, s.changeId, s.decision === to ? undefined : to))
@@ -63,7 +67,8 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
         </section>
         <section>
           <h2>Permits</h2>
-          {recorded.map((p) => {
+          {recorded.length > 0 && !listed.permits.length && <p>None match.</p>}
+          {listed.permits.map((p) => {
             const name = permitName(p)
             const edit = (change: Parameters<typeof editPermit>[2]) => run((d) => editPermit(d, p.id, change))
             return (

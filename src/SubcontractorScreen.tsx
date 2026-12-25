@@ -2,23 +2,25 @@ import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
-import { PHASES, TRADES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
+import { PHASES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
+import { HIRED } from './filters.ts'
+import { useFilters } from './useFilters.tsx'
 import { dollars, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { AFFECTED_QUOTE, quoteGroups, subcontractorName } from './wording.ts'
 
-const HIRED = TRADES.filter((t) => t !== 'owner-builder')
-
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
 // Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
-// acceptance withdrawn). One Subcontractor's Tasks print as a sheet to hand them.
+// acceptance withdrawn). The search and filter are for the Subcontractors only. One Subcontractor's Tasks print as a sheet to hand them.
 export function SubcontractorScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'subcontractors')
+  const { bar, shows, add } = useFilters('subcontractors', shown, run)
   const [sub, setSub] = useState({ name: '', contact: '', trades: [] as Trade[] })
   const [quote, setQuote] = useState({ subcontractorId: '', price: '', taskIds: [] as string[] })
   const [refusal, setRefusal] = useState<{ id: string; reason: string }>()
   const [sheet, setSheet] = useState<string | null>(null) // the Subcontractor whose Tasks are printing
   const subs = subcontractors(shown)
+  const listed = subs.filter((s) => shows(s.id))
   const affected = affectedQuotes(shown)
   const all = tasks(shown)
   const groups = quoteGroups(shown)
@@ -65,15 +67,16 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
+        {bar}
         <section className="few-columns">
           <h2 id="subcontractors">Subcontractors</h2>
-          {!subs.length ? <p className="hint">No Subcontractors yet.</p> : (
+          {!subs.length ? <p className="hint">No Subcontractors yet.</p> : listed.length > 0 && (
             <table className="purchases quiet subcontractor-table" aria-labelledby="subcontractors">
               <thead>
                 <tr><th>Subcontractor</th><th>Contact</th><th>Trades</th><th className="actions">Actions</th></tr>
               </thead>
               <tbody>
-                {subs.map((s) => (
+                {listed.map((s) => (
                   <tr key={s.id}>
                     <th scope="row"><b>{s.name}</b></th>
                     <td data-label="Contact">{s.contact}</td>
@@ -89,7 +92,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
           onSubmit={(e) => {
             e.preventDefault()
             if (!sub.name.trim() || !sub.trades.length) return
-            run((d) => addSubcontractor(d, { id: newId(), ...sub, name: sub.name.trim(), contact: sub.contact.trim() }))
+            add((d) => addSubcontractor(d, { id: newId(), ...sub, name: sub.name.trim(), contact: sub.contact.trim() }))
             setSub({ name: '', contact: '', trades: [] })
           }}
         >

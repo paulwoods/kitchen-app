@@ -6,7 +6,7 @@ export const CabinetsHelp = () => (
   <>
     <p>
       Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width
-      and height. To correct one of those, edit the Cabinet on the plan.
+      and height. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name or a code.
     </p>
     <h3>Add a Cabinet Line</h3>
     <p>A Cabinet Line is one company's cabinets in one style. Two styles from the same company are two Cabinet Lines.</p>
@@ -48,7 +48,7 @@ export const TasksHelp = () => (
   <>
     <p>
       Tasks is the work to be done, in order. Each Task is one piece of work for one Trade, a kind of skilled work, such as Plumber or Drywall. The Tasks are grouped by Phase, the part of the Project they belong to:
-      Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish.
+      Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish. <a href="#filters">Search and filter</a> them by Trade, status or Subcontractor, or to those that need attention.
     </p>
     <h3>Where Tasks come from</h3>
     <p>
@@ -115,7 +115,7 @@ export const TasksHelp = () => (
 
 export const SubcontractorsHelp = () => (
   <>
-    <p>Subcontractors is where you keep the people and companies you might hire, compare what they would charge, and settle who gets the work.</p>
+    <p>Subcontractors is where you keep the people and companies you might hire, compare what they would charge, and settle who gets the work. <a href="#filters">Search</a> them by name or contact, or show only one Trade; the Quotes below stay as they are.</p>
     <h3>Record a Subcontractor</h3>
     <ol>
       <li>Type their name, and their phone number or email if you have it.</li>
@@ -153,14 +153,14 @@ export const SubcontractorsHelp = () => (
     <h3 id="print-tasks">Print one Subcontractor's Tasks</h3>
     <p>
       Press <b>Print Tasks</b> in their row. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
-      yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included.
+      yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included, with only the Subcontractors your filter shows.
     </p>
   </>
 )
 
 export const PurchasesHelp = () => (
   <>
-    <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it.</p>
+    <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it. <a href="#filters">Search and filter</a> them by status, or to those that need attention.</p>
     <h3>Where Purchases come from</h3>
     <p>
       Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. You can't add one here by hand. Small materials, such
@@ -214,7 +214,7 @@ export const PurchasesHelp = () => (
 export const PermitsHelp = () => (
   <>
     <p>
-      A Permit is your building authority's permission to do certain work. This screen suggests where you may need one, and keeps each Permit you get with its dates, fee and Inspections.
+      A Permit is your building authority's permission to do certain work. This screen suggests where you may need one, and keeps each Permit you get with its dates, fee and Inspections. <a href="#filters">Search</a> both together, or show only one type.
     </p>
     <h3>Decide on the suggestions</h3>
     <p>
@@ -255,7 +255,7 @@ export const BudgetHelp = () => (
   <>
     <p>
       The Budget is what the Project should cost against what you have paid, for each Change and overall. It adds itself up from accepted Quotes on <To screen="subcontractors" />, prices
-      on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here.
+      on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here. <a href="#filters">Search</a> finds a Change or a Payment; the totals still count everything.
     </p>
     <h3>Set aside money before you have prices</h3>
     <ol>

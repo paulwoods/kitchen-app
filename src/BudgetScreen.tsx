@@ -3,6 +3,8 @@ import { BlurInput, QuietInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
+import { UNLINKED } from './filters.ts'
+import { COUNTS_ALL, useFilters } from './useFilters.tsx'
 import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { paidFor, paymentTargets } from './wording.ts'
 
@@ -11,11 +13,13 @@ import { paidFor, paymentTargets } from './wording.ts'
 // against a Quote, Purchase or Permit.
 export function BudgetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'budget')
+  const { bar, shows, filtered, add } = useFilters('budget', shown, run)
   const [draft, setDraft] = useState({ date: '', amount: '', payee: '', target: '' })
   const { total, byChange, unlinked } = budget(shown)
   const all = changes(shown)
   const targets = paymentTargets(shown)
   const paid = payments(shown)
+  const listed = paid.filter((p) => shows(p.id))
   const figures = (l: CostLine) => (
     <>
       <td data-label="Expected" className="money">{dollars(l.expected)}</td><td data-label="Committed" className="money">{dollars(l.committed)}</td><td data-label="Paid" className="money">{dollars(l.actual)}</td><td data-label="Still owed" className="money">{dollars(l.owed)}</td>
@@ -28,6 +32,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
+        {bar}
         <label>
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
@@ -38,7 +43,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
               <tr><th>Change</th><th className="money">Allowance ($)</th><th className="money">Expected</th><th className="money">Committed</th><th className="money">Paid</th><th className="money">Still owed</th></tr>
             </thead>
             <tbody>
-              {all.map((c) => (
+              {all.filter((c) => shows(c.id)).map((c) => (
                 <tr key={c.id}>
                   <th scope="row"><b>{changeName(c)}</b></th>
                   <td data-label="Allowance ($)" className="money">
@@ -52,24 +57,25 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
                   {figures(byChange.get(c.id)!)}
                 </tr>
               ))}
-              {Object.values(unlinked).some(Boolean) && (
-                <tr><th scope="row"><b>Not tied to a Change</b></th><td className="money" />{figures(unlinked)}</tr>
+              {Object.values(unlinked).some(Boolean) && shows(UNLINKED) && (
+                <tr><th scope="row"><b>{UNLINKED}</b></th><td className="money" />{figures(unlinked)}</tr>
               )}
             </tbody>
             <tfoot>
-              <tr><th scope="row"><b>Total</b></th><td className="money" />{figures(total)}</tr>
+              <tr><th scope="row"><b>Total{filtered && <small> ({COUNTS_ALL})</small>}</b></th><td className="money" />{figures(total)}</tr>
             </tfoot>
           </table>
         </section>
         <section className="few-columns">
           <h2 id="payments">Payments</h2>
-          {paid.length > 0 && (
+          {paid.length > 0 && !listed.length && <p>None match.</p>}
+          {listed.length > 0 && (
             <table className="purchases quiet payment-table" aria-labelledby="payments">
               <thead>
                 <tr><th>Paid for</th><th>Date</th><th className="money">Amount</th><th>Payee</th><th className="actions">Actions</th></tr>
               </thead>
               <tbody>
-                {paid.map((p) => (
+                {listed.map((p) => (
                   <tr key={p.id}>
                     <th scope="row"><b>{paidFor(targets, p.for)}</b></th>
                     <td data-label="Date">{p.date}</td>
@@ -85,7 +91,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
             onSubmit={(e) => {
               e.preventDefault()
               if (!target || amount === undefined || !draft.date) return
-              run((d) => addPayment(d, { id: newId(), date: draft.date, amount, payee: draft.payee.trim(), for: target[1] }))
+              add((d) => addPayment(d, { id: newId(), date: draft.date, amount, payee: draft.payee.trim(), for: target[1] }))
               setDraft({ date: '', amount: '', payee: '', target: '' })
             }}
           >

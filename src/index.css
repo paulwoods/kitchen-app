@@ -270,6 +270,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases tr.delivered { background: var(--ok-bg); }
 .purchases tr.returned { color: var(--ink-muted); }
 
+/* The search and filters above a list. On paper a line of words names them instead. */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
+.filters input[type='search'] { flex: 1 1 200px; max-width: 320px; }
+.filters select { max-width: 100%; }
+.filters label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-h); }
+.filters p { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+@media screen { .filtered { display: none; } }
+
 /* A table of quiet fields: each looks like text until its row is pointed at or it has the focus. Every field is there all
    along, so one click or Tab still reaches it. Where the columns don't fit, each row is a card (`data-label` is its label),
    but for the Cabinet Lines, which are there to compare across: they scroll sideways in their .table-scroll. */
@@ -464,6 +472,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .palette { width: auto; max-height: 25vh; }
   /* Touch: dense rows, but fingers still need room. */
   :root { --control-h: 44px; }
+  .filters input[type='search'] { max-width: none; }
   .palette button, .changes :is(.restore, .pick) { min-height: var(--control-h); }
   :is(.picks, .permit fieldset, .workspace aside) label:has([type='checkbox']) { min-height: var(--control-h); }
 }
@@ -498,9 +507,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .purchase-table thead th { letter-spacing: 0; }
   .purchase-table small { white-space: nowrap; }
   .budget.quiet th:nth-child(n + 2) { width: 96px; }
+  .filtered { margin: 0 0 8px; }
   .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; padding: 0; }
-  .editor header > :not(h1), .sidebar, .page-header, .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
+  .editor header > :not(h1), .sidebar, .page-header, .palette, .filters, .no-match, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
   .shell { min-height: 0; }
   .shell, .workspace { display: block; }
   .workspace svg { flex: none; background: none; }
