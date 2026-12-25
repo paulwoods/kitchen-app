@@ -41,7 +41,7 @@ const lineValues = (doc: ProjectDocument, changeId: string, d: PurchaseDetails =
 const typed = (d: PurchaseDetails = {}): PurchaseDetails => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))
 // The two together. The link is the Cabinet Line's Item's, so one typed has none; it is checked again, as a Project file
 // can hold any address.
-const recorded = (doc: ProjectDocument, changeId: string): PurchaseDetails & { link?: string } => {
+const withLineValues = (doc: ProjectDocument, changeId: string): PurchaseDetails & { link?: string } => {
   const d = doc.purchaseDetails?.[changeId]
   const from = lineValues(doc, changeId, d)
   return { ...from, ...typed(d), link: d?.item === undefined ? webAddress(from?.link) : undefined }
@@ -53,10 +53,10 @@ const recorded = (doc: ProjectDocument, changeId: string): PurchaseDetails & { l
 export function purchases(doc: ProjectDocument): Purchase[] {
   const current = changes(doc)
     .filter((c) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring'))
-    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...recorded(doc, c.id) }))
+    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...withLineValues(doc, c.id) }))
   const gone = Object.entries(doc.purchaseDetails ?? {})
     .filter(([id, d]) => isOrdered(d) && !current.some((p) => p.changeId === id))
-    .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? d.orderedFrom?.item ?? 'Purchase', status: 'needed', ...recorded(doc, changeId), orphaned: true }))
+    .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? d.orderedFrom?.item ?? 'Purchase', status: 'needed', ...withLineValues(doc, changeId), orphaned: true }))
   return [...current, ...gone]
 }
 

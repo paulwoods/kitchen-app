@@ -226,7 +226,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
     it('stay as they were ordered, even once the Cabinet is gone', () => {
       const ordered = editPurchase(linked, 'add:u1', { status: 'ordered' })
       const gone = editPlan(ordered, 'proposed', (p) => deleteElement(p, 'u1'))
-      for (const later of [setSkuLink(ordered, 'hh', 'add:u1', 'rta.example/new'), setSkuLink(ordered, 'hh', 'add:u1', ''), setSku(ordered, 'hh', 'add:u1', 'OTHER'), chooseCabinetLine(ordered, 'co'), deleteCabinetLine(ordered, 'hh'), gone]) {
+      for (const later of [setSkuLink(ordered, 'hh', 'add:u1', 'rta.example/new'), setSkuLink(ordered, 'hh', 'add:u1', ''), setSku(ordered, 'hh', 'add:u1', 'OTHER'), chooseCabinetLine(ordered, 'co'), chooseCabinetLine(ordered, undefined), deleteCabinetLine(ordered, 'hh'), gone]) {
         expect(link(later)).toBe(PAGE)
         expect(link(editPurchase(later, 'add:u1', { status: 'delivered' }))).toBe(PAGE)
       }

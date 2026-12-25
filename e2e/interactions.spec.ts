@@ -1043,6 +1043,9 @@ test("a Purchase shows the link of its Item's SKU, and keeps it once ordered", a
 
   // An Item typed has no link, and Tab from it goes on to the Supplier; cleared, it has it again.
   await item('U2484').fill('Mine')
+  const [stillThere] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }), open('U2484').click()]) // while it shows, it opens
+  await stillThere.close()
+  await item('U2484').focus()
   await page.keyboard.press('Tab')
   await expect(open('U2484')).toHaveCount(0)
   await expect(page.getByLabel('Supplier for Tall U2484')).toBeFocused()

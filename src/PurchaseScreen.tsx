@@ -52,7 +52,8 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                         if (next && e.currentTarget.contains(next)) setTimeout(() => !next.isConnected && document.activeElement === document.body && supplier?.focus())
                       }}
                     >
-                      <div className="item">
+                      {/* Pressing Open leaves an Item being typed as it is, so the link is still there to be clicked. */}
+                      <div className="item" onMouseDown={(e) => e.target instanceof HTMLAnchorElement && e.preventDefault()}>
                         <QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} />
                         {p.link && <WebLink href={p.link} label={`Open the page for ${p.name}`}>Open</WebLink>}
                       </div>
