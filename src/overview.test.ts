@@ -5,7 +5,7 @@ import { createProject, deleteElement, drawWall, editPlan, moveElement, placeEle
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
-import { attentionLines, comingUp, counts, startsHere } from './overview.ts'
+import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
 
 const IN = 16
 // The Proposed Plan removes a Wall and adds a fridge.
@@ -24,8 +24,8 @@ describe('Start here', () => {
   const paid = addPayment(permit, { id: 'pay', date: '2027-01-02', amount: 100, payee: '', for: { permitId: 'pm' } })
 
   it('is for a new Project, and one with only an Existing Plan', () => {
-    expect(startsHere(createProject('p', 'k'))).toBe(true)
-    expect(startsHere(editPlan(createProject('p', 'k'), 'existing', () => start.existingPlan))).toBe(true)
+    expect(showsStartHere(createProject('p', 'k'))).toBe(true)
+    expect(showsStartHere(editPlan(createProject('p', 'k'), 'existing', () => start.existingPlan))).toBe(true)
   })
 
   it.each([
@@ -37,14 +37,14 @@ describe('Start here', () => {
     ['a Permit', permit],
     ['a Payment', { ...same, payments: paid.payments }],
   ])('gives way to %s alone', (_, doc) => {
-    expect(startsHere(doc)).toBe(false)
+    expect(showsStartHere(doc)).toBe(false)
   })
 
   it('comes back once every Change is undone, whatever was noted that does not count', () => {
-    expect(startsHere(same)).toBe(true)
-    expect(startsHere(undone(editPurchase(start, 'add:f', { supplier: 'Barn' })))).toBe(true) // never ordered
-    expect(startsHere(undone(decided))).toBe(true)
-    expect(startsHere(sub)).toBe(true)
+    expect(showsStartHere(same)).toBe(true)
+    expect(showsStartHere(undone(editPurchase(start, 'add:f', { supplier: 'Barn' })))).toBe(true) // never ordered
+    expect(showsStartHere(undone(decided))).toBe(true)
+    expect(showsStartHere(sub)).toBe(true)
   })
 })
 

@@ -13,8 +13,9 @@ import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, per
 
 // What the Overview says of a Project, worked out from it.
 
-// Whether the Overview shows Start here instead: the Project has no Changes, and nothing recorded that would outlive them.
-export const startsHere = (doc: ProjectDocument) =>
+// Whether the Overview shows only Start here: the Project has no Changes, and no work or money recorded that outlives them.
+// A Subcontractor, Cabinet Line or Allowance alone doesn't count.
+export const showsStartHere = (doc: ProjectDocument) =>
   [changes, tasks, purchases, quotes, permits, payments].every((list) => !list(doc).length)
 
 // A line of the Overview: what it is about, what it says of it, up to a `date` if it has one, and the screen that has it,
