@@ -6,6 +6,8 @@ disable-model-invocation: false
 
 Take one `ready-for-agent` issue from GitHub to pushed and closed, then stop. Leave any other issues for the next run.
 
+Run every command yourself, in this session, so the user can see each one and its result. Don't hand the run to a script or a separate `claude` process.
+
 If steps 1-3 can't be completed, report why and stop: nothing has been claimed or changed. From step 4 on, a problem you can't resolve goes to **Blocked**.
 
 ## 1. Check the starting state
@@ -80,7 +82,7 @@ If the push succeeded and only the close failed, the work is not blocked: report
 
 ## Exit status
 
-However the run ends, make the last line of the final message exactly one of these, as plain text with nothing after it. `run.sh` turns it into the process exit code.
+However the run ends, make the last line of the final message exactly one of these, as plain text with nothing after it.
 
 - `next-issue exit: 0`: the issue is pushed and closed.
 - `next-issue exit: 2`: everything else, including no free issue, a stop in steps 1-3, **Blocked**, and a push whose close failed.
