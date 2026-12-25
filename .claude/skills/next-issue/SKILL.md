@@ -1,7 +1,7 @@
 ---
 name: next-issue
 description: Implement the lowest-numbered ready-for-agent issue, push develop, and close the issue.
-disable-model-invocation: true
+disable-model-invocation: false
 ---
 
 Take one `ready-for-agent` issue from GitHub to pushed and closed, then stop. Leave any other issues for the next run.
@@ -77,3 +77,10 @@ The gate is passed when all three commands exit 0 with no changes made since, an
 3. Show the user the failing output and where the work stands: commits, uncommitted files. Tell them that `/next-issue` won't start again until `develop` is clean and has no unpushed commits, and that unassigning the issue makes it available again.
 
 If the push succeeded and only the close failed, the work is not blocked: report that the issue still needs closing.
+
+## Exit status
+
+However the run ends, make the last line of the final message exactly one of these, as plain text with nothing after it. `run.sh` turns it into the process exit code.
+
+- `next-issue exit: 0`: the issue is pushed and closed.
+- `next-issue exit: 2`: everything else, including no free issue, a stop in steps 1-3, **Blocked**, and a push whose close failed.
