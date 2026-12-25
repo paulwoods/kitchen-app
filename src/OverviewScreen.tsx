@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 import { budget } from './domain/budget.ts'
-import { changes } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { STATUSES } from './domain/tasks.ts'
 import { ATTENTION, writeFilters } from './filters.ts'
 import { STEPS_TITLE, Steps } from './helpParts.tsx'
-import { COMING_DAYS, attentionLines, comingUp, counts, type Line } from './overview.ts'
+import { COMING_DAYS, attentionLines, comingUp, counts, startsHere, type Line } from './overview.ts'
 import { Link, SCREEN_TITLES, projectPath, type Screen } from './router.ts'
 import { ScreenHeader, dollars, localDay, titled, useToday } from './useScreen.tsx'
 
@@ -13,8 +12,8 @@ import { ScreenHeader, dollars, localDay, titled, useToday } from './useScreen.t
 const shownDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
 
 // How the whole Project stands, only to read: what needs attention, then a card each for the Budget, Tasks, Purchases and
-// Permits, then what is coming up. Everything links to the screen it comes from. Until the Project has a Change it shows
-// how to go about one instead.
+// Permits, then what is coming up. Everything links to the screen it comes from. Until the Project has a Change, or
+// anything recorded, it shows how to go about one instead.
 export function OverviewScreen({ project }: { project: ProjectDocument }) {
   const today = localDay(useToday())
   const lines = attentionLines(project)
@@ -39,7 +38,7 @@ export function OverviewScreen({ project }: { project: ProjectDocument }) {
     </ul>
   )
 
-  if (!changes(project).length)
+  if (startsHere(project))
     return (
       <div className="editor">
         <ScreenHeader project={project} screen="overview" />

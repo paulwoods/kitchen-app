@@ -168,8 +168,8 @@ function OverviewHelp() {
       <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and links to the screens where you can change things. Every Project opens on it.</p>
       <h3>Start here</h3>
       <p>
-        While the two plans of a Project are the same, the Overview shows only <b>Start here</b>: the steps <a href="#start">from plans to a finished kitchen</a>, with a link to the screen for each. Everything described below takes its place once the
-        Project has a Change. If you undo every Change later on, Start here comes back: look on <To screen="tasks" /> and <To screen="purchases" /> for work already done or things already ordered.
+        A new Project's Overview shows only <b>Start here</b>: the steps <a href="#start">from plans to a finished kitchen</a>, with a link to the screen for each. Everything described below takes its place once the Project has a Change, or a Task, Purchase,
+        Quote, Permit or Payment. If you undo every Change later on, Start here comes back only when none of those is left, so anything already ordered still shows.
       </p>
       <h3>See what needs attention</h3>
       <p>

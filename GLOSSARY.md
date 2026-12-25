@@ -112,7 +112,7 @@ _Avoid_: Demo (for Remove), move, swap
 ## Running the Project
 
 **Overview**:
-The screen that shows how a whole Project stands: what Needs attention, the main figures of its Budget, Tasks, Purchases and Permits, and what is Coming up. While the Project has no Changes it shows Start here, the steps of a Project in order, instead. A Project opens on it. It is only to read, is worked out from the Project, and is not part of the Project Packet.
+The screen that shows how a whole Project stands: what Needs attention, the main figures of its Budget, Tasks, Purchases and Permits, and what is Coming up. While the Project has no Changes, Tasks, Purchases, Quotes, Permits or Payments it shows Start here, the steps of a Project in order, instead. A Project opens on it. It is only to read, is worked out from the Project, and is not part of the Project Packet.
 _Avoid_: Dashboard, home, summary
 
 **Coming up**:

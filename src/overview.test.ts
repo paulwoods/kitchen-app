@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { addPayment } from './domain/budget.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
-import { addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
-import { attentionLines, comingUp, counts } from './overview.ts'
+import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
+import { attentionLines, comingUp, counts, startsHere } from './overview.ts'
 
 const IN = 16
 // The Proposed Plan removes a Wall and adds a fridge.
@@ -13,6 +14,39 @@ start = editPlan(start, 'proposed', (p) => placeElement(deleteElement(p, 'w'), '
 const decided = decidePermit(start, 'remove:w', 'dismissed')
 const [INSTALL, REMOVE, CLOSE_UP] = ['add:f/Install Fridge', 'remove:w/Remove Wall', 'remove:w/Close up']
 const permitted = addPermit(decided, { id: 'pm', type: 'building', number: 'B-17', changeIds: ['remove:w'] })
+
+describe('Start here', () => {
+  const undone = (doc: typeof start) => editPlan(doc, 'proposed', () => doc.existingPlan)
+  const same = undone(start)
+  // A Permit alone, without the Tasks of its Inspections.
+  const permit = INSPECTIONS.reduce((doc, kind) => deleteTask(doc, inspectionTaskId('pm', kind)), addPermit(same, { id: 'pm', type: 'building', changeIds: [] }))
+  const sub = addSubcontractor(same, { id: 'acme', name: 'Acme', contact: '', trades: ['painter'] })
+  const paid = addPayment(permit, { id: 'pay', date: '2027-01-02', amount: 100, payee: '', for: { permitId: 'pm' } })
+
+  it('is for a new Project, and one with only an Existing Plan', () => {
+    expect(startsHere(createProject('p', 'k'))).toBe(true)
+    expect(startsHere(editPlan(createProject('p', 'k'), 'existing', () => start.existingPlan))).toBe(true)
+  })
+
+  it.each([
+    ['a Change', start],
+    ['a Task added by hand', addTask(same, 't', { name: 'Paint', trade: 'painter', phase: 'finish' })],
+    ['a finished Task whose Change is undone', undone(editTask(start, INSTALL, { status: 'done' }))],
+    ['a Purchase ordered for a Change since undone', undone(editPurchase(start, 'add:f', { status: 'ordered' }))],
+    ['a Quote', addQuote(sub, { id: 'q', subcontractorId: 'acme', price: 10000, taskIds: [INSTALL] })],
+    ['a Permit', permit],
+    ['a Payment', { ...same, payments: paid.payments }],
+  ])('gives way to %s alone', (_, doc) => {
+    expect(startsHere(doc)).toBe(false)
+  })
+
+  it('comes back once every Change is undone, whatever was noted that does not count', () => {
+    expect(startsHere(same)).toBe(true)
+    expect(startsHere(undone(editPurchase(start, 'add:f', { supplier: 'Barn' })))).toBe(true) // never ordered
+    expect(startsHere(undone(decided))).toBe(true)
+    expect(startsHere(sub)).toBe(true)
+  })
+})
 
 describe('each line of Needs attention', () => {
   it('is none for a Project with nothing wrong', () => {

@@ -7,6 +7,9 @@ const lines = (page: Page) => card(page, 'Needs attention').getByRole('listitem'
 const coming = (page: Page) => card(page, 'Coming up').getByRole('listitem').getByRole('link')
 const figures = async (page: Page, title: string) => Object.fromEntries(await card(page, title).locator('dl > div').evaluateAll((all) => all.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!])))
 
+// What keeps the Overview from showing Start here, besides a Change.
+const RECORDED = ['taskOverrides', 'purchaseDetails', 'quotes', 'permits', 'payments']
+
 test.beforeEach(({ page }) => stopClock(page))
 
 test('every figure matches its own screen', async ({ page, projectId, request }) => {
@@ -190,6 +193,26 @@ test('a new Project opens on Start here, whose steps lead to their screens, unti
   }
 })
 
+test('with every Change undone, it still shows a Purchase already ordered, and Start here only with nothing recorded', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const recorded of RECORDED) delete p[recorded]
+    const fridge = { id: 'f', kind: 'fridge', position: { x: 1600, y: 1600 }, width: 576, depth: 480, height: 1120, rotation: 0 }
+    p.proposedPlan = { ...p.existingPlan, appliances: [...p.existingPlan.appliances, fridge] }
+  })
+  await page.goto(projectPath(projectId, 'purchases'))
+  await page.getByLabel('Status of Fridge').selectOption('Ordered')
+  await expect(async () => editProject(request, projectId, (p) => {
+    expect(p.purchaseDetails?.['add:f']?.status).toBe('ordered') // saved by the page
+    p.proposedPlan = p.existingPlan
+  })).toPass({ timeout: 10_000 })
+  await page.goto(projectPath(projectId, 'overview'))
+  await expect(lines(page)).toHaveText(['Purchase Its Change is gone since it was ordered: cancel or return it? Purchases'])
+  await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toHaveCount(0)
+  await editProject(request, projectId, (p) => { delete p.purchaseDetails })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
+})
+
 test('every way of opening a Project leads to the Overview, and Back leaves it', async ({ page, projectId }) => {
   const overview = projectPath(projectId, 'overview')
   await page.goto('/')
@@ -235,7 +258,7 @@ for (const colorScheme of ['light', 'dark'] as const)
 
 for (const colorScheme of ['light', 'dark'] as const)
   test(`Start here in ${colorScheme} mode`, async ({ page, projectId, request }) => {
-    await editProject(request, projectId, (p) => { delete p.proposedPlan })
+    await editProject(request, projectId, (p) => { for (const recorded of ['proposedPlan', ...RECORDED]) delete p[recorded] })
     await page.emulateMedia({ colorScheme })
     await page.goto(projectPath(projectId, 'overview'))
     await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()

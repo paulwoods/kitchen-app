@@ -1,4 +1,5 @@
 import { needsAttention } from './domain/attention.ts'
+import { payments } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
@@ -11,6 +12,10 @@ import { changeName, titled } from './useScreen.tsx'
 import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, permitName, quoteName, taskNotes } from './wording.ts'
 
 // What the Overview says of a Project, worked out from it.
+
+// Whether the Overview shows Start here instead: the Project has no Changes, and nothing recorded that would outlive them.
+export const startsHere = (doc: ProjectDocument) =>
+  [changes, tasks, purchases, quotes, permits, payments].every((list) => !list(doc).length)
 
 // A line of the Overview: what it is about, what it says of it, up to a `date` if it has one, and the screen that has it,
 // with the search or filters that show it there.
