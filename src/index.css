@@ -270,7 +270,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases tr.delivered { background: var(--ok-bg); }
 .purchases tr.returned { color: var(--ink-muted); }
 
-/* The Overview: a line for each thing that needs attention, then the cards. */
+/* The Overview: a line for each thing that needs attention, then the cards, then a line for each thing coming up.
+   A new Project has the steps to follow instead. */
 .overview li { break-inside: avoid; margin-bottom: 4px; border-radius: var(--radius-sm); }
 .overview .serious li { background: var(--danger-bg); color: var(--red); }
 .overview .minor li { background: var(--warn-bg); color: var(--warn-fg); }
@@ -278,6 +279,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .overview li b { color: var(--ink); overflow-wrap: anywhere; }
 .overview li a:hover b { text-decoration: underline; }
 .overview li small { margin-left: auto; color: var(--ink); }
+.start ol { max-width: 80ch; margin: 8px 0; padding-left: 24px; line-height: 1.5; }
+.start li { margin: 8px 0; }
+.start h3 { font-size: 14px; margin: 8px 0; }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-top: 20px; }
 @media (min-width: 1100px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .cards section { padding: 10px 14px; border: 1px solid var(--rule); border-radius: var(--radius); break-inside: avoid; }

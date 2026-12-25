@@ -1,10 +1,13 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, projectPath, saveBusyProject, test } from './fixtures'
+import { deleteProject, editProject, openScreen, projectPath, saveBusyProject, stopClock, test } from './fixtures'
 
 // What each line says is tested in src/overview.test.ts.
-const lines = (page: Page) => page.locator('.overview li a')
 const card = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true })
+const lines = (page: Page) => card(page, 'Needs attention').getByRole('listitem').getByRole('link')
+const coming = (page: Page) => card(page, 'Coming up').getByRole('listitem').getByRole('link')
 const figures = async (page: Page, title: string) => Object.fromEntries(await card(page, title).locator('dl > div').evaluateAll((all) => all.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!])))
+
+test.beforeEach(({ page }) => stopClock(page))
 
 test('every figure matches its own screen', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
@@ -79,17 +82,122 @@ test('a link low on the page opens its screen at the top, and a filter there lea
   expect(await page.evaluate(() => scrollY)).toBe(100)
 })
 
-test('with nothing wrong or nothing at all, it says so', async ({ page, projectId, request }) => {
+test('with nothing wrong and nothing dated, it says so', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const key of Object.keys(p)) if (!['id', 'name', 'schemaVersion', 'existingPlan'].includes(key)) delete p[key]
+    p.proposedPlan = structuredClone(p.existingPlan)
+    p.proposedPlan.cabinets.pop() // its one Change
   })
   await page.goto(projectPath(projectId, 'overview'))
   await expect(page.getByText('Nothing needs attention.')).toBeVisible()
+  await expect(page.getByText('Nothing is overdue, starts or is expected in the next 14 days.')).toBeVisible()
   await expect(lines(page)).toHaveCount(0)
-  await expect(page.getByText('0 of 0 done')).toBeVisible()
+  await expect(coming(page)).toHaveCount(0)
+  await expect(page.getByText('0 of 1 done')).toBeVisible()
   expect(await page.getByRole('progressbar').evaluate((p: HTMLProgressElement) => p.position)).toBe(0)
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText('Nothing needs attention.')).toBeVisible()
+})
+
+test('what is coming up is by date, the overdue first, and each line finds it on its screen', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'overview'))
+  const said = [
+    'Close up Overdue: planned end Dec 31, 2026 Tasks', 'Building rough-in inspection Overdue: planned start Jan 15, 2027 Tasks',
+    'Install Fridge Overdue: planned start Feb 1, 2027 Tasks', 'Fridge Expected Feb 19, 2027 Purchases',
+  ]
+  await expect(coming(page)).toHaveText(said)
+  await expect(page.getByRole('list', { name: 'Overdue' }).getByRole('listitem')).toHaveCount(3)
+  for (const [i, line] of said.entries()) {
+    await coming(page).nth(i).click()
+    await expect(page.locator('.screen-name')).toHaveText(line.split(' ').at(-1)!)
+    await expect(page.locator('tbody th[scope=row] b').filter({ hasText: line.split(/ (?:Overdue|Expected)/)[0] })).toHaveCount(1)
+    await page.goBack()
+    await expect(coming(page)).toHaveCount(said.length)
+  }
+  // As Help says, a red line goes once its Task is Done or has a new date.
+  await coming(page).nth(0).click()
+  await page.getByLabel('Status of Close up').selectOption('Done')
+  await openScreen(page, 'Overview')
+  await expect(coming(page)).toHaveText(said.slice(1))
+  await coming(page).nth(0).click()
+  await page.getByLabel('Start of Building rough-in inspection').fill('2027-02-10')
+  await page.getByLabel('Start of Building rough-in inspection').blur()
+  await openScreen(page, 'Overview')
+  await expect(coming(page)).toHaveText([said[2], 'Building rough-in inspection Starts Feb 10, 2027 Tasks', said[3]])
+})
+
+test.describe('far from Greenwich', () => {
+  for (const [timezoneId, time] of [['Pacific/Kiritimati', '2027-02-19T00:30:00+14:00'], ['Pacific/Honolulu', '2027-02-19T23:30:00-10:00']])
+    test.describe(timezoneId, () => {
+      test.use({ timezoneId })
+      test('today is the date on the device', async ({ page, projectId, request }) => {
+        await page.clock.setFixedTime(new Date(time))
+        await saveBusyProject(request, projectId)
+        await page.goto(projectPath(projectId, 'overview'))
+        await expect(coming(page).last()).toHaveText('Fridge Expected Feb 19, 2027 Purchases') // not yet overdue
+      })
+    })
+})
+
+test('left open overnight, it catches up when the page is come back to', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'overview'))
+  await expect(coming(page).last()).toContainText('Fridge Expected')
+  await page.clock.setFixedTime(new Date('2027-02-20T08:00:00'))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(coming(page).last()).toContainText('Fridge Overdue: expected')
+})
+
+test('a new Project opens on Start here, whose steps lead to their screens, until it has a Change', async ({ page, request }) => {
+  await page.goto('/')
+  await page.getByLabel('Project name', { exact: true }).fill('Start here test')
+  await page.getByRole('button', { name: 'New Project' }).click()
+  await expect(page).toHaveURL(/\/projects\/[^/]+\/overview$/)
+  const id = page.url().split('/').at(-2)!
+  try {
+    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
+    await expect(page.getByRole('region')).toHaveCount(0) // none of the rest
+    const steps = page.locator('main li a')
+    await expect(steps).toHaveText(['Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget', 'Project Packet'])
+    expect(await steps.evaluateAll((all) => all.map((a) => getComputedStyle(a).display))).toEqual(Array(11).fill('inline')) // in their sentences
+    for (const [i, name] of (await steps.allTextContents()).entries()) {
+      await steps.nth(i).click()
+      if (i) await expect(page.locator('.screen-name')).toHaveText(name)
+      else await expect(page).toHaveURL('/')
+      await page.goBack()
+      await expect(steps).toHaveCount(11)
+    }
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await page.locator('.start').evaluate((e) => e.scrollWidth - e.clientWidth), `at ${width}`).toBe(0)
+    }
+
+    const light = { id: 'l', kind: 'light', position: { x: 1600, y: 1600 }, height: 1536 }
+    await expect(async () => editProject(request, id, (p) => (p.proposedPlan = { ...p.existingPlan, utilityPoints: [light] }))).toPass()
+    await page.reload()
+    await expect(card(page, 'Coming up')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toHaveCount(0)
+  } finally {
+    await deleteProject(request, id)
+  }
+})
+
+test('every way of opening a Project leads to the Overview, and Back leaves it', async ({ page, projectId }) => {
+  const overview = projectPath(projectId, 'overview')
+  await page.goto('/')
+  await page.locator(`a[href="${overview}"]`).click()
+  await expect(page).toHaveURL(overview)
+  for (const address of [projectPath(projectId), `${projectPath(projectId)}/`, projectPath(projectId, 'no-such-screen')]) {
+    await page.goto('/help')
+    await page.goto(address)
+    await expect(page).toHaveURL(overview)
+    await expect(page.locator('.screen-name')).toHaveText('Overview')
+    await page.goBack()
+    await expect(page).toHaveURL('/help')
+  }
+  await page.goto(projectPath(projectId, 'budget'))
+  await expect(page.locator('.screen-name')).toHaveText('Budget')
 })
 
 test('it fits any width, and prints cleanly', async ({ page, projectId, request }) => {
@@ -113,6 +221,17 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.emulateMedia({ colorScheme })
     await page.goto(projectPath(projectId, 'overview'))
     await expect(lines(page).first()).toBeVisible()
+    if (page.viewportSize()!.width > 700) await page.setViewportSize({ width: 1440, height: 1000 }) // all of it, where it scrolls in its panel
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page).toHaveScreenshot({ fullPage: true })
+  })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`Start here in ${colorScheme} mode`, async ({ page, projectId, request }) => {
+    await editProject(request, projectId, (p) => { delete p.proposedPlan })
+    await page.emulateMedia({ colorScheme })
+    await page.goto(projectPath(projectId, 'overview'))
+    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await expect(page).toHaveScreenshot({ fullPage: true })
   })

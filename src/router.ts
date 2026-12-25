@@ -19,7 +19,7 @@ export type Route =
   | { name: 'project'; projectId: string; screen: Screen }
   | { name: 'redirect'; to: string }
 
-export const projectPath = (projectId: string, screen: Screen = 'existing') =>
+export const projectPath = (projectId: string, screen: Screen = 'overview') =>
   `/projects/${encodeURIComponent(projectId)}/${screen}`
 
 export function parseRoute(path: string): Route {

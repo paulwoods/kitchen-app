@@ -3,8 +3,8 @@ import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
-import { deleteTask, editTask, inspectionTaskId } from './domain/tasks.ts'
-import { attentionLines, counts } from './overview.ts'
+import { addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
+import { attentionLines, comingUp, counts } from './overview.ts'
 
 const IN = 16
 // The Proposed Plan removes a Wall and adds a fridge.
@@ -68,5 +68,73 @@ it('counts the Tasks and Purchases by status, and the Inspections by result, one
     tasks: { 'not started': 4, 'in progress': 1, blocked: 0, done: 1 },
     purchases: { needed: 0, ordered: 1, delivered: 0, returned: 0 },
     inspections: { pending: 2, passed: 1, failed: 0 },
+  })
+})
+
+describe('Coming up', () => {
+  const TODAY = '2027-01-25' // 14 days on is 2027-02-08, past the month's end
+  const task = (dates: Partial<TaskOverride>) => addTask(decided, 't', { name: 'Paint', trade: 'painter', phase: 'finish', ...dates })
+  const purchase = (details: Parameters<typeof editPurchase>[2]) => editPurchase(decided, 'add:f', details)
+  const said = (doc: typeof decided, today = TODAY) => comingUp(doc, today).map((l) => `${l.overdue ? 'overdue ' : ''}${l.date} ${l.name} ${l.text}`)
+
+  it('is nothing while nothing has a date', () => {
+    expect(comingUp(decided, TODAY)).toEqual([])
+  })
+
+  it.each([
+    ['yesterday', '2027-01-24', ['overdue 2027-01-24 Paint Overdue: planned start']],
+    ['today', '2027-01-25', ['2027-01-25 Paint Starts']],
+    ['14 days on', '2027-02-08', ['2027-02-08 Paint Starts']],
+    ['15 days on', '2027-02-09', []],
+  ])('has a Task with no end that starts %s', (_, start, lines) => {
+    expect(said(task({ start }))).toEqual(lines)
+  })
+
+  it('goes by the end of a Task that has one to call it overdue', () => {
+    expect(said(task({ start: '2027-01-20', end: '2027-01-24' }))).toEqual(['overdue 2027-01-24 Paint Overdue: planned end'])
+    expect(said(task({ end: '2027-01-24' }))).toEqual(['overdue 2027-01-24 Paint Overdue: planned end'])
+    expect(said(task({ start: '2027-01-20', end: '2027-01-25' }))).toEqual([]) // under way, and ends today
+    expect(said(task({ start: '2027-01-25', end: '2027-03-01' }))).toEqual(['2027-01-25 Paint Starts'])
+  })
+
+  it('leaves out a Task that is done, but not one in progress or Blocked', () => {
+    for (const start of ['2027-01-24', '2027-01-26']) {
+      expect(said(task({ start, status: 'done' }))).toEqual([])
+      for (const status of ['in progress', 'blocked'] as const) expect(said(task({ start, status }))).toHaveLength(1)
+    }
+  })
+
+  it.each([
+    ['yesterday', '2027-01-24', ['overdue 2027-01-24 Fridge Overdue: expected']],
+    ['today', '2027-01-25', ['2027-01-25 Fridge Expected']],
+    ['14 days on', '2027-02-08', ['2027-02-08 Fridge Expected']],
+    ['15 days on', '2027-02-09', []],
+  ])('has an ordered Purchase expected %s, until it is delivered or returned', (_, expected, lines) => {
+    expect(said(purchase({ status: 'ordered', expected }))).toEqual(lines)
+    for (const status of ['delivered', 'returned'] as const) expect(said(purchase({ status, expected }))).toEqual([])
+  })
+
+  it('works out when a Purchase is expected from its Lead Time, and calls one never ordered expected but not overdue', () => {
+    expect(said(purchase({ status: 'ordered', ordered: '2027-01-20', leadTime: 14 }))).toEqual(['2027-02-03 Fridge Expected'])
+    expect(said(purchase({ expected: '2027-01-30' }))).toEqual(['2027-01-30 Fridge Expected'])
+    expect(said(purchase({ expected: '2027-01-24' }))).toEqual([])
+  })
+
+  it('counts 14 days across the end of a year and of a leap February', () => {
+    expect(said(task({ start: '2027-01-08' }), '2026-12-25')).toHaveLength(1)
+    expect(said(task({ start: '2027-01-09' }), '2026-12-25')).toEqual([])
+    expect(said(task({ start: '2028-03-05' }), '2028-02-20')).toHaveLength(1)
+    expect(said(task({ start: '2028-03-06' }), '2028-02-20')).toEqual([])
+  })
+
+  it('puts Tasks and Purchases together by date, the overdue first, each with a link that finds it', () => {
+    let doc = editPurchase(task({ start: '2027-02-01' }), 'add:f', { status: 'ordered', expected: '2027-01-28' })
+    doc = editTask(editTask(doc, REMOVE, { start: '2027-01-10', end: '2027-01-12' }), CLOSE_UP, { start: '2027-01-02' })
+    expect(comingUp(doc, TODAY)).toEqual([
+      { overdue: true, date: '2027-01-02', name: 'Close up', text: 'Overdue: planned start', screen: 'tasks', search: '?q=Close+up' },
+      { overdue: true, date: '2027-01-12', name: 'Remove Wall', text: 'Overdue: planned end', screen: 'tasks', search: '?q=Remove+Wall' },
+      { overdue: false, date: '2027-01-28', name: 'Fridge', text: 'Expected', screen: 'purchases', search: '?q=Fridge' },
+      { overdue: false, date: '2027-02-01', name: 'Paint', text: 'Starts', screen: 'tasks', search: '?q=Paint' },
+    ])
   })
 })

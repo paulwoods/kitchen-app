@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
-import { Note, To } from './helpParts.tsx'
+import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ExistingHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
 
@@ -39,17 +39,8 @@ function StartHelp() {
         This app helps you, the Owner-Builder, plan a kitchen remodel and run it as your own general contractor. You draw the kitchen twice, as it is and as you
         want it, and the app works out the rest from the differences.
       </p>
-      <h3>From plans to a finished kitchen</h3>
-      <ol>
-        <li>On the <a href="#projects">Project list</a>, create a Project: one kitchen remodel.</li>
-        <li>Measure your kitchen and draw it on the <To screen="existing" />.</li>
-        <li>Turn the <To screen="proposed" /> into the kitchen you want. Each difference between the two plans becomes a Change, such as a Wall removed or a sink moved.</li>
-        <li>Check every Change on the <To screen="change-plan" />.</li>
-        <li>Compare what your new Cabinets cost from different companies on <To screen="cabinets" />, and choose one.</li>
-        <li>The Changes make your <To screen="tasks" />. Schedule them, then record <To screen="subcontractors" /> and the Quotes they give you.</li>
-        <li>The Changes also make your <To screen="purchases" /> and suggest <To screen="permits" />. Order the one and apply for the other in good time.</li>
-        <li>The accepted Quotes, prices and fees add up in the <To screen="budget" />. Record what you pay there. The <To screen="packet" /> puts the whole Project in one document.</li>
-      </ol>
+      <h3>{STEPS_TITLE}</h3>
+      <Steps link={(id, name) => <a href={`#${id}`}>{name}</a>} />
       <Note>You can go back and edit the plans at any time. The Tasks, Purchases and Permit suggestions follow, and work already done or ordered that no longer matches is flagged in red.</Note>
 
       <h3 id="sidebar">Going from screen to screen</h3>
@@ -141,10 +132,10 @@ function ProjectsHelp() {
       <h3>Create a Project</h3>
       <ol>
         <li>Type a name in <b>Project name</b>.</li>
-        <li>Press <b>New Project</b>. The new Project opens at its empty <To screen="existing" />.</li>
+        <li>Press <b>New Project</b>. The new Project opens on its <To screen="overview" />, which shows you where to start.</li>
       </ol>
       <h3>Open a Project</h3>
-      <p>Press <b>Open</b> beside its name. It opens at its Existing Plan; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
+      <p>Press <b>Open</b> beside its name. It opens on its <To screen="overview" />; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
       <h3>Rename a Project</h3>
       <ol>
         <li>Click its name in the list and type the new one.</li>
@@ -174,7 +165,12 @@ function ProjectsHelp() {
 function OverviewHelp() {
   return (
     <>
-      <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and links to the screens where you can change things.</p>
+      <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and links to the screens where you can change things. Every Project opens on it.</p>
+      <h3>Start here</h3>
+      <p>
+        Until the two plans of a Project differ, there is nothing to report, so the Overview shows <b>Start here</b> instead: the steps <a href="#start">from plans to a finished kitchen</a>, with a link to the screen for each. The rest of
+        the Overview takes its place once the Project has its first Change.
+      </p>
       <h3>See what needs attention</h3>
       <p>
         <b>Needs attention</b> has a line for each thing that is wrong, in the words its own screen uses, with that screen's name at the end. Press a line to go there. Where that screen has a filter that fits, it is already set; press <b>Clear</b> there to see
@@ -192,6 +188,16 @@ function OverviewHelp() {
         <li><b>Tasks</b>: how many are done, such as “12 of 40 done”, and how many have each status. Press a status to see only those <To screen="tasks" />.</li>
         <li><b>Purchases</b>: how many are <b>Needed</b>, <b>Ordered</b> and <b>Delivered</b>. One you returned is not counted.</li>
         <li><b>Permits</b>: how many Inspections have <b>Passed</b>, are <b>Pending</b> or have <b>Failed</b>.</li>
+      </ul>
+      <h3>See what is coming up</h3>
+      <p>
+        <b>Coming up</b> lists the <To screen="tasks" /> that start and the <To screen="purchases" /> expected today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
+        “Nothing is overdue, starts or is expected in the next 14 days.”
+      </p>
+      <ul>
+        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; or a Purchase that is Ordered but hasn't been Delivered by the date it was expected.</li>
+        <li>To clear a red line, set the Task to Done or the Purchase to Delivered, or give it a new date.</li>
+        <li>Only what has a date is listed. A Task already under way, with its end still to come, is not.</li>
       </ul>
       <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> does not include it.</p>
     </>

@@ -65,13 +65,18 @@ export function editPurchase(doc: ProjectDocument, changeId: string, details: Om
   return { ...doc, purchaseDetails: { ...all, [changeId]: { ...next, orderedFor, orderedFrom } } }
 }
 
+// The date some days after another, both `YYYY-MM-DD`; undefined if it is past any the calendar can hold.
+export function daysAfter(date: string, days: number): string | undefined {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10)
+}
+
 // When a Purchase is expected: as recorded, or else its order date plus its Lead Time (unknown if that runs past any
 // date the calendar can hold).
 export function expectedDelivery(p: Purchase): string | undefined {
   if (p.expected || !p.ordered || p.leadTime === undefined) return p.expected
-  const due = new Date(`${p.ordered}T00:00:00Z`)
-  due.setUTCDate(due.getUTCDate() + p.leadTime)
-  return Number.isNaN(due.getTime()) ? undefined : due.toISOString().slice(0, 10)
+  return daysAfter(p.ordered, p.leadTime)
 }
 
 // The install Tasks scheduled before their Purchase is expected, keyed by Task id, mapped to that Purchase. An

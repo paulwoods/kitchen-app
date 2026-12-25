@@ -112,8 +112,12 @@ _Avoid_: Demo (for Remove), move, swap
 ## Running the Project
 
 **Overview**:
-The screen that shows how a whole Project stands: what Needs attention, and the main figures of its Budget, Tasks, Purchases and Permits. It is only to read, is worked out from the Project, and is not part of the Project Packet.
+The screen that shows how a whole Project stands: what Needs attention, the main figures of its Budget, Tasks, Purchases and Permits, and what is Coming up. While the Project has no Changes it shows Start here, the steps of a remodel in order, instead. A Project opens on it. It is only to read, is worked out from the Project, and is not part of the Project Packet.
 _Avoid_: Dashboard, home, summary
+
+**Coming up**:
+The Tasks that start and the Purchases expected in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), or a Purchase ordered but not delivered by the date it was expected.
+_Avoid_: Schedule, agenda, late
 
 **Project Packet**:
 One read-only document holding the whole Project: its three plans, Cabinet Lines, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.

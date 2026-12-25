@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import type { Change } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
@@ -32,6 +33,23 @@ export function ScreenHeader({ project, screen, printTitle, children }: { projec
     </header>
   )
 }
+
+// Today, read again as the page prints or is come back to, in case it was left open overnight.
+export function useToday() {
+  const [today, setToday] = useState(() => new Date())
+  useEffect(() => {
+    const read = () => flushSync(() => setToday(new Date()))
+    window.addEventListener('beforeprint', read)
+    document.addEventListener('visibilitychange', read)
+    return () => {
+      window.removeEventListener('beforeprint', read)
+      document.removeEventListener('visibilitychange', read)
+    }
+  }, [])
+  return today
+}
+// A Date's day on this device, as `YYYY-MM-DD`.
+export const localDay = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 
 // An undo history of the Project document: `record` saves an edit so it can be undone, `buttons` are Undo and Redo, and
 // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) work outside form fields. `onTravel` hears of each Undo or Redo.

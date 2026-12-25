@@ -113,6 +113,10 @@ export async function saveBusyProject(request: APIRequestContext, id: string) {
   })
 }
 
+// The day on which the busy Project has things overdue and things coming up. The Overview goes by today's date, so a test
+// that shows it stops the clock here first.
+export const stopClock = (page: Page) => page.clock.setFixedTime(new Date('2027-02-05T12:00:00'))
+
 // Deletes a Project a test made. The page may still be saving it, which makes the version just read stale (409), so this
 // tries again until it is gone, and fails the test if it never is.
 export async function deleteProject(request: APIRequestContext, id: string) {

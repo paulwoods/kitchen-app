@@ -2,7 +2,7 @@ import { needsAttention } from './domain/attention.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
-import { PURCHASE_STATUSES, purchases } from './domain/purchases.ts'
+import { PURCHASE_STATUSES, daysAfter, expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import { writeFilters } from './filters.ts'
@@ -42,6 +42,30 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
     if (why === 'blocked') return { serious, name: t.name, text: titled(t.status), screen: 'tasks', search: writeFilters({ status: t.status }) }
     return { serious, name: t.name, text: notes(t).filter((n) => n.why === why).map((n) => n.text).join(' '), screen: 'tasks', search: writeFilters({ attention: 'yes' }) }
   })
+}
+
+// A Task starting or a Purchase expected on a `date`, or `overdue` since then, and the search that finds it on its screen.
+export type ComingLine = { overdue: boolean; date: string; name: string; text: string; screen: Screen; search: string }
+export const COMING_DAYS = 14
+
+// What is overdue on the date `today`, then what comes in the next 14 days, each by date.
+export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
+  const last = daysAfter(today, COMING_DAYS)!
+  const soon = (date?: string) => !!date && date >= today && date <= last
+  const line = (overdue: boolean, date: string, name: string, text: string, screen: Screen): ComingLine => ({ overdue, date, name, text, screen, search: writeFilters({ q: name }) })
+  const lines = [
+    ...tasks(doc).filter((t) => t.status !== 'done').flatMap((t) => {
+      const due = t.end ?? t.start
+      if (due && due < today) return [line(true, due, t.name, `Overdue: planned ${t.end ? 'end' : 'start'}`, 'tasks')]
+      return soon(t.start) ? [line(false, t.start!, t.name, 'Starts', 'tasks')] : []
+    }),
+    ...purchases(doc).filter((p) => p.status === 'needed' || p.status === 'ordered').flatMap((p) => {
+      const due = expectedDelivery(p)
+      if (p.status === 'ordered' && due && due < today) return [line(true, due, p.name, 'Overdue: expected', 'purchases')]
+      return soon(due) ? [line(false, due!, p.name, 'Expected', 'purchases')] : []
+    }),
+  ]
+  return lines.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.date.localeCompare(b.date))
 }
 
 const count = <K extends string>(kinds: readonly K[], each: K[]) => Object.fromEntries(kinds.map((k) => [k, each.filter((x) => x === k).length])) as Record<K, number>

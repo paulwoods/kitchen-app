@@ -1,9 +1,10 @@
 import { expect } from '@playwright/test'
-import { test, projectPath, saveProjectWithEveryColour } from './fixtures'
+import { test, projectPath, saveProjectWithEveryColour, stopClock } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
 for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
   test(`${screen || 'projects list'} screen`, async ({ page, projectId }) => {
+    if (screen === 'overview') await stopClock(page)
     if (screen === '') {
       // Other tests' Projects share the database: the list shows only this test's.
       await page.route('/api/projects', async (route) => {

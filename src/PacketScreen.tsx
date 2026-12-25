@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { printLayout } from './domain/print.ts'
@@ -8,7 +7,7 @@ import { tasks } from './domain/tasks.ts'
 import { BudgetList, CabinetList, PermitList, PurchaseList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { dollars, ScreenHeader } from './useScreen.tsx'
+import { dollars, ScreenHeader, useToday } from './useScreen.tsx'
 
 const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
 const LISTS = [
@@ -24,13 +23,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
-  // Read again as it prints, in case the page was left open overnight.
-  const [today, setToday] = useState(() => new Date())
-  useEffect(() => {
-    const before = () => flushSync(() => setToday(new Date()))
-    window.addEventListener('beforeprint', before)
-    return () => window.removeEventListener('beforeprint', before)
-  }, [])
+  const today = useToday()
   const all = tasks(project)
   const { total } = budget(project)
   const figures = [
