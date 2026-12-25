@@ -21,8 +21,8 @@ test('each list has its columns, with money to the right', async ({ page, projec
   await expect(page.locator('.permit-table').first().locator('th').first()).toHaveText('Type')
   await expect(page.getByLabel('Fee of Building Permit B-17')).toHaveCSS('text-align', 'right')
   await page.goto(projectPath(projectId, 'cabinets'))
-  await expect(columns('Cabinets')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', ...Array(2).fill(['Company code', 'List price ($)', 'Sale price ($)', 'Not supplied']).flat()])
-  await expect(columns('Cabinets').nth(6)).toHaveCSS('text-align', 'right')
+  await expect(columns('Cabinets')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Notes', ...Array(2).fill(['Company code', 'List price ($)', 'Sale price ($)', 'Not supplied']).flat()])
+  await expect(columns('Cabinets').nth(7)).toHaveCSS('text-align', 'right')
   await page.goto(projectPath(projectId, 'budget'))
   await expect(columns('Payments')).toHaveText(['Paid for', 'Date', 'Amount', 'Payee', 'Actions'])
   await expect(columns('Budget')).toHaveText(['Change', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed'])
@@ -34,7 +34,7 @@ test('a field looks like text until its row is pointed at or it has the focus, a
   await saveBusyProject(request, projectId)
   for (const [screen, label] of [
     ['purchases', 'Supplier for Cooktop'], ['purchases', 'Quote covering Cooktop'], ['permits', 'Number of Plumbing Permit'], ['permits', 'Notes on the final inspection of Plumbing Permit'],
-    ['cabinets', 'Company code of Tall cabinet from RTA Wood Cabinets, Haven Harbor Shaker'], ['cabinets', 'Style of Cabinets.com, Colonial'], ['budget', 'Allowance for Remove Wall (Kitchen)'],
+    ['cabinets', 'Company code of Tall cabinet from RTA Wood Cabinets, Haven Harbor Shaker'], ['cabinets', 'Notes on Tall cabinet'], ['cabinets', 'Style of Cabinets.com, Colonial'], ['budget', 'Allowance for Remove Wall (Kitchen)'],
   ]) {
     await page.goto(projectPath(projectId, screen))
     const field = page.getByLabel(label, { exact: true })
@@ -171,4 +171,51 @@ test('a Permit prints only the Changes it covers', async ({ page, projectId, req
   await page.emulateMedia({ media: 'print' })
   await page.goto(projectPath(projectId, 'permits'))
   await expect(page.locator('article.permit').first().locator('fieldset label:visible')).toHaveText(['Remove Wall (Kitchen)', 'add:gone (gone)'])
+})
+
+test("a Cabinet's Notes are the same on the Cabinets page and in the plan editor, take several lines, and can be undone", async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const notes = page.getByLabel('Notes on Tall cabinet')
+  const undo = page.getByRole('button', { name: 'Undo' })
+  const inPanel = page.locator('aside').getByRole('textbox', { name: 'Notes', exact: true })
+  const tall = page.locator('.workspace svg g.box.tall-cabinet').first()
+
+  await page.goto(projectPath(projectId, 'change-plan'))
+  const changes = await page.locator('.changes li').allTextContents()
+  await page.goto(projectPath(projectId, 'cabinets'))
+  await notes.click()
+  await page.keyboard.type(' ask about soft-close')
+  await page.keyboard.press('Enter')
+  await expect(undo).toBeDisabled() // Enter only started a new line
+  await page.keyboard.type('filler strip on left ')
+  let done = saved()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel(/^Company code of Tall cabinet from RTA/)).toBeFocused()
+  await done
+  await expect(notes).toHaveValue('ask about soft-close\nfiller strip on left')
+  expect(await notes.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1) // both lines show
+
+  await page.goto(projectPath(projectId, 'change-plan'))
+  await expect(page.locator('.changes li')).toHaveText(changes)
+  await page.goto(projectPath(projectId, 'proposed'))
+  await tall.click()
+  await expect(inPanel).toHaveValue('ask about soft-close\nfiller strip on left')
+  await inPanel.fill('push to open')
+  done = saved()
+  await page.keyboard.press('Tab')
+  await done
+  await page.goto(projectPath(projectId, 'cabinets'))
+  await expect(notes).toHaveValue('push to open')
+
+  await notes.fill('  push to open\n')
+  await page.keyboard.press('Tab')
+  await expect(notes).toHaveValue('push to open') // nothing new, so nothing to undo
+  await expect(undo).toBeDisabled()
+  await notes.fill('')
+  await page.keyboard.press('Tab')
+  await undo.click()
+  await expect(notes).toHaveValue('push to open')
+  await page.getByRole('searchbox').fill('push open')
+  await expect(page.getByRole('status')).toHaveText('1 of 1 Cabinet')
 })

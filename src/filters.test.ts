@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addPayment, setAllowance } from './domain/budget.ts'
 import { addCabinetLine, setCompanyCode } from './domain/cabinetLines.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish, setBoxNotes } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { addTask, editTask } from './domain/tasks.ts'
@@ -73,6 +73,12 @@ describe('matching', () => {
     const d = editPlan(doc, 'proposed', (p) => setBoxFinish(p, 'c1', 'Navy blue'))
     expect(found('cabinets', '?q=navy', d)).toEqual(['add:c1'])
     expect(found('cabinets', '?q=navy')).toEqual([])
+  })
+
+  it('finds a Cabinet by its Notes, on any of their lines', () => {
+    const d = editPlan(doc, 'proposed', (p) => setBoxNotes(p, 'c1', 'filler strip\nask about soft-close'))
+    expect(found('cabinets', '?q=soft-close+filler', d)).toEqual(['add:c1'])
+    expect(found('cabinets', '?q=soft-close')).toEqual([])
   })
 
   it('finds a Cabinet by a company code, and a line of the Budget or a Payment by its name or payee', () => {

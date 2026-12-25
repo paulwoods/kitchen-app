@@ -1,16 +1,17 @@
 import { Fragment, useState } from 'react'
-import { BlurInput, QuietInput } from './BlurInput.tsx'
+import { BlurInput, BlurTextarea, QuietInput } from './BlurInput.tsx'
 import {
   addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied,
 } from './domain/cabinetLines.ts'
 import { formatLength } from './domain/length.ts'
+import { editPlan, setBoxNotes } from './domain/project.ts'
 import { newId } from './id.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
 import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
 // The Cabinets to buy, a row each, priced in every Cabinet Line side by side: the company's code, its list price and its
-// sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it.
+// sale price, with totals. Its Notes are the ones in the plan editor. One can be chosen for the whole kitchen; Purchases and the Budget then follow it.
 export function CabinetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'cabinets')
   const { bar, shows, filtered } = useFilters('cabinets', shown, run)
@@ -32,7 +33,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
             <table className="purchases quiet cabinet-lines" aria-label="Cabinets">
               <thead>
                 <tr>
-                  <th colSpan={5} />
+                  <th colSpan={6} />
                   {lines.map((l) => (
                     <th key={l.id} colSpan={4} scope="colgroup" className={`line ${tint(l.id)}`}>
                       <div className="names">
@@ -48,7 +49,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                   ))}
                 </tr>
                 <tr>
-                  <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th><th>Finish</th>
+                  <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th><th>Finish</th><th>Notes</th>
                   {lines.map((l) => (
                     <Fragment key={l.id}>
                       <th className={`line ${tint(l.id)}`}>Company code</th><th className={`money ${tint(l.id)}`}>List price ($)</th><th className={`money ${tint(l.id)}`}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
@@ -60,6 +61,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                 {rows.filter((r) => shows(r.changeId)).map((r) => (
                   <tr key={r.changeId}>
                     <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
+                    <td className="notes"><BlurTextarea label={`Notes on ${r.name}`} value={r.notes} onCommit={(notes) => run((d) => editPlan(d, 'proposed', (p) => setBoxNotes(p, r.elementId, notes)))} /></td>
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)
@@ -94,7 +96,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
               {lines.length > 0 && (
                 <tfoot>
                   <tr>
-                    <th scope="row" colSpan={5}>Total <small>({TOTAL_COVERS}{filtered && `; ${COUNTS_ALL}`})</small></th>
+                    <th scope="row" colSpan={6}>Total <small>({TOTAL_COVERS}{filtered && `; ${COUNTS_ALL}`})</small></th>
                     {lines.map((l) => {
                       const totals = lineTotals(shown, l)
                       return (

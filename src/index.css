@@ -267,6 +267,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 @media screen { .cabinet-lines .finish { min-width: 140px; } } /* scrolls the table rather than squeeze it to a word a line */
 .cabinet-lines input:read-only:not([type='checkbox']) { border-style: dashed; }
 .cabinet-lines small { font-weight: normal; }
+.cabinet-lines textarea { display: block; resize: none; field-sizing: content; }
+@media screen { .cabinet-lines .notes { min-width: 200px; } .cabinet-lines textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
+.cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The Overview: a line for each thing that needs attention, then the cards, then a line for each thing coming up.
    A new Project has the steps to follow instead. */
@@ -304,7 +307,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
    but for the Cabinet Lines, which are there to compare across: they scroll sideways in their .table-scroll. */
 .quiet { table-layout: fixed; }
 .quiet :is(td, th) { vertical-align: top; }
-.quiet :is(input, select) { width: 100%; max-width: none; text-overflow: ellipsis; }
+.quiet :is(input, select, textarea) { width: 100%; max-width: none; text-overflow: ellipsis; }
 .quiet thead th { vertical-align: bottom; }
 .quiet :is(tbody, tfoot) b { display: block; }
 .purchases .money, .quiet .money input { text-align: right; }
@@ -314,32 +317,32 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .few-columns { --columns: few; } /* these fit in less room than most, */
   .many-columns { --columns: many; } /* and these need more */
   .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
-  .quiet td:not(:has(input, select, button, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
+  .quiet td:not(:has(input, select, textarea, button, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
   .quiet tbody small { padding: 0 7px; }
   .money input:not(:hover, :focus)::-webkit-inner-spin-button { display: none; } /* so a figure ends under its heading */
   .quiet .actions { padding-left: 8px; }
   .quiet .actions button { margin-bottom: 2px; }
-  .quiet :is(input, select) { border-color: transparent; }
-  .quiet :is(input, select):not(.badge) { background-color: transparent; }
+  .quiet :is(input, select, textarea) { border-color: transparent; }
+  .quiet :is(input, select, textarea):not(.badge) { background-color: transparent; }
   .quiet select { appearance: none; padding-right: 20px; background-position: right 10px center, right 6px center; background-size: 4px 4px; background-repeat: no-repeat; }
   .quiet option { background: var(--surface); color: var(--ink); }
   .quiet ::-webkit-calendar-picker-indicator { opacity: 0; }
   .quiet :is(tr:hover input, input:focus-within)::-webkit-calendar-picker-indicator { opacity: 1; }
-  .quiet :is(tr:hover :is(input, select), :is(input, select):focus):not(.badge) { background-color: var(--surface); border-color: var(--rule); }
+  .quiet :is(tr:hover :is(input, select, textarea), :is(input, select, textarea):focus):not(.badge) { background-color: var(--surface); border-color: var(--rule); }
   .quiet :is(tr:hover select, select:focus, select.badge) { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); }
   .quiet .date { position: relative; display: block; }
   .quiet .date:has(input[value='']:not(:focus-within)) { color: transparent; }
   .quiet .date:has(input[value='']:not(:focus-within))::after { content: 'Set date'; position: absolute; inset: 0 auto 0 7px; display: flex; align-items: center; color: var(--ink-muted); pointer-events: none; }
   @media (forced-colors: active) { .quiet .date::after { display: none !important; } } /* there the date's own mm/dd/yyyy can't be hidden */
-  @media (hover: none) { .quiet :is(input, select):not(.badge) { border-bottom-color: var(--rule); } }
+  @media (hover: none) { .quiet :is(input, select, textarea):not(.badge) { border-bottom-color: var(--rule); } }
   @container (max-width: 700px) or ((max-width: 980px) and (not style(--columns: few))) or ((max-width: 1060px) and style(--columns: many)) {
     .quiet, .quiet :is(tbody, tfoot) { display: block; }
     .quiet thead { display: none; }
     .quiet :is(tbody, tfoot) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
     .quiet :is(tbody, tfoot) :is(td, th) { padding: 0; border: 0; }
     .quiet td[data-label]::before { content: attr(data-label); display: block; padding-left: 7px; font-size: 12px; color: var(--ink-soft); }
-    .quiet td:not(:has(input, select, button, .badge)) { padding: 0 7px calc(var(--control-h) / 2 - 10px); }
-    .quiet td[data-label]:not(:has(input, select, button, .badge))::before { padding: 0; margin-bottom: calc(var(--control-h) / 2 - 10px); }
+    .quiet td:not(:has(input, select, textarea, button, .badge)) { padding: 0 7px calc(var(--control-h) / 2 - 10px); }
+    .quiet td[data-label]:not(:has(input, select, textarea, button, .badge))::before { padding: 0; margin-bottom: calc(var(--control-h) / 2 - 10px); }
     .quiet td:empty { display: none; }
     .quiet .money, .quiet .money input { text-align: left; }
     .quiet :is(tbody, tfoot) :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
@@ -532,7 +535,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .workspace aside { width: auto; border: 0; padding: 0; }
   .workspace aside > :not(.changes) { display: none; }
   .tasks { overflow: visible; padding: 0; }
-  input, select { border: 0; padding: 0; min-height: 0; background: none; appearance: none; }
+  input, select, textarea { border: 0; padding: 0; min-height: 0; background: none; appearance: none; }
   /* An unset date prints blank, not mm/dd/yyyy; a set one without its calendar icon. */
   input[type='date'][value=''] { visibility: hidden; }
   ::-webkit-calendar-picker-indicator { display: none; }
@@ -547,6 +550,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet > * { max-width: none; margin: 0; }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
+  .cabinet-lines.quiet :is(td, th) { padding: 4px 2px; }
+  .cabinet-lines.quiet tbody th { white-space: normal; }
+  .cabinet-lines.quiet thead th { letter-spacing: 0; }
+  .cabinet-lines .notes { min-width: 80px; }
   :is(.packet, .tasks) .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
   .packet :is(thead, tr, .quotes), .quiet :is(thead, tr) { break-inside: avoid; } /* headings that can't be split repeat on every page */
   .packet tfoot { display: table-row-group; } /* the total once, not at the foot of every page */

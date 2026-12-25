@@ -6,7 +6,12 @@ export const CabinetsHelp = () => (
   <>
     <p>
       Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width,
-      height and <b>Finish</b>, which is blank if you haven't typed one. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish or a code.
+      height and <b>Finish</b>, which is blank if you haven't typed one. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish, a code or a word in its Notes.
+    </p>
+    <h3>Write Notes while you compare</h3>
+    <p>
+      Type a reminder under <b>Notes</b>, such as “ask about soft-close”. <kbd>Enter</kbd> starts a new line, and the note is saved when you press <kbd>Tab</kbd> or click elsewhere. These are the same <a href="#cabinet-notes">Notes</a> as in the
+      Cabinet's panel on the <To screen="proposed" />: change them in one place and they change in the other. In the <To screen="packet" /> they are in small print under the Cabinet's name. Notes on a Cabinet you are keeping are only on the plan.
     </p>
     <h3>Add a Cabinet Line</h3>
     <p>A Cabinet Line is one company's cabinets in one style. Two styles from the same company are two Cabinet Lines.</p>

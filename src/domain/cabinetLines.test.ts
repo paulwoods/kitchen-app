@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { budget } from './budget.ts'
 import { addCabinetLine, cabinetRows, cabinetLines, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied } from './cabinetLines.ts'
-import { createProject, deleteElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, setBoxCode, setBoxFinish, setBoxName } from './project.ts'
+import { createProject, deleteElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxNotes } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
@@ -21,12 +21,13 @@ doc = addCabinetLine(doc, { id: 'co', company: 'Cabinets.com', style: 'Colonial'
 const line = (d: typeof doc, id = 'hh') => cabinetLines(d).find((l) => l.id === id)!
 
 describe('the Cabinets to price', () => {
-  it('are those added or replaced, by name or kind, with their code, size and Finish', () => {
-    expect(cabinetRows(doc)).toEqual([
-      { changeId: 'replace:b1', name: 'Base cabinet', code: undefined, width: 24 * IN, height: 34.5 * IN, finish: undefined },
-      { changeId: 'add:u1', name: 'Wall cabinet', code: undefined, width: 30 * IN, height: 30 * IN, finish: undefined },
-      { changeId: 'add:u2', name: 'Wall cabinet', code: undefined, width: 30 * IN, height: 30 * IN, finish: undefined },
-      { changeId: 'add:t1', name: 'Pantry', code: 'U2484', width: 24 * IN, height: 84 * IN, finish: 'navy blue' },
+  it('are those added or replaced, by name or kind, with their code, size, Finish and Notes', () => {
+    const noted = editPlan(doc, 'proposed', (p) => setBoxNotes(setBoxNotes(p, 'new', 'level the floor'), 'b2', 'kept, so not listed'))
+    expect(cabinetRows(noted)).toEqual([
+      { changeId: 'replace:b1', elementId: 'new', name: 'Base cabinet', code: undefined, width: 24 * IN, height: 34.5 * IN, finish: undefined, notes: 'level the floor' },
+      { changeId: 'add:u1', elementId: 'u1', name: 'Wall cabinet', code: undefined, width: 30 * IN, height: 30 * IN, finish: undefined },
+      { changeId: 'add:u2', elementId: 'u2', name: 'Wall cabinet', code: undefined, width: 30 * IN, height: 30 * IN, finish: undefined },
+      { changeId: 'add:t1', elementId: 't1', name: 'Pantry', code: 'U2484', width: 24 * IN, height: 84 * IN, finish: 'navy blue' },
     ])
   })
 })

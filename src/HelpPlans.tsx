@@ -230,7 +230,7 @@ export const ExistingHelp = () => (
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
       Click a Cabinet and type reminders under <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by pressing <kbd>Tab</kbd> or
-      clicking anywhere else. Empty the field to remove them.
+      clicking anywhere else. Empty the field to remove them. If the Cabinet is one to buy, its Notes on the Proposed Plan are also on <To screen="cabinets" />, where you can edit them too, and in the <To screen="packet" />.
     </p>
     <Note>Notes are only for you: they never make a Change or a warning, even after the Cabinet is ordered. For real work, change the Cabinet itself or add a Task. A copy of the Cabinet, or a new one that replaces it, starts with no Notes.</Note>
 

@@ -75,7 +75,7 @@ function StartHelp() {
       <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh.</Note>
 
       <h3>Typing in a field</h3>
-      <p>A field on a plan or in a list takes effect when you press <kbd>Enter</kbd> or click elsewhere. On a plan, a red outline means the value can't be used, and the old one still stands.</p>
+      <p>A field on a plan or in a list takes effect when you press <kbd>Enter</kbd> or click elsewhere. In a Cabinet's Notes, <kbd>Enter</kbd> starts a new line instead. On a plan, a red outline means the value can't be used, and the old one still stands.</p>
 
       <h3 id="filters">Finding something in a list</h3>
       <p>

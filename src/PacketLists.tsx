@@ -64,7 +64,7 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
                   const price = linePrice(l, r.changeId)
                   return (
                     <tr key={r.changeId}>
-                      <th scope="row">{r.name}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
+                      <th scope="row">{r.name}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
                       {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
                     </tr>
                   )

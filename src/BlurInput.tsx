@@ -26,6 +26,23 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
   )
 }
 
+// The same for several lines of text, where Enter starts a new one. Space around the text is dropped.
+export function BlurTextarea({ label, value = '', onCommit }: { label: string; value?: string; onCommit: (v: string) => void }) {
+  return (
+    <textarea
+      key={value}
+      aria-label={label}
+      placeholder="–"
+      defaultValue={value}
+      onBlur={(e) => {
+        const text = e.target.value.trim()
+        if (text === value) e.target.value = value
+        else onCommit(text)
+      }}
+    />
+  )
+}
+
 // A date in a table of quiet fields: while empty it reads "Set date", which index.css draws over it.
 export const DateInput = (props: Omit<Props, 'type'>) => <span className="date"><BlurInput type="date" {...props} /></span>
 

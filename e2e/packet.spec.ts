@@ -228,6 +228,25 @@ test('the packet lists each Cabinet Line, the chosen one marked, and its Purchas
   await expect(row(page, 'purchases', 'Tall').locator('td')).toHaveText(['HH-U249024', 'RTA Wood Cabinets, Haven Harbor Shaker', '$841.16', 'Needed', '', '', '', '', ''])
 })
 
+test("the packet prints a Cabinet's Notes under its name in every Cabinet Line, line breaks and all, and nothing where there are none", async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  const names = page.locator('#cabinets tbody th')
+  await expect(names).toHaveText(['Tall cabinet', 'Tall cabinet'])
+  await expect(names.locator('small')).toHaveCount(0)
+  const long = `see https://example.com/${'soft-close-hinges-'.repeat(12)}`
+  await editProject(request, projectId, (p) => { p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet').notes = `ask about soft-close\n${long}` })
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(names.locator('small')).toHaveCount(2)
+  await page.emulateMedia({ media: 'print' })
+  await page.setViewportSize({ width: 720, height: 900 })
+  for (const note of await names.locator('small').all()) {
+    expect(await note.innerText()).toBe(`ask about soft-close\n${long}`)
+    expect(await note.evaluate((e) => parseFloat(getComputedStyle(e).fontSize) < parseFloat(getComputedStyle(e.parentElement!).fontSize))).toBe(true)
+  }
+  expect(await page.locator('#cabinets').evaluate((e) => e.scrollWidth)).toBeLessThanOrEqual(720)
+})
+
 test('the packet lists the Permits suggested, then each Permit with only the Changes it covers', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await page.goto(projectPath(projectId, 'packet'))
