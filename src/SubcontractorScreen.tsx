@@ -65,7 +65,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
-        <section>
+        <section className="few-columns">
           <h2 id="subcontractors">Subcontractors</h2>
           {!subs.length ? <p className="hint">No Subcontractors yet.</p> : (
             <table className="purchases quiet subcontractor-table" aria-labelledby="subcontractors">

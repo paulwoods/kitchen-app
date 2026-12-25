@@ -28,7 +28,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {chosen && <p className="hint">Values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {all.length > 0 && (
-          <section className="wide">
+          <section className="many-columns">
             <table className="purchases quiet purchase-table" aria-label="Purchases">
               <thead>
                 <tr>

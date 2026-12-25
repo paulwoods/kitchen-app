@@ -130,6 +130,14 @@ test('at any width nothing is cut off or scrolls sideways but a table to compare
   }
 })
 
+test('a list stays a table in any window its columns fit', async ({ page, projectId }) => {
+  for (const [screen, width] of [['budget', 1024], ['subcontractors', 1024], ['purchases', 1366]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(projectPath(projectId, screen))
+    await expect(page.locator('.quiet thead').first(), screen).toBeVisible()
+  }
+})
+
 test('on a phone the Cabinet Lines and rival Quotes stay side by side and scroll within themselves', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await editProject(request, projectId, (p) => { for (let i = 0; i < 5; i++) p.quotes.push({ ...p.quotes[1], id: `rival ${i}` }) })

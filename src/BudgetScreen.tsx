@@ -32,7 +32,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
         </label>
-        <section>
+        <section className="few-columns">
           <table className="purchases quiet budget" aria-label="Budget">
             <thead>
               <tr><th>Change</th><th className="money">Allowance ($)</th><th className="money">Expected</th><th className="money">Committed</th><th className="money">Paid</th><th className="money">Still owed</th></tr>
@@ -61,7 +61,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
             </tfoot>
           </table>
         </section>
-        <section>
+        <section className="few-columns">
           <h2 id="payments">Payments</h2>
           {paid.length > 0 && (
             <table className="purchases quiet payment-table" aria-labelledby="payments">

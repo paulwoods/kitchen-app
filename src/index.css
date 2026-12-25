@@ -252,8 +252,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .purchases th, .purchases td { border-bottom: 1px solid var(--grid); padding: 4px 8px; text-align: left; }
 .purchases thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; border-bottom: 1px solid var(--rule); }
-.purchases input { width: 100%; box-sizing: border-box; }
 /* The Cabinet Lines side by side: each one's columns start with a rule, and the chosen one's are tinted. */
+.cabinet-lines .chosen ::placeholder { color: var(--ink-muted); } /* 4.5:1 on the tint */
 .cabinet-lines .line { border-left: 1px solid var(--rule); }
 .purchases.cabinet-lines .chosen { background: var(--ok-bg); }
 .cabinet-lines tbody th, .cabinet-lines .size { white-space: nowrap; }
@@ -271,7 +271,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases tr.returned { color: var(--ink-muted); }
 
 /* A table of quiet fields: each looks like text until its row is pointed at or it has the focus. Every field is there all
-   along, so one click or Tab still reaches it. Where the columns don't fit, each row is a card (`data-label` is its label). */
+   along, so one click or Tab still reaches it. Where the columns don't fit, each row is a card (`data-label` is its label),
+   but for the Cabinet Lines, which are there to compare across: they scroll sideways in their .table-scroll. */
 .quiet { table-layout: fixed; }
 .quiet :is(td, th) { vertical-align: top; }
 .quiet :is(input, select) { width: 100%; max-width: none; text-overflow: ellipsis; }
@@ -281,7 +282,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 @media screen {
   .quiet :is(tbody, tfoot) b { padding: 6px 0; } /* level with the fields */
   :is(section, article):has(> .quiet) { container-type: inline-size; }
-  .wide { --wide: yes; } /* its many columns need more room before they fit */
+  .few-columns { --columns: few; } /* these fit in less room than most, */
+  .many-columns { --columns: many; } /* and these need more */
   .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
   .quiet td:not(:has(input, select, button, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
   .quiet tbody small { padding: 0 7px; }
@@ -301,7 +303,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .quiet .date:has(input[value='']:not(:focus-within))::after { content: 'Set date'; position: absolute; inset: 0 auto 0 7px; display: flex; align-items: center; color: var(--ink-muted); pointer-events: none; }
   @media (forced-colors: active) { .quiet .date::after { display: none !important; } } /* there the date's own mm/dd/yyyy can't be hidden */
   @media (hover: none) { .quiet :is(input, select):not(.badge) { border-bottom-color: var(--rule); } }
-  @container (max-width: 980px) or (style(--wide: yes) and (max-width: 1120px)) {
+  @container (max-width: 700px) or ((max-width: 980px) and (not style(--columns: few))) or ((max-width: 1060px) and style(--columns: many)) {
     .quiet, .quiet :is(tbody, tfoot) { display: block; }
     .quiet thead { display: none; }
     .quiet :is(tbody, tfoot) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
@@ -346,7 +348,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .inspection-table th:nth-child(1) { width: 140px; }
 .inspection-table th:nth-child(2) { width: 210px; }
 .inspection-table th:nth-child(3) { width: 118px; }
-.budget.quiet th:nth-child(n + 2) { width: 130px; }
+.budget.quiet th:nth-child(n + 2) { width: 118px; }
 .payment-table th:is(:nth-child(2), :nth-child(3)) { width: 118px; }
 .payment-table th:nth-child(5) { width: 88px; }
 

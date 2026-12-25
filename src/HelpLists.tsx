@@ -60,7 +60,7 @@ export const TasksHelp = () => (
     <h3 id="schedule">Schedule a Task and track it</h3>
     <p>
       Everything in a Task's row but its name can be changed where it stands. It looks like plain text until you point at the row, when a box appears around each field. On a touch screen, a light line under
-      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled. The other lists work the same way.
+      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled.
     </p>
     <ol>
       <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
@@ -134,7 +134,7 @@ export const SubcontractorsHelp = () => (
 
     <h3>Compare Quotes and accept one</h3>
     <ol>
-      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. “A Task that no longer exists” in a heading is one whose Change went, or that you deleted, after you recorded the Quote.</li>
+      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. If there are too many to fit, they scroll sideways. “A Task that no longer exists” in a heading is one whose Change went, or that you deleted, after you recorded the Quote.</li>
       <li>Press <b>Accept</b> on the one you choose. It is marked <b>Accepted</b>, its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
     </ol>
     <p>
@@ -169,7 +169,8 @@ export const PurchasesHelp = () => (
 
     <h3>Follow an item from needed to delivered</h3>
     <p>
-      Type straight into an item's row; a box appears around each field when you point at it. A field you haven't filled in shows a dash, or <b>Set date</b>.
+      Type straight into an item's row; a box appears around each field when you point at it, or a light line under it on a touch screen. A field you haven't filled in shows a dash, or <b>Set date</b>.
+      In a narrow window, or on a phone, each item is a card with its fields labelled.
     </p>
     <ol>
       <li>When you have chosen it, fill in <b>Item (model/SKU)</b>, <b>Supplier</b> and <b>Price ($)</b>. The price goes into the <To screen="budget" />.</li>

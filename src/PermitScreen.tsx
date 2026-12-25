@@ -32,7 +32,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
-        <section>
+        <section className="few-columns">
           <h2 id="suggested">Suggested</h2>
           <p className="hint">{PERMIT_REMINDER}</p>
           {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p> : (
