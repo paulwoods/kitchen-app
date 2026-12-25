@@ -294,6 +294,7 @@ li.task b { flex: 1; }
   .quiet .date { position: relative; display: block; }
   .quiet .date:has(input[value='']:not(:focus-within)) { color: transparent; }
   .quiet .date:has(input[value='']:not(:focus-within))::after { content: 'Set date'; position: absolute; inset: 0 auto 0 7px; display: flex; align-items: center; color: var(--ink-muted); pointer-events: none; }
+  @media (forced-colors: active) { .quiet .date::after { display: none !important; } } /* there the date's own mm/dd/yyyy can't be hidden */
   @media (hover: none) { .quiet :is(input, select):not(.badge) { border-bottom-color: var(--rule); } }
   @container (max-width: 980px) {
     .quiet, .quiet tbody { display: block; }
@@ -324,7 +325,7 @@ li.task b { flex: 1; }
 .permit .fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .permit .fields label, .permit fieldset label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
 .permit fieldset { margin: 8px 0; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
-.purchases tr.passed { background: var(--ok-bg); }
+.purchases tr.passed, .quiet .note.passed { background: var(--ok-bg); }
 .purchases tr.failed { background: var(--danger-bg); }
 .task.dismissed { color: var(--ink-muted); }
 :is(.budget, .cabinet-lines) tfoot :is(th, td) { border-top: 1px solid var(--ink-soft); font-weight: bold; }

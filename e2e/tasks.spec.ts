@@ -78,6 +78,23 @@ test('at any width no Task is cut off, and without headings every field shows it
   }
 })
 
+test("an Inspection's result shows under its name, passed in green and failed in red", async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    p.permits[0].inspections = { 'rough-in': { result: 'passed' }, framing: { result: 'failed', notes: 'Header too short' } }
+  })
+  await page.goto(projectPath(projectId, 'tasks'))
+  await expect(page.locator('th .note', { hasText: 'Passed' })).toHaveCSS('background-color', 'rgb(232, 245, 233)')
+  await expect(page.locator('th .note', { hasText: 'Failed: Header too short' })).toHaveCSS('color', 'rgb(179, 38, 30)')
+})
+
+test('in forced colours an empty date does not read twice', async ({ page, projectId }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(projectPath(projectId, 'tasks'))
+  const start = page.getByLabel('Start of Remove Drain')
+  await expect(start).toBeVisible()
+  expect(await start.evaluate((e) => getComputedStyle(e.parentElement!, '::after').display)).toBe('none')
+})
+
 test('a touch screen underlines what can be edited', async ({ browser, projectId }) => {
   const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
   const page = await context.newPage()
