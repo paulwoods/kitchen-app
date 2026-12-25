@@ -233,6 +233,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
+.change-plan .ghost :is(.wall, .short-wall) { stroke-linecap: butt; } /* square ends, as wide as the Wall, would fill the gaps */
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
 .arrow { stroke: var(--relocate); }

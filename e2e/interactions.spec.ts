@@ -620,6 +620,15 @@ test("on the Change Plan a Countertop's outline has its Change Kind's colour, an
   await expect(ghost.locator('.countertop-fill')).toHaveCount(1)
 })
 
+test("on the Change Plan a removed Wall's ghost is dashed, with gaps its line ends do not fill, as the Legend says", async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'change-plan'))
+  const wall = page.locator('.workspace > svg g.remove.ghost > .wall')
+  await expect(wall).toHaveCount(1)
+  await expect(wall).toHaveCSS('stroke-dasharray', '24px, 16px')
+  await expect(wall).toHaveCSS('stroke-linecap', 'butt')
+  await expect(page.locator('.legend li', { hasText: 'Faded and dashed' })).toHaveText('Faded and dashed: where a removed, replaced or relocated item stood')
+})
+
 // The panel of the fixture's Kitchen, opened by its name on the plan.
 const openKitchen = async (page: Page) => {
   await page.locator('.workspace > svg .area.space').getByText('Kitchen').last().click()

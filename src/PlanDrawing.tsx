@@ -65,7 +65,7 @@ type PlanContentsProps = {
   children?: ReactNode
 }
 export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
-  // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed or relocated one stood).
+  // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   return (
     <>
@@ -163,7 +163,7 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
   const b = wallPoint(w, o.offset + o.width)
   return (
     <g onPointerDown={onPointerDown} className={`opening ${o.kind}${o.kind === 'door' ? ` ${o.doorType}` : ''}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} className="gap" />
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} strokeDashoffset={o.offset} className="gap" /> {/* a ghost's dashes fall on its ghost Wall's, not in the gaps */}
       {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
       {o.kind === 'door' && <DoorLeaves door={o} w={w} />}
       <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
@@ -326,7 +326,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
       {changePlan && (
         <>
           {Object.entries(CHANGE_KINDS).map(([k, name]) => <li key={k}>{box(`cabinets ${k}`)} {name}</li>)}
-          <li>{box('cabinets remove ghost')} Faded and dashed: where a removed or relocated item stood</li>
+          <li>{box('cabinets remove ghost')} Faded and dashed: where a removed, replaced or relocated item stood</li>
         </>
       )}
     </ul>
