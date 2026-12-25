@@ -125,7 +125,7 @@ export const ExistingHelp = () => (
     <ul>
       <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
-      <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element.</li>
+      <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
       <li>
         If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel instead, or go on to another Plan Element, the old value stays and a message says so, such as
         <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop may give its own reason.
@@ -142,7 +142,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a> and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -227,6 +227,13 @@ export const ExistingHelp = () => (
       serving nothing.
     </p>
 
+    <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
+    <p>
+      Click a Cabinet and type reminders under <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by pressing <kbd>Tab</kbd> or
+      clicking anywhere else. Empty the field to remove them.
+    </p>
+    <Note>Notes are only for you: they never make a Change or a warning, even after the Cabinet is ordered. For real work, change the Cabinet itself or add a Task. A copy of the Cabinet, or a new one that replaces it, starts with no Notes.</Note>
+
     <h3 id="duplicate">Duplicate a Plan Element</h3>
     <p>
       With <b>Select</b> on, double-click a Cabinet, Appliance, Fixture, Opening or Utility Point, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you didn't mean to.
@@ -235,7 +242,7 @@ export const ExistingHelp = () => (
       <li>A Cabinet, Appliance or Fixture's copy goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
       <li>A door or window's copy goes beside it in the same Wall, on whichever side there is room, or else in the nearest free stretch of that Wall.</li>
       <li>A Utility Point's copy goes 6" to its right, or a further 6" along while another is in the way.</li>
-      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
+      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b> or <b>Notes</b> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
       <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</li>
     </ul>
     <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Flooring and Spaces can't be duplicated.</p>
@@ -284,7 +291,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
-        <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed</td></tr>
+        <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed, or start a new line in Notes</td></tr>
         <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel what you are placing or drawing and go back to Select</td></tr>
         <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete what is selected</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo</td></tr>
@@ -355,7 +362,7 @@ export const ProposedHelp = () => (
     <h3>Replace something with a new one</h3>
     <ol>
       <li>Select what you will replace, such as the old fridge.</li>
-      <li>Press <b>Replace</b> in its panel. A new one takes its place, the same in every way, and is selected.</li>
+      <li>Press <b>Replace</b> in its panel. A new one takes its place, the same in every way but without a Cabinet's Notes, and is selected.</li>
       <li>Type the new one's sizes and finish, and move it if you like.</li>
     </ol>
     <p>

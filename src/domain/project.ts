@@ -49,8 +49,9 @@ type BoxOf<K extends BoxKind> = {
 // start, `side` the face it backs onto (+1 is clockwise of the Wall's direction).
 export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: only a label, never a Change, though a
-// different one flags what was ordered or done.
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string }
+// different one flags what was ordered or done. `notes` are the Owner-Builder's reminders about it, of one or more
+// lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
@@ -577,7 +578,7 @@ type Entry = { id: string } & Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
-// value from `after`; a replacement is merged against the original it `replaces`. A new Plan Element or Space is
+// value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
 // always added. An Opening can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
@@ -590,7 +591,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
         if (!b) {
           // a replacement stands in for its original; one whose original is deleted stays, as an Add
           const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
-          return [ob && oa ? merge(ob, oa, e) : e]
+          return [ob && oa ? merge({ ...ob, notes: undefined }, { ...oa, notes: undefined }, e) : e]
         }
         if (a) return [merge(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
@@ -684,12 +685,17 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
 const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'utilityPoints'] as const
 
 // Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
-// same place, carrying a "replaced by" link (`replaces`) back to the original, and takes over its Utility Points.
+// same place but without its notes, carrying a "replaced by" link (`replaces`) back to the original, and takes over its
+// Utility Points.
 // Replacing a replacement keeps the link to the original. Walls are removed or modified, never replaced.
 export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
   if (!key) return plan
-  const swap = (e: Entry) => (e.id === id ? { ...e, id: newId, replaces: e.replaces ?? id } : e)
+  const swap = (e: Entry) => {
+    if (e.id !== id) return e
+    const { notes: _, ...copy } = e
+    return { ...copy, id: newId, replaces: e.replaces ?? id }
+  }
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
   return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) }
 }
@@ -755,7 +761,7 @@ function keepsOut(b: Box, o: Box): boolean {
 }
 
 function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
-  const { replaces: _, name: __, ...copy } = b
+  const { replaces: _, name: __, notes: ___, ...copy } = { notes: undefined, ...b }
   const wall = 'wall' in b ? b.wall : undefined
   const on = wall && plan.walls.find((w) => w.id === wall.wallId)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
@@ -799,7 +805,7 @@ function duplicateUtilityPoint(plan: Plan, u: UtilityPoint, newId: string): Util
 
 // Adds a copy of a Cabinet, Appliance, Fixture, Opening or Utility Point beside it: on its right (a box's, as seen from
 // in front of it), or else its left, or else in the nearest free spot along the same line; a Utility Point's only ever
-// to the right. It has no name, replaces nothing, and neither serves nor is served by anything. With no room, or for any
+// to the right. It has no name or notes, replaces nothing, and neither serves nor is served by anything. With no room, or for any
 // other id, the Plan is left as it was.
 export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
@@ -850,13 +856,14 @@ export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   return updateBox(plan, id, (b) => placeBox(plan, { ...b, ...size } as Box, b.position))
 }
 
-// A finish, name or Cabinet Code is trimmed; a blank one clears it.
-function setBoxText(plan: Plan, id: string, key: 'finish' | 'name' | 'code', text: string): Plan {
+// A finish, name, Cabinet Code or notes are trimmed; a blank one clears it.
+function setBoxText(plan: Plan, id: string, key: 'finish' | 'name' | 'code' | 'notes', text: string): Plan {
   return updateBox(plan, id, (b) => ({ ...b, [key]: text.trim() || undefined }))
 }
 export const setBoxFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'finish', finish)
 export const setBoxName = (plan: Plan, id: string, name: string) => setBoxText(plan, id, 'name', name)
 export const setBoxCode = (plan: Plan, id: string, code: string) => setBoxText(plan, id, 'code', code)
+export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText(plan, id, 'notes', notes)
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 

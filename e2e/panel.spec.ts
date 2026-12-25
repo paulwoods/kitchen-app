@@ -186,3 +186,62 @@ for (const [typed, message] of [['3', []], ['wide', ['Overhang not changed: “w
     await tool.click()
     await expect(field(page, 'Overhang')).toHaveValue(message.length ? '1 1/2"' : '3"')
   })
+
+// By role: the text in a textarea counts as part of the label around it.
+const notes = (page: Page) => page.locator('aside').getByRole('textbox', { name: 'Notes', exact: true })
+for (const screen of ['existing', 'proposed'])
+  test(`a Cabinet's Notes take several lines and are saved on leaving the field on the ${screen} plan`, async ({ page, projectId }) => {
+    await page.goto(projectPath(projectId, screen))
+    await cabinet(page, 0).click()
+    const changes = await page.locator('aside .changes li').count()
+    await notes(page).click()
+    await page.keyboard.type('  soft-close hinges')
+    await page.keyboard.press('Enter')
+    await expect(undo(page)).toBeDisabled() // Enter only started a new line
+    await page.keyboard.type('filler strip on left ')
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+    await page.keyboard.press('Tab')
+    await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
+    await saved
+    await page.reload()
+    await cabinet(page, 0).click()
+    await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
+    await expect(page.locator('aside .changes li')).toHaveCount(changes)
+
+    await notes(page).fill('push to open')
+    await cabinet(page, 1).click()
+    await expect(notes(page)).toHaveValue('')
+    await undo(page).click()
+    await cabinet(page, 0).click()
+    await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
+
+    await page.locator('aside').getByRole('button', { name: /^Duplicate/ }).click()
+    await expect(undo(page)).toBeEnabled()
+    await expect(notes(page)).toHaveValue('') // the copy's
+  })
+
+test('a replacement Cabinet starts with no Notes, and the original keeps its own on the Existing Plan', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click()
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  await notes(page).fill('soft-close hinges')
+  await page.keyboard.press('Tab')
+  await saved
+  await page.goto(projectPath(projectId, 'proposed'))
+  await cabinet(page, 0).click()
+  await expect(notes(page)).toHaveValue('soft-close hinges') // carried there
+  await page.locator('aside').getByRole('button', { name: /^Replace/ }).click()
+  await expect(notes(page)).toHaveValue('')
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click()
+  await expect(notes(page)).toHaveValue('soft-close hinges')
+})
+
+test('an Appliance or Fixture has no Notes field', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  for (const kind of ['appliances', 'fixtures']) {
+    await page.locator(`.workspace svg g.box.${kind}`).first().click()
+    await expect(field(page, 'Finish')).toBeVisible()
+    await expect(notes(page)).toHaveCount(0)
+  }
+})

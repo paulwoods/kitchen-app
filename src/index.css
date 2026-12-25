@@ -72,13 +72,13 @@ button.primary:not(:disabled) { background: var(--main); border-color: var(--mai
 button.primary:hover:not(:disabled) { background: var(--main-strong); border-color: var(--main-strong); }
 button:disabled { color: var(--ink-muted); border-color: var(--rule); cursor: default; }
 button[aria-pressed='true'], button[aria-pressed='true']:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: bold; }
-input, select { font: inherit; color: inherit; padding: 2px 6px; min-height: var(--control-h); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
-input:hover, select:hover { border-color: var(--ink-soft); }
+input, select, textarea { font: inherit; color: inherit; padding: 2px 6px; min-height: var(--control-h); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+input:hover, select:hover, textarea:hover { border-color: var(--ink-soft); }
 ::placeholder { color: var(--placeholder); }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* Colours, the phone menu and a sidebar name fade, on screen only, so that paper never catches one half way. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  a, button, input, select, .import, .palette summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+  a, button, input, select, textarea, .import, .palette summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
   dialog.sidebar[open], .tip { animation: fade-in 0.15s; }
 }
 @keyframes fade-in { from { opacity: 0; } }
@@ -124,6 +124,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace svg.draw { cursor: crosshair; }
 .workspace aside { width: 240px; padding: 12px; overflow-y: auto; }
 .workspace aside label { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; color: var(--ink-soft); }
+.workspace aside textarea { min-height: 72px; resize: vertical; field-sizing: content; }
 .hint { color: var(--ink-soft); }
 
 .wall { stroke: var(--plan-stroke); }

@@ -31,7 +31,7 @@ Putting a Plan Element removed from the Proposed Plan back as it stands on the E
 _Avoid_: Undelete, undo, revert
 
 **Duplicate**:
-A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
+A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name or Notes of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
 _Avoid_: Copy (the Proposed Plan starts as one), clone
 
 **Space**:
@@ -64,6 +64,10 @@ _Avoid_: Unit, cupboard
 **Cabinet Code**:
 The industry catalog code for a Cabinet, such as B24 (Base, 24" wide), W3030 (Wall, 30" wide by 30" high) or SB36 (Sink Base, 36" wide). It is separate from the Owner-Builder's own name for the Cabinet, such as "Pantry left".
 _Avoid_: Standard name, cabinet name, SKU, model number
+
+**Notes**:
+The Owner-Builder's own reminders about a Cabinet, such as "soft-close hinges" or "filler strip on left". Like its name, they are only a label: they never describe work to be done, so they never produce a Change or a warning. They belong to that one Cabinet: neither a Duplicate nor a replacement takes them. An Inspection's notes are something else: what was written down about its result.
+_Avoid_: Comment, description, instructions
 
 **Cabinet Line**:
 One company's cabinets in one style, such as "RTA Wood Cabinets, Haven Harbor Shaker", with that company's own code, list price and sale price for each Cabinet the Project needs. The Owner-Builder compares several; two styles from one company are two Cabinet Lines.

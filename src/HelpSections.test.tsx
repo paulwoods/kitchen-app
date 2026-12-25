@@ -40,6 +40,10 @@ it('explains the message about a value that could not be saved', () => {
   expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
 })
 
+it("explains a Cabinet's Notes", () => {
+  for (const words of ['Write Notes on a Cabinet', 'for a new line', 'never make a Change or a warning', 'starts with no Notes']) expect(text('existing')).toContain(words)
+})
+
 it('explains every Door Type and its buttons', () => {
   for (const { label, hinge, side } of Object.values(DOOR_TYPES)) for (const word of [label, hinge ?? '', side ?? '']) expect(text('existing')).toContain(word)
   expect(text('existing')).toContain('No room to slide this way: the Wall ends 20" from the door.')

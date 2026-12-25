@@ -33,6 +33,7 @@ import {
   snap,
   setBoxCode,
   setBoxName,
+  setBoxNotes,
   setBoxSize,
   setBoxFinish,
   replaceElement,
@@ -474,8 +475,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
-  const textField = (label: string, value: string, set: (t: string) => ProjectDocument, hint?: string) => (
-    <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} reportUnsaved={reportUnsaved} commit={(t) => t.trim() === value || apply(set(t))} />
+  const textField = (label: string, value: string, set: (t: string) => ProjectDocument, hint?: string, multiline?: boolean) => (
+    <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} multiline={multiline} reportUnsaved={reportUnsaved} commit={(t) => t.trim() === value || apply(set(t))} />
   )
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
@@ -706,6 +707,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
+              {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), undefined, true)}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {elementActions(boxName(box))}
             </>
@@ -811,10 +813,10 @@ function SideNumbers({ points, lit, upp }: { points: Point[]; lit: number | null
   })
 }
 
-// Text field that commits on Enter or blur; an invalid entry is flagged and kept for correction. `light` hears whether
+// Text field that commits on Enter or blur (a `multiline` one on blur only: there, Enter starts a new line); an invalid entry is flagged and kept for correction. `light` hears whether
 // it is pointed at or focused; `hint` shows greyed while it is empty; `reportUnsaved` hears of an
 // invalid entry the field goes away with.
-function Field({ label, value, hint, commit, reportUnsaved, light }: { label: string; value: string; hint?: string; commit: (text: string) => boolean; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void }) {
+function Field({ label, value, hint, multiline, commit, reportUnsaved, light }: { label: string; value: string; hint?: string; multiline?: boolean; commit: (text: string) => boolean; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
   const refused = useRef<string | null>(null) // the invalid entry, for `reportUnsaved`
@@ -826,6 +828,7 @@ function Field({ label, value, hint, commit, reportUnsaved, light }: { label: st
     refused.current = ok ? null : text
     if (ok) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
   }
+  const Input = multiline ? 'textarea' : 'input'
   return (
     // Lit while pointed at or focused: leaving one keeps it lit while the other holds.
     <label
@@ -835,7 +838,7 @@ function Field({ label, value, hint, commit, reportUnsaved, light }: { label: st
       }}
     >
       {label}
-      <input
+      <Input
         value={text}
         placeholder={hint}
         aria-invalid={bad}
@@ -845,7 +848,7 @@ function Field({ label, value, hint, commit, reportUnsaved, light }: { label: st
           if (!e.currentTarget.parentElement?.matches(':hover')) light?.(false)
           apply()
         }}
-        onKeyDown={(e) => e.key === 'Enter' && apply()}
+        onKeyDown={(e: { key: string }) => e.key === 'Enter' && !multiline && apply()}
       />
     </label>
   )
