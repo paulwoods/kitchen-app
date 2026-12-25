@@ -475,7 +475,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
-  const textField = (label: string, value: string, set: (t: string) => ProjectDocument, hint?: string, multiline?: boolean) => (
+  const textField = (label: string, value: string, set: (t: string) => ProjectDocument, { hint, multiline }: { hint?: string; multiline?: boolean } = {}) => (
     <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} multiline={multiline} reportUnsaved={reportUnsaved} commit={(t) => t.trim() === value || apply(set(t))} />
   )
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
@@ -699,7 +699,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <>
               <h2>{servedName(plan, box)}</h2>
               {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
-              {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), cabinetCodeHint(cabinet))}
+              {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
               {spaceLine(box.id)}
               {lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
@@ -707,7 +707,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
-              {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), undefined, true)}
+              {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
               {elementActions(boxName(box))}
             </>

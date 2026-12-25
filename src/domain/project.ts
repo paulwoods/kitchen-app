@@ -264,7 +264,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotes)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -576,6 +576,11 @@ function patch<K extends keyof Plan>(plan: Plan, key: K, id: string, change: (e:
 export const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
 type Entry = { id: string } & Record<string, unknown>
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+// A Cabinet but for its notes, which belong to it alone and are no change to it; anything else has none, and is as it was.
+const withoutNotes = <E extends object>(e: E): E => {
+  const { notes: _, ...rest } = e as E & { notes?: string }
+  return rest as unknown as E
+}
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
@@ -591,7 +596,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
         if (!b) {
           // a replacement stands in for its original; one whose original is deleted stays, as an Add
           const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
-          return [ob && oa ? merge({ ...ob, notes: undefined }, { ...oa, notes: undefined }, e) : e]
+          return [ob && oa ? merge(withoutNotes(ob), withoutNotes(oa), e) : e]
         }
         if (a) return [merge(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
@@ -664,10 +669,11 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     const back = Object.fromEntries(
       PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (k === 'openings' && e.wallId === id)))]]),
     ) as unknown as Plan
-    // `e` as the Existing Plan has it, if the removal knocked it loose from `id` (`freed`) and nothing else changed it.
+    // `e` as the Existing Plan has it, if the removal knocked it loose from `id` (`freed`) and nothing else changed it; it keeps the notes it has now.
     const reconnect = <E extends { id: string }>(e: E, olds: E[], loose: (old: E) => boolean, freed: (old: E) => E): E => {
       const old = olds.find((x) => x.id === e.id)
-      return old && loose(old) && same(e, freed(old)) ? old : e
+      if (!old || !loose(old) || !same(withoutNotes(e), withoutNotes(freed(old)))) return e
+      return { ...withoutNotes(old), ...('notes' in e && { notes: e.notes }) }
     }
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, freeStanding)
     const served = new Set(servedElements(back).map((b) => b.id))
@@ -691,11 +697,7 @@ const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'counterto
 export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
   if (!key) return plan
-  const swap = (e: Entry) => {
-    if (e.id !== id) return e
-    const { notes: _, ...copy } = e
-    return { ...copy, id: newId, replaces: e.replaces ?? id }
-  }
+  const swap = (e: Entry) => (e.id === id ? { ...withoutNotes(e), id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
   return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) }
 }
@@ -761,7 +763,7 @@ function keepsOut(b: Box, o: Box): boolean {
 }
 
 function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
-  const { replaces: _, name: __, notes: ___, ...copy } = { notes: undefined, ...b }
+  const { replaces: _, name: __, ...copy } = withoutNotes(b)
   const wall = 'wall' in b ? b.wall : undefined
   const on = wall && plan.walls.find((w) => w.id === wall.wallId)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]

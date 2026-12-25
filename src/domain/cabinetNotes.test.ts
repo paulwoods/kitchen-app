@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedTasks } from './affected.ts'
 import { budget } from './budget.ts'
 import { changes } from './changes.ts'
-import { createProject, drawWall, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxNotes, setBoxSize, type Plan } from './project.ts'
+import { createProject, deleteElement, drawWall, duplicateElement, editPlan, joinWalls, placeElement, proposedPlan, replaceElement, restoreElement, setBoxFinish, setBoxNotes, setBoxSize, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { editTask, tasks } from './tasks.ts'
@@ -71,6 +71,25 @@ describe("a Cabinet's Notes", () => {
     // nor is a replacement's own note taken away with the same one on the original
     const both = editPlan(editPlan(corrected, 'proposed', note('level the floor', 'c2')), 'existing', note(''))
     expect(cabinet(proposedPlan(both), 'c2').notes).toBe('level the floor')
+  })
+
+  it('do not keep a Cabinet from its Wall when that is restored', () => {
+    for (const [was, now] of [['', 'mine'], ['old', 'mine'], ['old', '']]) {
+      const noted = editPlan(existing, 'existing', note(was))
+      const loose = editPlan(editPlan(noted, 'proposed', (p) => deleteElement(p, 'w1')), 'proposed', note(now))
+      const restored = restoreElement(loose, 'w1')
+      expect(changes(restored)).toEqual([])
+      expect(cabinet(proposedPlan(restored)).wall?.wallId).toBe('w1')
+      expect(cabinet(proposedPlan(restored)).notes).toBe(now || undefined)
+    }
+  })
+
+  it('typed on the Proposed Plan do not stop its Wall being joined with another, and are kept', () => {
+    const second = editPlan(existing, 'existing', (p) => placeElement(drawWall(p, 'w2', { x: 160 * IN, y: 0 }, { x: 300 * IN, y: 0 }), 'c2', 'base-cabinet', { x: 220 * IN, y: 20 * IN }))
+    const joined = joinWalls(editPlan(second, 'proposed', note('mine', 'c2')), 'w1', 'end')
+    expect(joined.existingPlan.walls).toHaveLength(1)
+    expect(changes(joined)).toEqual([])
+    expect(cabinet(proposedPlan(joined), 'c2').notes).toBe('mine')
   })
 
   it('survive an export and import', () => {
