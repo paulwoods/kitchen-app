@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BlurInput } from './BlurInput.tsx'
+import { DateInput, QuietInput } from './BlurInput.tsx'
 import { changes, type Change } from './domain/changes.ts'
 import {
   PERMIT_TYPES, addPermit, decidePermit, deletePermit, editPermit, permitSuggestions, permits, recordInspection,
@@ -8,7 +8,7 @@ import {
 import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
 import { cents, changeName, dollarsTyped, Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
-import { PERMIT_REMINDER, permitName } from './wording.ts'
+import { PERMIT_DECISIONS, PERMIT_REMINDER, permitName } from './wording.ts'
 
 // The Permits the Changes probably need, each confirmed or dismissed by the Owner-Builder, and the Permits they
 // record: type, number, dates, fee, the Changes covered and the result of each Inspection. A new Permit starts out
@@ -33,22 +33,33 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
       {header}
       <main className="tasks">
         <section>
-          <h2>Suggested</h2>
+          <h2 id="suggested">Suggested</h2>
           <p className="hint">{PERMIT_REMINDER}</p>
-          {!suggestions.length && <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p>}
-          <ul>
-            {suggestions.map((s) => {
-              const c = named(s.changeId)!
-              const decide = (decision: 'confirmed' | 'dismissed') => run((d) => decidePermit(d, s.changeId, s.decision === decision ? undefined : decision))
-              return (
-                <li key={s.changeId} className={`task ${s.decision ?? ''}`}>
-                  <b>{changeName(c)}</b> — {titled(s.type)} Permit
-                  <button aria-pressed={s.decision === 'confirmed'} onClick={() => decide('confirmed')}>Needs one</button>
-                  <button aria-pressed={s.decision === 'dismissed'} onClick={() => decide('dismissed')}>Dismiss</button>
-                </li>
-              )
-            })}
-          </ul>
+          {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p> : (
+            <table className="purchases quiet suggestion-table" aria-labelledby="suggested">
+              <thead>
+                <tr><th>Change</th><th>Permit</th><th>Decision</th><th className="actions">Actions</th></tr>
+              </thead>
+              <tbody>
+                {suggestions.map((s) => {
+                  const change = changeName(named(s.changeId)!)
+                  const decision = s.decision ?? 'undecided'
+                  const decide = (to: 'confirmed' | 'dismissed') => run((d) => decidePermit(d, s.changeId, s.decision === to ? undefined : to))
+                  return (
+                    <tr key={s.changeId}>
+                      <th scope="row"><b>{change}</b></th>
+                      <td data-label="Permit">{titled(s.type)}</td>
+                      <td data-label="Decision"><span className={`badge ${decision}`}>{PERMIT_DECISIONS[decision]}</span></td>
+                      <td className="actions">
+                        <button aria-label={`Needs one: ${change}`} aria-pressed={s.decision === 'confirmed'} onClick={() => decide('confirmed')}>Needs one</button>{' '}
+                        <button aria-label={`Dismiss: ${change}`} aria-pressed={s.decision === 'dismissed'} onClick={() => decide('dismissed')}>Dismiss</button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
         </section>
         <section>
           <h2>Permits</h2>
@@ -57,18 +68,27 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
             const edit = (change: Parameters<typeof editPermit>[2]) => run((d) => editPermit(d, p.id, change))
             return (
               <article key={p.id} className="permit">
-                <h3>{name}</h3>
-                <div className="fields">
-                  <label>Type <select value={p.type} onChange={(e) => edit({ type: e.target.value as PermitType })}>
-                    <Options of={PERMIT_TYPES} />
-                  </select></label>
-                  <label>Number <BlurInput label={`Number of ${name}`} value={p.number} onCommit={(number) => edit({ number })} /></label>
-                  <label>Applied <BlurInput label={`Application date of ${name}`} type="date" value={p.applied} onCommit={(applied) => edit({ applied })} /></label>
-                  <label>Issued <BlurInput label={`Issue date of ${name}`} type="date" value={p.issued} onCommit={(issued) => edit({ issued })} /></label>
-                  <label>Expires <BlurInput label={`Expiry date of ${name}`} type="date" value={p.expires} onCommit={(expires) => edit({ expires })} /></label>
-                  <label>Fee ($) <BlurInput label={`Fee of ${name}`} type="number" min="0" step="0.01" value={dollarsTyped(p.fee)} onCommit={(v) => edit({ fee: cents(v) })} /></label>
-                  <button className="danger" onClick={() => run((d) => deletePermit(d, p.id))}>Delete</button>
-                </div>
+                <h3 id={p.id}>{name}</h3>
+                <table className="purchases quiet permit-table" aria-labelledby={p.id}>
+                  <thead>
+                    <tr><th>Type</th><th>Number</th><th>Applied</th><th>Issued</th><th>Expires</th><th className="money">Fee ($)</th><th className="actions">Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td data-label="Type">
+                        <select aria-label={`Type of ${name}`} value={p.type} onChange={(e) => edit({ type: e.target.value as PermitType })}>
+                          <Options of={PERMIT_TYPES} />
+                        </select>
+                      </td>
+                      <td data-label="Number"><QuietInput label={`Number of ${name}`} value={p.number} onCommit={(number) => edit({ number })} /></td>
+                      <td data-label="Applied"><DateInput label={`Application date of ${name}`} value={p.applied} onCommit={(applied) => edit({ applied })} /></td>
+                      <td data-label="Issued"><DateInput label={`Issue date of ${name}`} value={p.issued} onCommit={(issued) => edit({ issued })} /></td>
+                      <td data-label="Expires"><DateInput label={`Expiry date of ${name}`} value={p.expires} onCommit={(expires) => edit({ expires })} /></td>
+                      <td data-label="Fee ($)" className="money"><QuietInput label={`Fee of ${name}`} type="number" min="0" step="0.01" value={dollarsTyped(p.fee)} onCommit={(v) => edit({ fee: cents(v) })} /></td>
+                      <td className="actions"><button className="danger" aria-label={`Delete ${name}`} onClick={() => run((d) => deletePermit(d, p.id))}>Delete</button></td>
+                    </tr>
+                  </tbody>
+                </table>
                 <fieldset>
                   <legend>Covers</legend>
                   {!all.length && <span className="hint">No Changes yet.</span>}
@@ -84,7 +104,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
                     </label>
                   ))}
                 </fieldset>
-                <table className="purchases">
+                <table className="purchases quiet inspection-table" aria-label={`Inspections of ${name}`}>
                   <thead>
                     <tr><th>Inspection</th><th>Scheduled</th><th>Result</th><th>Notes</th></tr>
                   </thead>
@@ -93,15 +113,15 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
                       const t = scheduled.find((x) => x.id === inspectionTaskId(p.id, kind))
                       const record = { result: 'pending' as InspectionResult, ...p.inspections?.[kind] }
                       return (
-                        <tr key={kind} className={record.result}>
-                          <th>{titled(kind)}</th>
-                          <td>{t ? (t.start ?? 'Not scheduled: see Tasks') : 'Task deleted'}</td>
-                          <td>
-                            <select aria-label={`Result of the ${kind} inspection of ${name}`} value={record.result} onChange={(e) => run((d) => recordInspection(d, p.id, kind, { ...record, result: e.target.value as InspectionResult }))}>
+                        <tr key={kind}>
+                          <th scope="row"><b>{titled(kind)}</b></th>
+                          <td data-label="Scheduled">{t ? (t.start ?? 'Not scheduled: see Tasks') : 'Task deleted'}</td>
+                          <td data-label="Result">
+                            <select className={`badge ${record.result}`} aria-label={`Result of the ${kind} inspection of ${name}`} value={record.result} onChange={(e) => run((d) => recordInspection(d, p.id, kind, { ...record, result: e.target.value as InspectionResult }))}>
                               <Options of={INSPECTION_RESULTS} />
                             </select>
                           </td>
-                          <td><BlurInput label={`Notes on the ${kind} inspection of ${name}`} value={record.notes} onCommit={(notes) => run((d) => recordInspection(d, p.id, kind, { ...record, notes }))} /></td>
+                          <td data-label="Notes"><QuietInput label={`Notes on the ${kind} inspection of ${name}`} value={record.notes} onCommit={(notes) => run((d) => recordInspection(d, p.id, kind, { ...record, notes }))} /></td>
                         </tr>
                       )
                     })}

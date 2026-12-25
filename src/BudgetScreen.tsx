@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BlurInput } from './BlurInput.tsx'
+import { BlurInput, QuietInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
@@ -15,9 +15,10 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
   const { total, byChange, unlinked } = budget(shown)
   const all = changes(shown)
   const targets = paymentTargets(shown)
+  const paid = payments(shown)
   const figures = (l: CostLine) => (
     <>
-      <td>{dollars(l.expected)}</td><td>{dollars(l.committed)}</td><td>{dollars(l.actual)}</td><td>{dollars(l.owed)}</td>
+      <td data-label="Expected" className="money">{dollars(l.expected)}</td><td data-label="Committed" className="money">{dollars(l.committed)}</td><td data-label="Paid" className="money">{dollars(l.actual)}</td><td data-label="Still owed" className="money">{dollars(l.owed)}</td>
     </>
   )
   const amount = cents(draft.amount || undefined)
@@ -31,43 +32,55 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
         </label>
-        <table className="purchases budget">
-          <thead>
-            <tr><th>Change</th><th>Allowance ($)</th><th>Expected</th><th>Committed</th><th>Paid</th><th>Still owed</th></tr>
-          </thead>
-          <tbody>
-            {all.map((c) => (
-              <tr key={c.id}>
-                <th>{changeName(c)}</th>
-                <td>
-                  <BlurInput
-                    label={`Allowance for ${changeName(c)}`}
-                    type="number" min="0" step="0.01"
-                    value={dollarsTyped(shown.allowances?.[c.id])}
-                    onCommit={(v) => run((d) => setAllowance(d, c.id, cents(v)))}
-                  />
-                </td>
-                {figures(byChange.get(c.id)!)}
-              </tr>
-            ))}
-            {Object.values(unlinked).some(Boolean) && (
-              <tr><th>Not tied to a Change</th><td />{figures(unlinked)}</tr>
-            )}
-          </tbody>
-          <tfoot>
-            <tr><th>Total</th><td />{figures(total)}</tr>
-          </tfoot>
-        </table>
         <section>
-          <h2>Payments</h2>
-          <ul>
-            {payments(shown).map((p) => (
-              <li key={p.id} className="task">
-                <b>{dollars(p.amount)}</b> {p.date} to {p.payee || '?'}, for {paidFor(targets, p.for)}
-                <button className="danger" onClick={() => run((d) => deletePayment(d, p.id))}>Delete</button>
-              </li>
-            ))}
-          </ul>
+          <table className="purchases quiet budget" aria-label="Budget">
+            <thead>
+              <tr><th>Change</th><th className="money">Allowance ($)</th><th className="money">Expected</th><th className="money">Committed</th><th className="money">Paid</th><th className="money">Still owed</th></tr>
+            </thead>
+            <tbody>
+              {all.map((c) => (
+                <tr key={c.id}>
+                  <th scope="row"><b>{changeName(c)}</b></th>
+                  <td data-label="Allowance ($)" className="money">
+                    <QuietInput
+                      label={`Allowance for ${changeName(c)}`}
+                      type="number" min="0" step="0.01"
+                      value={dollarsTyped(shown.allowances?.[c.id])}
+                      onCommit={(v) => run((d) => setAllowance(d, c.id, cents(v)))}
+                    />
+                  </td>
+                  {figures(byChange.get(c.id)!)}
+                </tr>
+              ))}
+              {Object.values(unlinked).some(Boolean) && (
+                <tr><th scope="row"><b>Not tied to a Change</b></th><td className="money" />{figures(unlinked)}</tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr><th scope="row"><b>Total</b></th><td className="money" />{figures(total)}</tr>
+            </tfoot>
+          </table>
+        </section>
+        <section>
+          <h2 id="payments">Payments</h2>
+          {paid.length > 0 && (
+            <table className="purchases quiet payment-table" aria-labelledby="payments">
+              <thead>
+                <tr><th>Paid for</th><th>Date</th><th className="money">Amount</th><th>Payee</th><th className="actions">Actions</th></tr>
+              </thead>
+              <tbody>
+                {paid.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row"><b>{paidFor(targets, p.for)}</b></th>
+                    <td data-label="Date">{p.date}</td>
+                    <td data-label="Amount" className="money">{dollars(p.amount)}</td>
+                    <td data-label="Payee">{p.payee || '?'}</td>
+                    <td className="actions"><button className="danger" aria-label={`Delete the Payment of ${dollars(p.amount)} on ${p.date}`} onClick={() => run((d) => deletePayment(d, p.id))}>Delete</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault()

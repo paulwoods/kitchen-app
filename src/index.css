@@ -218,13 +218,13 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .tasks { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
 .tasks h2 { font-size: 16px; margin: 16px 0 4px; }
 .tasks ul { margin: 0; padding: 0; list-style: none; }
-li.task { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 3px 8px; border-bottom: 1px solid var(--grid); }
 /* Row highlight on hover, tinted over any status colour the row already has. */
-li.task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
-li.task b { flex: 1; }
+.purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
 .task.orphaned { background: var(--warn-bg); }
+.tasks > label { display: inline-block; margin: 8px 0; }
 .tasks form { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .tasks form input { flex: 1; }
+.tasks form select { max-width: 100%; }
 .changes li.active { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
 /* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
 .change-plan .add { --change: var(--add); } .change-plan .remove { --change: var(--remove); } .change-plan .relocate { --change: var(--relocate); }
@@ -244,8 +244,8 @@ li.task b { flex: 1; }
 .tasks form:has(fieldset) { align-items: flex-start; }
 .picks { display: flex; flex-wrap: wrap; gap: 4px 12px; flex-basis: 100%; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 .picks label { display: inline-flex; align-items: center; gap: 4px; }
-.quotes { border-collapse: collapse; margin: 8px 0; }
-.quotes caption { text-align: left; color: var(--ink-soft); padding: 4px 0; white-space: nowrap; }
+.quotes { border-collapse: collapse; margin: 8px 0; min-width: min(100%, 480px); /* room for its caption */ }
+.quotes caption { text-align: left; color: var(--ink-soft); padding: 4px 0; }
 .quotes td { border: 1px solid var(--rule); padding: 6px 8px; vertical-align: top; min-width: 160px; }
 .quotes td.accepted { background: var(--ok-bg); }
 .quotes .note { color: var(--warn-fg); max-width: 240px; margin: 6px 0 0; }
@@ -253,20 +253,19 @@ li.task b { flex: 1; }
 .purchases th, .purchases td { border-bottom: 1px solid var(--grid); padding: 4px 8px; text-align: left; }
 .purchases thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; border-bottom: 1px solid var(--rule); }
 .purchases input { width: 100%; box-sizing: border-box; }
-/* Room for a price, taken from a Quote's long name. */
-@media screen {
-  .purchases input:not([type='checkbox']) { min-width: 72px; }
-  .purchases select { max-width: 150px; }
-}
 /* The Cabinet Lines side by side: each one's columns start with a rule, and the chosen one's are tinted. */
 .cabinet-lines .line { border-left: 1px solid var(--rule); }
 .purchases.cabinet-lines .chosen { background: var(--ok-bg); }
 .cabinet-lines tbody th, .cabinet-lines .size { white-space: nowrap; }
+.cabinet-lines.quiet { table-layout: auto; }
+.cabinet-lines.quiet tfoot small { display: block; }
 .cabinet-lines .names { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cabinet-lines td input:not([type='checkbox']) { min-width: 84px; }
 .cabinet-lines input[type='checkbox'] { width: auto; }
 .cabinet-lines .names input { min-width: 110px; }
-.cabinet-lines input:read-only:not([type='checkbox']) { background: none; border-style: dashed; }
+.cabinet-lines .badge { text-transform: none; letter-spacing: normal; }
+@media screen { .cabinet-lines tbody b { padding: calc(var(--control-h) / 2 - 10px) 0; } }
+.cabinet-lines input:read-only:not([type='checkbox']) { border-style: dashed; }
 .cabinet-lines small { font-weight: normal; }
 .purchases tr.delivered { background: var(--ok-bg); }
 .purchases tr.returned { color: var(--ink-muted); }
@@ -276,11 +275,17 @@ li.task b { flex: 1; }
 .quiet { table-layout: fixed; }
 .quiet :is(td, th) { vertical-align: top; }
 .quiet :is(input, select) { width: 100%; max-width: none; text-overflow: ellipsis; }
-.quiet tbody b { display: block; }
+.quiet thead th { vertical-align: bottom; }
+.quiet :is(tbody, tfoot) b { display: block; }
+.quiet .money, .quiet .money input { text-align: right; }
 @media screen {
-  .quiet tbody b { padding: 6px 0; } /* level with the fields */
-  section:has(> .quiet) { container-type: inline-size; }
+  .quiet :is(tbody, tfoot) b { padding: 6px 0; } /* level with the fields */
+  :is(section, article):has(> .quiet) { container-type: inline-size; }
+  .wide { --wide: yes; } /* its many columns need more room before they fit */
   .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
+  .quiet td:not(:has(input, select, button, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
+  .quiet tbody small { padding: 0 7px; }
+  .money input:not(:hover, :focus)::-webkit-inner-spin-button { display: none; } /* so a figure ends under its heading */
   .quiet .actions { padding-left: 8px; }
   .quiet .actions button { margin-bottom: 2px; }
   .quiet :is(input, select) { border-color: transparent; }
@@ -290,44 +295,66 @@ li.task b { flex: 1; }
   .quiet ::-webkit-calendar-picker-indicator { opacity: 0; }
   .quiet :is(tr:hover input, input:focus-within)::-webkit-calendar-picker-indicator { opacity: 1; }
   .quiet :is(tr:hover :is(input, select), :is(input, select):focus):not(.badge) { background-color: var(--surface); border-color: var(--rule); }
-  .quiet :is(tr:hover select, select:focus, .badge) { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); }
+  .quiet :is(tr:hover select, select:focus, select.badge) { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); }
   .quiet .date { position: relative; display: block; }
   .quiet .date:has(input[value='']:not(:focus-within)) { color: transparent; }
   .quiet .date:has(input[value='']:not(:focus-within))::after { content: 'Set date'; position: absolute; inset: 0 auto 0 7px; display: flex; align-items: center; color: var(--ink-muted); pointer-events: none; }
   @media (forced-colors: active) { .quiet .date::after { display: none !important; } } /* there the date's own mm/dd/yyyy can't be hidden */
   @media (hover: none) { .quiet :is(input, select):not(.badge) { border-bottom-color: var(--rule); } }
-  @container (max-width: 980px) {
-    .quiet, .quiet tbody { display: block; }
+  @container (max-width: 980px) or (style(--wide: yes) and (max-width: 1120px)) {
+    .quiet, .quiet :is(tbody, tfoot) { display: block; }
     .quiet thead { display: none; }
-    .quiet tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
-    .quiet tbody :is(td, th) { padding: 0; border: 0; }
-    .quiet tbody :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
-    .quiet tbody tr:hover > * { background-image: none; }
+    .quiet :is(tbody, tfoot) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
+    .quiet :is(tbody, tfoot) :is(td, th) { padding: 0; border: 0; }
     .quiet td[data-label]::before { content: attr(data-label); display: block; padding-left: 7px; font-size: 12px; color: var(--ink-soft); }
+    .quiet td:not(:has(input, select, button, .badge)) { padding: 0 7px calc(var(--control-h) / 2 - 10px); }
+    .quiet td[data-label]:not(:has(input, select, button, .badge))::before { padding: 0; margin-bottom: calc(var(--control-h) / 2 - 10px); }
+    .quiet td:empty { display: none; }
+    .quiet .money, .quiet .money input { text-align: left; }
+    .quiet :is(tbody, tfoot) :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
+    .quiet tbody tr:hover > * { background-image: none; }
   }
-  @container (max-width: 480px) { .quiet tbody tr { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } } /* the longest Trade fits */
+  @container (max-width: 480px) { .quiet :is(tbody, tfoot) tr { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } } /* the longest Trade fits */
 }
 /* A status as a word on its colour. As a select, the word can be changed. */
 .badge { font-weight: 600; }
 @media screen {
   .badge { border-radius: 999px; background-color: var(--surface-hover); color: var(--ink-soft); }
-  .badge.in-progress { background-color: var(--accent-soft); color: var(--accent); }
-  .badge.blocked { background-color: var(--danger-bg); color: var(--red); }
-  .badge.done { background-color: var(--ok-bg); color: var(--main); }
+  span.badge { display: inline-block; padding: 6px 10px; }
+  .badge:is(.in-progress, .ordered, .confirmed) { background-color: var(--accent-soft); color: var(--accent); }
+  .badge.undecided { background-color: var(--warn-bg); color: var(--warn-fg); }
+  .badge:is(.blocked, .failed) { background-color: var(--danger-bg); color: var(--red); }
+  .badge:is(.done, .delivered, .passed) { background-color: var(--ok-bg); color: var(--main); }
+  :is(.accepted, .chosen) .badge { background-color: var(--surface); } /* on a cell already tinted green */
 }
 .task-table th:is(:nth-child(2), :nth-child(3), :nth-child(4)) { width: 118px; }
 .task-table th:nth-child(5) { width: 150px; }
 .task-table th:nth-child(6) { width: 178px; }
 .task-table th:nth-child(7) { width: 104px; }
 .task-table th:nth-child(8) { width: 88px; }
+.subcontractor-table th:nth-child(4) { width: 124px; }
+.purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 118px; }
+.purchase-table th:nth-child(4) { width: 100px; }
+.purchase-table th:nth-child(5) { width: 110px; }
+.purchase-table th:nth-child(7) { width: 84px; }
+.suggestion-table th:nth-child(2) { width: 140px; }
+.suggestion-table th:nth-child(3) { width: 130px; }
+.suggestion-table th:nth-child(4) { width: 196px; }
+.permit-table th:is(:nth-child(3), :nth-child(4), :nth-child(5)) { width: 118px; }
+.permit-table th:is(:nth-child(1), :nth-child(6)) { width: 130px; }
+.permit-table th:nth-child(7) { width: 88px; }
+.inspection-table th:nth-child(1) { width: 140px; }
+.inspection-table th:nth-child(2) { width: 210px; }
+.inspection-table th:nth-child(3) { width: 118px; }
+.budget.quiet th:nth-child(n + 2) { width: 130px; }
+.payment-table th:is(:nth-child(2), :nth-child(3)) { width: 118px; }
+.payment-table th:nth-child(5) { width: 88px; }
 
 .permit { border-top: 1px solid var(--rule); padding: 6px 0 10px; }
-.permit .fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.permit .fields label, .permit fieldset label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+.permit fieldset label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
 .permit fieldset { margin: 8px 0; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 .purchases tr.passed, .quiet .note.passed { background: var(--ok-bg); }
 .purchases tr.failed { background: var(--danger-bg); }
-.task.dismissed { color: var(--ink-muted); }
 :is(.budget, .cabinet-lines) tfoot :is(th, td) { border-top: 1px solid var(--ink-soft); font-weight: bold; }
 
 .note.affected { color: var(--on-solid); background: var(--red); padding: 1px 6px; border-radius: var(--radius-sm); font-weight: bold; }
@@ -393,8 +420,6 @@ li.task b { flex: 1; }
 :is(.packet .purchases, .quiet) .note:is(.passed, .pending) { color: inherit; }
 :is(.packet .purchases, .quiet) .note.failed { color: var(--red); }
 :is(.packet .purchases, .quiet) .note.affected { color: var(--on-solid); font-weight: bold; }
-.packet .quotes caption { white-space: normal; }
-.packet .quotes { min-width: min(100%, 480px); } /* room for its caption */
 
 /* The Help page: made to be read, so larger and airier than the screens it explains. */
 .help { font-size: 15px; line-height: 1.5; }
@@ -454,9 +479,10 @@ li.task b { flex: 1; }
   a, a:hover { color: inherit; }
   .home, .editor header, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
   .purchases thead th { position: static; }
-  li.task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
-  .import, :is(.projects, .quiet) .actions, :is(.projects, .quiet) thead th:last-child { display: none; }
-  .quiet { font-size: 12px; } /* seven columns on a page held upright */
+  .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
+  .import, :is(.projects, .quiet) .actions, .projects thead th:last-child { display: none; }
+  .quiet { font-size: 12px; } /* so many columns on a page held upright */
+  .quiet [placeholder='–']::placeholder { color: transparent; } /* blank, as an unset date is */
   .quiet :is(td, th) { padding: 4px; }
   .quiet thead th { font-size: 10px; }
   .task-table th:is(:nth-child(2), :nth-child(3)) { width: 86px; }
@@ -464,6 +490,12 @@ li.task b { flex: 1; }
   .task-table th:nth-child(5) { width: 130px; }
   .task-table th:nth-child(6) { width: 142px; }
   .task-table th:nth-child(7) { width: 72px; }
+  .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 82px; }
+  .purchase-table th:is(:nth-child(4), :nth-child(5)) { width: 68px; }
+  .purchase-table th:nth-child(7) { width: 46px; }
+  .purchase-table thead th { letter-spacing: 0; }
+  .purchase-table small { white-space: nowrap; }
+  .budget.quiet th:nth-child(n + 2) { width: 96px; }
   .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; padding: 0; }
   .editor header > :not(h1), .sidebar, .page-header, .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
@@ -477,6 +509,7 @@ li.task b { flex: 1; }
   /* An unset date prints blank, not mm/dd/yyyy; a set one without its calendar icon. */
   input[type='date'][value=''] { visibility: hidden; }
   ::-webkit-calendar-picker-indicator { display: none; }
+  ::-webkit-inner-spin-button { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
   .editor:has(.packet) header { display: none; } /* its cover says whose it is */
   .help { max-width: none; margin: 0; padding: 0; font-size: 11pt; }

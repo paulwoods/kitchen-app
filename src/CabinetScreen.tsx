@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { BlurInput } from './BlurInput.tsx'
+import { BlurInput, QuietInput } from './BlurInput.tsx'
 import {
   addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied,
 } from './domain/cabinetLines.ts'
@@ -26,7 +26,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
         {rows.length > 0 && !lines.length && <p className="hint">Add a Cabinet Line below, one company's cabinets in one style, to price these Cabinets.</p>}
         {(rows.length > 0 || lines.length > 0) && (
           <div className="table-scroll">
-            <table className="purchases cabinet-lines">
+            <table className="purchases quiet cabinet-lines" aria-label="Cabinets">
               <thead>
                 <tr>
                   <th colSpan={4} />
@@ -35,7 +35,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                       <div className="names">
                         <BlurInput label={`Company of ${cabinetLineName(l)}`} required value={l.company} onCommit={(company) => run((d) => renameCabinetLine(d, l.id, { company }))} />
                         <BlurInput label={`Style of ${cabinetLineName(l)}`} required value={l.style} onCommit={(style) => run((d) => renameCabinetLine(d, l.id, { style }))} />
-                        {l === chosen && <span>Chosen</span>}
+                        {l === chosen && <span className="badge done">Chosen</span>}
                         <button aria-label={`${l === chosen ? 'Un-choose' : 'Choose'} ${cabinetLineName(l)}`} onClick={() => run((d) => chooseCabinetLine(d, l === chosen ? undefined : l.id))}>
                           {l === chosen ? 'Un-choose' : 'Choose'}
                         </button>
@@ -48,7 +48,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                   <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th>
                   {lines.map((l) => (
                     <Fragment key={l.id}>
-                      <th className={`line ${tint(l.id)}`}>Company code</th><th className={tint(l.id)}>List price ($)</th><th className={tint(l.id)}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
+                      <th className={`line ${tint(l.id)}`}>Company code</th><th className={`money ${tint(l.id)}`}>List price ($)</th><th className={`money ${tint(l.id)}`}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
                     </Fragment>
                   ))}
                 </tr>
@@ -56,14 +56,14 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.changeId}>
-                    <th scope="row">{r.name}</th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td>
+                    <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td>
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)
                       const cell = `${r.name} from ${cabinetLineName(l)}`
                       // Read-only, not disabled, without a code: Tab from the code just typed still lands on it.
                       const priceField = (field: 'list' | 'sale', label: string) => (
-                        <BlurInput
+                        <QuietInput
                           label={`${label} of ${cell}`} type="number" min="0" step="0.01" readOnly={!l.codes[r.changeId]} title={l.codes[r.changeId] ? undefined : 'Type the company code first'}
                           value={dollarsTyped(price[field])} onCommit={(v) => run((d) => setLinePrice(d, l.id, r.changeId, { [field]: cents(v) }))}
                         />
@@ -73,10 +73,10 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                           {notSupplied ? <td colSpan={3} className={`line ${tint(l.id)}`}>Not supplied</td> : (
                             <>
                               <td className={`line ${tint(l.id)}`}>
-                                <BlurInput label={`Company code of ${cell}`} value={l.codes[r.changeId]} onCommit={(code) => run((d) => setCompanyCode(d, l.id, r.changeId, code))} />
+                                <QuietInput label={`Company code of ${cell}`} value={l.codes[r.changeId]} onCommit={(code) => run((d) => setCompanyCode(d, l.id, r.changeId, code))} />
                               </td>
-                              <td className={tint(l.id)}>{priceField('list', 'List price')}</td>
-                              <td className={tint(l.id)}>{priceField('sale', 'Sale price')}</td>
+                              <td className={`money ${tint(l.id)}`}>{priceField('list', 'List price')}</td>
+                              <td className={`money ${tint(l.id)}`}>{priceField('sale', 'Sale price')}</td>
                             </>
                           )}
                           <td className={tint(l.id)}>
@@ -96,7 +96,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                       const totals = lineTotals(shown, l)
                       return (
                         <Fragment key={l.id}>
-                          <td className={`line ${tint(l.id)}`}>{leftOut(totals)}</td><td className={tint(l.id)}>{dollars(totals.list)} list</td><td colSpan={2} className={tint(l.id)}>{dollars(totals.toPay)} to pay</td>
+                          <td className={`line ${tint(l.id)}`}>{leftOut(totals)}</td><td className={`money ${tint(l.id)}`}>{dollars(totals.list)} <small>list</small></td><td className={`money ${tint(l.id)}`}>{dollars(totals.toPay)} <small>to pay</small></td><td className={tint(l.id)} />
                         </Fragment>
                       )
                     })}

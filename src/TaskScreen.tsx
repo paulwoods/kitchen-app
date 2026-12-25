@@ -34,7 +34,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                 <h2 id={`phase-${phase}`}>{titled(phase)}</h2>
                 <table className="purchases quiet task-table" aria-labelledby={`phase-${phase}`}>
                   <thead>
-                    <tr><th>Task</th><th>Start</th><th>End</th><th>Status</th><th>Subcontractor</th><th>Trade</th><th>Phase</th><th>Actions</th></tr>
+                    <tr><th>Task</th><th>Start</th><th>End</th><th>Status</th><th>Subcontractor</th><th>Trade</th><th>Phase</th><th className="actions">Actions</th></tr>
                   </thead>
                   <tbody>
                     {group.map((t) => (

@@ -12,7 +12,7 @@ import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, PERMIT_REMINDER, TOTAL_COVERS, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -169,8 +169,6 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
   )
 }
 
-const DECISIONS = { confirmed: 'Needs one', dismissed: 'Dismissed' }
-
 export function PermitList({ project }: { project: ProjectDocument }) {
   const all = new Map(changes(project).map((c) => [c.id, c]))
   const suggestions = permitSuggestions(project)
@@ -184,7 +182,7 @@ export function PermitList({ project }: { project: ProjectDocument }) {
         <Table columns={['Change', 'Permit', 'Decision']}>
           <tbody>
             {suggestions.map((s) => (
-              <tr key={s.changeId}><th scope="row">{changeName(all.get(s.changeId)!)}</th><td>{titled(s.type)}</td><td>{s.decision ? DECISIONS[s.decision] : 'Undecided'}</td></tr>
+              <tr key={s.changeId}><th scope="row">{changeName(all.get(s.changeId)!)}</th><td>{titled(s.type)}</td><td>{PERMIT_DECISIONS[s.decision ?? 'undecided']}</td></tr>
             ))}
           </tbody>
         </Table>

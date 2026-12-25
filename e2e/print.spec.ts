@@ -46,6 +46,7 @@ for (const screen of ['proposed', 'change-plan']) {
 }
 
 test('budget prints', async ({ page, projectId }) => {
+  await page.setViewportSize({ width: 720, height: 960 }) // 7.5in by 10in, inside the margins
   await page.goto(projectPath(projectId, 'budget'))
   await expect(page.locator('header h1')).toBeVisible()
   await page.emulateMedia({ media: 'print' })

@@ -62,6 +62,7 @@ export function leftOut({ unpriced, notSupplied }: ReturnType<typeof lineTotals>
 export const TOTAL_COVERS = 'Cabinets only, before tax and shipping'
 
 export const PERMIT_REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
+export const PERMIT_DECISIONS = { confirmed: 'Needs one', dismissed: 'Dismissed', undecided: 'Undecided' }
 export const permitName = (p: Permit) => `${titled(p.type)} Permit${p.number ? ` ${p.number}` : ''}`
 
 // Everything a Payment can be for, by name, keyed `<kind>:<id>`.

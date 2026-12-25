@@ -878,7 +878,7 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await expect(total.nth(2)).toHaveText('$1,201.00 to pay')
   await page.getByLabel('Not supplied: Left from City, Shaker').check()
   await expect(page.getByLabel('Company code of Left from City, Shaker')).toHaveCount(0)
-  await expect(total.nth(3)).toHaveText('2 Cabinets not priced, 1 not supplied')
+  await expect(total.nth(4)).toHaveText('2 Cabinets not priced, 1 not supplied')
   // A blank style is refused, and the old one put back.
   await type('Style of City, Shaker', ' ')
   await expect(page.getByLabel('Style of City, Shaker')).toHaveValue('Shaker')

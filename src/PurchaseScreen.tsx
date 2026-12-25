@@ -1,8 +1,9 @@
-import { BlurInput } from './BlurInput.tsx'
+import { DateInput, QuietInput } from './BlurInput.tsx'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
+import { Notes } from './PacketLists.tsx'
 import { cents, dollarsTyped, Options, useScreen, type ScreenProps } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
 
@@ -27,52 +28,51 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {chosen && <p className="hint">Values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {all.length > 0 && (
-          <table className="purchases">
-            <thead>
-              <tr>
-                <th>Purchase</th><th>Item (model/SKU)</th><th>Supplier</th><th>Price ($)</th><th>Status</th><th>Ordered</th><th>Lead Time (days)</th><th>Expected</th><th>Delivered</th><th>Covered by Quote</th>
-              </tr>
-            </thead>
-            <tbody>
-              {all.map((p) => (
-                <tr key={p.changeId} className={`${p.status}${affected.has(p.changeId) ? ' affected' : ''}`}>
-                  <th>
-                    {p.name}
-                    {affected.has(p.changeId) && <p className="note affected">{affectedPurchase(p)}</p>}
-                  </th>
-                  <td><BlurInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} /></td>
-                  <td><BlurInput label={`Supplier for ${p.name}`} value={typed(p.changeId)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
-                  <td>
-                    <BlurInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />
-                  </td>
-                  <td>
-                    <select aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.changeId, { status: e.target.value as PurchaseStatus })}>
-                      <Options of={PURCHASE_STATUSES} />
-                    </select>
-                  </td>
-                  <td><BlurInput label={`Order date of ${p.name}`} type="date" value={p.ordered} onCommit={(ordered) => set(p.changeId, { ordered })} /></td>
-                  <td>
-                    <BlurInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={p.leadTime === undefined ? undefined : String(p.leadTime)} onCommit={(v) => set(p.changeId, { leadTime: whole(v) })} />
-                  </td>
-                  <td>
-                    <BlurInput label={`Expected delivery of ${p.name}`} type="date" value={p.expected} onCommit={(expected) => set(p.changeId, { expected })} />
-                    {!p.expected && expectedDelivery(p) && <small> due {expectedDelivery(p)}</small>}
-                  </td>
-                  <td><BlurInput label={`Delivery of ${p.name}`} type="date" value={p.delivered} onCommit={(delivered) => set(p.changeId, { delivered })} /></td>
-                  <td>
-                    <select aria-label={`Quote covering ${p.name}`} value={p.quoteId ?? ''} onChange={(e) => set(p.changeId, { quoteId: e.target.value || undefined })}>
-                      <option value="">None</option>
-                      {quotes(shown).map((q) => (
-                        <option key={q.id} value={q.id}>
-                          {coveringQuote(shown, q)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+          <section className="wide">
+            <table className="purchases quiet purchase-table" aria-label="Purchases">
+              <thead>
+                <tr>
+                  <th>Purchase</th><th>Item (model/SKU)</th><th>Supplier</th><th className="money">Price ($)</th><th>Status</th><th>Ordered</th><th>Lead Time (days)</th><th>Expected</th><th>Delivered</th><th>Covered by Quote</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {all.map((p) => (
+                  <tr key={p.changeId} className={affected.has(p.changeId) ? 'affected' : undefined}>
+                    <th scope="row"><b>{p.name}</b>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                    <td data-label="Item (model/SKU)"><QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} /></td>
+                    <td data-label="Supplier"><QuietInput label={`Supplier for ${p.name}`} value={typed(p.changeId)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
+                    <td data-label="Price ($)" className="money">
+                      <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />
+                    </td>
+                    <td data-label="Status">
+                      <select className={`badge ${p.status}`} aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.changeId, { status: e.target.value as PurchaseStatus })}>
+                        <Options of={PURCHASE_STATUSES} />
+                      </select>
+                    </td>
+                    <td data-label="Ordered"><DateInput label={`Order date of ${p.name}`} value={p.ordered} onCommit={(ordered) => set(p.changeId, { ordered })} /></td>
+                    <td data-label="Lead Time (days)">
+                      <QuietInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={p.leadTime === undefined ? undefined : String(p.leadTime)} onCommit={(v) => set(p.changeId, { leadTime: whole(v) })} />
+                    </td>
+                    <td data-label="Expected">
+                      <DateInput label={`Expected delivery of ${p.name}`} value={p.expected} onCommit={(expected) => set(p.changeId, { expected })} />
+                      {!p.expected && expectedDelivery(p) && <small> due {expectedDelivery(p)}</small>}
+                    </td>
+                    <td data-label="Delivered"><DateInput label={`Delivery of ${p.name}`} value={p.delivered} onCommit={(delivered) => set(p.changeId, { delivered })} /></td>
+                    <td data-label="Covered by Quote">
+                      <select aria-label={`Quote covering ${p.name}`} value={p.quoteId ?? ''} onChange={(e) => set(p.changeId, { quoteId: e.target.value || undefined })}>
+                        <option value="">None</option>
+                        {quotes(shown).map((q) => (
+                          <option key={q.id} value={q.id}>
+                            {coveringQuote(shown, q)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
         )}
       </main>
     </div>

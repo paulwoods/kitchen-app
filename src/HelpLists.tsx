@@ -12,7 +12,7 @@ export const CabinetsHelp = () => (
     <p>A Cabinet Line is one company's cabinets in one style. Two styles from the same company are two Cabinet Lines.</p>
     <ol>
       <li>At the foot of the page, type the <b>Company</b> and the <b>Style</b>.</li>
-      <li>Press <b>Add Cabinet Line</b>. It gets columns of its own, beside any others.</li>
+      <li>Press <b>Add Cabinet Line</b>. It gets columns of its own, beside any others. Where they don't all fit, the table scrolls sideways.</li>
     </ol>
     <p>To correct a company or style, type over it at the top of its columns. Neither can be left empty.</p>
 
@@ -34,7 +34,7 @@ export const CabinetsHelp = () => (
 
     <h3>Choose a Cabinet Line</h3>
     <p>
-      Press <b>Choose</b> above its columns. It is then the one for the whole kitchen, in place of any other. The Purchase of each Cabinet you gave a company code takes that code on <To screen="purchases" />, with the company, style and
+      Press <b>Choose</b> above its columns. It is then marked <b>Chosen</b> and is the one for the whole kitchen, in place of any other. The Purchase of each Cabinet you gave a company code takes that code on <To screen="purchases" />, with the company, style and
       price to pay, and the <To screen="budget" /> counts that price. If you change a price here, they follow. Press <b>Un-choose</b> to go back to none.
     </p>
     <Note>An item you have already ordered keeps the values it was ordered with, whatever you change or choose here.</Note>
@@ -60,7 +60,7 @@ export const TasksHelp = () => (
     <h3 id="schedule">Schedule a Task and track it</h3>
     <p>
       Everything in a Task's row but its name can be changed where it stands. It looks like plain text until you point at the row, when a box appears around each field. On a touch screen, a light line under
-      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled.
+      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled. The other lists work the same way.
     </p>
     <ol>
       <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
@@ -135,7 +135,7 @@ export const SubcontractorsHelp = () => (
     <h3>Compare Quotes and accept one</h3>
     <ol>
       <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. “A Task that no longer exists” in a heading is one whose Change went, or that you deleted, after you recorded the Quote.</li>
-      <li>Press <b>Accept</b> on the one you choose. Its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
+      <li>Press <b>Accept</b> on the one you choose. It is marked <b>Accepted</b>, its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
     </ol>
     <p>
       <b>“Bob's accepted Quote already covers Close up.”</b> means that another accepted Quote includes one of these Tasks, and you can't pay twice for the same work. Withdraw that Quote first.
@@ -152,7 +152,7 @@ export const SubcontractorsHelp = () => (
 
     <h3 id="print-tasks">Print one Subcontractor's Tasks</h3>
     <p>
-      Press <b>Print Tasks</b> beside their name. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
+      Press <b>Print Tasks</b> in their row. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
       yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included.
     </p>
   </>
@@ -168,6 +168,9 @@ export const PurchasesHelp = () => (
     </p>
 
     <h3>Follow an item from needed to delivered</h3>
+    <p>
+      Type straight into an item's row; a box appears around each field when you point at it. A field you haven't filled in shows a dash, or <b>Set date</b>.
+    </p>
     <ol>
       <li>When you have chosen it, fill in <b>Item (model/SKU)</b>, <b>Supplier</b> and <b>Price ($)</b>. The price goes into the <To screen="budget" />.</li>
       <li>When you order it, change its Status from <b>Needed</b> to <b>Ordered</b> and fill in the order date under <b>Ordered</b>.</li>
@@ -219,7 +222,7 @@ export const PermitsHelp = () => (
     </p>
     <ol>
       <li>Ask your building authority. The app doesn't know the local rules, so its suggestions are only a guide.</li>
-      <li>Press <b>Needs one</b> or <b>Dismiss</b> for each. Press the same button again to undo your choice.</li>
+      <li>Press <b>Needs one</b> or <b>Dismiss</b> for each. <b>Undecided</b> under Decision then becomes <b>Needs one</b> or <b>Dismissed</b>. Press the same button again to undo your choice.</li>
     </ol>
 
     <h3>Record a Permit</h3>
@@ -243,7 +246,7 @@ export const PermitsHelp = () => (
     <p><b>“Task deleted”</b> means you deleted the Inspection's Task. Only Undo on the Tasks screen can bring it back.</p>
 
     <h3>Delete a Permit</h3>
-    <p>Press <b>Delete</b> beside its details. Its three Inspections go from Tasks too. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+    <p>Press <b>Delete</b> at the end of its details. Its three Inspections go from Tasks too. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
   </>
 )
 
@@ -287,10 +290,10 @@ export const BudgetHelp = () => (
       <li>Press <b>Record Payment</b>.</li>
     </ol>
     <p>
-      “Record a Quote, Purchase or Permit first” shows when there is nothing to pay for yet. A Payment reads “to ?” if you left out who you paid, and “something since deleted” if
+      “Record a Quote, Purchase or Permit first” shows when there is nothing to pay for yet. A Payment shows “?” under Payee if you left out who you paid, and “something since deleted” if
       what it was for is gone; the money is still counted as paid.
     </p>
     <h3>Correct a Payment</h3>
-    <p>Press <b>Delete</b> beside it and record it again. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+    <p>Press <b>Delete</b> in its row and record it again. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
   </>
 )

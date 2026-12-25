@@ -65,18 +65,26 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
     <div className="editor">
       {header}
       <main className="tasks">
-        <h2>Subcontractors</h2>
-        {!subs.length && <p className="hint">No Subcontractors yet.</p>}
-        <ul>
-          {subs.map((s) => (
-            <li key={s.id} className="task">
-              <b>{s.name}</b>
-              <span>{s.contact}</span>
-              <span>{s.trades.map(titled).join(', ')}</span>
-              <button onClick={() => printTasks(s.id)}>Print Tasks</button>
-            </li>
-          ))}
-        </ul>
+        <section>
+          <h2 id="subcontractors">Subcontractors</h2>
+          {!subs.length ? <p className="hint">No Subcontractors yet.</p> : (
+            <table className="purchases quiet subcontractor-table" aria-labelledby="subcontractors">
+              <thead>
+                <tr><th>Subcontractor</th><th>Contact</th><th>Trades</th><th className="actions">Actions</th></tr>
+              </thead>
+              <tbody>
+                {subs.map((s) => (
+                  <tr key={s.id}>
+                    <th scope="row"><b>{s.name}</b></th>
+                    <td data-label="Contact">{s.contact}</td>
+                    <td data-label="Trades">{s.trades.map(titled).join(', ')}</td>
+                    <td className="actions"><button aria-label={`Print Tasks for ${s.name}`} onClick={() => printTasks(s.id)}>Print Tasks</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -102,28 +110,30 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
         <h2>Quotes</h2>
         {!groups.length && <p className="hint">No Quotes yet.</p>}
         {groups.map(({ covers, group }) => (
-          <table key={group[0].id} className="quotes">
-            <caption>{covers}</caption>
-            <tbody>
-              <tr>
-                {group.map((q) => (
-                  <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
-                    <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
-                    <div>{dollars(q.price)}</div>
-                    {q.accepted ? (
-                      <>
-                        <span>Accepted</span> <button onClick={() => run((d) => withdrawQuote(d, q.id))}>Withdraw</button>
-                      </>
-                    ) : (
-                      <button onClick={() => accept(q)}>Accept</button>
-                    )}
-                    {refusal?.id === q.id && <p className="note">{refusal.reason}</p>}
-                    {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+          <div key={group[0].id} className="table-scroll">
+            <table className="quotes">
+              <caption>{covers}</caption>
+              <tbody>
+                <tr>
+                  {group.map((q) => (
+                    <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
+                      <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
+                      <div>{dollars(q.price)}</div>
+                      {q.accepted ? (
+                        <>
+                          <span className="badge done">Accepted</span> <button onClick={() => run((d) => withdrawQuote(d, q.id))}>Withdraw</button>
+                        </>
+                      ) : (
+                        <button onClick={() => accept(q)}>Accept</button>
+                      )}
+                      {refusal?.id === q.id && <p className="note">{refusal.reason}</p>}
+                      {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
         ))}
         <form
           onSubmit={(e) => {

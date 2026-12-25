@@ -66,6 +66,53 @@ export async function editProject(request: APIRequestContext, id: string, edit: 
   expect((await request.put(`/api/projects/${id}`, { data: { version, project } })).ok()).toBe(true)
 }
 
+const WALL = 'remove:1aade525-9949-435a-b13d-10cda3b7ed5c'
+const FRIDGE = 'replace:ea1ad585-900b-4824-bc84-d3b283722534'
+const HOOD = 'modify:94272488-2c83-4b3c-b7f7-0bd753c0320c'
+const [ENGINEER, DEMO] = ['212bdf12-3c91-44bc-8351-13a7bd510964', 'fced1b29-86ea-485a-838a-6f8babdedfb4']
+export const LONG_ITEM = 'RF28R7351SR/AA_counter_depth_stainless_with_the_ice_maker_on_the_left'
+
+const TALL = 'add:10f6d05e-5114-483f-9db5-fd108f11cf10' // the one Cabinet the fixture adds
+const CABINET_LINES = [
+  { id: 'hh', company: 'RTA Wood Cabinets', style: 'Haven Harbor Shaker', codes: { [TALL]: 'HH-U249024' }, prices: { 'HH-U249024': { list: 131432, sale: 84116 } }, notSupplied: [] },
+  { id: 'co', company: 'Cabinets.com', style: 'Colonial', codes: {}, prices: {}, notSupplied: [TALL] },
+]
+
+// A Project with something of everything the lists can tell, every warning among it.
+export async function saveBusyProject(request: APIRequestContext, id: string) {
+  await saveProjectWithEveryColour(request, id) // makes the Wall removed load-bearing after it was taken out, and replaces the fridge
+  await editProject(request, id, (p) => {
+    p.subcontractors[0].contact = '555-0100'
+    p.quotes[0].accepted = true // for the Wall, which is assigned to the demo guys
+    p.quotes.push({ id: 'rival', subcontractorId: DEMO, price: 750050, taskIds: p.quotes[0].taskIds })
+    p.quotes.push({ id: 'other', subcontractorId: ENGINEER, price: 10000, taskIds: ['manual:gone', `${WALL}/Framing`] })
+    p.permits[0].inspections = { 'rough-in': { result: 'failed', notes: 'Header too short' } }
+    Object.assign(p.taskOverrides, {
+      [`${WALL}/Close up`]: { name: 'Close up', trade: 'drywall', phase: 'close-up', status: 'blocked', start: '2026-12-30', end: '2026-12-31' },
+      [`${FRIDGE}/Install Fridge`]: { name: 'Install Fridge', trade: 'appliance installer', phase: 'install', status: 'in progress', start: '2027-02-01' },
+      'add:gone/Install Sink': { name: 'Install Sink', trade: 'plumber', phase: 'install', status: 'done', doneFor: 'as it was' },
+    })
+    p.purchaseDetails = {
+      [FRIDGE]: { status: 'ordered', item: LONG_ITEM, supplier: 'Appliance Barn', price: 189999, ordered: '2027-01-20', leadTime: 30, quoteId: p.quotes[0].id, orderedFor: 'as it was' },
+      'add:gone': { status: 'delivered', item: 'Farm sink', expected: '2027-01-05', delivered: '2027-01-04' },
+    }
+    for (const kind of ['outlet', 'gas']) p.proposedPlan.utilityPoints.push({ id: `new-${kind}`, kind, position: { x: 1600, y: 1400 } })
+    p.permitDecisions['add:new-outlet'] = 'dismissed'
+    Object.assign(p.permits[0], { number: 'B-17', applied: '2027-01-03', issued: '2027-01-10', expires: '2028-01-10', fee: 25050, changeIds: [WALL, 'add:gone'] })
+    p.taskOverrides[`permit:${p.permits[0].id}/rough-in`] = { name: 'Building rough-in inspection', trade: 'building authority', phase: 'inspection', start: '2027-01-15' }
+    p.taskOverrides[`permit:${p.permits[0].id}/final`] = null
+    p.cabinetLines = CABINET_LINES
+    p.cabinetLineId = 'hh'
+    p.contingency = 10
+    p.allowances = { [HOOD]: 40000 }
+    p.payments = [
+      { id: 'a', date: '2027-01-02', amount: 300000, payee: 'load bearing people', for: { quoteId: p.quotes[0].id } },
+      { id: 'b', date: '2027-01-11', amount: 25050, payee: '', for: { permitId: p.permits[0].id } },
+      { id: 'c', date: '2027-01-12', amount: 500, payee: 'Barn', for: { purchaseId: 'gone' } },
+    ]
+  })
+}
+
 // Deletes a Project a test made. The page may still be saving it, which makes the version just read stale (409), so this
 // tries again until it is gone, and fails the test if it never is.
 export async function deleteProject(request: APIRequestContext, id: string) {
