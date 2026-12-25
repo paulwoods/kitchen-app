@@ -2,13 +2,11 @@ import { test as base, expect, type APIRequestContext, type Page } from '@playwr
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
+// The Project document under test: the real "test 1" plan plus a gapped in-line Wall pair
+// (864 + 48-unit gap + 384 on the same centreline at y=1920) that the Join button offers on.
 // JSON import attributes aren't passed through consistently, so read the fixture the plain way.
 const fixture = JSON.parse(readFileSync(new URL('./kitchen-project.json', import.meta.url), 'utf-8'))
 
-// The Project document under test: the real "test 1" plan plus a gapped in-line Wall pair
-// (864 + 48-unit gap + 384 on the same centreline at y=1920) that the Join button offers on.
-export const GAP_A = 'e2e00000-0000-4000-8000-000000000001'
-export const GAP_B = 'e2e00000-0000-4000-8000-000000000002'
 const NORTH_WALL = 'c61d8a40-2937-4bb4-a471-5088e111f2fa'
 const REMOVED_WALL = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
 export const projectPath = (id: string, screen = '') => `/projects/${id}/${screen}`.replace(/\/$/, '')

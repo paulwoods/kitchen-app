@@ -4,6 +4,7 @@ import { test, deleteProject, editProject, projectPath, planToClient, saveProjec
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await expect(page.locator('.workspace svg').first()).toBeVisible()
+  await expect(page.locator('.workspace svg .wall').first()).toHaveCSS('cursor', 'move')
   // The first gapped Wall sits in clear plan at x 80..944, y 1920: its centre selects it.
   const at = await planToClient(page, 512, 1920)
   await page.mouse.click(at.x, at.y)

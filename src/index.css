@@ -70,7 +70,7 @@ a:hover { text-decoration-color: currentColor; }
 button { font: inherit; padding: 2px 10px; min-height: var(--control-h); cursor: pointer; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); transition: background-color 0.1s, border-color 0.1s; }
 button:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--ink-soft); }
 button:disabled { color: var(--ink-muted); border-color: var(--rule); cursor: default; }
-button[aria-pressed='true'], button[aria-pressed='true']:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+button[aria-pressed='true'], button[aria-pressed='true']:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: bold; }
 input, select { font: inherit; color: inherit; padding: 2px 6px; min-height: var(--control-h); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 input:hover, select:hover { border-color: var(--ink-soft); }
 ::placeholder { color: var(--placeholder); }
@@ -95,7 +95,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* Outside the editor the page itself scrolls, so the bar sticks to the window. */
 #root > .page { min-height: 100vh; padding: var(--gap); }
 #root > .page > .left-bar { position: sticky; top: var(--gap); height: calc(100vh - 2 * var(--gap)); }
-.workspace svg { flex: 1; background: var(--sheet); user-select: none; border-radius: var(--radius); border: 1px solid var(--rule); }
+.workspace svg { flex: 1; background: var(--sheet); user-select: none; touch-action: none; border-radius: var(--radius); border: 1px solid var(--rule); }
 .workspace svg.draw { cursor: crosshair; }
 .workspace aside { width: 240px; padding: 8px 10px; overflow-y: auto; }
 .workspace aside label { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; color: var(--ink-soft); }
@@ -103,7 +103,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 
 .wall { stroke: var(--plan-stroke); }
 .wall.selected { stroke: var(--select); }
-.select .wall { cursor: pointer; }
 .preview { stroke: var(--select); stroke-dasharray: 24 16; }
 .snap { fill: var(--select); pointer-events: none; }
 .dim { text-anchor: middle; fill: var(--plan-dim); pointer-events: none; }
@@ -171,7 +170,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace aside .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .too-tall, .no-room { margin: 0 0 10px; color: var(--warn-fg); }
 .workspace svg.panning { cursor: grabbing; }
-.workspace svg { touch-action: none; }
 .utility circle { stroke-width: 8; fill: var(--plan-utility-fill); }
 .utility .mark { font-size: 96px; font-weight: 600; text-anchor: middle; pointer-events: none; }
 .plumbing circle { stroke: var(--plan-plumbing); } .plumbing .mark { fill: var(--plan-plumbing); }
@@ -261,7 +259,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchases tr.failed { background: var(--danger-bg); }
 .task .note.failed { color: var(--red); }
 .task.dismissed { color: var(--ink-muted); }
-button[aria-pressed='true'] { font-weight: bold; }
 :is(.budget, .cabinet-lines) tfoot :is(th, td) { border-top: 1px solid var(--ink-soft); font-weight: bold; }
 
 .note.affected { color: var(--on-solid); background: var(--red); padding: 1px 6px; border-radius: var(--radius-sm); font-weight: bold; }
@@ -388,8 +385,7 @@ button[aria-pressed='true'] { font-weight: bold; }
   .purchases thead th { position: static; }
   .task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
   .import, .projects .actions, .projects th:last-child { display: none; }
-  .editor { padding: 0; gap: 0; }
-  .editor { display: block; height: auto; }
+  .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; padding: 0; }
   .editor header > :not(h1), .left-bar, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
   .workspace, .page { display: block; }
