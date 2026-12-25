@@ -185,6 +185,7 @@ test("a Cabinet's Notes are the same on the Cabinets page and in the plan editor
   const tall = page.locator('.workspace svg g.box.tall-cabinet').first()
 
   await page.goto(projectPath(projectId, 'change-plan'))
+  await page.locator('.changes li').first().waitFor() // allTextContents doesn't wait
   const changes = await page.locator('.changes li').allTextContents()
   await page.goto(projectPath(projectId, 'cabinets'))
   await notes.click()
