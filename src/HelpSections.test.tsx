@@ -67,7 +67,7 @@ it.each(Object.entries({
     'is expected', 'rough-in inspection', 'Its accepted Quote is from',
   ],
   subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', AFFECTED_QUOTE],
-  purchases: ['Item (model/SKU)', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?'],
+  purchases: ['Item (model/SKU)', 'Open', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?'],
   permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
   budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted'],
   cabinets: ['Notes', 'starts a new line', 'Add Cabinet Line', 'Company', 'Style', 'Finish', 'Finished sides', 'Left and right', 'SKU', 'Link', 'Open', 'Edit', 'Type an http or https address.', 'List price ($)', 'Sale price ($)', 'Not supplied', 'not priced', 'before tax and shipping', 'Choose', 'Un-choose', 'Delete'],

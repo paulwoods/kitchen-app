@@ -163,7 +163,7 @@ test('each list prints whole on a letter page', async ({ page, projectId, reques
     await page.emulateMedia({ media: 'print' })
     expect(await page.evaluate(() => document.documentElement.scrollWidth), screen).toBeLessThanOrEqual(720)
     for (const heading of await page.locator('.quiet thead th:not(.actions, .sku-link)').all()) await expect(heading, screen).toBeVisible()
-    for (const link of await page.locator('.sku-link > *').all()) await expect(link).toBeHidden() // nothing to open on paper
+    for (const link of await page.locator('.sku-link > *, .purchase-table a').all()) await expect(link).toBeHidden() // nothing to open on paper
     for (const actions of await page.locator('.quiet .actions').all()) await expect(actions, screen).toBeHidden()
     await page.emulateMedia({ media: 'screen' })
   }

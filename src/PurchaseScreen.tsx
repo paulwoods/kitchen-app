@@ -5,14 +5,14 @@ import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { Notes } from './PacketLists.tsx'
 import { useFilters } from './useFilters.tsx'
-import { cents, dollarsTyped, Options, useScreen, type ScreenProps } from './useScreen.tsx'
+import { cents, dollarsTyped, Options, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
 
 // The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
 // works it out from the order date and Lead Time. One ordered for a Change since altered or gone is flagged, and
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
-// Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces.
+// Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces; its Item has the SKU's link beside it.
 export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const { bar, shows } = useFilters('purchases', shown, run)
@@ -43,7 +43,20 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                 {listed.map((p) => (
                   <tr key={p.changeId} className={affected.has(p.changeId) ? 'affected' : undefined}>
                     <th scope="row"><b>{p.name}</b>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
-                    <td data-label="Item (model/SKU)"><QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} /></td>
+                    <td
+                      data-label="Item (model/SKU)"
+                      onBlur={(e) => {
+                        // Tab from an Item just typed: Open, which was next, is gone, so the focus goes on to the Supplier.
+                        const next = e.relatedTarget
+                        const supplier = e.currentTarget.nextElementSibling?.querySelector('input')
+                        if (next && e.currentTarget.contains(next)) setTimeout(() => !next.isConnected && document.activeElement === document.body && supplier?.focus())
+                      }}
+                    >
+                      <div className="item">
+                        <QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} />
+                        {p.link && <WebLink href={p.link} label={`Open the page for ${p.name}`}>Open</WebLink>}
+                      </div>
+                    </td>
                     <td data-label="Supplier"><QuietInput label={`Supplier for ${p.name}`} value={typed(p.changeId)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
                     <td data-label="Price ($)" className="money">
                       <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />

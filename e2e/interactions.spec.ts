@@ -1006,6 +1006,78 @@ test("a SKU links to the company's page for it, typed once for every Cabinet wit
   await expect(open('Left')).toHaveCount(0)
 })
 
+test("a Purchase shows the link of its Item's SKU, and keeps it once ordered", async ({ page, projectId, request, context }) => {
+  await context.route('https://rta.example/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>HH-U24</h1>' }))
+  const [PAGE, NEW] = ['https://rta.example/hh-u24', 'https://rta.example/new']
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets = [{ ...tall, id: 'one', code: 'U2484' }, { ...tall, id: 'two', code: 'U2490' }, { ...tall, id: 'old', code: 'U2496' }]
+    p.cabinetLines = [
+      { id: 'l', company: 'RTA', style: 'Harbor', codes: { 'add:one': 'HH-U24', 'add:two': 'HH-U24', 'add:old': 'HH-U24' }, prices: {}, links: { 'HH-U24': PAGE }, notSupplied: [] },
+      { id: 'm', company: 'City', style: 'Shaker', codes: { 'add:one': 'BAD' }, prices: {}, links: { BAD: 'javascript:alert(1)' }, notSupplied: [] },
+    ]
+    p.purchaseDetails = { 'add:old': { status: 'ordered', orderedFrom: { item: 'HH-U24', supplier: 'RTA, Harbor' } } } // ordered before links were kept
+  })
+  await page.goto(projectPath(projectId, 'purchases'))
+  const links = page.locator('main table a')
+  const open = (code: string) => page.getByRole('link', { name: `Open the page for Tall ${code}`, exact: true })
+  const item = (code: string) => page.getByLabel(`Item for Tall ${code}`, { exact: true })
+  const choose = async (name: string) => {
+    await openScreen(page, 'Cabinets')
+    await page.getByRole('button', { name, exact: true }).click()
+    await openScreen(page, 'Purchases')
+    await expect(item('U2484')).toBeVisible()
+  }
+  await expect(item('U2484')).toHaveAttribute('placeholder', '–')
+  await expect(links).toHaveCount(0) // no Cabinet Line chosen
+
+  await choose('Choose RTA, Harbor')
+  await expect(links).toHaveText(['Open', 'Open'])
+  await expect(open('U2496')).toHaveCount(0)
+  await expect(page.locator('main .note')).toHaveCount(0)
+  await expect(open('U2484')).toHaveAttribute('href', PAGE)
+  const [popup] = await Promise.all([context.waitForEvent('page'), open('U2484').click()])
+  await expect(popup.locator('h1')).toHaveText('HH-U24')
+  expect(await popup.evaluate(() => window.opener)).toBeNull()
+  await popup.close()
+
+  // An Item typed has no link, and Tab from it goes on to the Supplier; cleared, it has it again.
+  await item('U2484').fill('Mine')
+  await page.keyboard.press('Tab')
+  await expect(open('U2484')).toHaveCount(0)
+  await expect(page.getByLabel('Supplier for Tall U2484')).toBeFocused()
+  await item('U2484').fill('')
+  await page.keyboard.press('Enter')
+  await expect(open('U2484')).toHaveAttribute('href', PAGE)
+  await item('U2484').focus()
+  await page.keyboard.press('Tab')
+  await expect(open('U2484')).toBeFocused()
+
+  // Ordered, it keeps its address; the other follows the Cabinet Line.
+  await page.getByLabel('Status of Tall U2484').selectOption('ordered')
+  await openScreen(page, 'Cabinets')
+  await page.getByRole('button', { name: 'Edit the link of Tall cabinet from RTA, Harbor' }).first().click()
+  await page.getByLabel('Link of Tall cabinet from RTA, Harbor', { exact: true }).fill(NEW)
+  await page.keyboard.press('Enter')
+  await openScreen(page, 'Purchases')
+  await expect(open('U2490')).toHaveAttribute('href', NEW)
+  await expect(open('U2484')).toHaveAttribute('href', PAGE)
+  await expect(page.locator('main .note')).toHaveCount(0)
+
+  await openScreen(page, 'Project Packet')
+  const inPacket = page.locator('#purchases td a')
+  await expect(inPacket).toHaveText(['HH-U24', 'HH-U24'])
+  expect(await inPacket.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual([PAGE, NEW])
+  await expect(page.locator('#purchases')).not.toContainText('rta.example')
+
+  await choose('Choose City, Shaker')
+  await expect(links).toHaveCount(1)
+  await expect(open('U2484')).toHaveAttribute('href', PAGE)
+  await page.getByLabel('Status of Tall U2484').selectOption('needed')
+  await expect(item('U2484')).toHaveAttribute('placeholder', 'BAD')
+  await expect(links).toHaveCount(0) // an imported address that isn't a web address
+})
+
 test("a Cabinet's Finish shows on the Cabinets page, where it is searched but not edited", async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')

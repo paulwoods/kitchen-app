@@ -40,7 +40,7 @@ export const CabinetsHelp = () => (
     </ol>
     <p>
       Only web addresses, which start with http or https, can be used. For anything else a message such as <b>“Link not changed: “abc” can't be used here. Type an http or https address.”</b> shows, and the link stays as it was. In
-      the <To screen="packet" /> the SKU itself is the link. A Cabinet marked <b>Not supplied</b> shows no link, but has it again if you take the tick away. When you print this page, the links are left out.
+      the <To screen="packet" /> the SKU itself is the link. If you choose the Cabinet Line, the link is on <To screen="purchases" /> too. A Cabinet marked <b>Not supplied</b> shows no link, but has it again if you take the tick away. When you print this page, the links are left out.
     </p>
 
     <h3>Compare the totals</h3>
@@ -209,6 +209,10 @@ export const PurchasesHelp = () => (
     <p>
       A Cabinet's Item, Supplier and Price show in grey what the Cabinet Line chosen on <To screen="cabinets" /> says, and the Budget counts that price. Type over one to use your own; empty the field to
       go back to the grey one. Once the item is no longer Needed, the grey values stay as they were when you ordered it. Set it back to Needed and they follow the chosen Cabinet Line again.
+    </p>
+    <p>
+      If you gave the SKU a <a href="#sku-link">link</a> on <To screen="cabinets" />, <b>Open</b>, beside or under the grey Item, opens the company's page in a new tab, so you can go straight there to order. The link can't be typed or changed here. Like the grey values, it stays as it
+      was when you ordered. An Item you typed yourself has no link; empty the field to have it back. In the <To screen="packet" /> the Item itself is the link. When you print this page, the links are left out.
     </p>
 
     <h3>When a Quote includes the item</h3>

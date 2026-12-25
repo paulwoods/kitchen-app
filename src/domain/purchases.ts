@@ -1,4 +1,4 @@
-import { fromChosenLine, type FromLine } from './cabinetLines.ts'
+import { fromChosenLine, webAddress, type FromLine } from './cabinetLines.ts'
 import { changeSnapshots, changes } from './changes.ts'
 import { BOXES, type ProjectDocument } from './project.ts'
 import { label, tasks, type Task } from './tasks.ts'
@@ -26,8 +26,9 @@ export type PurchaseDetails = {
 }
 
 // A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.
-// An `orphaned` one was ordered for a Change that no longer exists.
-export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus; orphaned?: true }
+// `link` is the company's page for an Item that comes from a Cabinet Line. An `orphaned` one was ordered for a Change that
+// no longer exists.
+export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus; link?: string; orphaned?: true }
 
 const isNeeded = (p: PurchaseDetails) => (p.status ?? 'needed') === 'needed'
 // At or past ordered, and not sent back.
@@ -38,6 +39,13 @@ export const isOrdered = (p: PurchaseDetails) => p.status === 'ordered' || p.sta
 const lineValues = (doc: ProjectDocument, changeId: string, d: PurchaseDetails = {}) =>
   isNeeded(d) ? fromChosenLine(doc, changeId) : d.orderedFrom
 const typed = (d: PurchaseDetails = {}): PurchaseDetails => Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))
+// The two together. The link is the Cabinet Line's Item's, so one typed has none; it is checked again, as a Project file
+// can hold any address.
+const recorded = (doc: ProjectDocument, changeId: string): PurchaseDetails & { link?: string } => {
+  const d = doc.purchaseDetails?.[changeId]
+  const from = lineValues(doc, changeId, d)
+  return { ...from, ...typed(d), link: d?.item === undefined ? webAddress(from?.link) : undefined }
+}
 
 // Every Purchase of the Project: derived from its Changes, never stored, with the Owner-Builder's details on top;
 // then those ordered for a Change since gone, so they can be cancelled or returned. Small materials (wire, pipe,
@@ -45,10 +53,10 @@ const typed = (d: PurchaseDetails = {}): PurchaseDetails => Object.fromEntries(O
 export function purchases(doc: ProjectDocument): Purchase[] {
   const current = changes(doc)
     .filter((c) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring'))
-    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...lineValues(doc, c.id, doc.purchaseDetails?.[c.id]), ...typed(doc.purchaseDetails?.[c.id]) }))
+    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...recorded(doc, c.id) }))
   const gone = Object.entries(doc.purchaseDetails ?? {})
     .filter(([id, d]) => isOrdered(d) && !current.some((p) => p.changeId === id))
-    .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? d.orderedFrom?.item ?? 'Purchase', status: 'needed', ...d.orderedFrom, ...typed(d), orphaned: true }))
+    .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? d.orderedFrom?.item ?? 'Purchase', status: 'needed', ...recorded(doc, changeId), orphaned: true }))
   return [...current, ...gone]
 }
 

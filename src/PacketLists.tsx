@@ -158,7 +158,7 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
               return (
                 <tr key={p.changeId}>
                   <th scope="row">{p.name}{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
-                  <td>{p.item}</td><td>{p.supplier}</td><td className="money">{$(p.price)}</td><td><Badge status={p.status} /></td>
+                  <td>{p.link ? <WebLink href={p.link}>{p.item}</WebLink> : p.item}</td><td>{p.supplier}</td><td className="money">{$(p.price)}</td><td><Badge status={p.status} /></td>
                   <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
                   <td>{quote && coveringQuote(project, quote)}</td>
                 </tr>

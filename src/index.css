@@ -371,6 +371,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .task-table th:nth-child(8) { width: 88px; }
 .subcontractor-table th:nth-child(4) { width: 124px; }
 .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 118px; }
+.purchase-table .item { display: flex; flex-wrap: wrap; align-items: center; } /* the link goes under the field rather than cut a SKU short */
+.purchase-table .item input { flex: 1 1 100px; min-width: 0; }
+.purchase-table .item a { padding: 0 7px; }
 .purchase-table th:nth-child(4) { width: 100px; }
 .purchase-table th:nth-child(5) { width: 110px; }
 .purchase-table th:nth-child(7) { width: 84px; }
@@ -526,6 +529,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .purchase-table th:nth-child(7) { width: 46px; }
   .purchase-table thead th { letter-spacing: 0; }
   .purchase-table small { white-space: nowrap; }
+  .purchase-table .item a { display: none; } /* nothing to open on paper */
   .budget.quiet th:nth-child(n + 2) { width: 96px; }
   .permit fieldset :is(input, label:has(:not(:checked))) { display: none; } /* only what it covers, as no tick prints */
   .filtered { margin: 0 0 8px; }

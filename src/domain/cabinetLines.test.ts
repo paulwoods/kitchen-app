@@ -96,7 +96,8 @@ describe('the link of a SKU', () => {
     const later = setSkuLink(ordered, 'hh', 'add:u1', PAGE)
     expect(changes(later)).toEqual(changes(ordered))
     expect(affectedPurchases(later)).toEqual(affectedPurchases(ordered))
-    expect(purchases(later)).toEqual(purchases(ordered))
+    const butLinks = (x: typeof doc) => purchases(x).map((p) => ({ ...p, link: undefined }))
+    expect(butLinks(later)).toEqual(butLinks(ordered))
   })
 })
 
@@ -195,6 +196,58 @@ describe('Purchases with a chosen Cabinet Line', () => {
   it('keep their values when their Cabinet is gone after ordering', () => {
     const gone = editPlan(editPurchase(d, 'add:u1', { status: 'ordered' }), 'proposed', (p) => deleteElement(p, 'u1'))
     expect(purchases(gone).find((p) => p.orphaned)).toMatchObject({ name: 'HH-W', price: 23654 })
+  })
+
+  describe('and its link', () => {
+    const PAGE = 'https://rta.example/hh-w'
+    const linked = setSkuLink(d, 'hh', 'add:u1', PAGE)
+    const link = (x: typeof doc) => purchases(x).find((p) => p.changeId === 'add:u1')?.link
+
+    it('follow the chosen Cabinet Line until ordered', () => {
+      expect(link(d)).toBeUndefined()
+      expect(link(linked)).toBe(PAGE)
+      expect(link(setSkuLink(linked, 'hh', 'add:u1', 'http://rta.example/new'))).toBe('http://rta.example/new')
+      expect(link(setSkuLink(linked, 'hh', 'add:u1', ''))).toBeUndefined()
+      expect(link(chooseCabinetLine(linked, 'co'))).toBeUndefined()
+      expect(link(chooseCabinetLine(setSkuLink(linked, 'co', 'add:u1', 'co.example/w'), 'co'))).toBe('https://co.example/w')
+      expect(link(chooseCabinetLine(linked, undefined))).toBeUndefined()
+      expect(link(setNotSupplied(linked, 'hh', 'add:u1', true))).toBeUndefined()
+    })
+
+    it('are not there for an Item the Owner-Builder typed, until it is cleared, ordered or not', () => {
+      for (const x of [linked, editPurchase(linked, 'add:u1', { status: 'ordered' })]) {
+        const typed = editPurchase(x, 'add:u1', { item: 'Mine' })
+        expect(link(typed)).toBeUndefined()
+        expect(link(editPurchase(typed, 'add:u1', { item: undefined }))).toBe(PAGE)
+        expect(link(editPurchase(x, 'add:u1', { price: 100 }))).toBe(PAGE)
+      }
+    })
+
+    it('stay as they were ordered, even once the Cabinet is gone', () => {
+      const ordered = editPurchase(linked, 'add:u1', { status: 'ordered' })
+      const gone = editPlan(ordered, 'proposed', (p) => deleteElement(p, 'u1'))
+      for (const later of [setSkuLink(ordered, 'hh', 'add:u1', 'rta.example/new'), setSkuLink(ordered, 'hh', 'add:u1', ''), setSku(ordered, 'hh', 'add:u1', 'OTHER'), chooseCabinetLine(ordered, 'co'), deleteCabinetLine(ordered, 'hh'), gone]) {
+        expect(link(later)).toBe(PAGE)
+        expect(link(editPurchase(later, 'add:u1', { status: 'delivered' }))).toBe(PAGE)
+      }
+      expect(link(editPurchase(chooseCabinetLine(ordered, 'co'), 'add:u1', { status: 'needed' }))).toBeUndefined()
+    })
+
+    it('are not there for one ordered before links were kept, which gets no warning', () => {
+      const old = editPurchase(d, 'add:u1', { status: 'ordered' })
+      const later = importProject(exportProject(setSkuLink(old, 'hh', 'add:u1', PAGE)))
+      expect(link(later)).toBeUndefined()
+      expect(bought(later)).toEqual(HH)
+      expect(affectedPurchases(later).size).toBe(0)
+    })
+
+    it('are web addresses only, whatever a Project file says', () => {
+      const ordered = editPurchase(linked, 'add:u1', { status: 'ordered' })
+      const details = ordered.purchaseDetails!['add:u1']
+      for (const bad of ['javascript:alert(1)', 'data:text/html,hi', 'rta.example/w', 7, null, {}])
+        for (const tampered of [{ ...details, orderedFrom: { ...details.orderedFrom, link: bad } }, { ...details, orderedFrom: undefined, link: bad }])
+          expect(link(importProject(JSON.stringify({ ...ordered, purchaseDetails: { 'add:u1': tampered } }))), String(bad)).toBeUndefined()
+    })
   })
 
   it('are counted in the Budget in place of an Allowance, unless an accepted Quote covers them', () => {

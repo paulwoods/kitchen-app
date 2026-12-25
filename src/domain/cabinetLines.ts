@@ -54,7 +54,7 @@ export function setLinePrice(doc: ProjectDocument, lineId: string, changeId: str
 declare const URL: { new (address: string): { protocol: string; href: string }; canParse(address: string): boolean }
 
 // An address as a link may have it: `http` or `https` only, so never `javascript:`.
-function webAddress(address: unknown): string | undefined {
+export function webAddress(address: unknown): string | undefined {
   const url = typeof address === 'string' && URL.canParse(address) && new URL(address)
   return url && ['http:', 'https:'].includes(url.protocol) ? url.href : undefined
 }
@@ -129,9 +129,9 @@ export const deleteCabinetLine = (doc: ProjectDocument, id: string): ProjectDocu
 export const cabinetLineName = (l: CabinetLine) => `${l.company}, ${l.style}`
 
 // What the chosen Cabinet Line says of a Cabinet's Purchase; nothing if it doesn't supply it or gives it no SKU yet.
-export type FromLine = { item?: string; supplier?: string; price?: number }
+export type FromLine = { item?: string; supplier?: string; price?: number; link?: string }
 export function fromChosenLine(doc: ProjectDocument, changeId: string): FromLine | undefined {
   const line = chosenLine(doc)
   if (!line?.codes[changeId] || line.notSupplied.includes(changeId)) return undefined
-  return { item: line.codes[changeId], supplier: cabinetLineName(line), price: priceToPay(line, changeId) }
+  return { item: line.codes[changeId], supplier: cabinetLineName(line), price: priceToPay(line, changeId), link: skuLink(line, changeId) }
 }
