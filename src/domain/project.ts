@@ -1284,7 +1284,7 @@ export function setCountertopHeight(plan: Plan, id: string, height: number): Pla
 const detached = (u: UtilityPoint): UtilityPoint => ({ ...u, servedId: undefined })
 
 // A Utility Point serves at most one Appliance or Fixture; linking it again moves the link, and linking it to nothing detaches it.
-export function linkUtilityPoint(plan: Plan, id: string, servedId?: string): Plan {
+export function linkUtilityPoint(plan: Plan, id: string, servedId: string | undefined): Plan {
   if (servedId !== undefined && !servedElements(plan).some((b) => b.id === servedId)) return plan
   return patch(plan, 'utilityPoints', id, (u) => ({ ...u, servedId }))
 }
