@@ -25,3 +25,6 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
     />
   )
 }
+
+// A date in a table of quiet fields: while empty it reads "Set date", which index.css draws over it.
+export const DateInput = (props: Omit<Props, 'type'>) => <span className="date"><BlurInput type="date" {...props} /></span>

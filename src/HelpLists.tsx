@@ -58,15 +58,19 @@ export const TasksHelp = () => (
     </p>
 
     <h3 id="schedule">Schedule a Task and track it</h3>
+    <p>
+      Everything in a Task's row but its name can be changed where it stands. It looks like plain text until you point at the row, when a box appears around each field. On a touch screen, a light line under
+      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled.
+    </p>
     <ol>
-      <li>Choose its start date in the first date field and its end date in the second. Within a Phase, Tasks are listed by start date.</li>
-      <li>As the work goes on, change its status: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
+      <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
+      <li>As the work goes on, change its <b>Status</b>: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
       <li>If the app chose the wrong Trade or Phase, choose another. The Task moves to that Phase's group.</li>
     </ol>
 
     <h3>Assign a Subcontractor</h3>
     <p>
-      Choose who does the Task where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.
+      Choose who does the Task under <b>Subcontractor</b>, where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.
       Accepting a Quote there assigns its Tasks for you. For work you do yourself, choose the Trade Owner-Builder and leave the Task unassigned.
     </p>
 
@@ -88,7 +92,7 @@ export const TasksHelp = () => (
     </p>
 
     <h3>What the warnings mean</h3>
-    <p>A warning never stops you. It shows until you put right what it points out.</p>
+    <p>A warning never stops you. It shows under the Task's name until you put right what it points out.</p>
     <ul>
       <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task. Change one of the two dates.</li>
       <li>

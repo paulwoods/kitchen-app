@@ -828,7 +828,7 @@ test('changing the Cabinet Code of an ordered Cabinet warns on Purchases, Tasks 
     p.quotes.push({ ...p.quotes[0], id: 'installer', taskIds: ['add:coded/Install Tall'], accepted: true })
   })
   await page.goto(projectPath(projectId, 'tasks'))
-  const task = page.getByRole('listitem').filter({ has: page.getByText('Its accepted Quote is from') }).filter({ has: page.getByLabel('Status of Install Tall') })
+  const task = page.getByRole('row').filter({ has: page.getByText('Its accepted Quote is from') }).filter({ has: page.getByLabel('Status of Install Tall') })
   const affected = task.getByText('Done, but its Change has changed since') // the fixture has other Tasks already flagged
   await task.getByRole('combobox', { name: 'Status of Install Tall' }).selectOption('done')
   await expect(affected).toHaveCount(0)

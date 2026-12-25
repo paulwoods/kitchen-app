@@ -218,13 +218,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .tasks { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
 .tasks h2 { font-size: 16px; margin: 16px 0 4px; }
 .tasks ul { margin: 0; padding: 0; list-style: none; }
-.task { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 3px 8px; border-bottom: 1px solid var(--grid); }
+li.task { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 3px 8px; border-bottom: 1px solid var(--grid); }
 /* Row highlight on hover, tinted over any status colour the row already has. */
-.task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
-.task b { flex: 1; }
+li.task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: linear-gradient(var(--row-hover), var(--row-hover)); }
+li.task b { flex: 1; }
 .task.orphaned { background: var(--warn-bg); }
-.task .note { color: var(--warn-fg); }
-.tasks form { display: flex; gap: 12px; margin-top: 16px; }
+.tasks form { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .tasks form input { flex: 1; }
 .changes li.active { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
 /* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
@@ -242,7 +241,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .arrow { stroke: var(--relocate); }
 .arrowhead { fill: var(--relocate); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }
-.tasks form:has(fieldset) { flex-wrap: wrap; align-items: flex-start; }
+.tasks form:has(fieldset) { align-items: flex-start; }
 .picks { display: flex; flex-wrap: wrap; gap: 4px 12px; flex-basis: 100%; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 .picks label { display: inline-flex; align-items: center; gap: 4px; }
 .quotes { border-collapse: collapse; margin: 8px 0; }
@@ -268,18 +267,65 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cabinet-lines input[type='checkbox'] { width: auto; }
 .cabinet-lines .names input { min-width: 110px; }
 .cabinet-lines input:read-only:not([type='checkbox']) { background: none; border-style: dashed; }
-.tasks .add-line { flex-wrap: wrap; }
 .cabinet-lines small { font-weight: normal; }
 .purchases tr.delivered { background: var(--ok-bg); }
 .purchases tr.returned { color: var(--ink-muted); }
+
+/* A table of quiet fields: each looks like text until its row is pointed at or it has the focus. Every field is there all
+   along, so one click or Tab still reaches it. Where the columns don't fit, each row is a card (`data-label` is its label). */
+.quiet { table-layout: fixed; }
+.quiet :is(td, th) { vertical-align: top; }
+.quiet :is(input, select) { width: 100%; max-width: none; text-overflow: ellipsis; }
+.quiet tbody b { display: block; }
+@media screen {
+  .quiet tbody b { padding: 6px 0; } /* level with the fields */
+  section:has(> .quiet) { container-type: inline-size; }
+  .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
+  .quiet .actions { padding-left: 8px; }
+  .quiet .actions button { margin-bottom: 2px; }
+  .quiet :is(input, select) { border-color: transparent; }
+  .quiet :is(input, select):not(.badge) { background-color: transparent; }
+  .quiet select { appearance: none; padding-right: 20px; background-position: right 10px center, right 6px center; background-size: 4px 4px; background-repeat: no-repeat; }
+  .quiet option { background: var(--surface); color: var(--ink); }
+  .quiet ::-webkit-calendar-picker-indicator { opacity: 0; }
+  .quiet :is(tr:hover input, input:focus-within)::-webkit-calendar-picker-indicator { opacity: 1; }
+  .quiet :is(tr:hover :is(input, select), :is(input, select):focus):not(.badge) { background-color: var(--surface); border-color: var(--rule); }
+  .quiet :is(tr:hover select, select:focus, .badge) { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); }
+  .quiet .date { position: relative; display: block; }
+  .quiet .date:has(input[value='']:not(:focus-within)) { color: transparent; }
+  .quiet .date:has(input[value='']:not(:focus-within))::after { content: 'Set date'; position: absolute; inset: 0 auto 0 7px; display: flex; align-items: center; color: var(--ink-muted); pointer-events: none; }
+  @media (hover: none) { .quiet :is(input, select):not(.badge) { border-bottom-color: var(--rule); } }
+  @container (max-width: 980px) {
+    .quiet, .quiet tbody { display: block; }
+    .quiet thead { display: none; }
+    .quiet tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
+    .quiet tbody :is(td, th) { padding: 0; border: 0; }
+    .quiet tbody :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
+    .quiet tbody tr:hover > * { background-image: none; }
+    .quiet td[data-label]::before { content: attr(data-label); display: block; padding-left: 7px; font-size: 12px; color: var(--ink-soft); }
+  }
+  @container (max-width: 480px) { .quiet tbody tr { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } } /* the longest Trade fits */
+}
+/* A status as a word on its colour. As a select, the word can be changed. */
+.badge { font-weight: 600; }
+@media screen {
+  .badge { border-radius: 999px; background-color: var(--surface-hover); color: var(--ink-soft); }
+  .badge.in-progress { background-color: var(--accent-soft); color: var(--accent); }
+  .badge.blocked { background-color: var(--danger-bg); color: var(--red); }
+  .badge.done { background-color: var(--ok-bg); color: var(--main); }
+}
+.task-table th:is(:nth-child(2), :nth-child(3), :nth-child(4)) { width: 118px; }
+.task-table th:nth-child(5) { width: 150px; }
+.task-table th:nth-child(6) { width: 178px; }
+.task-table th:nth-child(7) { width: 104px; }
+.task-table th:nth-child(8) { width: 88px; }
 
 .permit { border-top: 1px solid var(--rule); padding: 6px 0 10px; }
 .permit .fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .permit .fields label, .permit fieldset label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
 .permit fieldset { margin: 8px 0; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
-.purchases tr.passed, .task .note.passed { background: var(--ok-bg); color: inherit; }
+.purchases tr.passed { background: var(--ok-bg); }
 .purchases tr.failed { background: var(--danger-bg); }
-.task .note.failed { color: var(--red); }
 .task.dismissed { color: var(--ink-muted); }
 :is(.budget, .cabinet-lines) tfoot :is(th, td) { border-top: 1px solid var(--ink-soft); font-weight: bold; }
 
@@ -342,10 +388,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .packet :is(.whole, .budget td) { white-space: nowrap; }
 .packet th b { font-weight: inherit; }
 @media screen { .packet .purchases th[scope="row"] { min-width: 180px; } } /* a phone scrolls the table rather than squeeze its names */
-.packet .purchases .note { width: fit-content; margin: 2px 0; font-weight: normal; color: var(--warn-fg); }
-.packet .purchases .note:is(.passed, .pending) { color: inherit; }
-.packet .purchases .note.failed { color: var(--red); }
-.packet .purchases .note.affected { color: var(--on-solid); font-weight: bold; }
+:is(.packet .purchases, .quiet) .note { width: fit-content; margin: 2px 0; font-weight: normal; color: var(--warn-fg); }
+:is(.packet .purchases, .quiet) .note:is(.passed, .pending) { color: inherit; }
+:is(.packet .purchases, .quiet) .note.failed { color: var(--red); }
+:is(.packet .purchases, .quiet) .note.affected { color: var(--on-solid); font-weight: bold; }
 .packet .quotes caption { white-space: normal; }
 .packet .quotes { min-width: min(100%, 480px); } /* room for its caption */
 
@@ -407,8 +453,16 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   a, a:hover { color: inherit; }
   .home, .editor header, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
   .purchases thead th { position: static; }
-  .task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
-  .import, .projects .actions, .projects th:last-child { display: none; }
+  li.task:hover, .purchases tbody tr:hover > *, .projects tbody tr:hover > * { background-image: none; }
+  .import, :is(.projects, .quiet) .actions, :is(.projects, .quiet) thead th:last-child { display: none; }
+  .quiet { font-size: 12px; } /* seven columns on a page held upright */
+  .quiet :is(td, th) { padding: 4px; }
+  .quiet thead th { font-size: 10px; }
+  .task-table th:is(:nth-child(2), :nth-child(3)) { width: 86px; }
+  .task-table th:nth-child(4) { width: 80px; }
+  .task-table th:nth-child(5) { width: 130px; }
+  .task-table th:nth-child(6) { width: 142px; }
+  .task-table th:nth-child(7) { width: 72px; }
   .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; padding: 0; }
   .editor header > :not(h1), .sidebar, .page-header, .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
@@ -432,7 +486,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet :is(.plan-page, .list-page) { break-before: page; }
   .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
   :is(.packet, .tasks) .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
-  .packet :is(thead, tr, .quotes) { break-inside: avoid; } /* headings that can't be split repeat on every page */
+  .packet :is(thead, tr, .quotes), .quiet :is(thead, tr) { break-inside: avoid; } /* headings that can't be split repeat on every page */
   .packet tfoot { display: table-row-group; } /* the total once, not at the foot of every page */
   .packet .quotes td { min-width: 0; } /* however many Quotes there are, side by side on the page */
   .packet :is(td, th[scope="row"]) { overflow-wrap: anywhere; }

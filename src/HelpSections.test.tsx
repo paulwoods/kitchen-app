@@ -44,7 +44,7 @@ it('explains every Change Kind on the Proposed Plan and the Change Plan', () => 
 
 it.each(Object.entries({
   tasks: [
-    'Not started', 'In progress', 'Blocked', 'Done', 'Unassigned', 'Add Task', 'Delete', 'Keep', 'Discard', 'Orphaned: its Change is gone.', 'this work may be wrong now.', 'Starts before Remove Wall (Demo).',
+    'Set date', 'Not started', 'In progress', 'Blocked', 'Done', 'Unassigned', 'Add Task', 'Delete', 'Keep', 'Discard', 'Orphaned: its Change is gone.', 'this work may be wrong now.', 'Starts before Remove Wall (Demo).',
     'is expected', 'rough-in inspection', 'Its accepted Quote is from',
   ],
   subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', AFFECTED_QUOTE],

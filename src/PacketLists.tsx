@@ -43,7 +43,7 @@ function Table({ columns, className = '', children }: { columns: string[]; class
 
 const $ = (cents?: number) => cents !== undefined && dollars(cents)
 const None = () => <p>None yet.</p>
-const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
+export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 
 export function CabinetList({ project }: { project: ProjectDocument }) {
   const lines = cabinetLines(project)
