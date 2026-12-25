@@ -1,19 +1,21 @@
 import { changes } from './changes.ts'
-import { BOXES, isEndPanel, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
+import { INCH } from './length.ts'
+import { BOXES, isCasework, isMolding, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
 // One company's cabinets in one style. `codes` is the SKU of each Cabinet, by Change id. `prices` is what each SKU costs,
 // in cents, and `links` the address of the company's page for it (absent until the first is typed), so Cabinets with the
 // same SKU share both. A SKU no Cabinet has any more keeps them, there again if it is typed again. `notSupplied` lists the
-// Change ids of Cabinets it doesn't make.
+// Change ids of Cabinets it doesn't make. `stockLengths` is how long a piece of each molding's SKU is (absent until the first
+// is typed), its price being for one piece.
 export type LinePrice = { list?: number; sale?: number }
-export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; links?: Record<string, string>; notSupplied: string[] }
+export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; links?: Record<string, string>; stockLengths?: Record<string, number>; notSupplied: string[] }
 
-// A Cabinet the Project needs to buy, by the Change that adds or replaces it.
-export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string }
+// A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length.
+export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string; molding?: true }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
-const kindName = (k: CabinetKind) => (k === 'island' || isEndPanel(k) ? BOXES[k].label : `${BOXES[k].label} cabinet`)
+const kindName = (k: CabinetKind) => (k === 'island' || !isCasework(k) ? BOXES[k].label : `${BOXES[k].label} cabinet`)
 
 // A Cabinet's Finished Sides, in words; undefined for neither.
 const finishedSides = (c: Cabinet) => (c.finishedLeft ? (c.finishedRight ? 'Left and right' : 'Left') : c.finishedRight && 'Right')
@@ -23,7 +25,7 @@ export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   const cabinets = new Map(proposedPlan(doc).cabinets.map((c) => [c.id, c]))
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes }] : []
+    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
   })
 }
 
@@ -88,10 +90,29 @@ export function setNotSupplied(doc: ProjectDocument, lineId: string, changeId: s
   return updateLine(doc, lineId, (l) => ({ ...l, notSupplied: [...l.notSupplied.filter((id) => id !== changeId), ...(notSupplied ? [changeId] : [])] }))
 }
 
-// What a Cabinet would cost to buy: its sale price, or else its list price. Unknown if not supplied or not priced.
-export function priceToPay(line: CabinetLine, changeId: string): number | undefined {
+const DEFAULT_STOCK_LENGTH = 96 * INCH
+// The Stock Length of a molding's SKU in a Cabinet Line.
+export const stockLength = (line: CabinetLine, changeId: string): number => line.stockLengths?.[line.codes[changeId]] ?? DEFAULT_STOCK_LENGTH
+
+// Sets the Stock Length of the SKU a molding has, so of every molding with that SKU; refused while it has no SKU.
+export function setStockLength(doc: ProjectDocument, lineId: string, changeId: string, length: number): ProjectDocument {
+  const sku = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
+  return sku && length > 0 ? updateLine(doc, lineId, (l) => ({ ...l, stockLengths: { ...l.stockLengths, [sku]: length } })) : doc
+}
+
+// How many to buy of the SKU a Cabinet has: one, or for a molding the stock lengths it takes, Returns included. An offcut
+// is never used for another, nor is anything added for miters.
+export function stockPieces(doc: ProjectDocument, line: CabinetLine, changeId: string): number {
+  const c = proposedPlan(doc).cabinets.find((c) => changeId === `add:${c.id}` || changeId === `replace:${c.replaces}`)
+  return c && isMolding(c.kind) ? Math.ceil((c.width + (c.returnLeft ?? 0) + (c.returnRight ?? 0)) / stockLength(line, changeId)) : 1
+}
+
+// What a Cabinet would cost to buy, however many of its SKU that takes: at its sale price, or else its list price. Unknown
+// if not supplied or not priced.
+export function priceToPay(doc: ProjectDocument, line: CabinetLine, changeId: string): number | undefined {
   const { list, sale } = linePrice(line, changeId)
-  return line.notSupplied.includes(changeId) ? undefined : (sale ?? list)
+  const price = sale ?? list
+  return line.notSupplied.includes(changeId) || price === undefined ? undefined : price * stockPieces(doc, line, changeId)
 }
 
 // What all the Cabinets come to, and how many of them that leaves out. One with only a sale price counts at it in
@@ -99,12 +120,13 @@ export function priceToPay(line: CabinetLine, changeId: string): number | undefi
 export function lineTotals(doc: ProjectDocument, line: CabinetLine): { list: number; toPay: number; unpriced: number; notSupplied: number } {
   const totals = { list: 0, toPay: 0, unpriced: 0, notSupplied: 0 }
   for (const { changeId } of cabinetRows(doc)) {
-    const price = priceToPay(line, changeId)
+    const price = priceToPay(doc, line, changeId)
+    const { list } = linePrice(line, changeId)
     if (line.notSupplied.includes(changeId)) totals.notSupplied++
     else if (price === undefined) totals.unpriced++
     else {
       totals.toPay += price
-      totals.list += linePrice(line, changeId).list ?? price
+      totals.list += list === undefined ? price : list * stockPieces(doc, line, changeId)
     }
   }
   return totals
@@ -133,5 +155,5 @@ export type FromLine = { item?: string; supplier?: string; price?: number; link?
 export function fromChosenLine(doc: ProjectDocument, changeId: string): FromLine | undefined {
   const line = chosenLine(doc)
   if (!line?.codes[changeId] || line.notSupplied.includes(changeId)) return undefined
-  return { item: line.codes[changeId], supplier: cabinetLineName(line), price: priceToPay(line, changeId), link: skuLink(line, changeId) }
+  return { item: line.codes[changeId], supplier: cabinetLineName(line), price: priceToPay(doc, line, changeId), link: skuLink(line, changeId) }
 }

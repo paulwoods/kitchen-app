@@ -12,7 +12,9 @@ import {
   OPENINGS,
   boxName,
   cabinetCodeHint,
-  isEndPanel,
+  isCasework,
+  isMolding,
+  fitToCabinets,
   cabinetsUnder,
   countertopCorner,
   countertopRectangle,
@@ -38,6 +40,7 @@ import {
   setBoxSize,
   setBoxFinish,
   setFinishedSide,
+  setReturn,
   replaceElement,
   setCeilingHeight,
   setCountertopHeight,
@@ -95,7 +98,7 @@ const readClosedGroups = (): string[] => {
 
 const PALETTE: [string, ElementKind[]][] = [
   ['Opening', ['door', 'window', 'cased-opening']],
-  ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel']],
+  ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel', 'riser-molding', 'crown-molding']],
   ['Appliance', ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']],
   ['Fixture', ['sink', 'faucet']],
   ['Utility', ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register']],
@@ -213,10 +216,17 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (!duplicable) return
     const id = newId()
     const next = edit(duplicateElement, duplicable.id, id)
-    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' && !isEndPanel(cabinet.kind) ? ' Cabinet' : ''}.`)
+    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' && isCasework(cabinet.kind) ? ' Cabinet' : ''}.`)
     record(next)
     setNotice(null)
     setSelected(id)
+  }
+
+  const fitSelected = (id: string) => {
+    const next = edit(fitToCabinets, id)
+    if (next === project) return setNotice('Nothing to change: it already fits its Cabinets, or there are no Wall or Tall Cabinets to fit.')
+    record(next)
+    setNotice(null)
   }
 
   const removeSelected = () => {
@@ -708,7 +718,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
-              {cabinet && !isEndPanel(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
+              {cabinet && isCasework(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
                 <label key={side} className="check">
                   <input
                     type="checkbox"
@@ -718,9 +728,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   {side === 'finishedLeft' ? 'Finished left side' : 'Finished right side'}
                 </label>
               ))}
+              {cabinet && isMolding(cabinet.kind) && (
+                <>
+                  {optionalLengthField('Left return', cabinet.returnLeft, (v) => edit(setReturn, cabinet.id, 'returnLeft', v), 'None')}
+                  {optionalLengthField('Right return', cabinet.returnRight, (v) => edit(setReturn, cabinet.id, 'returnRight', v), 'None')}
+                </>
+              )}
               {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
+              {cabinet && isMolding(cabinet.kind) && <p><button onClick={() => fitSelected(cabinet.id)}>Fit to cabinets</button></p>}
               {elementActions(boxName(box))}
             </>
           ) : utilityPoint ? (

@@ -7,12 +7,15 @@ import {
   BOXES,
   boxName,
   isEndPanel,
+  isMolding,
   labelAt,
+  moldingOutline,
   UTILITIES,
   wallEnd,
   wallHeightText,
   wallPoint,
   type Box,
+  type Cabinet,
   type Door,
   type Opening,
   type Point,
@@ -52,7 +55,7 @@ export function ScaleLine({ layout }: { layout: ReturnType<typeof printLayout> }
   return <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>
 }
 
-const GRIP = 16 // how wide an End Panel is to press, in screen pixels
+const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixels
 
 // Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
@@ -72,7 +75,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
-  const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
+  const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
       <defs>
@@ -118,7 +121,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         const w = openingWall(plan, o)
         return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
       })}
-      {boxes.filter((b) => !isEndPanel(b.kind)).map((b) => {
+      {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => {
         const { x, y, angle } = labelAt(b)
         return (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
@@ -140,6 +143,13 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
           <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
           {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
+        </g>
+      ))}
+      {/* over the Cabinets they lie on. A crown's grip reaches out from the fronts and a riser's back from them, so neither covers the other */}
+      {plan.cabinets.filter((b) => isMolding(b.kind)).map((b) => (
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
+          <polygon points={moldingOutline(b).map((q) => `${q.x},${q.y}`).join(' ')} />
+          {grab && <MoldingGrip m={b} upp={upp} />}
         </g>
       ))}
       {plan.countertops.map((a) => (
@@ -167,6 +177,13 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       ))}
     </>
   )
+}
+
+const MOLDING_REACH = 6 * 16 // a molding's grip is never wider than 6", so the shallowest Cabinet under it can still be pressed, however far out the view is zoomed
+function MoldingGrip({ m, upp }: { m: Cabinet; upp: number }) {
+  const width = Math.max(m.depth, Math.min(GRIP * upp, MOLDING_REACH))
+  const middle = m.kind === 'crown-molding' ? (width - m.depth) / 2 : (m.depth - width) / 2
+  return <path d={`M ${-m.width / 2} ${middle} H ${m.width / 2}`} strokeWidth={width} className="grip" transform={`translate(${m.position.x} ${m.position.y}) rotate(${m.angle})`} />
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
@@ -307,6 +324,13 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
       </g>
     </svg>
   )
+  const molding = (kind: string) => (
+    <svg viewBox="0 0 240 160" aria-hidden>
+      <g className={`box cabinets molding ${kind}`}>
+        <polygon points={kind === 'crown-molding' ? '20,60 220,60 220,108 20,108' : '20,74 220,74 220,86 20,86'} />
+      </g>
+    </svg>
+  )
   // As big as the boxes, but placed where two of the plan's lines cross it.
   const countertop = [{ x: 88, y: 20 }, { x: 288, y: 20 }, { x: 288, y: 140 }, { x: 88, y: 140 }]
   return (
@@ -321,6 +345,8 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
         </svg>
         Narrow strip: an End Panel, dashed if overhead
       </li>
+      <li>{molding('riser-molding')} Dark strip along the fronts: Riser molding</li>
+      <li>{molding('crown-molding')} Pale strip in front of them: Crown molding</li>
       <li>
         <svg viewBox="68 0 240 160" aria-hidden>
           <defs>
@@ -355,7 +381,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', returnLeft: 'left return', returnRight: 'right return', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

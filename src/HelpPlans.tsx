@@ -78,7 +78,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet</th>
           <td>
             Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. Then the <a href="#end-panels">End Panels</a>: Base end panel, Wall end panel, Tall end panel and
-            Refrigerator end panel. All but the Island turn their backs to a Wall when you drop them near one, and line up with the one beside them.
+            Refrigerator end panel. Last, two <a href="#moldings">moldings</a>: Riser molding and Crown molding. All but the Island and the moldings turn their backs to a Wall when you drop them near one, and line up with the one beside them.
           </td>
         </tr>
         <tr>
@@ -116,6 +116,30 @@ export const ExistingHelp = () => (
     </p>
     <p>
       The plan draws an End Panel as a narrow strip without its name or width: click it to see them. A Wall end panel's strip is dashed, as it hangs overhead. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
+    </p>
+
+    <h3 id="moldings">Finish the top of a row with molding</h3>
+    <p>
+      A Riser molding stands on top of your Wall or Tall Cabinets, flush with their fronts. A Crown molding starts at the top of the riser, or of the Cabinets if there is none, and stands out into the room. Place one for each straight
+      stretch, so two where rows meet at a corner:
+    </p>
+    <ol>
+      <li>Place the Cabinets first, and any End Panels beside them.</li>
+      <li>If you want a riser, press <b>Riser molding</b> in the <b>Cabinet</b> group and click one of the Cabinets. It fits the whole row at once.</li>
+      <li>Press <b>Crown molding</b> and click one of the Cabinets.</li>
+      <li>If an end is exposed, type how far the molding runs back along the Cabinet's side under <b>Left return</b> or <b>Right return</b>. Left and right are as you stand facing the front. Leave them blank for none.</li>
+    </ol>
+    <p>
+      A row is every Cabinet and End Panel that touches the next, with the same front line and the same top. A gap, even for a filler, a deeper Cabinet or a taller one ends it. Base Cabinets and Islands make no row. Click away from any row and the
+      molding lands there, 96" long. A riser starts 3/4" deep and a crown 3" deep, both 3" high, and you can change every size. Its <b>Width</b> is its length, without the returns.
+    </p>
+    <p>
+      A molding stays as it is when you change, move or add Cabinets, and a crown stays where it is if you add a riser later. To fit it again, click it and press <b>Fit to cabinets</b>. It goes to the nearest row and takes its length and its height off the
+      floor, but keeps its own <b>Height</b> and <b>Depth</b>. So fit a riser before the crown above it. <b>“Nothing to change: it already fits its Cabinets, or there are no Wall or Tall Cabinets to fit.”</b> means there was nothing to do.
+    </p>
+    <p>
+      The plan draws a riser as a dark strip along the fronts and a crown as a pale strip before them, without a name or width. To pick one, click it, or a little behind the fronts for a riser and a little before them for a crown. In every list it is a Cabinet,
+      with its own Task, Purchase and row on <To screen="cabinets" />, where it is <a href="#stock-length">priced by the stock length</a>. On the Proposed Plan, changing a return on a molding you are keeping is a Modify. A copy keeps the returns.
     </p>
 
     <h3>Draw a Countertop</h3>
@@ -166,7 +190,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has <b>Left return</b>, <b>Right return</b> and <b>Fit to cabinets</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -185,11 +209,11 @@ export const ExistingHelp = () => (
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
     <p>
       A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Cabinet Code</b>, as your
-      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own; an End Panel shows neither.
+      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own; an End Panel or molding shows neither.
       So do <To screen="permits" /> and <To screen="budget" />. <To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.
     </p>
     <p>
-      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island or End Panel gets none, nor does a size that isn't whole inches.
+      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island, End Panel or molding gets none, nor does a size that isn't whole inches.
     </p>
     <Note>The code is only a label, so it never makes a Change, but a different code after the Cabinet is ordered or its work is done gets a warning on <To screen="purchases" />, <To screen="tasks" /> or <To screen="subcontractors" />. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
 

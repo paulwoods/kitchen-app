@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
-import { FOOT } from './domain/length.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
+import { FOOT, INCH } from './domain/length.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setReturn, setWallHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
@@ -148,6 +148,20 @@ it('draws a Barn door partly shut against the face it hangs on, with its slide d
   expect(marks(flipDoor(flipDoor(door, 'd', 'hinge'), 'd', 'side'))).toEqual(['line 44 -4 108 -4', 'line 92 -4 60 -4'])
   const upright = setDoorType(hung({ x: 0, y: 120 * IN }, { x: 0, y: 60 * IN }), 'd', 'barn')
   expect(marks(upright)).toEqual(['line -4 76 -4 12', 'line -4 28 -4 60'])
+})
+
+it('draws moldings as strips without lettering, Returns included, with a legend line each', () => {
+  const project = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => {
+    const both = placeElement(placeElement(plan, 'r', 'riser-molding', { x: 0, y: 0 }), 'c', 'crown-molding', { x: 0, y: 100 * INCH })
+    return setReturn(setReturn(both, 'r', 'returnRight', 12 * INCH), 'c', 'returnRight', 12 * INCH)
+  })
+  const html = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />)
+  // The riser's Return is within its end, 12" from its front; the crown's is past its end, 12" from its back.
+  expect(html).toContain('points="-768,-6 -768,6 768,6 768,-186 756,-186 756,-6"')
+  expect(html).toContain('points="-768,1576 -768,1624 816,1624 816,1384 768,1384 768,1576"')
+  expect(html).not.toContain('<text')
+  const legend = renderToStaticMarkup(<Legend changePlan={false} />)
+  for (const line of ['Dark strip along the fronts: Riser molding', 'Pale strip in front of them: Crown molding']) expect(legend).toContain(line)
 })
 
 it('draws End Panels as strips without lettering, which the legend explains', () => {

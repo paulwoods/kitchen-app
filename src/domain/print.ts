@@ -1,6 +1,6 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
-import { DOOR_TYPES, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
+import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
 const SCALES = [
@@ -29,8 +29,8 @@ function doorReach({ doorType, hinge, side, width }: Door): [along: number, acro
 // the page turns: landscape, unless portrait prints the plan at a larger scale.
 export function printLayout(plan: Plan) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
-  // a door swings out of one).
-  const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
+  // a door swings out of one). A molding is too long for that: it goes by its outline.
+  const boxes = [...plan.cabinets.filter((c) => !isMolding(c.kind)), ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
     const r = Math.hypot(width, depth) / 2
     return [{ x: x - r, y: y - r }, { x: x + r, y: y + r }]
   })
@@ -43,6 +43,7 @@ export function printLayout(plan: Plan) {
     ...[...plan.spaces, ...plan.flooring, ...plan.countertops].flatMap((a) => a.points),
     ...plan.utilityPoints.map((u) => u.position),
     ...boxes,
+    ...plan.cabinets.filter((c) => isMolding(c.kind)).flatMap(moldingOutline),
     ...doors,
   ]
   const xs = points.map((p) => p.x)

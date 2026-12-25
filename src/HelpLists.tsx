@@ -32,6 +32,17 @@ export const CabinetsHelp = () => (
       Prices and links belong to the SKU. Type the same SKU for another Cabinet in that Cabinet Line and they fill in by themselves; change one, and it changes for every Cabinet with that SKU.
     </Note>
 
+    <h3 id="stock-length">Price molding by the stock length</h3>
+    <p>
+      <a href="#moldings">Molding</a> is sold in stock lengths, so its prices are for one length. Under its SKU is how many it takes, such as “2 × 96"”. Its <b>Width</b> is its length on the plan; the count adds its returns to that, and rounds up for each
+      molding by itself. It doesn't share offcuts between moldings or add anything for miters, so buy extra if you need it.
+    </p>
+    <ol>
+      <li>Type the <b>SKU</b> first.</li>
+      <li>If the company doesn't sell it 96" long, type over the 96" and press <kbd>Enter</kbd>. The stock length belongs to the SKU, as its prices do. If you type something that isn't a length, the old one comes back.</li>
+    </ol>
+    <p>The totals, and the price on <To screen="purchases" /> if you choose the Cabinet Line, are the price times the count. A price you type on <To screen="purchases" /> yourself is for all of it.</p>
+
     <h3 id="sku-link">Link a SKU to the company's page</h3>
     <ol>
       <li>Type or paste the page's address under <b>Link</b>. You can leave out “https://”.</li>
@@ -46,7 +57,7 @@ export const CabinetsHelp = () => (
     <h3>Compare the totals</h3>
     <p>
       The last row adds up each Cabinet Line: at list prices, marked “list”, and at what you would pay, marked “to pay”, which is the sale price or, without one, the list price. A Cabinet with only a sale price counts at that in both. A total that leaves something out
-      says so, such as “2 Cabinets not priced, 1 not supplied”, so check that before you compare. Totals cover Cabinets only, <a href="#end-panels">End Panels</a> on the plan included, before tax and shipping: fillers and trim are not in them.
+      says so, such as “2 Cabinets not priced, 1 not supplied”, so check that before you compare. Totals cover Cabinets only, <a href="#end-panels">End Panels</a> and <a href="#moldings">moldings</a> on the plan included, before tax and shipping: fillers and other trim are not in them.
     </p>
 
     <h3>Choose a Cabinet Line</h3>

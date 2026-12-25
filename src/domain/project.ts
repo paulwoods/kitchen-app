@@ -25,7 +25,8 @@ export type Door = OpeningOf<'door'> & DoorDirection & { doorType: DoorType }
 export type Opening = Door | OpeningOf<'window' | 'cased-opening'>
 
 export type EndPanelKind = 'base-end-panel' | 'wall-end-panel' | 'tall-end-panel' | 'refrigerator-end-panel'
-export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island' | EndPanelKind
+export type MoldingKind = 'riser-molding' | 'crown-molding'
+export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island' | EndPanelKind | MoldingKind
 export type ApplianceKind = 'range' | 'cooktop' | 'wall-oven' | 'fridge' | 'dishwasher' | 'microwave' | 'hood'
 export type FixtureKind = 'sink' | 'faucet'
 export type BoxKind = CabinetKind | ApplianceKind | FixtureKind
@@ -54,7 +55,8 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
 // `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true }
+// `returnLeft` and `returnRight` are how far a molding's Returns run back from the fronts of the Cabinets; absent for none.
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; returnLeft?: number; returnRight?: number }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
@@ -457,6 +459,8 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   'wall-end-panel': box('cabinets', 'Wall end panel', 0.75, 12, 30, 54),
   'tall-end-panel': box('cabinets', 'Tall end panel', 0.75, 24, 84),
   'refrigerator-end-panel': box('cabinets', 'Refrigerator end panel', 0.75, 24, 84), // as high as its Wall or the ceiling, where that is known: see `wallOrCeilingHeight`
+  'riser-molding': box('cabinets', 'Riser molding', 96, 0.75, 3, 84), // both as high as the usual Wall and Tall Cabinets, until fitted to a row: see `fitToRow`
+  'crown-molding': box('cabinets', 'Crown molding', 96, 3, 3, 84),
   range: box('appliances', 'Range', 30, 26, 36),
   cooktop: box('appliances', 'Cooktop', 30, 21, 4, 36),
   'wall-oven': box('appliances', 'Wall oven', 30, 24, 50, 20),
@@ -469,14 +473,18 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
 }
 const END_PANELS: Record<EndPanelKind, true> = { 'base-end-panel': true, 'wall-end-panel': true, 'tall-end-panel': true, 'refrigerator-end-panel': true }
 export const isEndPanel = (kind: BoxKind): kind is EndPanelKind => kind in END_PANELS
+const MOLDINGS: Record<MoldingKind, true> = { 'riser-molding': true, 'crown-molding': true }
+export const isMolding = (kind: BoxKind): kind is MoldingKind => kind in MOLDINGS
+// A Cabinet that is a box of casework, so has sides to finish: neither an End Panel nor a molding.
+export const isCasework = (kind: CabinetKind) => !isEndPanel(kind) && !isMolding(kind)
 
 // A box's own name if it has one; otherwise a Cabinet's code; otherwise its kind's name.
 export const boxName = (b: Box) => b.name ?? ('code' in b ? b.code : undefined) ?? BOXES[b.kind].label
 
 // The usual catalog code for a Cabinet of this kind and size, only ever suggested: manufacturers differ. None for an
-// Island, usually built of several Cabinets, for an End Panel, or when a size in the code isn't whole inches.
+// Island, usually built of several Cabinets, for an End Panel or a molding, or when a size in the code isn't whole inches.
 export function cabinetCodeHint({ kind, width, height }: Cabinet): string | undefined {
-  if (kind === 'island' || isEndPanel(kind)) return undefined
+  if (kind === 'island' || !isCasework(kind)) return undefined
   const sizes = (kind === 'base-cabinet' ? [width] : [width, height]).map((s) => s / INCH)
   return sizes.every(Number.isInteger) ? `${BOXES[kind].label[0]}${sizes.join('')}` : undefined
 }
@@ -507,7 +515,10 @@ export function labelAt(b: Box): Point & { angle: number } {
 
 // How close a dropped box's end must land to a neighbour's to slide over and touch it; a wider gap, e.g. for a filler, is kept.
 const SNAP_REACH = 3 * INCH
-const NEVER_SNAPS: BoxKind[] = ['sink', 'faucet', 'cooktop']
+const IN_COUNTER: BoxKind[] = ['sink', 'faucet', 'cooktop']
+const NEVER_SNAPS: BoxKind[] = [...IN_COUNTER, ...(Object.keys(MOLDINGS) as MoldingKind[])]
+
+const sameWay = (a: Box, b: Box) => (((a.angle - b.angle) % 360) + 360) % 360 === 0
 
 // How far b, centred at p, stands off n's end along n's width: negative when they overlap, Infinity when they are not
 // side by side (their depths don't overlap).
@@ -520,12 +531,11 @@ const heightsOverlap = (a: Box, b: Box) => a.elevation < b.elevation + b.height 
 
 // A dropped or dragged box whose end lands within SNAP_REACH of a neighbour's end slides over to touch it, and one dropped
 // partly on top of a neighbour is pushed out to its nearer end. Neighbours face the same way, have overlapping heights,
-// and are not sinks, faucets or cooktops. A free-standing box lines its front up with the neighbour's; an attached one
+// and are not sinks, faucets, cooktops or moldings. A free-standing box lines its front up with the neighbour's; an attached one
 // just slides along its Wall. If the new spot lands on another neighbour or past the Wall's clear span, the box stays put.
 function snapToNeighbours(plan: Plan, b: Box): Box {
   if (NEVER_SNAPS.includes(b.kind)) return b
-  const sameWay = (n: Box) => (((n.angle - b.angle) % 360) + 360) % 360 === 0
-  const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n) && heightsOverlap(n, b))
+  const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n, b) && heightsOverlap(n, b))
   const [n] = neighbours.filter((n) => endGap(n, b, b.position) <= SNAP_REACH).sort((m, n) => endGap(m, b, b.position) - endGap(n, b, b.position))
   if (!n) return b
   const { along, across } = frame(n.position, n.angle, b.position)
@@ -539,6 +549,81 @@ function snapToNeighbours(plan: Plan, b: Box): Box {
     if (Math.abs(moved.wall!.along - a) > 1) return b // clamped: past the clear span
   }
   return neighbours.some((o) => o !== n && endGap(o, moved, moved.position) < -1) ? b : moved
+}
+
+// How far p is off a box's footprint; 0 inside it.
+function offBox(b: Box, p: Point) {
+  const { along, across } = frame(b.position, b.angle, p)
+  return Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2))
+}
+
+const topOfBox = (b: Box) => b.elevation + b.height
+const MAKES_ROW: CabinetKind[] = ['wall-cabinet', 'tall-cabinet']
+const JOINS_ROW: CabinetKind[] = [...MAKES_ROW, 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel']
+const JOINT = 1.5 // how far apart two boxes that touch can be, both being placed to the nearest 1/16" of the screen's axes
+
+// The row a molding on Cabinet `c` runs along: every Cabinet and End Panel touching the next, with c's front line and top.
+function rowOf(plan: Plan, c: Cabinet): Cabinet[] {
+  const front = (n: Cabinet) => frame(c.position, c.angle, unframe(n.position, n.angle, 0, n.depth / 2)).across
+  const inLine = plan.cabinets.filter((n) => JOINS_ROW.includes(n.kind) && sameWay(n, c) && topOfBox(n) === topOfBox(c) && Math.abs(front(n) - c.depth / 2) <= JOINT)
+  const row = [c]
+  for (const last of row) row.push(...inLine.filter((n) => !row.includes(n) && endGap(last, n, n.position) <= JOINT)) // `row` grows as this goes
+  return row
+}
+
+// A molding fitted to the row of Wall or Tall Cabinets nearest `at`, of those within `reach` (the highest of two as near,
+// as where one is stacked on another): as long as the row and on top of it, a riser flush with the fronts and a crown out
+// from them, on the row's riser if it has one. As it was if there is no such row.
+function fitToRow(plan: Plan, m: Cabinet, at: Point, reach = Infinity): Cabinet {
+  const [nearest] = plan.cabinets
+    .filter((c) => MAKES_ROW.includes(c.kind))
+    .map((c) => rowOf(plan, c))
+    .map((row) => ({ row, off: Math.min(...row.map((n) => offBox(n, at))) }))
+    .filter(({ off }) => off <= reach)
+    .sort((a, b) => a.off - b.off || topOfBox(b.row[0]) - topOfBox(a.row[0]))
+  if (!nearest) return m
+  const { row } = nearest
+  const [c] = row
+  const spans = row.map((n) => ({ along: frame(c.position, c.angle, n.position).along, half: n.width / 2 }))
+  const start = Math.min(...spans.map((s) => s.along - s.half))
+  const end = Math.max(...spans.map((s) => s.along + s.half))
+  const crown = m.kind === 'crown-molding'
+  const risers = plan.cabinets.filter((r) => {
+    const { along, across } = frame(c.position, c.angle, r.position)
+    return crown && r.kind === 'riser-molding' && sameWay(r, c) && along > start && along < end && Math.abs(across) <= c.depth / 2
+  })
+  return {
+    ...m,
+    angle: c.angle,
+    width: Math.round(end - start),
+    position: wholePoint(unframe(c.position, c.angle, (start + end) / 2, (c.depth + (crown ? m.depth : -m.depth)) / 2)),
+    elevation: Math.max(topOfBox(c), ...risers.map(topOfBox)),
+  }
+}
+
+// Fits a molding again, to the row nearest where it meets the fronts; its own height and thickness stay. The Plan is left
+// as it was if there is no row, or the molding already fits.
+export function fitToCabinets(plan: Plan, id: string): Plan {
+  const m = plan.cabinets.find((c) => c.id === id)
+  if (!m || !isMolding(m.kind)) return plan
+  const fitted = fitToRow(plan, m, unframe(m.position, m.angle, 0, (m.kind === 'crown-molding' ? -m.depth : m.depth) / 2))
+  return same(fitted, m) ? plan : patch(plan, 'cabinets', id, () => fitted)
+}
+
+// A molding's outline on the plan. Its Returns, as wide as it is thick, run back from the fronts of its Cabinets: a riser's
+// on top of them, flush with their sides, and a crown's outside those, meeting it at the corner.
+export function moldingOutline(m: Cabinet): Point[] {
+  const crown = m.kind === 'crown-molding'
+  const [front, back] = [m.depth / 2, -m.depth / 2]
+  // One end's corners from the front to the back, `side` -1 the left and 1 the right.
+  const endOf = (side: -1 | 1, length?: number): [number, number][] => {
+    const end = (side * m.width) / 2
+    if (!length) return [[end, front], [end, back]]
+    const [outer, inner] = crown ? [end + side * m.depth, end] : [end, end - side * m.depth]
+    const tip = Math.min(back, (crown ? back : front) - length)
+    return [[outer, front], [outer, tip], [inner, tip], [inner, back]]
+  }
+  return [...endOf(-1, m.returnLeft).reverse(), ...endOf(1, m.returnRight)].map(([along, across]) => unframe(m.position, m.angle, along, across))
 }
 
 const utility = (group: UtilityGroup, label: string, height: number, rating?: string) => ({ group, label, height: height * INCH, rating })
@@ -575,7 +660,7 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  const next: Plan = { ...plan, [group]: [...plan[group], placed] }
+  const next: Plan = { ...plan, [group]: [...plan[group], isMolding(placed.kind) ? fitToRow(plan, placed as Cabinet, at, SNAP_REACH) : placed] }
   if (kind !== 'refrigerator-end-panel') return next
   const height = wallOrCeilingHeight(next, id) ?? placed.height
   return patch(next, 'cabinets', id, (c) => ({ ...c, height }))
@@ -774,10 +859,10 @@ function stretchTaken(b: Box, outline: Point[]): Pair[] {
 }
 
 // Whether `o` keeps a duplicate of `b` out of the spot it stands in. Sinks, faucets and cooktops sit in Cabinets and
-// Countertops, so only each other: a faucet stands at its sink, so it only keeps out faucets.
+// Countertops, so only each other: a faucet stands at its sink, so it only keeps out faucets. So do moldings, which lie on Cabinets.
 function keepsOut(b: Box, o: Box): boolean {
-  const inCounter = NEVER_SNAPS.includes(b.kind)
-  if (inCounter !== NEVER_SNAPS.includes(o.kind)) return false
+  const inCounter = IN_COUNTER.includes(b.kind)
+  if (inCounter !== IN_COUNTER.includes(o.kind) || isMolding(b.kind) !== isMolding(o.kind)) return false
   if (inCounter) return (b.kind === 'faucet') === (o.kind === 'faucet')
   return heightsOverlap(o, b)
 }
@@ -894,6 +979,10 @@ export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText
 // Marks a Cabinet's left or right side as finished, or takes that back.
 export const setFinishedSide = (plan: Plan, id: string, side: 'finishedLeft' | 'finishedRight', finished: boolean) =>
   updateBox(plan, id, (b) => ({ ...b, [side]: finished || undefined }))
+
+// Sets how far one of a molding's Returns runs back; `undefined` for none.
+export const setReturn = (plan: Plan, id: string, side: 'returnLeft' | 'returnRight', length: number | undefined) =>
+  length === undefined || isPositive(length) ? patch(plan, 'cabinets', id, (c) => ({ ...c, [side]: length })) : plan
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 
@@ -1095,8 +1184,7 @@ export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERH
   if (inner) return { point: wholePoint(inner.point), angle: inner.angle }
   const near = underCounter(plan)
     .flatMap((b) => {
-      const { along, across } = frame(b.position, b.angle, at)
-      const outside = Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2)) // 0 inside
+      const outside = offBox(b, at)
       return CORNERS.map((c) => ({ c, corner: boxCorner(b, c) }))
         .filter(({ corner }) => distance(corner, at) <= SNAP_REACH + 2 * overhang) // none further off can be in reach
         .map(({ c, corner }) => {
@@ -1291,7 +1379,7 @@ export function spaceOf(plan: Plan, id: string): Space | undefined {
 // How high off the floor a Plan Element's top is; undefined for a Countertop, Flooring or Wall, never checked against a ceiling.
 function topOf(plan: Plan, id: string): number | undefined {
   const box = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
-  if (box) return box.elevation + box.height
+  if (box) return topOfBox(box)
   const o = plan.openings.find((o) => o.id === id)
   if (o) return o.sillHeight + o.height
   return plan.utilityPoints.find((u) => u.id === id)?.height

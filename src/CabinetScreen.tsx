@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react'
 import { BlurInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
 import {
-  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink, typedAddress,
+  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, setStockLength, skuLink, stockLength, stockPieces, typedAddress,
 } from './domain/cabinetLines.ts'
-import { formatLength } from './domain/length.ts'
+import { formatLength, parseLength } from './domain/length.ts'
 import { editPlan, setBoxNotes } from './domain/project.ts'
 import { newId } from './id.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
@@ -11,7 +11,7 @@ import { cents, dollars, dollarsTyped, useScreen, WebLink, type ScreenProps } fr
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
 // The Cabinets to buy, a row each, priced in every Cabinet Line side by side: its SKU, the company's page for it, its list
-// price and its sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it. A Cabinet's
+// price and its sale price, with totals; a molding also has how many of its Stock Length to buy. One can be chosen for the whole kitchen; Purchases and the Budget then follow it. A Cabinet's
 // Notes are the same ones as in the plan editor.
 export function CabinetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'cabinets')
@@ -90,6 +90,19 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                                 }}
                               >
                                 <QuietInput label={`SKU of ${cell}`} value={sku} onCommit={(v) => run((d) => setSku(d, l.id, r.changeId, v))} />
+                                {r.molding && (
+                                  <div className="stock">
+                                    {stockPieces(shown, l, r.changeId)} ×{' '}
+                                    <QuietInput
+                                      label={`Stock length of ${cell}`} required readOnly={!sku} title={sku ? 'Stock length' : 'Type the SKU first'} value={formatLength(stockLength(l, r.changeId))}
+                                      onCommit={(typed = '') => {
+                                        const length = parseLength(typed)
+                                        if (length === null || length === stockLength(l, r.changeId)) return false
+                                        run((d) => setStockLength(d, l.id, r.changeId, length))
+                                      }}
+                                    />
+                                  </div>
+                                )}
                               </td>
                               <td className={`sku-link ${tint(l.id)}`}>
                                 <SkuLink
