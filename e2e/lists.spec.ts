@@ -21,8 +21,10 @@ test('each list has its columns, with money to the right', async ({ page, projec
   await expect(page.locator('.permit-table').first().locator('th').first()).toHaveText('Type')
   await expect(page.getByLabel('Fee of Building Permit B-17')).toHaveCSS('text-align', 'right')
   await page.goto(projectPath(projectId, 'cabinets'))
-  await expect(columns('Cabinets')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Notes', ...Array(2).fill(['Company code', 'List price ($)', 'Sale price ($)', 'Not supplied']).flat()])
-  await expect(columns('Cabinets').nth(8)).toHaveCSS('text-align', 'right')
+  await expect(columns('Cabinets')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Notes', ...Array(2).fill(['SKU', 'Link', 'List price ($)', 'Sale price ($)', 'Not supplied']).flat()])
+  await expect(columns('Cabinets').nth(9)).toHaveCSS('text-align', 'right')
+  const left = async (name: string, i: number) => (await page.locator(`.cabinet-lines thead ${name}`).nth(i).boundingBox())!.x
+  for (const i of [0, 1]) expect(await left('th[scope=colgroup]', i)).toBe(await left('tr:last-child .line', i)) // each Cabinet Line's name is over its own columns
   await page.goto(projectPath(projectId, 'budget'))
   await expect(columns('Payments')).toHaveText(['Paid for', 'Date', 'Amount', 'Payee', 'Actions'])
   await expect(columns('Budget')).toHaveText(['Change', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed'])
@@ -34,7 +36,7 @@ test('a field looks like text until its row is pointed at or it has the focus, a
   await saveBusyProject(request, projectId)
   for (const [screen, label] of [
     ['purchases', 'Supplier for Cooktop'], ['purchases', 'Quote covering Cooktop'], ['permits', 'Number of Plumbing Permit'], ['permits', 'Notes on the final inspection of Plumbing Permit'],
-    ['cabinets', 'Company code of Tall cabinet from RTA Wood Cabinets, Haven Harbor Shaker'], ['cabinets', 'Notes on Tall cabinet'], ['cabinets', 'Style of Cabinets.com, Colonial'], ['budget', 'Allowance for Remove Wall (Kitchen)'],
+    ['cabinets', 'SKU of Tall cabinet from RTA Wood Cabinets, Haven Harbor Shaker'], ['cabinets', 'Notes on Tall cabinet'], ['cabinets', 'Style of Cabinets.com, Colonial'], ['budget', 'Allowance for Remove Wall (Kitchen)'],
   ]) {
     await page.goto(projectPath(projectId, screen))
     const field = page.getByLabel(label, { exact: true })
@@ -160,7 +162,8 @@ test('each list prints whole on a letter page', async ({ page, projectId, reques
     await expect(page.locator('.quiet').first()).toBeVisible()
     await page.emulateMedia({ media: 'print' })
     expect(await page.evaluate(() => document.documentElement.scrollWidth), screen).toBeLessThanOrEqual(720)
-    for (const heading of await page.locator('.quiet thead th:not(.actions)').all()) await expect(heading, screen).toBeVisible()
+    for (const heading of await page.locator('.quiet thead th:not(.actions, .sku-link)').all()) await expect(heading, screen).toBeVisible()
+    for (const link of await page.locator('.sku-link > *').all()) await expect(link).toBeHidden() // nothing to open on paper
     for (const actions of await page.locator('.quiet .actions').all()) await expect(actions, screen).toBeHidden()
     await page.emulateMedia({ media: 'screen' })
   }
@@ -191,7 +194,7 @@ test("a Cabinet's Notes are the same on the Cabinets page and in the plan editor
   await page.keyboard.type('filler strip on left ')
   let done = saved()
   await page.keyboard.press('Tab')
-  await expect(page.getByLabel(/^Company code of Tall cabinet from RTA/)).toBeFocused()
+  await expect(page.getByLabel(/^SKU of Tall cabinet from RTA/)).toBeFocused()
   await done
   await expect(notes).toHaveValue('ask about soft-close\nfiller strip on left')
   expect(await notes.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1) // both lines show

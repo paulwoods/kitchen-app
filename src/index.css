@@ -261,11 +261,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cabinet-lines .names { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cabinet-lines td input:not([type='checkbox']) { min-width: 84px; }
 .cabinet-lines input[type='checkbox'] { width: auto; }
-.cabinet-lines .names input { min-width: 110px; }
+.cabinet-lines .names input { width: auto; min-width: 110px; field-sizing: content; }
 .cabinet-lines .badge { text-transform: none; letter-spacing: normal; }
 @media screen { .cabinet-lines tbody b { padding: calc(var(--control-h) / 2 - 10px) 0; } }
 @media screen { .cabinet-lines .finish { min-width: 140px; } } /* scrolls the table rather than squeeze it to a word a line */
 .cabinet-lines input:read-only:not([type='checkbox']) { border-style: dashed; }
+.cabinet-lines .sku-link { white-space: nowrap; }
+.cabinet-lines .sku-link a { padding-left: 8px; }
+.cabinet-lines .error { width: 220px; white-space: normal; overflow-wrap: anywhere; }
 .cabinet-lines small { font-weight: normal; }
 .cabinet-lines textarea { display: block; resize: vertical; field-sizing: content; }
 @media screen { .cabinet-lines .notes { min-width: 200px; } .cabinet-lines textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
@@ -557,6 +560,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet .cabinet-lines :is(td, th) { padding-inline: 4px; }
   .cabinet-lines.quiet tbody th { white-space: normal; }
   .cabinet-lines.quiet thead th { letter-spacing: 0; }
+  .cabinet-lines.quiet .sku-link { width: 0; padding: 0; font-size: 0; } /* nothing to open on paper; still a column, for the headings that span it */
+  .cabinet-lines .sku-link > * { display: none; }
+  .cabinet-lines .names { flex-wrap: wrap; }
+  .cabinet-lines td.line { min-width: 50px; } /* room for a SKU */
   .cabinet-lines .notes { min-width: 80px; }
   :is(.packet, .tasks) .table-scroll { overflow: visible; } /* a box that scrolls prints clipped, and whole */
   .packet :is(thead, tr, .quotes), .quiet :is(thead, tr) { break-inside: avoid; } /* headings that can't be split repeat on every page */

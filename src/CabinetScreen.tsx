@@ -1,17 +1,17 @@
 import { Fragment, useState } from 'react'
 import { BlurInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
 import {
-  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied,
+  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink,
 } from './domain/cabinetLines.ts'
 import { formatLength } from './domain/length.ts'
 import { editPlan, setBoxNotes } from './domain/project.ts'
 import { newId } from './id.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
-import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
+import { cents, dollars, dollarsTyped, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
-// The Cabinets to buy, a row each, priced in every Cabinet Line side by side: the company's code, its list price and its
-// sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it. A Cabinet's
+// The Cabinets to buy, a row each, priced in every Cabinet Line side by side: its SKU, the company's page for it, its list
+// price and its sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it. A Cabinet's
 // Notes are the same ones as in the plan editor.
 export function CabinetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'cabinets')
@@ -34,9 +34,9 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
             <table className="purchases quiet cabinet-lines" aria-label="Cabinets">
               <thead>
                 <tr>
-                  <th colSpan={6} />
+                  <th colSpan={7} />
                   {lines.map((l) => (
-                    <th key={l.id} colSpan={4} scope="colgroup" className={`line ${tint(l.id)}`}>
+                    <th key={l.id} colSpan={5} scope="colgroup" className={`line ${tint(l.id)}`}>
                       <div className="names">
                         <BlurInput label={`Company of ${cabinetLineName(l)}`} required value={l.company} onCommit={(company) => run((d) => renameCabinetLine(d, l.id, { company }))} />
                         <BlurInput label={`Style of ${cabinetLineName(l)}`} required value={l.style} onCommit={(style) => run((d) => renameCabinetLine(d, l.id, { style }))} />
@@ -53,7 +53,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                   <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th><th>Finish</th><th>Finished sides</th><th>Notes</th>
                   {lines.map((l) => (
                     <Fragment key={l.id}>
-                      <th className={`line ${tint(l.id)}`}>Company code</th><th className={`money ${tint(l.id)}`}>List price ($)</th><th className={`money ${tint(l.id)}`}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
+                      <th className={`line ${tint(l.id)}`}>SKU</th><th className={`sku-link ${tint(l.id)}`}>Link</th><th className={`money ${tint(l.id)}`}>List price ($)</th><th className={`money ${tint(l.id)}`}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
                     </Fragment>
                   ))}
                 </tr>
@@ -66,20 +66,39 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)
+                      const link = skuLink(l, r.changeId)
                       const cell = `${r.name} from ${cabinetLineName(l)}`
                       // Read-only, not disabled, without a code: Tab from the code just typed still lands on it.
                       const priceField = (field: 'list' | 'sale', label: string) => (
                         <QuietInput
-                          label={`${label} of ${cell}`} type="number" min="0" step="0.01" readOnly={!l.codes[r.changeId]} title={l.codes[r.changeId] ? undefined : 'Type the company code first'}
+                          label={`${label} of ${cell}`} type="number" min="0" step="0.01" readOnly={!l.codes[r.changeId]} title={l.codes[r.changeId] ? undefined : 'Type the SKU first'}
                           value={dollarsTyped(price[field])} onCommit={(v) => run((d) => setLinePrice(d, l.id, r.changeId, { [field]: cents(v) }))}
                         />
                       )
                       return (
                         <Fragment key={l.id}>
-                          {notSupplied ? <td colSpan={3} className={`line ${tint(l.id)}`}>Not supplied</td> : (
+                          {notSupplied ? <td colSpan={4} className={`line ${tint(l.id)}`}>Not supplied</td> : (
                             <>
-                              <td className={`line ${tint(l.id)}`}>
-                                <QuietInput label={`Company code of ${cell}`} value={l.codes[r.changeId]} onCommit={(code) => run((d) => setCompanyCode(d, l.id, r.changeId, code))} />
+                              <td
+                                className={`line ${tint(l.id)}`}
+                                onBlur={(e) => {
+                                  // Tab from a SKU that has a link already: Open takes the field's place, so it takes the focus too.
+                                  const next = e.relatedTarget
+                                  const cell = next?.closest('.sku-link')
+                                  if (cell) setTimeout(() => !next?.isConnected && document.activeElement === document.body && cell.querySelector<HTMLElement>('a, input')?.focus())
+                                }}
+                              >
+                                <QuietInput label={`SKU of ${cell}`} value={l.codes[r.changeId]} onCommit={(code) => run((d) => setSku(d, l.id, r.changeId, code))} />
+                              </td>
+                              <td className={`sku-link ${tint(l.id)}`}>
+                                <SkuLink
+                                  key={link} cell={cell} address={link} hasSku={!!l.codes[r.changeId]}
+                                  onCommit={(address) => {
+                                    const next = setSkuLink(shown, l.id, r.changeId, address)
+                                    if (next === shown) return false
+                                    run(() => next)
+                                  }}
+                                />
                               </td>
                               <td className={`money ${tint(l.id)}`}>{priceField('list', 'List price')}</td>
                               <td className={`money ${tint(l.id)}`}>{priceField('sale', 'Sale price')}</td>
@@ -102,7 +121,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                       const totals = lineTotals(shown, l)
                       return (
                         <Fragment key={l.id}>
-                          <td className={`line ${tint(l.id)}`}>{leftOut(totals)}</td><td className={`money ${tint(l.id)}`}>{dollars(totals.list)} <small>list</small></td><td className={`money ${tint(l.id)}`}>{dollars(totals.toPay)} <small>to pay</small></td><td className={tint(l.id)} />
+                          <td colSpan={2} className={`line ${tint(l.id)}`}>{leftOut(totals)}</td><td className={`money ${tint(l.id)}`}>{dollars(totals.list)} <small>list</small></td><td className={`money ${tint(l.id)}`}>{dollars(totals.toPay)} <small>to pay</small></td><td className={tint(l.id)} />
                         </Fragment>
                       )
                     })}
@@ -126,6 +145,30 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
           <button className="primary" disabled={!draft.company.trim() || !draft.style.trim()}>Add Cabinet Line</button>
         </form>
       </main>
+    </div>
+  )
+}
+
+// The company's page for a SKU: a field for its address until there is one, then Open and Edit. An address that can't be
+// used is refused with a message, until the cell is gone back to.
+function SkuLink({ cell, address, hasSku, onCommit }: { cell: string; address?: string; hasSku: boolean; onCommit: (address?: string) => void | false }) {
+  const [editing, setEditing] = useState(false)
+  const [refused, setRefused] = useState<string>()
+  return (
+    <div onFocus={() => setRefused(undefined)} onBlur={(e) => e.target instanceof HTMLInputElement && setEditing(false)}>
+      {address && !editing ? (
+        <><WebLink href={address} label={`Open the page for ${cell}`}>Open</WebLink> <button aria-label={`Edit the link of ${cell}`} onClick={() => setEditing(true)}>Edit</button></>
+      ) : (
+        <QuietInput
+          label={`Link of ${cell}`} inputMode="url" autoFocus={editing} readOnly={!hasSku} title={hasSku ? undefined : 'Type the SKU first'} value={address}
+          onCommit={(typed) => {
+            const ok = onCommit(typed)
+            if (ok === false) setRefused(typed)
+            return ok
+          }}
+        />
+      )}
+      {refused && <p role="alert" className="error">Link not changed: “{refused}” can't be used here. Type an http or https address.</p>}
     </div>
   )
 }

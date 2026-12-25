@@ -6,7 +6,7 @@ export const CabinetsHelp = () => (
   <>
     <p>
       Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width,
-      height, <b>Finish</b>, which is blank if you haven't typed one, and <b>Finished sides</b>: “Left”, “Right”, “Left and right”, or blank for neither, <a href="#finished-sides">as you face its front</a>. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish, its Finished Sides, a code or a word in its Notes.
+      height, <b>Finish</b>, which is blank if you haven't typed one, and <b>Finished sides</b>: “Left”, “Right”, “Left and right”, or blank for neither, <a href="#finished-sides">as you face its front</a>. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish, its Finished Sides, its Cabinet Code, a SKU or a word in its Notes.
     </p>
     <h3>Write Notes while you compare</h3>
     <p>
@@ -23,13 +23,25 @@ export const CabinetsHelp = () => (
 
     <h3>Fill in the prices</h3>
     <ol>
-      <li>Type the company's own code for the Cabinet under <b>Company code</b>. The price fields can't be filled in before that.</li>
+      <li>Type the <b>SKU</b>, the company's own code for the Cabinet, such as “HH-W3030”. It is not the <a href="#cabinet-code">Cabinet Code</a>, which is the same whoever makes the Cabinet. The link and price fields can't be filled in before it.</li>
+      <li>If you like, paste the address of the company's page for it under <b>Link</b>: see <a href="#sku-link">below</a>.</li>
       <li>Type its <b>List price ($)</b> and, if there is one, its <b>Sale price ($)</b>.</li>
       <li>If the company doesn't make that Cabinet, tick <b>Not supplied</b> instead.</li>
     </ol>
     <Note>
-      Prices belong to the company code. Type the same code for another Cabinet in that Cabinet Line and its prices fill in by themselves; change a price, and it changes for every Cabinet with that code.
+      Prices and links belong to the SKU. Type the same SKU for another Cabinet in that Cabinet Line and they fill in by themselves; change one, and it changes for every Cabinet with that SKU.
     </Note>
+
+    <h3 id="sku-link">Link a SKU to the company's page</h3>
+    <ol>
+      <li>Type or paste the page's address under <b>Link</b>. You can leave out “https://”.</li>
+      <li>Press <kbd>Enter</kbd> or click elsewhere. The field gives way to <b>Open</b>, which opens the page in a new tab, and <b>Edit</b>.</li>
+      <li>To change the address, press <b>Edit</b> and type over it. To take the link away, empty the field.</li>
+    </ol>
+    <p>
+      Only web addresses, which start with http or https, can be used. For anything else a message such as <b>“Link not changed: “abc” can't be used here. Type an http or https address.”</b> shows, and the link stays as it was. In
+      the <To screen="packet" /> the SKU itself is the link. A Cabinet marked <b>Not supplied</b> shows no link, but has it again if you take the tick away. When you print this page, the links are left out.
+    </p>
 
     <h3>Compare the totals</h3>
     <p>
@@ -39,13 +51,13 @@ export const CabinetsHelp = () => (
 
     <h3>Choose a Cabinet Line</h3>
     <p>
-      Press <b>Choose</b> above its columns. It is then marked <b>Chosen</b> and is the one for the whole kitchen, in place of any other. The Purchase of each Cabinet you gave a company code takes that code on <To screen="purchases" />, with the company, style and
+      Press <b>Choose</b> above its columns. It is then marked <b>Chosen</b> and is the one for the whole kitchen, in place of any other. The Purchase of each Cabinet you gave a SKU takes that SKU on <To screen="purchases" />, with the company, style and
       price to pay, and the <To screen="budget" /> counts that price. If you change a price here, they follow. Press <b>Un-choose</b> to go back to none.
     </p>
     <Note>An item you have already ordered keeps the values it was ordered with, whatever you change or choose here.</Note>
 
     <h3>Delete a Cabinet Line</h3>
-    <p>Press <b>Delete</b> above its columns. Its codes and prices go with it. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+    <p>Press <b>Delete</b> above its columns. Its SKUs, links and prices go with it. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
   </>
 )
 

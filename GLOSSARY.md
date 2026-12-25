@@ -65,6 +65,10 @@ _Avoid_: Unit, cupboard
 The industry catalog code for a Cabinet, such as B24 (Base, 24" wide), W3030 (Wall, 30" wide by 30" high) or SB36 (Sink Base, 36" wide). It is separate from the Owner-Builder's own name for the Cabinet, such as "Pantry left".
 _Avoid_: Standard name, cabinet name, SKU, model number
 
+**SKU**:
+One company's own code for a Cabinet, such as "HH-W3030", as typed in a Cabinet Line. It is not the industry Cabinet Code, which is the same whoever makes the Cabinet. Its prices, and its link to the company's page for it, belong to the SKU within its Cabinet Line, so every Cabinet with that SKU there shares them.
+_Avoid_: Company code, model number, part number
+
 **Finished Side**:
 The left or right side of a Cabinet that is finished because it will be seen, such as at the end of a run. Left and right are as you stand facing the Cabinet's front, however it is turned on the plan. It describes the Cabinet, so changing one on a kept Cabinet is a Modify. It is not the Cabinet's Finish, which is what the Cabinet looks like, such as "oak", nor the finish Phase, when finishing work is done.
 _Avoid_: Finished end, end panel, exposed side
@@ -74,7 +78,7 @@ The Owner-Builder's own reminders about a Cabinet, such as "soft-close hinges" o
 _Avoid_: Comment, description, instructions
 
 **Cabinet Line**:
-One company's cabinets in one style, such as "RTA Wood Cabinets, Haven Harbor Shaker", with that company's own code, list price and sale price for each Cabinet the Project needs. The Owner-Builder compares several; two styles from one company are two Cabinet Lines.
+One company's cabinets in one style, such as "RTA Wood Cabinets, Haven Harbor Shaker", with that company's SKU, list price and sale price for each Cabinet the Project needs. The Owner-Builder compares several; two styles from one company are two Cabinet Lines.
 _Avoid_: Quote (a Subcontractor's offer to do Tasks), cabinet quote, brand, vendor
 
 **Countertop**:

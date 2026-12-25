@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
 import { budget, payments, type CostLine } from './domain/budget.ts'
-import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals } from './domain/cabinetLines.ts'
+import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals, skuLink } from './domain/cabinetLines.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import { formatLength } from './domain/length.ts'
@@ -10,7 +10,7 @@ import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { changeName, dollars, titled } from './useScreen.tsx'
+import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
   AFFECTED_QUOTE, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
@@ -58,14 +58,15 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
         return (
           <Fragment key={l.id}>
             <h3>{cabinetLineName(l)}{l === chosen && ' (chosen)'}</h3>
-            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Company code', 'List price', 'Sale price']} money={['List price', 'Sale price']}>
+            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'SKU', 'List price', 'Sale price']} money={['List price', 'Sale price']}>
               <tbody>
                 {rows.map((r) => {
                   const price = linePrice(l, r.changeId)
+                  const link = skuLink(l, r.changeId)
                   return (
                     <tr key={r.changeId}>
                       <th scope="row">{r.name}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td><td>{r.finishedSides}</td>
-                      {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
+                      {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td className="whole">{link ? <WebLink href={link}>{l.codes[r.changeId]}</WebLink> : l.codes[r.changeId]}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
                     </tr>
                   )
                 })}

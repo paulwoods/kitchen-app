@@ -3,12 +3,13 @@ import type { InputHTMLAttributes } from 'react'
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'onBlur'> & {
   label: string
   value?: string
-  onCommit: (v: string | undefined) => void
+  onCommit: (v: string | undefined) => void | false
 }
 
 // An input committed once the Owner-Builder leaves it (or presses Enter), not on every keystroke: half-typed values
 // would otherwise re-sort lists under them and each fill an Undo step. Keyed by value so Undo shows through. An
-// emptied input commits `undefined`, unless it is `required`: then the saved value is put back.
+// emptied input commits `undefined`, unless it is `required`: then the saved value is put back, as it is if `onCommit`
+// returns false to refuse one.
 export function BlurInput({ label, value, onCommit, ...rest }: Props) {
   return (
     <input
@@ -19,7 +20,7 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
       onBlur={(e) => {
         // A number the browser can't read shows as '': put the saved value back rather than clear it.
         if (e.target.validity.badInput || (rest.required && !e.target.value.trim())) e.target.value = value ?? ''
-        else if (e.target.value !== (value ?? '')) onCommit(e.target.value || undefined)
+        else if (e.target.value !== (value ?? '') && onCommit(e.target.value || undefined) === false) e.target.value = value ?? ''
       }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
     />

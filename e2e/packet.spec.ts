@@ -221,7 +221,7 @@ test('the packet lists each Cabinet Line, the chosen one marked, and its Purchas
   await page.goto(projectPath(projectId, 'packet'))
   const section = page.locator('#cabinets')
   await expect(section.locator('h3')).toHaveText(['RTA Wood Cabinets, Haven Harbor Shaker (chosen)', 'Cabinets.com, Colonial'])
-  await expect(section.locator('thead').first().locator('th')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'Company code', 'List price', 'Sale price'])
+  await expect(section.locator('thead').first().locator('th')).toHaveText(['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Finish', 'Finished sides', 'SKU', 'List price', 'Sale price'])
   await expect(section.locator('tbody tr')).toHaveText(['Tall cabinet24"84"Painted navy blueHH-U249024$1,314.32$841.16', 'Tall cabinet24"84"Painted navy blueNot supplied'])
   await expect(section.locator('tfoot tr').first().locator('td')).toHaveText(['', '$1,314.32 list', '$841.16 to pay'])
   await expect(section.locator('tfoot tr').last().locator('td')).toHaveText(['1 Cabinet not supplied', '$0.00 list', '$0.00 to pay'])

@@ -21,6 +21,9 @@ export const dollarsTyped = (c?: number) => (c === undefined ? undefined : Strin
 // An <option> for each of a list of Trades, Phases or statuses.
 export const Options = ({ of }: { of: readonly string[] }) => of.map((x) => <option key={x} value={x}>{titled(x)}</option>)
 
+// A link to someone else's page, in a new tab that can't reach this one.
+export const WebLink = ({ href, label, children }: { href: string; label?: string; children: ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" aria-label={label}>{children}</a>
+
 // A screen's header: on a phone the menu button, then the Project's name, the screen's, its own buttons, if any, and Print.
 export function ScreenHeader({ project, screen, printTitle, children }: { project: ProjectDocument; screen: Screen; printTitle?: string; children?: ReactNode }) {
   return (

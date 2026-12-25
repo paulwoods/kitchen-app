@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { affectedPurchases } from './affected.ts'
 import { budget } from './budget.ts'
-import { addCabinetLine, cabinetRows, cabinetLines, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied } from './cabinetLines.ts'
+import { addCabinetLine, cabinetRows, cabinetLines, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink } from './cabinetLines.ts'
+import { changes } from './changes.ts'
 import { createProject, deleteElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxNotes } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
@@ -33,25 +35,72 @@ describe('the Cabinets to price', () => {
 })
 
 describe('the prices of a Cabinet Line', () => {
-  const coded = setCompanyCode(setCompanyCode(doc, 'hh', 'add:u1', ' HH-W3030 '), 'hh', 'add:u2', 'HH-W3030')
+  const coded = setSku(setSku(doc, 'hh', 'add:u1', ' HH-W3030 '), 'hh', 'add:u2', 'HH-W3030')
 
-  it('are shared by the Cabinets with the same company code, in that Cabinet Line only', () => {
+  it('are shared by the Cabinets with the same SKU, in that Cabinet Line only', () => {
     let d = setLinePrice(coded, 'hh', 'add:u1', { list: 36960, sale: 23654 })
-    d = setCompanyCode(d, 'co', 'add:u1', 'HH-W3030')
+    d = setSku(d, 'co', 'add:u1', 'HH-W3030')
     expect(linePrice(line(d), 'add:u2')).toEqual({ list: 36960, sale: 23654 })
     expect(linePrice(line(d, 'co'), 'add:u1')).toEqual({})
     expect(linePrice(line(setLinePrice(d, 'hh', 'add:u2', { sale: undefined })), 'add:u1')).toEqual({ list: 36960, sale: undefined })
   })
 
-  it('need a company code', () => {
+  it('need a SKU', () => {
     expect(setLinePrice(doc, 'hh', 'add:u1', { list: 100 })).toBe(doc)
     expect(linePrice(line(doc), 'add:u1')).toEqual({})
   })
 })
 
+describe('the link of a SKU', () => {
+  const PAGE = 'https://rta.example/hh-w3030?size=30#photos'
+  const coded = setSku(setSku(doc, 'hh', 'add:u1', 'HH-W3030'), 'hh', 'add:u2', 'HH-W3030')
+  const linked = setSkuLink(coded, 'hh', 'add:u1', PAGE)
+  const link = (d: typeof doc, changeId = 'add:u1', id = 'hh') => skuLink(line(d, id), changeId)
+
+  it('is shared by the Cabinets with that SKU, in that Cabinet Line only, and is there again with the SKU', () => {
+    expect(link(coded)).toBeUndefined()
+    expect(link(linked, 'add:u2')).toBe(PAGE)
+    expect(link(setSku(linked, 'co', 'add:u1', 'HH-W3030'), 'add:u1', 'co')).toBeUndefined()
+    const other = setSku(linked, 'hh', 'add:u1', 'HH-W3636')
+    expect(link(other)).toBeUndefined()
+    expect(link(setSku(other, 'hh', 'add:u1', 'HH-W3030'))).toBe(PAGE)
+  })
+
+  it('needs a SKU, is cleared by a blank, and is kept but not shown while not supplied', () => {
+    expect(setSkuLink(doc, 'hh', 'add:u1', PAGE)).toBe(doc)
+    expect(link(setSkuLink(linked, 'hh', 'add:u2', ' '))).toBeUndefined()
+    const none = setNotSupplied(linked, 'hh', 'add:u1', true)
+    expect(link(none)).toBeUndefined()
+    expect(link(setNotSupplied(none, 'hh', 'add:u1', false))).toBe(PAGE)
+  })
+
+  it.each([
+    [' rta.example/w ', 'https://rta.example/w'], ['rta.example:8080/w', 'https://rta.example:8080/w'], ['HTTP://rta.example/w', 'http://rta.example/w'], ['http://localhost/w', 'http://localhost/w'],
+  ])('takes %j as %s', (typed, saved) => expect(link(setSkuLink(linked, 'hh', 'add:u1', typed))).toBe(saved))
+
+  it.each(['javascript:alert(1)', 'java\tscript:alert(1)', 'javascript:1', 'data:text/html,hi', 'ftp://rta.example', 'file:///etc/hosts', 'mailto:a@rta.example', 'HH-W3030', 'not a page.', 'https://'])('refuses %j and keeps the saved one', (typed) =>
+    expect(setSkuLink(linked, 'hh', 'add:u1', typed)).toBe(linked))
+
+  it('survives a Project file, whose other addresses are never links', () => {
+    expect(link(importProject(exportProject(linked)))).toBe(PAGE)
+    for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,hi', 'rta.example/w', '', 7, null, {}]) {
+      const file = JSON.stringify({ ...linked, cabinetLines: [{ ...line(linked), links: { 'HH-W3030': bad } }] })
+      expect(link(importProject(file)), String(bad)).toBeUndefined()
+    }
+  })
+
+  it('never makes a Change or a warning', () => {
+    const ordered = editPurchase(chooseCabinetLine(coded, 'hh'), 'add:u1', { status: 'ordered' })
+    const later = setSkuLink(ordered, 'hh', 'add:u1', PAGE)
+    expect(changes(later)).toEqual(changes(ordered))
+    expect(affectedPurchases(later)).toEqual(affectedPurchases(ordered))
+    expect(purchases(later)).toEqual(purchases(ordered))
+  })
+})
+
 describe('the totals of a Cabinet Line', () => {
   // Two at $369.60, on sale at $236.54; one at $1,314.32 with no sale; one not filled in.
-  let d = setCompanyCode(setCompanyCode(setCompanyCode(doc, 'hh', 'add:u1', 'W'), 'hh', 'add:u2', 'W'), 'hh', 'add:t1', 'T')
+  let d = setSku(setSku(setSku(doc, 'hh', 'add:u1', 'W'), 'hh', 'add:u2', 'W'), 'hh', 'add:t1', 'T')
   d = setLinePrice(setLinePrice(d, 'hh', 'add:u1', { list: 36960, sale: 23654 }), 'hh', 'add:t1', { list: 131432 })
 
   it('use the sale price, or else the list price, and count what is not priced', () => {
@@ -95,8 +144,8 @@ describe('the Cabinet Lines of a Project', () => {
 })
 
 describe('Purchases with a chosen Cabinet Line', () => {
-  let d = setLinePrice(setCompanyCode(doc, 'hh', 'add:u1', 'HH-W'), 'hh', 'add:u1', { list: 36960, sale: 23654 })
-  d = setLinePrice(setCompanyCode(d, 'co', 'add:u1', 'CO-W'), 'co', 'add:u1', { list: 50000 })
+  let d = setLinePrice(setSku(doc, 'hh', 'add:u1', 'HH-W'), 'hh', 'add:u1', { list: 36960, sale: 23654 })
+  d = setLinePrice(setSku(d, 'co', 'add:u1', 'CO-W'), 'co', 'add:u1', { list: 50000 })
   d = chooseCabinetLine(d, 'hh')
   const bought = (x: typeof doc, id = 'add:u1') => {
     const { item, supplier, price } = purchases(x).find((p) => p.changeId === id)!
@@ -112,7 +161,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
     expect(bought(chooseCabinetLine(d, undefined))).toEqual([undefined, undefined, undefined])
   })
 
-  it('take nothing for a Cabinet not supplied or with no company code, or for anything but a Cabinet', () => {
+  it('take nothing for a Cabinet not supplied or with no SKU, or for anything but a Cabinet', () => {
     expect(bought(setNotSupplied(d, 'hh', 'add:u1', true))).toEqual([undefined, undefined, undefined])
     expect(bought(d, 'add:u2')).toEqual([undefined, undefined, undefined])
     expect(bought(d, 'add:f1')).toEqual([undefined, undefined, undefined])

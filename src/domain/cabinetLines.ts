@@ -1,11 +1,12 @@
 import { changes } from './changes.ts'
 import { BOXES, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
-// One company's cabinets in one style. `codes` is that company's own code for each Cabinet, by Change id, and `prices`
-// what each of its codes costs, in cents, so Cabinets with the same code share a price. A code no Cabinet has any more
-// keeps its price, there again if it is typed again. `notSupplied` lists the Change ids of Cabinets it doesn't make.
+// One company's cabinets in one style. `codes` is the SKU of each Cabinet, by Change id. `prices` is what each SKU costs,
+// in cents, and `links` the address of the company's page for it (absent until the first is typed), so Cabinets with the
+// same SKU share both. A SKU no Cabinet has any more keeps them, there again if it is typed again. `notSupplied` lists the
+// Change ids of Cabinets it doesn't make.
 export type LinePrice = { list?: number; sale?: number }
-export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; notSupplied: string[] }
+export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; links?: Record<string, string>; notSupplied: string[] }
 
 // A Cabinet the Project needs to buy, by the Change that adds or replaces it.
 export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string }
@@ -26,7 +27,7 @@ export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   })
 }
 
-// What a Cabinet costs in a Cabinet Line: nothing known until it has a company code.
+// What a Cabinet costs in a Cabinet Line: nothing known until it has a SKU.
 export const linePrice = (line: CabinetLine, changeId: string): LinePrice => line.prices[line.codes[changeId]] ?? {}
 
 const updateLine = (doc: ProjectDocument, id: string, change: (l: CabinetLine) => CabinetLine): ProjectDocument =>
@@ -35,21 +36,52 @@ const updateLine = (doc: ProjectDocument, id: string, change: (l: CabinetLine) =
 export const addCabinetLine = (doc: ProjectDocument, line: Pick<CabinetLine, 'id' | 'company' | 'style'>): ProjectDocument =>
   ({ ...doc, cabinetLines: [...cabinetLines(doc), { ...line, codes: {}, prices: {}, notSupplied: [] }] })
 
-// Sets the company's code for a Cabinet; a blank one clears it.
-export function setCompanyCode(doc: ProjectDocument, lineId: string, changeId: string, code = ''): ProjectDocument {
+// Sets the SKU of a Cabinet; a blank one clears it.
+export function setSku(doc: ProjectDocument, lineId: string, changeId: string, code = ''): ProjectDocument {
   return updateLine(doc, lineId, (l) => {
     const { [changeId]: _, ...codes } = l.codes
     return { ...l, codes: code.trim() ? { ...codes, [changeId]: code.trim() } : codes }
   })
 }
 
-// Prices the company code a Cabinet has, so every Cabinet with that code; refused while it has none.
+// Prices the SKU a Cabinet has, so every Cabinet with that SKU; refused while it has none.
 export function setLinePrice(doc: ProjectDocument, lineId: string, changeId: string, price: LinePrice): ProjectDocument {
   const code = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
   return code ? updateLine(doc, lineId, (l) => ({ ...l, prices: { ...l.prices, [code]: { ...l.prices[code], ...price } } })) : doc
 }
 
-// Marks a Cabinet as one the company doesn't make, or takes that back. Its company code is kept for then.
+// In browsers and Node alike, but not in the language's own types, which are all the domain is given.
+declare const URL: { new (address: string): { protocol: string; href: string }; canParse(address: string): boolean }
+
+// An address as a link may have it: `http` or `https` only, so never `javascript:`.
+function webAddress(address: unknown): string | undefined {
+  const url = typeof address === 'string' && URL.canParse(address) && new URL(address)
+  return url && ['http:', 'https:'].includes(url.protocol) ? url.href : undefined
+}
+
+// The same for one typed, which gets `https://` if it has no scheme but does look like a site: "rta.com", "rta.com:8080/w".
+function typedAddress(typed: string): string | undefined {
+  if (/^[a-z][a-z\d+.-]*:(?!\d+([/?#]|$))/i.test(typed)) return webAddress(typed)
+  return /^[^/?#]*\./.test(typed) ? webAddress(`https://${typed}`) : undefined
+}
+
+// The address of the company's page for a Cabinet's SKU, if there is one to open.
+export const skuLink = (line: CabinetLine, changeId: string): string | undefined =>
+  line.notSupplied.includes(changeId) ? undefined : webAddress(line.links?.[line.codes[changeId]])
+
+// Links the SKU a Cabinet has, so every Cabinet with that SKU; a blank address clears it. Refused while it has no SKU, and
+// for anything but a web address.
+export function setSkuLink(doc: ProjectDocument, lineId: string, changeId: string, typed = ''): ProjectDocument {
+  const sku = cabinetLines(doc).find((l) => l.id === lineId)?.codes[changeId]
+  const address = typedAddress(typed.trim())
+  if (!sku || (typed.trim() && !address)) return doc
+  return updateLine(doc, lineId, (l) => {
+    const { [sku]: _, ...links } = l.links ?? {}
+    return { ...l, links: address ? { ...links, [sku]: address } : links }
+  })
+}
+
+// Marks a Cabinet as one the company doesn't make, or takes that back. Its SKU is kept for then.
 export function setNotSupplied(doc: ProjectDocument, lineId: string, changeId: string, notSupplied: boolean): ProjectDocument {
   return updateLine(doc, lineId, (l) => ({ ...l, notSupplied: [...l.notSupplied.filter((id) => id !== changeId), ...(notSupplied ? [changeId] : [])] }))
 }
@@ -94,7 +126,7 @@ export const deleteCabinetLine = (doc: ProjectDocument, id: string): ProjectDocu
 
 export const cabinetLineName = (l: CabinetLine) => `${l.company}, ${l.style}`
 
-// What the chosen Cabinet Line says of a Cabinet's Purchase; nothing if it doesn't supply it or gives it no company code yet.
+// What the chosen Cabinet Line says of a Cabinet's Purchase; nothing if it doesn't supply it or gives it no SKU yet.
 export type FromLine = { item?: string; supplier?: string; price?: number }
 export function fromChosenLine(doc: ProjectDocument, changeId: string): FromLine | undefined {
   const line = chosenLine(doc)

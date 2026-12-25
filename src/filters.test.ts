@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addPayment, setAllowance } from './domain/budget.ts'
-import { addCabinetLine, setCompanyCode } from './domain/cabinetLines.ts'
+import { addCabinetLine, setSku } from './domain/cabinetLines.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish, setBoxNotes, setFinishedSide } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
@@ -87,8 +87,8 @@ describe('matching', () => {
     expect(found('cabinets', '?q=soft-close')).toEqual([])
   })
 
-  it('finds a Cabinet by a company code, and a line of the Budget or a Payment by its name or payee', () => {
-    const d = setCompanyCode(addCabinetLine(doc, { id: 'l', company: 'RTA', style: 'Shaker' }), 'l', 'add:c1', 'HH-B24')
+  it('finds a Cabinet by a SKU, and a line of the Budget or a Payment by its name or payee', () => {
+    const d = setSku(addCabinetLine(doc, { id: 'l', company: 'RTA', style: 'Shaker' }), 'l', 'add:c1', 'HH-B24')
     expect(found('cabinets', '?q=hh-b24', d)).toEqual(['add:c1'])
     expect(found('cabinets', '?q=fridge', d)).toEqual([])
     const paid = addPayment(setAllowance(doc, 'remove:w1', 100), { id: 'pay', date: '2027-01-02', amount: 500, payee: 'Joe', for: { purchaseId: 'add:f1' } })

@@ -74,7 +74,7 @@ export const LONG_ITEM = 'RF28R7351SR/AA_counter_depth_stainless_with_the_ice_ma
 
 const TALL = 'add:10f6d05e-5114-483f-9db5-fd108f11cf10' // the one Cabinet the fixture adds
 const CABINET_LINES = [
-  { id: 'hh', company: 'RTA Wood Cabinets', style: 'Haven Harbor Shaker', codes: { [TALL]: 'HH-U249024' }, prices: { 'HH-U249024': { list: 131432, sale: 84116 } }, notSupplied: [] },
+  { id: 'hh', company: 'RTA Wood Cabinets', style: 'Haven Harbor Shaker', codes: { [TALL]: 'HH-U249024' }, prices: { 'HH-U249024': { list: 131432, sale: 84116 } }, links: { 'HH-U249024': 'https://rta.example/hh-u249024' }, notSupplied: [] },
   { id: 'co', company: 'Cabinets.com', style: 'Colonial', codes: {}, prices: {}, notSupplied: [TALL] },
 ]
 
