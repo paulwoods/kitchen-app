@@ -29,7 +29,7 @@ for (const screen of ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks'
     await expectVersionInPlace(page)
     await page.emulateMedia({ media: 'print' })
     await expect(page.getByText(VERSION, { exact: true })).toBeHidden()
-    await expect(page.locator('.theme')).toBeHidden()
+    await expect(page.getByText('Switch to dark mode', { exact: true })).toBeHidden()
   })
 }
 
@@ -50,7 +50,7 @@ test('the Project list shows the version', async ({ page }) => {
   await expectVersionInPlace(page)
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText(VERSION, { exact: true })).toBeHidden()
-  await expect(page.locator('.theme')).toBeHidden()
+  await expect(page.getByText('Switch to dark mode', { exact: true })).toBeHidden()
 })
 
 test('a missing Project shows the version', async ({ page }) => {

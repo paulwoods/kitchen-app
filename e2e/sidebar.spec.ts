@@ -95,6 +95,12 @@ test('a collapsed sidebar shows a name on hover and on keyboard focus, even in a
       return document.elementFromPoint(x + width - 3, y + height / 2) === el
     })).toBe(true)
   }
+  // The last one still has the focus: its name stays as the pointer passes over it, and follows it as the list scrolls.
+  await link('Project Packet').hover()
+  await page.mouse.move(700, 200)
+  await expect(tip).toHaveText('Project Packet')
+  await screens(page).evaluate((nav) => nav.scrollBy(0, -40))
+  await expect.poll(async () => Math.abs((await tip.boundingBox())!.y - (await link('Project Packet').boundingBox())!.y)).toBeLessThan(3)
 })
 
 test("the plans' header is one row at 1440px, and the plan keeps its width", async ({ page, projectId }) => {
@@ -131,6 +137,10 @@ test('the phone menu opens the full sidebar and closes on a choice, a tap outsid
   expect((await sidebar(page).boundingBox())!.x).toBe(0)
   await expect(sidebar(page).getByRole('button', { name: /sidebar/ })).toHaveCount(0) // nothing to collapse
   await expect(page).toHaveScreenshot()
+  await page.mouse.move(380, 400)
+  await page.mouse.wheel(0, 300)
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => scrollY)).toBe(0) // the page behind stays put
   await page.mouse.click(380, 400)
   await expect(sidebar(page)).toBeHidden()
   await expect(menu(page)).toBeFocused()

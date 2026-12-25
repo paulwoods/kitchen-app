@@ -57,10 +57,10 @@ function StartHelp() {
         you are on is highlighted. <b>Projects</b>, at the top, goes back to the <a href="#projects">Project list</a>. This Help, the light and dark button and the version number are at the bottom.
       </p>
       <p>
-        Press <b>Collapse sidebar</b>, at the very bottom, to shrink it to a strip of icons; point at an icon to see its name. The same button, now <b>Expand sidebar</b>, brings the names back. It starts
+        Press <b>Collapse sidebar</b>, at the very bottom, to shrink it to a strip of icons; point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. The same button, now <b>Expand sidebar</b>, brings the names back. It starts
         collapsed on the Existing and Proposed Plans, to leave room to draw, and full width everywhere else. The app remembers your choice on this device, once for those two plans and once for all the other screens.
       </p>
-      <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, or tap outside it.</p>
+      <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, tap outside it or press <kbd>Esc</kbd>.</p>
 
       <h3>Saving</h3>
       <p>There is no Save button: every edit is saved to the server as you make it. If a save goes wrong, a red message appears at the top of the page.</p>

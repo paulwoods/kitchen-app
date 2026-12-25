@@ -78,7 +78,7 @@ input:hover, select:hover { border-color: var(--ink-soft); }
 input[type='file'] { border: 0; background: none; padding: 0; }
 ::file-selector-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 2px 10px; margin-right: 8px; cursor: pointer; }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
-/* Colours fade, on screen only, so that paper never catches one half way. */
+/* Colours, the phone menu and a sidebar name fade, on screen only, so that paper never catches one half way. */
 @media screen and (prefers-reduced-motion: no-preference) {
   a, button, input, select, .import, .palette summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
   dialog.sidebar[open], .tip { animation: fade-in 0.15s; }
@@ -379,7 +379,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .workspace aside { width: auto; }
   /* The stacked panels would squeeze the palette to nothing in 100vh: let the page scroll instead. */
   .editor { height: auto; min-height: 100vh; }
-  /* The sidebar opens over the page, from the menu button. */
+  /* The sidebar opens over the page, from the menu button, and the page behind stays put. MenuButton.tsx has this width too. */
+  html:has(dialog.sidebar[open]) { overflow: hidden; }
   dialog.sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; height: 100dvh; max-height: none; margin: 0; padding: 0; border-width: 0 1px 0 0; color: inherit; }
   dialog.sidebar::backdrop { background: var(--backdrop); }
   .menu { display: inline-flex; align-items: center; justify-content: center; width: var(--control-h); padding: 0; }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { version } from '../package.json'
 import { Icon, type IconName } from './Icon.tsx'
 import { MenuButton, usePhone } from './MenuButton.tsx'
@@ -31,13 +31,21 @@ function useCollapsed(place: Place) {
 // Holds one link or button. Collapsed, its label is only spoken, so it is shown beside it on hover and keyboard focus.
 // It is placed in the window, as the list it is in scrolls and would clip it.
 function Item({ label, collapsed, children }: { label: string; collapsed: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
   const [top, setTop] = useState<number | null>(null)
-  const show = (e: SyntheticEvent<HTMLElement>) => setTop(e.currentTarget.getBoundingClientRect().top)
+  const show = () => setTop(ref.current!.getBoundingClientRect().top)
   const hide = () => setTop(null)
+  const shown = top !== null
+  useEffect(() => {
+    if (!shown) return
+    window.addEventListener('scroll', show, true) // the list's own scrolling too, as Tab brings a link into view
+    return () => window.removeEventListener('scroll', show, true)
+  }, [shown])
+  const focused = () => !!ref.current!.querySelector(':focus-visible')
   return (
-    <div className="item" onMouseEnter={show} onMouseLeave={hide} onFocus={(e) => e.target.matches(':focus-visible') && show(e)} onBlur={hide}>
+    <div ref={ref} onMouseEnter={show} onMouseLeave={() => focused() || hide()} onFocus={() => focused() && show()} onBlur={hide}>
       {children}
-      {collapsed && top !== null && <span className="tip" aria-hidden="true" style={{ top }}>{label}</span>}
+      {collapsed && shown && <span className="tip" aria-hidden="true" style={{ top }}>{label}</span>}
     </div>
   )
 }
@@ -84,7 +92,7 @@ function SidebarItems({ collapsed, toggle, missing }: { collapsed: boolean; togg
         </Item>
         {/* Shows the theme it switches to. */}
         <Item label={themeLabel} collapsed={collapsed}>
-          <button className="theme" onClick={() => chooseTheme(other)}><Labelled icon={other} label={themeLabel} /></button>
+          <button onClick={() => chooseTheme(other)}><Labelled icon={other} label={themeLabel} /></button>
         </Item>
         <small className="version">v{version}</small>
         {toggle && (
