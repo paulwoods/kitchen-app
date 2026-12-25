@@ -101,6 +101,7 @@ export async function saveBusyProject(request: APIRequestContext, id: string) {
     Object.assign(p.permits[0], { number: 'B-17', applied: '2027-01-03', issued: '2027-01-10', expires: '2028-01-10', fee: 25050, changeIds: [WALL, 'add:gone'] })
     p.taskOverrides[`permit:${p.permits[0].id}/rough-in`] = { name: 'Building rough-in inspection', trade: 'building authority', phase: 'inspection', start: '2027-01-15' }
     p.taskOverrides[`permit:${p.permits[0].id}/final`] = null
+    p.proposedPlan.cabinets.find((c: { id: string }) => `add:${c.id}` === TALL).finish = 'Painted navy blue'
     p.cabinetLines = CABINET_LINES
     p.cabinetLineId = 'hh'
     p.contingency = 10

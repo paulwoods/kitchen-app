@@ -263,6 +263,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cabinet-lines .names input { min-width: 110px; }
 .cabinet-lines .badge { text-transform: none; letter-spacing: normal; }
 @media screen { .cabinet-lines tbody b { padding: calc(var(--control-h) / 2 - 10px) 0; } }
+@media screen { .cabinet-lines .finish { min-width: 140px; } } /* scrolls the table rather than squeeze it to a word a line */
 .cabinet-lines input:read-only:not([type='checkbox']) { border-style: dashed; }
 .cabinet-lines small { font-weight: normal; }
 

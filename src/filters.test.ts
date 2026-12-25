@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addPayment, setAllowance } from './domain/budget.ts'
 import { addCabinetLine, setCompanyCode } from './domain/cabinetLines.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, placeElement } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { addTask, editTask } from './domain/tasks.ts'
@@ -67,6 +67,12 @@ describe('matching', () => {
     expect(found('permits', '?q=remove+wall', d)).toEqual(['remove:w1', 'b'])
     expect(found('permits', '?q=gfci', d)).toEqual(['e'])
     expect(found('permits', '?q=not+scheduled', d)).toEqual(['b', 'e'])
+  })
+
+  it('finds a Cabinet by its Finish on the Proposed Plan', () => {
+    const d = editPlan(doc, 'proposed', (p) => setBoxFinish(p, 'c1', 'Navy blue'))
+    expect(found('cabinets', '?q=navy', d)).toEqual(['add:c1'])
+    expect(found('cabinets', '?q=navy')).toEqual([])
   })
 
   it('finds a Cabinet by a company code, and a line of the Budget or a Payment by its name or payee', () => {

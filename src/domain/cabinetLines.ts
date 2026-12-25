@@ -8,7 +8,7 @@ export type LinePrice = { list?: number; sale?: number }
 export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; notSupplied: string[] }
 
 // A Cabinet the Project needs to buy, by the Change that adds or replaces it.
-export type CabinetRow = { changeId: string; name: string; code?: string; width: number; height: number }
+export type CabinetRow = { changeId: string; name: string; code?: string; width: number; height: number; finish?: string }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
@@ -19,7 +19,7 @@ export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   const cabinets = new Map(proposedPlan(doc).cabinets.map((c) => [c.id, c]))
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height }] : []
+    return c ? [{ changeId: id, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish }] : []
   })
 }
 

@@ -922,6 +922,20 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50')
 })
 
+test("a Cabinet's Finish shows on the Cabinets page, where it is searched but not edited", async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'left', name: 'Left', finish: 'Navy blue' }, { ...tall, id: 'right', name: 'Right' })
+  })
+  await page.goto(projectPath(projectId, 'cabinets'))
+  const finish = (name: string) => page.getByRole('row', { name }).getByRole('cell').nth(3)
+  await expect(finish('Left')).toHaveText('Navy blue')
+  await expect(finish('Left').locator('input')).toHaveCount(0)
+  await expect(finish('Right')).toHaveText('')
+  await page.getByRole('searchbox').fill('navy')
+  await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Left'])
+})
+
 test('an Orphaned Task is kept or discarded, and any other Task is deleted', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     const task = { trade: 'plumber', phase: 'install', status: 'done' }

@@ -5,8 +5,8 @@ import { Note, To } from './helpParts.tsx'
 export const CabinetsHelp = () => (
   <>
     <p>
-      Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width
-      and height. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name or a code.
+      Cabinets compares what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row, with its name, <a href="#cabinet-code">Cabinet Code</a>, width,
+      height and <b>Finish</b>, which is blank if you haven't typed one. To correct one of those, edit the Cabinet on the plan. To find one in a long list, <a href="#filters">search</a> for its name, its Finish or a code.
     </p>
     <h3>Add a Cabinet Line</h3>
     <p>A Cabinet Line is one company's cabinets in one style. Two styles from the same company are two Cabinet Lines.</p>

@@ -32,7 +32,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
             <table className="purchases quiet cabinet-lines" aria-label="Cabinets">
               <thead>
                 <tr>
-                  <th colSpan={4} />
+                  <th colSpan={5} />
                   {lines.map((l) => (
                     <th key={l.id} colSpan={4} scope="colgroup" className={`line ${tint(l.id)}`}>
                       <div className="names">
@@ -48,7 +48,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                   ))}
                 </tr>
                 <tr>
-                  <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th>
+                  <th>Cabinet</th><th>Cabinet Code</th><th>Width</th><th>Height</th><th>Finish</th>
                   {lines.map((l) => (
                     <Fragment key={l.id}>
                       <th className={`line ${tint(l.id)}`}>Company code</th><th className={`money ${tint(l.id)}`}>List price ($)</th><th className={`money ${tint(l.id)}`}>Sale price ($)</th><th className={tint(l.id)}>Not supplied</th>
@@ -59,7 +59,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {rows.filter((r) => shows(r.changeId)).map((r) => (
                   <tr key={r.changeId}>
-                    <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td>
+                    <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td><td className="finish">{r.finish}</td>
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
                       const price = linePrice(l, r.changeId)
@@ -94,7 +94,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
               {lines.length > 0 && (
                 <tfoot>
                   <tr>
-                    <th scope="row" colSpan={4}>Total <small>({TOTAL_COVERS}{filtered && `; ${COUNTS_ALL}`})</small></th>
+                    <th scope="row" colSpan={5}>Total <small>({TOTAL_COVERS}{filtered && `; ${COUNTS_ALL}`})</small></th>
                     {lines.map((l) => {
                       const totals = lineTotals(shown, l)
                       return (
