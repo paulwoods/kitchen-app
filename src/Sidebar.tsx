@@ -141,12 +141,17 @@ export function Shell({ children, missing }: { children: ReactNode; missing?: bo
   )
 }
 
-// A page that is not a Project's screen, so its header is only the menu button.
-export function Page({ className, children }: { className: string; children: ReactNode }) {
+// A page that is not a Project's screen, with the same header and panel: the menu button on a phone, its title and its
+// own `actions`, if any. It has no title while it is loading.
+export function Page({ title, actions, className = '', children }: { title?: string; actions?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <>
-      <div className="page-header"><MenuButton /></div>
-      <main className={className}>{children}</main>
-    </>
+    <div className="editor page">
+      <header>
+        <MenuButton />
+        {title && <h1>{title}</h1>}
+        {actions}
+      </header>
+      <main className={`tasks ${className}`}>{children}</main>
+    </div>
   )
 }

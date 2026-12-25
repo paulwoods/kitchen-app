@@ -27,13 +27,13 @@ function ListSection({ screen, className = '', children }: { screen: Screen; cla
   )
 }
 
-// A table that scrolls sideways within itself when the page is too narrow for it.
-function Table({ columns, className = '', children }: { columns: string[]; className?: string; children: ReactNode }) {
+// A table that scrolls sideways within itself when the page is too narrow for it. `money` names its columns of amounts.
+function Table({ columns, money = [], className = '', children }: { columns: string[]; money?: string[]; className?: string; children: ReactNode }) {
   return (
     <div className="table-scroll">
       <table className={`purchases ${className}`}>
         <thead>
-          <tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c} scope="col" className={money.includes(c) ? 'money' : undefined}>{c}</th>)}</tr>
         </thead>
         {children}
       </table>
@@ -42,6 +42,7 @@ function Table({ columns, className = '', children }: { columns: string[]; class
 }
 
 const $ = (cents?: number) => cents !== undefined && dollars(cents)
+const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status}`}>{children}</span>
 const None = () => <p>None yet.</p>
 export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 
@@ -57,20 +58,20 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
         return (
           <Fragment key={l.id}>
             <h3>{cabinetLineName(l)}{l === chosen && ' (chosen)'}</h3>
-            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Company code', 'List price', 'Sale price']}>
+            <Table className="cabinet-lines" columns={['Cabinet', 'Cabinet Code', 'Width', 'Height', 'Company code', 'List price', 'Sale price']} money={['List price', 'Sale price']}>
               <tbody>
                 {rows.map((r) => {
                   const price = linePrice(l, r.changeId)
                   return (
                     <tr key={r.changeId}>
                       <th scope="row">{r.name}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td>
-                      {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="whole">{$(price.list)}</td><td className="whole">{$(price.sale)}</td></>}
+                      {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td>{l.codes[r.changeId]}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
                     </tr>
                   )
                 })}
               </tbody>
               <tfoot>
-                <tr><th scope="row" colSpan={4}>Total <small>({TOTAL_COVERS})</small></th><td>{leftOut(totals)}</td><td className="whole">{$(totals.list)} list</td><td className="whole">{$(totals.toPay)} to pay</td></tr>
+                <tr><th scope="row" colSpan={4}>Total <small>({TOTAL_COVERS})</small></th><td>{leftOut(totals)}</td><td className="money">{$(totals.list)} list</td><td className="money">{$(totals.toPay)} to pay</td></tr>
               </tfoot>
             </Table>
           </Fragment>
@@ -93,7 +94,7 @@ export function TaskList({ project }: { project: ProjectDocument }) {
               {group.map((t) => (
                 <tr key={t.id}>
                   <th scope="row"><b>{t.name}</b><Notes notes={notes(t)} /></th>
-                  <td className="whole">{t.start}</td><td className="whole">{t.end}</td><td className="whole">{titled(t.status)}</td><td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td>
+                  <td className="whole">{t.start}</td><td className="whole">{t.end}</td><td><Badge status={t.status} /></td><td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td>
                 </tr>
               ))}
             </tbody>
@@ -129,7 +130,7 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
                   <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
                     <b>{subcontractorName(project, q.subcontractorId) ?? '?'}</b>
                     <div>{$(q.price)}</div>
-                    {q.accepted && <div>Accepted</div>}
+                    {q.accepted && <div><Badge status="done">Accepted</Badge></div>}
                     {affected.has(q.id) && <p className="note affected">{AFFECTED_QUOTE}</p>}
                   </td>
                 ))}
@@ -148,15 +149,15 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
   return (
     <ListSection screen="purchases" className="landscape">
       {!all.length ? <None /> : (
-        <Table columns={['Purchase', 'Item (model/SKU)', 'Supplier', 'Price', 'Status', 'Ordered', 'Lead Time (days)', 'Expected', 'Delivered', 'Covered by Quote']}>
+        <Table columns={['Purchase', 'Item (model/SKU)', 'Supplier', 'Price', 'Status', 'Ordered', 'Lead Time (days)', 'Expected', 'Delivered', 'Covered by Quote']} money={['Price']}>
           <tbody>
             {all.map((p) => {
               const due = expectedDelivery(p)
               const quote = quotes(project).find((q) => q.id === p.quoteId)
               return (
-                <tr key={p.changeId} className={p.status}>
+                <tr key={p.changeId}>
                   <th scope="row">{p.name}{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
-                  <td>{p.item}</td><td>{p.supplier}</td><td className="whole">{$(p.price)}</td><td className="whole">{titled(p.status)}</td>
+                  <td>{p.item}</td><td>{p.supplier}</td><td className="money">{$(p.price)}</td><td><Badge status={p.status} /></td>
                   <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
                   <td>{quote && coveringQuote(project, quote)}</td>
                 </tr>
@@ -182,7 +183,7 @@ export function PermitList({ project }: { project: ProjectDocument }) {
         <Table columns={['Change', 'Permit', 'Decision']}>
           <tbody>
             {suggestions.map((s) => (
-              <tr key={s.changeId}><th scope="row">{changeName(all.get(s.changeId)!)}</th><td>{titled(s.type)}</td><td>{PERMIT_DECISIONS[s.decision ?? 'undecided']}</td></tr>
+              <tr key={s.changeId}><th scope="row">{changeName(all.get(s.changeId)!)}</th><td>{titled(s.type)}</td><td><Badge status={s.decision ?? 'undecided'}>{PERMIT_DECISIONS[s.decision ?? 'undecided']}</Badge></td></tr>
             ))}
           </tbody>
         </Table>
@@ -192,10 +193,10 @@ export function PermitList({ project }: { project: ProjectDocument }) {
       {recorded.map((p) => (
         <article key={p.id} className="permit">
           <h4>{permitName(p)}</h4>
-          <Table className="details" columns={['Type', 'Number', 'Applied', 'Issued', 'Expires', 'Fee', 'Covers']}>
+          <Table className="details" columns={['Type', 'Number', 'Applied', 'Issued', 'Expires', 'Fee', 'Covers']} money={['Fee']}>
             <tbody>
               <tr>
-                <td>{titled(p.type)}</td><td>{p.number}</td><td className="whole">{p.applied}</td><td className="whole">{p.issued}</td><td className="whole">{p.expires}</td><td className="whole">{$(p.fee)}</td>
+                <td>{titled(p.type)}</td><td>{p.number}</td><td className="whole">{p.applied}</td><td className="whole">{p.issued}</td><td className="whole">{p.expires}</td><td className="money">{$(p.fee)}</td>
                 <td><ul>{p.changeIds.map((id) => <li key={id}>{all.has(id) ? changeName(all.get(id)!) : `${id} (gone)`}</li>)}</ul></td>
               </tr>
             </tbody>
@@ -206,8 +207,8 @@ export function PermitList({ project }: { project: ProjectDocument }) {
                 const t = scheduled.find((x) => x.id === inspectionTaskId(p.id, kind))
                 const record = p.inspections?.[kind]
                 return (
-                  <tr key={kind} className={record?.result}>
-                    <th scope="row">{titled(kind)}</th><td className="whole">{t ? t.start : 'Task deleted'}</td><td>{titled(record?.result ?? 'pending')}</td><td>{record?.notes}</td>
+                  <tr key={kind}>
+                    <th scope="row">{titled(kind)}</th><td className="whole">{t ? t.start : 'Task deleted'}</td><td><Badge status={record?.result ?? 'pending'} /></td><td>{record?.notes}</td>
                   </tr>
                 )
               })}
@@ -226,13 +227,13 @@ export function BudgetList({ project }: { project: ProjectDocument }) {
   const paid = payments(project)
   const targets = paymentTargets(project)
   const line = (name: string, l: CostLine, allowance?: number) => (
-    <tr><th scope="row">{name}</th><td>{$(allowance)}</td><td>{$(l.expected)}</td><td>{$(l.committed)}</td><td>{$(l.actual)}</td><td>{$(l.owed)}</td></tr>
+    <tr><th scope="row">{name}</th>{[allowance, l.expected, l.committed, l.actual, l.owed].map((c, i) => <td key={i} className="money">{$(c)}</td>)}</tr>
   )
   return (
     <ListSection screen="budget">
       <p>Contingency: {project.contingency !== undefined && `${project.contingency}%`}</p>
       {!all.length && !anyUnlinked ? <None /> : (
-        <Table className="budget" columns={['Change', 'Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']}>
+        <Table className="budget" columns={['Change', 'Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']} money={['Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']}>
           <tbody>
             {all.map((c) => <Fragment key={c.id}>{line(changeName(c), byChange.get(c.id)!, project.allowances?.[c.id])}</Fragment>)}
             {anyUnlinked && line(UNLINKED, unlinked)}
@@ -242,9 +243,9 @@ export function BudgetList({ project }: { project: ProjectDocument }) {
       )}
       <h3>Payments</h3>
       {!paid.length ? <None /> : (
-        <Table className="payments" columns={['Date', 'Amount', 'Payee', 'For']}>
+        <Table className="payments" columns={['Date', 'Amount', 'Payee', 'For']} money={['Amount']}>
           <tbody>
-            {paid.map((p) => <tr key={p.id}><td className="whole">{p.date}</td><td className="whole">{$(p.amount)}</td><td>{p.payee}</td><td>{paidFor(targets, p.for)}</td></tr>)}
+            {paid.map((p) => <tr key={p.id}><td className="whole">{p.date}</td><td className="money">{$(p.amount)}</td><td>{p.payee}</td><td>{paidFor(targets, p.for)}</td></tr>)}
           </tbody>
         </Table>
       )}

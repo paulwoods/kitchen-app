@@ -63,7 +63,7 @@ function StartHelp() {
           the latest, then make your last edit again. Nothing more is saved until you reload.
         </li>
         <li><b>“Not saved: the server refused this Project”</b>, with the reason in brackets. Press <b>Reload</b> to see what is saved, and make your last edit again.</li>
-        <li><b>“Could not open saved Projects”</b>, with the reason. The server can't be reached. Your Projects are still there: reload the page in a while. Until then, the address of a Project says “Project not found”.</li>
+        <li><b>“Could not open saved Projects”</b>, with the reason. The server can't be reached. Your Projects are still there: reload the page in a while. Until then, the address of a Project says “Project not found” below the message.</li>
       </ul>
 
       <h3>Undo and Redo</h3>
@@ -141,7 +141,7 @@ function ProjectsHelp() {
         <li>Click its name in the list and type the new one.</li>
         <li>Press <kbd>Enter</kbd>, or click elsewhere.</li>
       </ol>
-      <p>A Project must have a name: if you empty the field, the old name is kept, and shows again when you reload the page.</p>
+      <p>A Project must have a name: if you empty the field, the old name comes back.</p>
       <h3>Try another version</h3>
       <p>
         Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and compare.

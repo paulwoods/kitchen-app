@@ -9,8 +9,7 @@ export function HelpScreen() {
     document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
   return (
-    <Page className="home help">
-      <h1>Help</h1>
+    <Page title="Help" className="help">
       <nav aria-label="Contents">
         <h2>Contents</h2>
         <ul>

@@ -134,7 +134,7 @@ export const SubcontractorsHelp = () => (
 
     <h3>Compare Quotes and accept one</h3>
     <ol>
-      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. If there are too many to fit, they scroll sideways. “A Task that no longer exists” in a heading is one whose Change went, or that you deleted, after you recorded the Quote.</li>
+      <li>Quotes for exactly the same Tasks stand side by side under one heading, “Covers…”. Tick the same Tasks for each rival, or they won't line up. If there are too many to fit, they scroll sideways. In a heading, “a Task that no longer exists” is one whose Change went, or that you deleted, after you recorded the Quote.</li>
       <li>Press <b>Accept</b> on the one you choose. It is marked <b>Accepted</b>, its Subcontractor is assigned to all its Tasks, and its price goes into the <To screen="budget" />.</li>
     </ol>
     <p>
@@ -229,7 +229,7 @@ export const PermitsHelp = () => (
     <h3>Record a Permit</h3>
     <ol>
       <li>At the foot of the page, choose the type and press <b>Add Permit</b>. It already covers the Changes of that type you marked “Needs one”, unless another Permit covers them.</li>
-      <li>Under <b>Covers</b>, tick or untick Changes until it matches the real Permit.</li>
+      <li>Under <b>Covers</b>, tick or untick Changes until it matches the real Permit. Only those you tick are printed.</li>
       <li>Fill in <b>Number</b>, the dates it was <b>Applied</b> for and <b>Issued</b>, when it <b>Expires</b>, and the <b>Fee ($)</b>. The fee goes into the <To screen="budget" />.</li>
     </ol>
     <p>If you picked the wrong <b>Type</b>, choose another. A Change marked <b>“(gone)”</b> under Covers is no longer on the Proposed Plan, so untick it.</p>

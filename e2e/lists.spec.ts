@@ -164,3 +164,10 @@ test('each list prints whole on a letter page', async ({ page, projectId, reques
     await page.emulateMedia({ media: 'screen' })
   }
 })
+
+test('a Permit prints only the Changes it covers', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.emulateMedia({ media: 'print' })
+  await page.goto(projectPath(projectId, 'permits'))
+  await expect(page.locator('article.permit').first().locator('fieldset label:visible')).toHaveText(['Remove Wall (Kitchen)', 'add:gone (gone)'])
+})
