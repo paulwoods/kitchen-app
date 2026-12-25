@@ -34,13 +34,15 @@ it('names every colour as a variable, except the white sheet that print forces',
 })
 
 // The plan's colours in dark mode, checked as they are drawn: through every wash and fade, on everything beneath them.
-const values = Object.fromEntries([...(definitions + dark).matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]))
-const value = (name: string): string => values[name].replace(/^var\(--(.*)\)$/, (_, other) => value(other))
+const variables = (block: string): Record<string, string> => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]))
+const light = variables(definitions)
+const values = variables(definitions + dark)
+const value = (name: string, from = values): string => from[name].replace(/^var\(--(.*)\)$/, (_, other) => value(other, from))
 
 type Colour = [r: number, g: number, b: number]
 const over = (top: Colour, under: Colour, alpha: number) => top.map((v, i) => v * alpha + under[i] * (1 - alpha)) as Colour
-const parse = (name: string) => {
-  const [, hex, alpha = 'ff'] = value(name).match(/^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/)!
+const parse = (name: string, from = values) => {
+  const [, hex, alpha = 'ff'] = value(name, from).match(/^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/)!
   return { rgb: (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)!).map((c) => parseInt(c, 16)) as Colour, alpha: parseInt(alpha, 16) / 255 }
 }
 const linear = (c: Colour) => c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as Colour
@@ -50,12 +52,12 @@ const contrast = (a: Colour, b: Colour) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 // Distance in OKLab, where equal steps look equally different: 0.02 is just visible, 0.1 is plainly another colour.
-const difference = (a: string, b: string) => {
+const difference = (a: string, b: string, from = values) => {
   const lab = ([r, g, b]: Colour) => {
     const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0815 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt)
     return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]
   }
-  const [p, q] = [a, b].map((name) => lab(linear(parse(name).rgb)))
+  const [p, q] = [a, b].map((name) => lab(linear(parse(name, from).rgb)))
   return Math.hypot(...p.map((v, i) => v - q[i]))
 }
 
@@ -137,3 +139,23 @@ it('tells the Change Kinds from each other, and a selection from what it marks',
   ]
   expect(pairs.filter(([a, b]) => difference(a, b) < 0.1).map((p) => p.join(' / '))).toEqual([])
 })
+
+for (const [theme, from] of Object.entries({ light, dark: values }))
+  it(`reads in the lists and controls in ${theme} mode, and never draws a Relocate as a selection`, () => {
+    const text: [string, string[]][] = [
+      ['ink', ['pad', 'surface', 'surface-hover', 'ok-bg', 'warn-bg', 'danger-bg', 'accent-soft']],
+      ['ink-soft', ['pad', 'surface', 'surface-hover']],
+      ['ink-muted', ['pad', 'surface']],
+      ['placeholder', ['surface']],
+      ['accent', ['surface', 'accent-soft']],
+      ['accent-strong', ['accent-hover']],
+      ['on-solid', ['main', 'main-strong', 'red']],
+      ['red', ['surface', 'surface-hover', 'danger-bg', 'warn-bg']],
+      ['warn-fg', ['surface', 'warn-bg']],
+      ...['add', 'remove', 'relocate', 'replace'].map((kind): [string, string[]] => [kind, ['surface', 'sheet']]), // the Changes list too
+    ]
+    const failures = text.flatMap(([name, grounds]) => grounds.map((ground) => ({ pair: `${name} on ${ground}`, ratio: contrast(parse(name, from).rgb, parse(ground, from).rgb) }))).filter((c) => c.ratio < 4.5)
+    expect(failures).toEqual([])
+    expect(contrast(parse('select', from).rgb, parse('sheet', from).rgb)).toBeGreaterThanOrEqual(3)
+    expect(difference('relocate', 'select', from)).toBeGreaterThan(0.1)
+  })

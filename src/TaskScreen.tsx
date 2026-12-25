@@ -88,7 +88,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
           <select aria-label="Phase for the new Task" value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as Phase })}>
             <Options of={PHASES} />
           </select>
-          <button>Add Task</button>
+          <button className="primary">Add Task</button>
         </form>
       </Page>
     </div>

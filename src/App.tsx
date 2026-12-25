@@ -143,7 +143,7 @@ export default function App() {
           }}
         >
           <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
-          <button>New Project</button>
+          <button className="primary">New Project</button>
         </form>
         <label className="import">
           Import JSON…

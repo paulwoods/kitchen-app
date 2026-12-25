@@ -271,7 +271,7 @@ function AreaShape({ points, kind, idPrefix, className, label, detail, selected,
 // Dimension label beside a Wall, offset along its normal and never upside down; a fixed on-screen size at any zoom.
 export function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
   const rad = (angle * Math.PI) / 180
-  const off = thickness / 2 + 14 * upp
+  const off = thickness / 2 + 12 * upp
   const x = (from.x + to.x) / 2 + Math.sin(rad) * off
   const y = (from.y + to.y) / 2 - Math.cos(rad) * off
   const readable = angle > 90 && angle <= 270 ? angle - 180 : angle

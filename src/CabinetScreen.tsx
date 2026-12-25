@@ -119,7 +119,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
         >
           <input aria-label="Company" placeholder="Company" value={draft.company} onChange={(e) => setDraft({ ...draft, company: e.target.value })} />
           <input aria-label="Style" placeholder="Style, such as Haven Harbor Shaker" value={draft.style} onChange={(e) => setDraft({ ...draft, style: e.target.value })} />
-          <button disabled={!draft.company.trim() || !draft.style.trim()}>Add Cabinet Line</button>
+          <button className="primary" disabled={!draft.company.trim() || !draft.style.trim()}>Add Cabinet Line</button>
         </form>
       </Page>
     </div>

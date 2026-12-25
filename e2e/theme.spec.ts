@@ -3,8 +3,8 @@ import { test, projectPath } from './fixtures'
 
 const toDark = (page: Page) => page.getByRole('button', { name: 'Switch to dark mode' })
 const toLight = (page: Page) => page.getByRole('button', { name: 'Switch to light mode' })
-const DARK = 'rgb(18, 18, 18)'
-const LIGHT = 'rgb(245, 245, 245)'
+const DARK = 'rgb(11, 17, 32)'
+const LIGHT = 'rgb(241, 245, 249)'
 const expectPage = (page: Page, colour: string) => expect(page.locator('body')).toHaveCSS('background-color', colour)
 
 test('the theme button switches with the keyboard, and the choice survives a reload and overrides the device', async ({ page, projectId }) => {

@@ -115,7 +115,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
             <select aria-label="Type of the new Permit" value={type} onChange={(e) => setType(e.target.value as PermitType)}>
               <Options of={PERMIT_TYPES} />
             </select>
-            <button onClick={create}>Add Permit</button>
+            <button className="primary" onClick={create}>Add Permit</button>
           </p>
         </section>
       </Page>

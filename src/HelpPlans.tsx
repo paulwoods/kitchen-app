@@ -379,10 +379,10 @@ export const ChangePlanHelp = () => (
     <h3>Read the drawing</h3>
     <p>Whatever stays as it is looks the same as on the other plans. Everything else has the colour of its Change:</p>
     <ul>
-      <li><b>Add</b> is green, with a heavier outline.</li>
+      <li><b>Add</b> is lime green, with a heavier outline.</li>
       <li><b>Remove</b> is red.</li>
-      <li><b>Relocate</b> is blue, with an arrow from the old place to the new one.</li>
-      <li><b>Replace</b> is purple.</li>
+      <li><b>Relocate</b> is sky blue, with an arrow from the old place to the new one.</li>
+      <li><b>Replace</b> is magenta.</li>
       <li><b>Modify</b> is amber. A Plan Element that is both moved and modified is amber too, with an arrow. A Space whose Ceiling Height changes has an amber outline and shows its new height.</li>
     </ul>
     <p>Something faded and dashed is a ghost: it shows where a removed, replaced or moved Plan Element stands today. Press <b>Legend</b> beside the plan to see these marks drawn.</p>

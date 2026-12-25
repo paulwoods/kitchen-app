@@ -84,7 +84,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
               <option value="">For…</option>
               {[...targets].map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
             </select>
-            <button>Record Payment</button>
+            <button className="primary">Record Payment</button>
           </form>
           {!targets.size && <p className="hint">Record a Quote, Purchase or Permit first: every Payment is against one.</p>}
         </section>

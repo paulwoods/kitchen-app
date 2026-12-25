@@ -14,12 +14,14 @@ export const projectPath = (id: string, screen = '') => `/projects/${id}/${scree
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
 // a plan point straight to client pixels; the app's own toSvg() does the reverse). Fonts are awaited first:
 // a late font swap shifts the header and the plan with it.
+// Whole pixels, as the browser cuts a click's position down to them but not a move's: on a phone that is nearly a grid step.
 export async function planToClient(page: Page, x: number, y: number) {
   await page.evaluate(() => document.fonts.ready)
   return page.evaluate(
     ([px, py]) => {
       const svg = document.querySelector('.workspace svg')!
-      return new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()!)
+      const { x, y } = new DOMPoint(px, py).matrixTransform(svg.getScreenCTM()!)
+      return { x: Math.round(x), y: Math.round(y) }
     },
     [x, y],
   )

@@ -97,7 +97,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
               </label>
             ))}
           </fieldset>
-          <button disabled={!sub.name.trim() || !sub.trades.length}>Add Subcontractor</button>
+          <button className="primary" disabled={!sub.name.trim() || !sub.trades.length}>Add Subcontractor</button>
         </form>
 
         <h2>Quotes</h2>

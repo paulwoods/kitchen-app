@@ -24,7 +24,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     const at = await planToClient(page, 1800, 352)
     await page.mouse.click(at.x, at.y)
     await expect(page.locator('aside h2')).toHaveText('Wall')
-    await expect(wall).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(79, 176, 255)' : 'rgb(21, 101, 192)')
+    await expect(wall).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(143, 140, 255)' : 'rgb(79, 70, 229)')
     await page.getByRole('link', { name: 'Change Plan' }).click() // where a removed one is drawn as removed
     await expect(page.locator('.workspace svg .remove .wall.load-bearing')).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(255, 138, 128)' : 'rgb(198, 40, 40)')
   })
@@ -159,11 +159,10 @@ test('a closed palette group stays closed on the other editable plan and after a
 })
 
 // A Countertop drawn over the Existing Plan's Base Cabinet centred at (3312, 2476): 24" (384) by 26" (416), its corners
-// clear of the cabinets' own so that none snaps. The clicks are 1/2" right of x 3216 and 3600, where they land: a click falls
-// on a whole pixel, about an inch on the phone.
+// clear of the cabinets' own so that none snaps.
 async function drawCountertop(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Countertop', exact: true }).click()
-  for (const [x, y] of [[3224, 2272], [3608, 2272], [3608, 2688], [3224, 2688]]) {
+  for (const [x, y] of [[3216, 2272], [3600, 2272], [3600, 2688], [3216, 2688]]) {
     const at = await planToClient(page, x, y)
     await page.mouse.click(at.x, at.y)
   }
