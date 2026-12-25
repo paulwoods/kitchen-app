@@ -2,18 +2,15 @@ import { useState } from 'react'
 import { BlurInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
-import type { ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, dollars, dollarsTyped, useScreen } from './useScreen.tsx'
+import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { paidFor, paymentTargets } from './wording.ts'
-
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Budget per Change and overall: expected cost (with Contingency), what is committed, what has been paid and what
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded
 // against a Quote, Purchase or Permit.
-export function BudgetScreen({ project, onChange }: Props) {
+export function BudgetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'budget')
   const [draft, setDraft] = useState({ date: '', amount: '', payee: '', target: '' })
   const { total, byChange, unlinked } = budget(shown)

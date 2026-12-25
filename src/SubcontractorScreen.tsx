@@ -1,21 +1,19 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
-import type { ProjectDocument } from './domain/project.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { PHASES, TRADES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
-import { dollars, titled, useScreen } from './useScreen.tsx'
+import { dollars, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { AFFECTED_QUOTE, quoteGroups, subcontractorName } from './wording.ts'
 
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 const HIRED = TRADES.filter((t) => t !== 'owner-builder')
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
 // Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
 // acceptance withdrawn). One Subcontractor's Tasks print as a sheet to hand them.
-export function SubcontractorScreen({ project, onChange }: Props) {
+export function SubcontractorScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'subcontractors')
   const [sub, setSub] = useState({ name: '', contact: '', trades: [] as Trade[] })
   const [quote, setQuote] = useState({ subcontractorId: '', price: '', taskIds: [] as string[] })

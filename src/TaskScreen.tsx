@@ -1,22 +1,19 @@
 import { useState } from 'react'
 import { newId } from './id.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, tasksIn, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
-import type { ProjectDocument } from './domain/project.ts'
 import { subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { affectedTasks } from './domain/affected.ts'
 import { Page } from './LeftBar.tsx'
-import { Options, titled, useScreen } from './useScreen.tsx'
+import { Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { taskNotes } from './wording.ts'
-
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Tasks of the Project, grouped by Phase in order and by planned start within a Phase: every Task can be
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
 // Inspection it waits on has passed is flagged, never refused. An Inspection shows its result. A done Task whose
 // Change has changed or gone since is flagged prominently.
-export function TaskScreen({ project, onChange }: Props) {
+export function TaskScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const [draft, setDraft] = useState<TaskOverride>({ name: '', trade: 'owner-builder', phase: 'planning' })
   const all = tasks(shown)
@@ -61,20 +58,14 @@ export function TaskScreen({ project, onChange }: Props) {
                       <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
                         <Options of={PHASES} />
                       </select>
-                      {t.orphaned ? (
-                        <>
-                          <button onClick={() => run((d) => keepTask(d, t.id))} title="Keep it as a Task in its own right">
-                            Keep
-                          </button>
-                          <button className="danger" onClick={() => run((d) => deleteTask(d, t.id))}>
-                            Discard
-                          </button>
-                        </>
-                      ) : (
-                        <button className="danger" onClick={() => run((d) => deleteTask(d, t.id))}>
-                          Delete
+                      {t.orphaned && (
+                        <button onClick={() => run((d) => keepTask(d, t.id))} title="Keep it as a Task in its own right">
+                          Keep
                         </button>
                       )}
+                      <button className="danger" onClick={() => run((d) => deleteTask(d, t.id))}>
+                        {t.orphaned ? 'Discard' : 'Delete'}
+                      </button>
                     </li>
                   ))}
                 </ul>

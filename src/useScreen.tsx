@@ -81,6 +81,9 @@ export function useUndo(project: ProjectDocument, onChange: (p: ProjectDocument)
   return { shown: history.present, record, buttons }
 }
 
+// The props of a list screen.
+export type ScreenProps = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
+
 // What a screen that isn't a Plan shares: the undo history, and the header with the screen links, Undo/Redo and Print.
 // `run` applies a command and saves it.
 export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocument) => void, screen: Screen) {

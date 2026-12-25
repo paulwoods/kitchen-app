@@ -5,19 +5,16 @@ import {
   PERMIT_TYPES, addPermit, decidePermit, deletePermit, editPermit, permitSuggestions, permits, recordInspection,
   type PermitType,
 } from './domain/permits.ts'
-import type { ProjectDocument } from './domain/project.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, changeName, dollarsTyped, Options, titled, useScreen } from './useScreen.tsx'
+import { cents, changeName, dollarsTyped, Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { PERMIT_REMINDER, permitName } from './wording.ts'
-
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Permits the Changes probably need, each confirmed or dismissed by the Owner-Builder, and the Permits they
 // record: type, number, dates, fee, the Changes covered and the result of each Inspection. A new Permit starts out
 // covering the confirmed suggestions of its type that no Permit covers yet.
-export function PermitScreen({ project, onChange }: Props) {
+export function PermitScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'permits')
   const [type, setType] = useState<PermitType>('building')
   const all = changes(shown)

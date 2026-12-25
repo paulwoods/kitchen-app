@@ -4,17 +4,14 @@ import {
   addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setCompanyCode, setLinePrice, setNotSupplied,
 } from './domain/cabinetLines.ts'
 import { formatLength } from './domain/length.ts'
-import type { ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, dollars, dollarsTyped, useScreen } from './useScreen.tsx'
+import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { leftOut, TOTAL_COVERS } from './wording.ts'
-
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Cabinets to buy, a row each, priced in every Cabinet Line side by side: the company's code, its list price and its
 // sale price, with totals. One can be chosen for the whole kitchen; Purchases and the Budget then follow it.
-export function CabinetScreen({ project, onChange }: Props) {
+export function CabinetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'cabinets')
   const [draft, setDraft] = useState({ company: '', style: '' })
   const rows = cabinetRows(shown)

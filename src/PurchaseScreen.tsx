@@ -1,21 +1,18 @@
 import { BlurInput } from './BlurInput.tsx'
-import type { ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { Page } from './LeftBar.tsx'
-import { cents, dollarsTyped, Options, useScreen } from './useScreen.tsx'
+import { cents, dollarsTyped, Options, useScreen, type ScreenProps } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
-
-type Props = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
 // The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
 // works it out from the order date and Lead Time. One ordered for a Change since altered or gone is flagged, and
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
 // Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces.
-export function PurchaseScreen({ project, onChange }: Props) {
+export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const all = purchases(shown)
   const set = (changeId: string, details: PurchaseDetails) => run((d) => editPurchase(d, changeId, details))

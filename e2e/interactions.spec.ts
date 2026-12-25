@@ -912,3 +912,19 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await page.reload()
   await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50')
 })
+
+test('an Orphaned Task is kept or discarded, and any other Task is deleted', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const task = { trade: 'plumber', phase: 'install', status: 'done' }
+    p.taskOverrides = { 'add:gone-1/install': { ...task, name: 'Fit the old sink' }, 'add:gone-2/install': { ...task, name: 'Fit the old hood' } }
+  })
+  await page.goto(projectPath(projectId, 'tasks'))
+  const task = (name: string) => page.locator('.task').filter({ has: page.locator('b', { hasText: name }) })
+  await expect(task('Fit the old sink').getByRole('button')).toHaveText(['Keep', 'Discard'])
+  await task('Fit the old sink').getByRole('button', { name: 'Keep' }).click()
+  await expect(task('Fit the old sink').getByRole('button')).toHaveText(['Delete'])
+  await task('Fit the old sink').getByRole('button', { name: 'Delete' }).click()
+  await expect(task('Fit the old sink')).toHaveCount(0)
+  await task('Fit the old hood').getByRole('button', { name: 'Discard' }).click()
+  await expect(task('Fit the old hood')).toHaveCount(0)
+})
