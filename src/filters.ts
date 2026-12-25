@@ -10,7 +10,7 @@ import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, STATUSES, TRADES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { PERMIT_DECISIONS, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, subcontractorName, taskNotes } from './wording.ts'
+import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, subcontractorName, taskNotes } from './wording.ts'
 
 // What each list can be searched and filtered by, and what is set, which the address keeps.
 
@@ -22,7 +22,6 @@ export type Row = { id: string; words: (string | undefined)[]; is?: Partial<Reco
 export type Choice = { name: FilterName; label: string; options: (readonly [value: string, text: string])[] }
 
 export const ATTENTION = 'Needs attention'
-export const UNLINKED = 'Not tied to a Change'
 export const HIRED = TRADES.filter((t) => t !== 'owner-builder')
 const choice = (name: FilterName, label: string, values: readonly string[]): Choice => ({ name, label, options: values.map((v) => [v, titled(v)]) })
 const attentionChoice: Choice = { name: 'attention', label: ATTENTION, options: [['yes', ATTENTION]] }
@@ -59,14 +58,14 @@ const subcontractorRows = (doc: ProjectDocument): Row[] => subcontractors(doc).m
 // The suggestions, by their Change's id, then the Permits recorded.
 function permitRows(doc: ProjectDocument): Row[] {
   const names = new Map(changes(doc).map((c) => [c.id, changeName(c)]))
-  const scheduled = new Set(tasks(doc).map((t) => t.id))
+  const scheduled = new Map(tasks(doc).map((t) => [t.id, t.start ? '' : 'Not scheduled: see Tasks']))
   return [
     ...permitSuggestions(doc).map((s) => ({ id: s.changeId, words: [names.get(s.changeId), titled(s.type), PERMIT_DECISIONS[s.decision ?? 'undecided']], is: { type: [s.type] } })),
     ...permits(doc).map((p) => ({
       id: p.id,
       words: [
         permitName(p), ...p.changeIds.map((id) => names.get(id) ?? `${id} (gone)`),
-        ...INSPECTIONS.flatMap((kind) => [titled(kind), titled(p.inspections?.[kind]?.result ?? 'pending'), p.inspections?.[kind]?.notes, scheduled.has(inspectionTaskId(p.id, kind)) ? undefined : 'Task deleted']),
+        ...INSPECTIONS.flatMap((kind) => [titled(kind), titled(p.inspections?.[kind]?.result ?? 'pending'), p.inspections?.[kind]?.notes, scheduled.get(inspectionTaskId(p.id, kind)) ?? 'Task deleted']),
       ],
       is: { type: [p.type] },
     })),

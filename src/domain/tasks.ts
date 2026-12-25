@@ -204,6 +204,9 @@ export function keepTask(doc: ProjectDocument, id: string): ProjectDocument {
   return { ...doc, taskOverrides: { ...overrides, [HAND_ADDED + id]: asOverride(t) }, ...(quotes && { quotes }) }
 }
 
+// An id that stays the same when an Orphaned Task is kept, for a list to follow it by.
+export const lastingId = (id: string) => (id.startsWith(HAND_ADDED) ? id.slice(HAND_ADDED.length) : id)
+
 // The Tasks scheduled out of Phase order: each Task, keyed by id, that starts before a Task of an earlier Phase for
 // the same Change, mapped to that Task. Only a warning: nothing stops the Owner-Builder saving such a schedule.
 export function phaseOrderWarnings(doc: ProjectDocument): Map<string, Task> {

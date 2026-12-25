@@ -66,6 +66,7 @@ describe('matching', () => {
     expect(found('permits', '?q=dismissed', d)).toEqual(['remove:w1'])
     expect(found('permits', '?q=remove+wall', d)).toEqual(['remove:w1', 'b'])
     expect(found('permits', '?q=gfci', d)).toEqual(['e'])
+    expect(found('permits', '?q=not+scheduled', d)).toEqual(['b', 'e'])
   })
 
   it('finds a Cabinet by a company code, and a line of the Budget or a Payment by its name or payee', () => {

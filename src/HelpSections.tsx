@@ -90,13 +90,13 @@ function StartHelp() {
         Above each list from Tasks to Budget is a box to search it and, on most, filters such as <b>Any Trade</b>. Beside them is how many of the list you are seeing, such as “7 of 43 Tasks”.
       </p>
       <ul>
-        <li><b>Search</b> looks through a row's name and everything else it says in words, such as its supplier, status or warnings, but not its dates or amounts. Capitals don't matter. Type several words to find the rows that have them all.</li>
+        <li><b>Search</b> looks through a row's name and everything else it says in words, such as its supplier, status or warnings. The date and amount columns aren't searched. Capitals don't matter. Type several words to find the rows that have them all.</li>
         <li>Filters add up: with <b>Plumber</b> and <b>Blocked</b> chosen, you see only the plumber's blocked Tasks.</li>
         <li>
           Tick <b>Needs attention</b>, on <To screen="tasks" /> and <To screen="purchases" />, to see only what has something wrong. For a Task that is a warning about its dates or about work already done, a failed Inspection, a
           status of Blocked, or a Change that is gone. For a Purchase it is a red note.
         </li>
-        <li>Press <b>Clear</b> to see everything again, or your browser's Back button to undo the last filter you chose. If nothing matches, the page says so.</li>
+        <li>Press <b>Clear</b> to see everything again, or your browser's Back button to undo the last filter you chose, along with anything you have typed in the search box since. If nothing matches, the page says so.</li>
       </ul>
       <p>
         The page's address keeps your search and filters, so they are still there after you reload, and you can bookmark them. The links in the sidebar always open the whole list.

@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { LISTS, describeFilters, matches, readFilters, writeFilters, type FilteredScreen, type Filters } from './filters.ts'
 import type { ProjectDocument } from './domain/project.ts'
+import { lastingId } from './domain/tasks.ts'
 import { SCREEN_TITLES, navigate, useSearch } from './router.ts'
+import { UNLINKED } from './wording.ts'
 
 // A list's search and filters, which the address keeps: the `bar` above it, which of its rows it `shows`, by id, and
 // whether that is all of them (`filtered` if anything is set). `add` applies a command that adds a row, and clears the
@@ -15,14 +17,13 @@ export function useFilters(screen: FilteredScreen, doc: ProjectDocument, run: (c
 
   // Every row that has matched since the filters last changed, so one edited until it no longer does stays in place.
   // An Orphaned Task kept is the same row under a new id.
-  const heldId = (id: string) => id.replace(/^manual:/, '')
   const key = writeFilters(filters)
   const [held, setHeld] = useState<{ key: string; ids: string[] }>({ key, ids: [] })
   const before = held.key === key ? held.ids : []
-  const fresh = all.filter((r) => matches(r, filters)).map((r) => heldId(r.id)).filter((id) => !before.includes(id))
+  const fresh = all.filter((r) => matches(r, filters)).map((r) => lastingId(r.id)).filter((id) => !before.includes(id))
   if (held.key !== key || fresh.length) setHeld({ key, ids: [...before, ...fresh] })
   const showing = new Set([...before, ...fresh])
-  const shows = (id: string) => showing.has(heldId(id))
+  const shows = (id: string) => showing.has(lastingId(id))
 
   // Typing in the search box replaces the address, so Back doesn't undo it a letter at a time.
   const set = (change: Filters, replace = false) => navigate(location.pathname + writeFilters({ ...filters, ...change }), { replace })
@@ -34,7 +35,9 @@ export function useFilters(screen: FilteredScreen, doc: ProjectDocument, run: (c
   const add = (cmd: (d: ProjectDocument) => ProjectDocument) => {
     const next = cmd(doc)
     run(() => next)
-    if (rows(next).some((r) => !matches(r, filters) && !all.some((x) => x.id === r.id))) clearAll()
+    // A Payment can bring the Budget's line for untied money with it, which isn't what was added.
+    const added = rows(next).filter((r) => r.id !== UNLINKED && !all.some((x) => x.id === r.id))
+    if (added.some((r) => !matches(r, filters))) clearAll()
   }
 
   const said = describeFilters(filters, choices)

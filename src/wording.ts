@@ -65,6 +65,9 @@ export const PERMIT_REMINDER = 'Only a guide: your building authority decides wh
 export const PERMIT_DECISIONS = { confirmed: 'Needs one', dismissed: 'Dismissed', undecided: 'Undecided' }
 export const permitName = (p: Permit) => `${titled(p.type)} Permit${p.number ? ` ${p.number}` : ''}`
 
+// The Budget's line for money that no Change calls for.
+export const UNLINKED = 'Not tied to a Change'
+
 // Everything a Payment can be for, by name, keyed `<kind>:<id>`.
 export const paymentTargets = (doc: ProjectDocument) =>
   new Map<string, [string, Payment['for']]>([

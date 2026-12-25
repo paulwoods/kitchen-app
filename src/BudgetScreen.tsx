@@ -3,10 +3,9 @@ import { BlurInput, QuietInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
-import { UNLINKED } from './filters.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
 import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
-import { paidFor, paymentTargets } from './wording.ts'
+import { UNLINKED, paidFor, paymentTargets } from './wording.ts'
 
 // The Budget per Change and overall: expected cost (with Contingency), what is committed, what has been paid and what
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded

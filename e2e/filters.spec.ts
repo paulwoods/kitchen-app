@@ -105,6 +105,18 @@ test('adding what the filters would hide clears them, and what they would show d
   await expect(names(page).last()).toHaveText('Ann')
 })
 
+test('a Payment the search would show leaves it, even when its money is the first tied to no Change', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => { p.permits.push({ id: 'none', type: 'mechanical', changeIds: [] }) })
+  await page.goto(`${projectPath(projectId, 'budget')}?q=joe`)
+  await page.getByLabel('Payment date').fill('2027-01-02')
+  await page.getByLabel('Payment amount ($)').fill('50')
+  await page.getByLabel('Payee').fill('Joe')
+  await page.getByLabel('Payment for').selectOption('permit:none')
+  await page.getByRole('button', { name: 'Record Payment' }).click()
+  await expect(names(page)).toHaveText(['Permit: Mechanical'])
+  await expect(page).toHaveURL(/\?q=joe$/)
+})
+
 test('totals count everything, and say so while a search is on', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   for (const screen of ['budget', 'cabinets']) {

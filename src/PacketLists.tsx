@@ -12,7 +12,7 @@ import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -235,7 +235,7 @@ export function BudgetList({ project }: { project: ProjectDocument }) {
         <Table className="budget" columns={['Change', 'Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']}>
           <tbody>
             {all.map((c) => <Fragment key={c.id}>{line(changeName(c), byChange.get(c.id)!, project.allowances?.[c.id])}</Fragment>)}
-            {anyUnlinked && line('Not tied to a Change', unlinked)}
+            {anyUnlinked && line(UNLINKED, unlinked)}
           </tbody>
           <tfoot>{line('Total', total)}</tfoot>
         </Table>
