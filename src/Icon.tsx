@@ -2,6 +2,7 @@ import type { Screen } from './router.ts'
 
 // Each icon's lines, in a 24-unit square.
 const ICONS = {
+  overview: 'M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z',
   existing: 'M4 4h16v16H4zM4 13h6M13 4v7',
   proposed: 'M4 4h16v16H4zM12 8.5v7M8.5 12h7',
   'change-plan': 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',

@@ -65,7 +65,7 @@ test("a Subcontractor's Tasks print as a sheet", async ({ page, projectId }) => 
   await expectSameFromDark(page)
 })
 
-for (const screen of ['', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']) {
+for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']) {
   test(`${screen || 'projects list'} prints from dark mode as from light`, async ({ page, projectId, request }) => {
     await saveProjectWithEveryColour(request, projectId)
     await page.goto(screen ? projectPath(projectId, screen) : '/')

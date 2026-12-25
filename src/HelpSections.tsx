@@ -6,6 +6,7 @@ import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
 
 // What the Help page says, apart from the page itself, so a test can read it. A Screen with no section here is a type error.
 const SCREEN_HELP: Record<Screen, ComponentType> = {
+  overview: OverviewHelp,
   existing: ExistingHelp,
   proposed: ProposedHelp,
   'change-plan': ChangePlanHelp,
@@ -53,7 +54,7 @@ function StartHelp() {
 
       <h3 id="sidebar">Going from screen to screen</h3>
       <p>
-        The sidebar at the left links to every screen of the Project you are in, under <b>Plans</b>, <b>Work</b> and <b>Money</b>, with the <To screen="packet" /> last. The screen
+        The sidebar at the left links to every screen of the Project you are in: the <To screen="overview" /> first, then the rest under <b>Plans</b>, <b>Work</b> and <b>Money</b>, with the <To screen="packet" /> last. The screen
         you are on is highlighted. <b>Projects</b>, at the top, goes back to the <a href="#projects">Project list</a>. This Help, the light and dark button and the version number are at the bottom.
       </p>
       <p>
@@ -166,6 +167,33 @@ function ProjectsHelp() {
         <li>Press <b>Delete for good</b> to go ahead, or <b>Keep</b> to change your mind.</li>
       </ol>
       <Note>There is no Undo on this page. A deleted Project is gone, so export it first if you might want it again.</Note>
+    </>
+  )
+}
+
+function OverviewHelp() {
+  return (
+    <>
+      <p>The Overview shows how the whole Project stands on one page. It is only to read: it works itself out from the other screens, and each thing on it links to the screen where you can change it.</p>
+      <h3>See what needs attention</h3>
+      <p>
+        <b>Needs attention</b> has a line for each thing that is wrong, in the words its own screen uses, with that screen's name at the end. Press a line to go there. Where that screen has a filter that fits, it is already set; press <b>Clear</b> there to see
+        the whole list. When there is nothing to put right, it says “Nothing needs attention.”
+      </p>
+      <ul>
+        <li><b>Red</b> lines come first and are serious: a Task done, a Quote accepted or a Purchase ordered for a Change you have since edited or undone, or a failed Inspection.</li>
+        <li><b>Amber</b> lines come after: a Task that starts too early, is Blocked or has lost its Change, or a Permit suggestion you haven't decided on.</li>
+      </ul>
+      <p>A line goes once you put right what it points out. <a href="#warnings">What the warnings mean</a> says how for Tasks.</p>
+      <h3>Read the cards</h3>
+      <p>Press a card's title to open its screen.</p>
+      <ul>
+        <li><b>Budget</b>: what the Project is <b>Expected</b> to cost, and what is <b>Committed</b>, <b>Paid</b> and <b>Still owed</b>: the totals of the <To screen="budget" />.</li>
+        <li><b>Tasks</b>: how many are done, such as “12 of 40 done”, and how many have each status. Press a status to see only those <To screen="tasks" />.</li>
+        <li><b>Purchases</b>: how many are <b>Needed</b>, <b>Ordered</b> and <b>Delivered</b>. One you returned is not counted.</li>
+        <li><b>Permits</b>: how many Inspections have <b>Passed</b>, are <b>Pending</b> or have <b>Failed</b>.</li>
+      </ul>
+      <p><b>Print</b> prints the page as you see it. The <To screen="packet" /> does not include it.</p>
     </>
   )
 }

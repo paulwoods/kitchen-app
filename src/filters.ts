@@ -86,7 +86,7 @@ function budgetRows(doc: ProjectDocument): Row[] {
 }
 
 // Each filtered screen's rows, in no order that matters, its filters, and what one row and several are called.
-export type FilteredScreen = Exclude<Screen, 'existing' | 'proposed' | 'change-plan' | 'packet'>
+export type FilteredScreen = Exclude<Screen, 'overview' | 'existing' | 'proposed' | 'change-plan' | 'packet'>
 export const LISTS: Record<FilteredScreen, { one: string; many: string; rows: (doc: ProjectDocument) => Row[]; choices: (doc: ProjectDocument) => Choice[] }> = {
   tasks: {
     one: 'Task', many: 'Tasks', rows: taskRows,

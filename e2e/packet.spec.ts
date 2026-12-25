@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { editProject, LONG_ITEM, openScreen, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
-const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
+const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
 const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
 const LISTS = ['cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'

@@ -49,6 +49,7 @@ it('explains every Change Kind on the Proposed Plan and the Change Plan', () => 
 })
 
 it.each(Object.entries({
+  overview: ['Needs attention', 'Nothing needs attention.', 'Expected', 'Committed', 'Paid', 'Still owed', '12 of 40 done', 'Needed', 'Ordered', 'Delivered', 'Passed', 'Pending', 'Failed'],
   tasks: [
     'Set date', 'Not started', 'In progress', 'Blocked', 'Done', 'Unassigned', 'Add Task', 'Delete', 'Keep', 'Discard', 'Orphaned: its Change is gone.', 'this work may be wrong now.', 'Starts before Remove Wall (Demo).',
     'is expected', 'rough-in inspection', 'Its accepted Quote is from',

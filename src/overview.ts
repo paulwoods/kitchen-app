@@ -1,0 +1,51 @@
+import { needsAttention } from './domain/attention.ts'
+import { changes } from './domain/changes.ts'
+import { permitSuggestions, permits } from './domain/permits.ts'
+import type { ProjectDocument } from './domain/project.ts'
+import { PURCHASE_STATUSES, purchases } from './domain/purchases.ts'
+import { quotes } from './domain/subcontractors.ts'
+import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
+import { writeFilters } from './filters.ts'
+import type { Screen } from './router.ts'
+import { changeName, titled } from './useScreen.tsx'
+import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, permitName, quoteName, taskNotes } from './wording.ts'
+
+// What the Overview says of a Project, worked out from it.
+
+// One thing that needs attention: what it is, what is wrong in its own screen's words, and that screen, with the filters
+// that show it there.
+export type AttentionLine = { serious: boolean; name: string; text: string; screen: Screen; search: string }
+
+export function attentionLines(doc: ProjectDocument): AttentionLine[] {
+  const all = new Map(tasks(doc).map((t) => [t.id, t]))
+  const notes = taskNotes(doc)
+  // By its Task's id, which a deleted Task's result keeps.
+  const inspections = new Map(permits(doc).flatMap((p) => INSPECTIONS.map((kind) => [inspectionTaskId(p.id, kind), { permit: p, kind }] as const)))
+  return needsAttention(doc).map(({ serious, on, id, why }): AttentionLine => {
+    if (on === 'quote') return { serious, name: `Quote: ${quoteName(doc, quotes(doc).find((q) => q.id === id)!)}`, text: AFFECTED_QUOTE, screen: 'subcontractors', search: '' }
+    if (on === 'purchase') {
+      const p = purchases(doc).find((x) => x.changeId === id)!
+      return { serious, name: p.name, text: affectedPurchase(p), screen: 'purchases', search: writeFilters({ attention: 'yes' }) }
+    }
+    if (on === 'suggestion') {
+      const { type } = permitSuggestions(doc).find((s) => s.changeId === id)!
+      return { serious, name: changeName(changes(doc).find((c) => c.id === id)!), text: `${titled(type)} Permit suggested: ${PERMIT_DECISIONS.undecided}`, screen: 'permits', search: writeFilters({ type }) }
+    }
+    if (why === 'failed') { // recorded on Permits, so put right there
+      const { permit, kind } = inspections.get(id)!
+      return { serious, name: `${permitName(permit)}, ${titled(kind)}`, text: inspectionNote(permit.inspections![kind]!), screen: 'permits', search: writeFilters({ type: permit.type }) }
+    }
+    const t = all.get(id)!
+    if (why === 'blocked') return { serious, name: t.name, text: titled(t.status), screen: 'tasks', search: writeFilters({ status: t.status }) }
+    return { serious, name: t.name, text: notes(t).filter((n) => n.why === why).map((n) => n.text).join(' '), screen: 'tasks', search: writeFilters({ attention: 'yes' }) }
+  })
+}
+
+const count = <K extends string>(kinds: readonly K[], each: K[]) => Object.fromEntries(kinds.map((k) => [k, each.filter((x) => x === k).length])) as Record<K, number>
+
+// How many Tasks and Purchases have each status, and Inspections each result, as Permits lists them.
+export const summary = (doc: ProjectDocument) => ({
+  tasks: count(STATUSES, tasks(doc).map((t) => t.status)),
+  purchases: count(PURCHASE_STATUSES, purchases(doc).map((p) => p.status)),
+  inspections: count(INSPECTION_RESULTS, permits(doc).flatMap((p) => INSPECTIONS.map((kind) => p.inspections?.[kind]?.result ?? 'pending'))),
+})

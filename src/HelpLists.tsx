@@ -91,7 +91,7 @@ export const TasksHelp = () => (
       Press <b>Keep</b> to make it a Task in its own right, or <b>Discard</b> to delete it.
     </p>
 
-    <h3>What the warnings mean</h3>
+    <h3 id="warnings">What the warnings mean</h3>
     <p>A warning never stops you. It shows under the Task's name until you put right what it points out.</p>
     <ul>
       <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task. Change one of the two dates.</li>

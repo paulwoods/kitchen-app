@@ -1,19 +1,22 @@
 import { affectedTasks } from './domain/affected.ts'
+import type { Problem } from './domain/attention.ts'
 import type { Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
-import { phaseOrderWarnings, tasks, type Task } from './domain/tasks.ts'
+import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import { dollars, titled } from './useScreen.tsx'
 
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
 
 export const subcontractorName = (doc: ProjectDocument, id?: string) => subcontractors(doc).find((s) => s.id === id)?.name
 
-// Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in.
-export type Note = { text: string; tone: string }
+// Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in, and
+// `why` the problem it tells of, on one that needs attention.
+export type Note = { text: string; tone: string; why?: Problem['why'] }
+export const inspectionNote = ({ result, notes }: InspectionRecord) => `${titled(result)}${notes ? `: ${notes}` : ''}`
 export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
   const warnings = phaseOrderWarnings(doc)
   const mismatches = quoteMismatches(doc)
@@ -26,14 +29,14 @@ export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
     const permit = gated.get(t.id)
     const quote = mismatches.get(t.id)
     return [
-      t.orphaned && { tone: 'warning', text: 'Orphaned: its Change is gone.' },
-      affected.has(t.id) && { tone: 'affected', text: `Done, but its Change has ${t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.` },
-      before && { tone: 'warning', text: `Starts before ${before.name} (${titled(before.phase)}).` },
-      purchase && { tone: 'warning', text: `Starts before its ${purchase.name} is expected (${expectedDelivery(purchase)}).` },
-      permit && { tone: 'warning', text: `Starts before the rough-in inspection of its ${titled(permit.type)} Permit has passed.` },
-      t.inspection && { tone: t.inspection.result, text: `${titled(t.inspection.result)}${t.inspection.notes ? `: ${t.inspection.notes}` : ''}` },
+      t.orphaned && { tone: 'warning', why: 'orphaned', text: 'Orphaned: its Change is gone.' },
+      affected.has(t.id) && { tone: 'affected', why: 'affected', text: `Done, but its Change has ${t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.` },
+      before && { tone: 'warning', why: 'early', text: `Starts before ${before.name} (${titled(before.phase)}).` },
+      purchase && { tone: 'warning', why: 'early', text: `Starts before its ${purchase.name} is expected (${expectedDelivery(purchase)}).` },
+      permit && { tone: 'warning', why: 'early', text: `Starts before the rough-in inspection of its ${titled(permit.type)} Permit has passed.` },
+      t.inspection && { tone: t.inspection.result, text: inspectionNote(t.inspection) },
       quote && { tone: 'warning', text: `Its accepted Quote is from ${subcontractorName(doc, quote.subcontractorId) ?? '?'}.` },
-    ].filter((n) => !!n)
+    ].filter((n): n is Note => !!n)
   }
 }
 
