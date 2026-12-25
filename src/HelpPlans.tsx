@@ -126,6 +126,10 @@ export const ExistingHelp = () => (
       <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element.</li>
+      <li>
+        If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel instead, or go on to another Plan Element, the old value stays and a message says so, such as
+        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan.
+      </li>
     </ul>
     <table>
       <thead>

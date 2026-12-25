@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
@@ -133,6 +133,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [unsaved, setUnsaved] = useState<string[]>([]) // what was typed in the panel and lost as it closed, until the next press on the plan
   const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side whose field is pointed at or focused
   const [corners, setCorners] = useState<Point[]>([])
   const [press, setPress] = useState<Press | null>(null)
@@ -218,7 +219,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const removeSelected = () => {
     if (!selected) return
     record(edit(deleteElement, selected))
-    setSelected(null)
+    flushSync(() => setSelected(null))
+    setUnsaved([]) // of no interest once the element is gone
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -353,6 +355,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     svgRef.current!.setPointerCapture(e.pointerId)
     presses.current = [presses.current.at(-1) ?? null, id]
     setNotice(null)
+    setUnsaved([])
     leaveField()
     setSelected(id)
     setDrag({ id, grab: toPlan(e) })
@@ -368,6 +371,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // any corner is placed draws a rectangle.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (press) return // a second finger
+    setUnsaved([])
     dragged.current = false
     presses.current = [presses.current.at(-1) ?? null, null]
     if (mode === 'countertop' && e.button === 0 && !corners.length) {
@@ -429,11 +433,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   // Commits a document from the inspector; false (field flagged) when the domain refused the value.
   const apply = (next: ProjectDocument) => next !== project && (record(next), true)
+  const lost = (label: string, text: string) => {
+    const message = `${label} not changed: “${text}” can't be used here.`
+    setUnsaved((all) => (all.includes(message) ? all : [...all, message]))
+  }
   const lengthField = (label: string, value: number, set: (v: number) => ProjectDocument, min = 1) => (
     <Field
       key={`${selected}-${label}-${value}`}
       label={label}
       value={formatLength(value)}
+      lost={lost}
       commit={(t) => {
         const v = parseLength(t, min)
         return v !== null && apply(set(v))
@@ -447,6 +456,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       label={label}
       value={value === undefined ? '' : formatLength(value)}
       hint={hint}
+      lost={lost}
       commit={(t) => {
         const v = t.trim() ? parseLength(t) : undefined
         return v !== null && apply(set(v))
@@ -458,6 +468,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       key={`${selected}-angle-${value}`}
       label="Angle (°)"
       value={String(Math.round(value * 10) / 10)}
+      lost={lost}
       commit={(t) => {
         const v = Number(t)
         return t.trim() !== '' && Number.isFinite(v) && apply(set(v))
@@ -465,7 +476,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     />
   )
   const textField = (label: string, value: string, set: (t: string) => ProjectDocument, hint?: string) => (
-    <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} commit={(t) => apply(set(t))} />
+    <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} lost={lost} commit={(t) => apply(set(t))} />
   )
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
@@ -476,6 +487,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         label={`Side ${i + 1}`}
         value={formatLength(length)}
         light={(on) => setLitSide(on ? { id, side: i } : null)}
+        lost={lost}
         commit={(t) => {
           const v = parseLength(t)
           if (v === null) return false
@@ -622,6 +634,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {notice}
             </p>
           )}
+          {unsaved.map((message) => <p key={message} role="status" className="notice">{message}</p>)}
           {wall ? (
             <>
               <h2>Wall</h2>
@@ -800,14 +813,18 @@ function SideNumbers({ points, lit, upp }: { points: Point[]; lit: number | null
 }
 
 // Text field that commits on Enter or blur; an invalid entry is flagged and kept for correction. `light` hears whether
-// it is pointed at or focused; `hint` shows greyed while it is empty.
-function Field({ label, value, hint, commit, light }: { label: string; value: string; hint?: string; commit: (text: string) => boolean; light?: (on: boolean) => void }) {
+// it is pointed at or focused; `hint` shows greyed while it is empty; `lost` hears of an invalid entry the field goes
+// away with.
+function Field({ label, value, hint, commit, lost, light }: { label: string; value: string; hint?: string; commit: (text: string) => boolean; lost: (label: string, text: string) => void; light?: (on: boolean) => void }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
+  const refused = useRef<string | null>(null) // the invalid entry, for `lost`
+  const onGone = useEffectEvent(() => refused.current !== null && lost(label, refused.current))
+  useLayoutEffect(() => () => void onGone(), [])
   const apply = () => {
-    if (text === value) return
-    const ok = commit(text)
+    const ok = text === value || commit(text)
     setBad(!ok)
+    refused.current = ok ? null : text
     if (ok) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
   }
   return (

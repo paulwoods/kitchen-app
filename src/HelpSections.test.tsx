@@ -36,6 +36,10 @@ it('explains the search and filters, and every list with them links there', () =
   for (const screen of Object.keys(LISTS)) expect(sections.get(screen)?.body, screen).toContain('href="#filters"')
 })
 
+it('explains the message about a value that could not be saved', () => {
+  expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
+})
+
 it('explains every Door Type and its buttons', () => {
   for (const { label, hinge, side } of Object.values(DOOR_TYPES)) for (const word of [label, hinge ?? '', side ?? '']) expect(text('existing')).toContain(word)
   expect(text('existing')).toContain('No room to slide this way: the Wall ends 20" from the door.')
