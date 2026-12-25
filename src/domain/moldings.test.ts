@@ -53,7 +53,15 @@ describe('a molding dropped on a row of Cabinets', () => {
     const p = ['a', 'b', 'c'].reduce((p, id, i) => placeElement(p, id, 'wall-cabinet', at(20 + 22 * i, 30 + 22 * i)), slanted)
     const m = get(placeElement(p, 'm', 'crown-molding', get(p, 'b').position), 'm')
     expect(m.angle).toBe(get(p, 'b').angle)
-    expect(Math.abs(m.width - 90 * INCH)).toBeLessThanOrEqual(1)
+    expect(m.width).toBe(90 * INCH)
+  })
+
+  it('is as long as its Cabinets together, not 1/16" over from their rounded places, which could take another stock length', () => {
+    for (let angle = 0; angle < 360; angle++) {
+      const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+      const cabinets = [-1, 0, 1].map((i) => ({ ...get(row, 'a'), id: `c${i}`, wall: undefined, angle, width: 32 * INCH, position: { x: Math.round(i * 32 * INCH * cos), y: Math.round(i * 32 * INCH * sin) } }))
+      expect(get(placeElement({ ...room, walls: [], cabinets }, 'm', 'riser-molding', at(0, 0)), 'm').width, `${angle}°`).toBe(96 * INCH)
+    }
   })
 
   it('stacks a crown on the riser of the row, but a riser added later does not raise it', () => {
@@ -63,6 +71,12 @@ describe('a molding dropped on a row of Cabinets', () => {
     expect(get(later, 'm').elevation).toBe(84 * INCH)
     expect(get(later, 'r').elevation).toBe(84 * INCH)
     expect(get(fitToCabinets(later, 'm'), 'm').elevation).toBe(87 * INCH)
+  })
+
+  it('stacks a crown on a riser left running past the end of its row', () => {
+    const three = add(add(add(room, 'a', 'wall-cabinet', 40), 'b', 'wall-cabinet', 70), 'c', 'wall-cabinet', 100)
+    const cut = deleteElement(deleteElement(add(three, 'r', 'riser-molding', 70), 'b'), 'c')
+    expect(get(add(cut, 'm', 'crown-molding', 40), 'm').elevation).toBe(87 * INCH)
   })
 
   it('is left alone by the riser of another row', () => {

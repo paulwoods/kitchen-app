@@ -587,15 +587,18 @@ function fitToRow(plan: Plan, m: Cabinet, at: Point, reach = Infinity): Cabinet 
   const spans = row.map((n) => ({ along: frame(c.position, c.angle, n.position).along, half: n.width / 2 }))
   const start = Math.min(...spans.map((s) => s.along - s.half))
   const end = Math.max(...spans.map((s) => s.along + s.half))
+  // Their widths together, unless they overlap by more than rounding their places can: 1/16" over could take another stock length.
+  const widths = row.reduce((sum, n) => sum + n.width, 0)
+  const width = Math.abs(widths - (end - start)) <= JOINT * row.length ? widths : Math.round(end - start)
   const crown = m.kind === 'crown-molding'
   const risers = plan.cabinets.filter((r) => {
     const { along, across } = frame(c.position, c.angle, r.position)
-    return crown && r.kind === 'riser-molding' && sameWay(r, c) && along > start && along < end && Math.abs(across) <= c.depth / 2
+    return crown && r.kind === 'riser-molding' && sameWay(r, c) && along + r.width / 2 > start + JOINT && along - r.width / 2 < end - JOINT && Math.abs(across) <= c.depth / 2
   })
   return {
     ...m,
     angle: c.angle,
-    width: Math.round(end - start),
+    width,
     position: wholePoint(unframe(c.position, c.angle, (start + end) / 2, (c.depth + (crown ? m.depth : -m.depth)) / 2)),
     elevation: Math.max(topOfBox(c), ...risers.map(topOfBox)),
   }
