@@ -88,14 +88,14 @@ export function TaskList({ project }: { project: ProjectDocument }) {
   return (
     <ListSection screen="tasks">
       {!all.length ? <None /> : (
-        <Table columns={['Task', 'Start', 'End', 'Status', 'Trade', 'Subcontractor']}>
+        <Table columns={['Task', 'Trade', 'Subcontractor', 'Status', 'Start', 'End']}>
           {PHASES.map((phase) => ({ phase, group: tasksIn(phase, all) })).filter(({ group }) => group.length).map(({ phase, group }) => (
             <tbody key={phase}>
               <tr><th colSpan={6} scope="rowgroup" className="group">{titled(phase)}</th></tr>
               {group.map((t) => (
                 <tr key={t.id}>
                   <th scope="row"><b>{t.name}</b><Notes notes={notes(t)} /></th>
-                  <td className="whole">{t.start}</td><td className="whole">{t.end}</td><td><Badge status={t.status} /></td><td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td>
+                  <td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td><td><Badge status={t.status} /></td><td className="whole">{t.start}</td><td className="whole">{t.end}</td>
                 </tr>
               ))}
             </tbody>

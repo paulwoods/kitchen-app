@@ -37,17 +37,20 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                 <h2 id={`phase-${phase}`}>{titled(phase)}</h2>
                 <table className="purchases quiet task-table" aria-labelledby={`phase-${phase}`}>
                   <thead>
-                    <tr><th>Task</th><th>Start</th><th>End</th><th>Status</th><th>Subcontractor</th><th>Trade</th><th>Phase</th><th className="actions">Actions</th></tr>
+                    <tr><th>Task</th><th>Phase</th><th>Trade</th><th>Subcontractor</th><th>Status</th><th>Start</th><th>End</th><th className="actions">Actions</th></tr>
                   </thead>
                   <tbody>
                     {group.map((t) => (
                       <tr key={t.id} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
                         <th scope="row"><b>{t.name}</b><Notes notes={notes(t)} /></th>
-                        <td data-label="Start"><DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} /></td>
-                        <td data-label="End"><DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} /></td>
-                        <td data-label="Status">
-                          <select className={`badge ${t.status.replace(' ', '-')}`} aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>
-                            <Options of={STATUSES} />
+                        <td data-label="Phase">
+                          <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
+                            <Options of={PHASES} />
+                          </select>
+                        </td>
+                        <td data-label="Trade">
+                          <select aria-label={`Trade for ${t.name}`} value={t.trade} onChange={(e) => run((d) => editTask(d, t.id, { trade: e.target.value as Trade }))}>
+                            <Options of={TRADES} />
                           </select>
                         </td>
                         <td data-label="Subcontractor">
@@ -62,16 +65,13 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                               ))}
                           </select>
                         </td>
-                        <td data-label="Trade">
-                          <select aria-label={`Trade for ${t.name}`} value={t.trade} onChange={(e) => run((d) => editTask(d, t.id, { trade: e.target.value as Trade }))}>
-                            <Options of={TRADES} />
+                        <td data-label="Status">
+                          <select className={`badge ${t.status.replace(' ', '-')}`} aria-label={`Status of ${t.name}`} value={t.status} onChange={(e) => run((d) => editTask(d, t.id, { status: e.target.value as Status }))}>
+                            <Options of={STATUSES} />
                           </select>
                         </td>
-                        <td data-label="Phase">
-                          <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
-                            <Options of={PHASES} />
-                          </select>
-                        </td>
+                        <td data-label="Start"><DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} /></td>
+                        <td data-label="End"><DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} /></td>
                         <td className="actions">
                           {t.orphaned && (
                             <button aria-label={`Keep ${t.name}`} onClick={() => run((d) => keepTask(d, t.id))} title="Keep it as a Task in its own right">
@@ -99,11 +99,11 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
           }}
         >
           <input aria-label="Task name" placeholder="Add a Task by hand" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <select aria-label="Trade for the new Task" value={draft.trade} onChange={(e) => setDraft({ ...draft, trade: e.target.value as Trade })}>
-            <Options of={TRADES} />
-          </select>
           <select aria-label="Phase for the new Task" value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as Phase })}>
             <Options of={PHASES} />
+          </select>
+          <select aria-label="Trade for the new Task" value={draft.trade} onChange={(e) => setDraft({ ...draft, trade: e.target.value as Trade })}>
+            <Options of={TRADES} />
           </select>
           <button className="primary">Add Task</button>
         </form>

@@ -166,7 +166,7 @@ test('the packet lists the Tasks as the Tasks screen does, with every warning', 
 
   await page.goto(projectPath(projectId, 'packet'))
   const section = page.locator('#tasks')
-  await expect(section.locator('thead th')).toHaveText(['Task', 'Start', 'End', 'Status', 'Trade', 'Subcontractor'])
+  await expect(section.locator('thead th')).toHaveText(['Task', 'Trade', 'Subcontractor', 'Status', 'Start', 'End'])
   await expect(section.locator('.group')).toHaveText(onScreen.phases)
   await expect(section.locator('tbody b')).toHaveText(onScreen.names)
   await expect(section.locator('.note')).toHaveText(onScreen.notes)
@@ -180,8 +180,8 @@ test('the packet lists the Tasks as the Tasks screen does, with every warning', 
     ['Install Sink', 'Done, but its Change has gone since: this work may be wrong now.'],
     ['Building rough-in inspection', 'Failed: Header too short'],
   ]) await expect(row(page, 'tasks', task).filter({ hasText: note }), `${task}: ${note}`).toHaveCount(1)
-  await expect(row(page, 'tasks', 'Remove Wall').locator('td')).toHaveText(['2027-01-01', '2027-01-02', 'Done', 'Demo', 'demo guys'])
-  await expect(row(page, 'tasks', 'Install Fridge').locator('td')).toHaveText(['2027-02-01', '', 'In progress', 'Appliance installer', ''])
+  await expect(row(page, 'tasks', 'Remove Wall').locator('td')).toHaveText(['Demo', 'demo guys', 'Done', '2027-01-01', '2027-01-02'])
+  await expect(row(page, 'tasks', 'Install Fridge').locator('td')).toHaveText(['Appliance installer', '', 'In progress', '2027-02-01', ''])
   await expect(row(page, 'tasks', 'Install Fridge').locator('.badge')).toHaveCSS('color', 'rgb(79, 70, 229)') // as on the Tasks screen
 })
 

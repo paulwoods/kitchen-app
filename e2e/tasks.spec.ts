@@ -1,7 +1,7 @@
 import { expect, type Locator } from '@playwright/test'
 import { editProject, test, projectPath } from './fixtures'
 
-const COLUMNS = ['Task', 'Start', 'End', 'Status', 'Subcontractor', 'Trade', 'Phase', 'Actions']
+const COLUMNS = ['Task', 'Phase', 'Trade', 'Subcontractor', 'Status', 'Start', 'End', 'Actions']
 const CLEAR = 'rgba(0, 0, 0, 0)'
 const setDate = (field: Locator) => field.evaluate((e) => getComputedStyle(e.parentElement!, '::after').content)
 
@@ -43,21 +43,30 @@ test('every field of a Task is named for it, and edited with the keyboard alone'
   await page.goto(projectPath(projectId, 'tasks'))
   const row = page.locator('.task', { hasText: 'Remove Drain' })
   const field = (label: string) => row.getByLabel(`${label} Remove Drain`, { exact: true })
-  await field('Start of').focus()
-  await page.keyboard.type('03042027')
-  for (const label of ['End of', 'Status of', 'Subcontractor for', 'Trade for', 'Phase for', 'Delete']) {
+  await field('Phase for').focus()
+  for (const label of ['Trade for', 'Subcontractor for', 'Status of', 'Start of', 'End of', 'Delete']) {
     await expect(async () => {
       if (!(await field(label).evaluate((e) => e === document.activeElement))) await page.keyboard.press('Tab') // a date takes a Tab for each part
       await expect(field(label)).toBeFocused({ timeout: 50 })
     }).toPass()
-    if (label === 'End of') await page.keyboard.type('03052027')
     if (label === 'Status of') await page.keyboard.type('Blocked')
+    if (label === 'Start of') await page.keyboard.type('03042027')
+    if (label === 'End of') await page.keyboard.type('03052027')
   }
   await expect(field('Start of')).toHaveValue('2027-03-04')
   await expect(field('End of')).toHaveValue('2027-03-05')
   await expect(field('Status of')).toHaveValue('blocked')
   await page.keyboard.press('Enter')
   await expect(row).toHaveCount(0)
+})
+
+test('a Task added by hand is given its Phase, then its Trade', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'tasks'))
+  await page.getByLabel('Task name').fill('Order dumpster')
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Phase for the new Task')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Trade for the new Task')).toBeFocused()
 })
 
 test('at any width no Task is cut off, and without headings every field shows its label', async ({ page, projectId, request }) => {

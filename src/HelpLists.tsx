@@ -80,9 +80,9 @@ export const TasksHelp = () => (
       a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled.
     </p>
     <ol>
-      <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
+      <li>If the app chose the wrong Phase or Trade, choose another. If you change the Phase, the Task moves to that Phase's group.</li>
       <li>As the work goes on, change its <b>Status</b>: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
-      <li>If the app chose the wrong Trade or Phase, choose another. The Task moves to that Phase's group.</li>
+      <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
     </ol>
 
     <h3>Assign a Subcontractor</h3>
@@ -94,7 +94,7 @@ export const TasksHelp = () => (
     <h3>Add a Task by hand</h3>
     <ol>
       <li>At the foot of the page, type what is to be done, such as “Order dumpster”.</li>
-      <li>Choose its Trade and Phase.</li>
+      <li>Choose its Phase and Trade.</li>
       <li>Press <b>Add Task</b>.</li>
     </ol>
 

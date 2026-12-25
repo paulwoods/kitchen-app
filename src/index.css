@@ -351,7 +351,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
     .quiet :is(tbody, tfoot) :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
     .quiet tbody tr:hover > * { background-image: none; }
   }
-  @container (max-width: 480px) { .quiet :is(tbody, tfoot) tr { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } } /* the longest Trade fits */
+  @container (max-width: 480px) {
+    .quiet :is(tbody, tfoot) tr { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .task-table.quiet tbody tr { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } /* the longest Trade fits */
+  }
 }
 /* A status as a word on its colour. As a select, the word can be changed. */
 .badge { font-weight: 600; }
@@ -364,10 +367,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .badge:is(.done, .delivered, .passed) { background-color: var(--ok-bg); color: var(--main); }
   :is(.accepted, .chosen) .badge { background-color: var(--surface); } /* on a cell already tinted green */
 }
-.task-table th:is(:nth-child(2), :nth-child(3), :nth-child(4)) { width: 118px; }
-.task-table th:nth-child(5) { width: 150px; }
-.task-table th:nth-child(6) { width: 178px; }
-.task-table th:nth-child(7) { width: 104px; }
+.task-table th:nth-child(2) { width: 104px; }
+.task-table th:nth-child(3) { width: 178px; }
+.task-table th:nth-child(4) { width: 150px; }
+.task-table th:is(:nth-child(5), :nth-child(6), :nth-child(7)) { width: 118px; }
 .task-table th:nth-child(8) { width: 88px; }
 .subcontractor-table th:nth-child(4) { width: 124px; }
 .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 118px; }
@@ -519,11 +522,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .quiet [placeholder='–']::placeholder { color: transparent; } /* blank, as an unset date is */
   .quiet :is(td, th) { padding: 4px; }
   .quiet thead th { font-size: 10px; }
-  .task-table th:is(:nth-child(2), :nth-child(3)) { width: 86px; }
-  .task-table th:nth-child(4) { width: 80px; }
-  .task-table th:nth-child(5) { width: 130px; }
-  .task-table th:nth-child(6) { width: 142px; }
-  .task-table th:nth-child(7) { width: 72px; }
+  .task-table th:nth-child(2) { width: 72px; }
+  .task-table th:nth-child(3) { width: 142px; }
+  .task-table th:nth-child(4) { width: 130px; }
+  .task-table th:nth-child(5) { width: 80px; }
+  .task-table th:is(:nth-child(6), :nth-child(7)) { width: 86px; }
   .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 82px; }
   .purchase-table th:is(:nth-child(4), :nth-child(5)) { width: 68px; }
   .purchase-table th:nth-child(7) { width: 46px; }
