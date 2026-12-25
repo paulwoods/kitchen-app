@@ -182,6 +182,7 @@ test('the packet lists the Tasks as the Tasks screen does, with every warning', 
   ]) await expect(row(page, 'tasks', task).filter({ hasText: note }), `${task}: ${note}`).toHaveCount(1)
   await expect(row(page, 'tasks', 'Remove Wall').locator('td')).toHaveText(['2027-01-01', '2027-01-02', 'Done', 'Demo', 'demo guys'])
   await expect(row(page, 'tasks', 'Install Fridge').locator('td')).toHaveText(['2027-02-01', '', 'In progress', 'Appliance installer', ''])
+  await expect(row(page, 'tasks', 'Install Fridge').locator('.badge')).toHaveCSS('color', 'rgb(79, 70, 229)') // as on the Tasks screen
 })
 
 test('the packet lists the Subcontractors, then their Quotes side by side', async ({ page, projectId, request }) => {

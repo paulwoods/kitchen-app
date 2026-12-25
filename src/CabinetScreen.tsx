@@ -110,7 +110,6 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
           </div>
         )}
         <form
-          className="add-line"
           onSubmit={(e) => {
             e.preventDefault()
             const [company, style] = [draft.company.trim(), draft.style.trim()]

@@ -42,7 +42,7 @@ function Table({ columns, money = [], className = '', children }: { columns: str
 }
 
 const $ = (cents?: number) => cents !== undefined && dollars(cents)
-const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status}`}>{children}</span>
+const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status.replace(' ', '-')}`}>{children}</span>
 const None = () => <p>None yet.</p>
 export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 

@@ -6,9 +6,11 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 :root {
-  /* Slate greys, with white panels edged in a hairline. Type is 12px for headings of columns, 14px for text, 16px for
-     titles, and 20px and 24px in Help and the Project Packet, which are read as documents. Indigo marks the current screen, links, focus, pressed tools and the selection; emerald (--main) is the one main button on
-     a screen. --sheet is the plan's paper: an opening's gap erases its wall by stroking in it, so it stays opaque. */
+  /* Slate greys, with white panels edged in a hairline. Type is 14px for text, 16px for titles and 12px for headings of
+     columns and small print, a pixel less where room is tight. Help and the Project Packet, which are read as documents,
+     have 20px headings, and the Packet's cover 24px. Indigo marks the current screen, links, focus, pressed tools and the
+     selection; emerald (--main) is the one main button on a screen. --sheet is the plan's paper: an opening's gap
+     erases its wall by stroking in it, so it stays opaque. */
   --pad: #f1f5f9; --sheet: #fff; --grid: #e2e8f0; --grid-line: #c9d8c0; --rule: #cbd5e1;
   --ink: #1e293b; --ink-soft: #475569; --ink-muted: #5b6a80; --placeholder: #64748b; --red: #b3261e;
   --accent: #4f46e5; --accent-strong: #4338ca; --accent-soft: #eef2ff; --accent-hover: #e0e7ff; --select: #4f46e5; --select-soft: #7c86f5;
@@ -74,8 +76,6 @@ button[aria-pressed='true'], button[aria-pressed='true']:hover { background: var
 input, select { font: inherit; color: inherit; padding: 2px 6px; min-height: var(--control-h); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 input:hover, select:hover { border-color: var(--ink-soft); }
 ::placeholder { color: var(--placeholder); }
-input[type='file'] { border: 0; background: none; padding: 0; }
-::file-selector-button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 2px 10px; margin-right: 8px; cursor: pointer; }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* Colours, the phone menu and a sidebar name fade, on screen only, so that paper never catches one half way. */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -423,7 +423,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .packet .list-page h3 { font-size: 16px; margin: 20px 0 4px; }
 .packet .permit h4 { font-size: 14px; margin: 6px 0; }
 .packet .permit .table-scroll { margin-bottom: 8px; }
-.packet .purchases tbody :is(th, td) { vertical-align: top; }
+.packet .purchases :is(tbody, tfoot) :is(th, td) { vertical-align: top; }
 .packet .purchases thead th { vertical-align: bottom; }
 /* Rows as tall as in the lists, a badge's cell as tall as its neighbours. */
 @media screen {
@@ -450,6 +450,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .help p { margin: 6px 0; }
 .help :is(ol, ul):not(.legend) { margin: 6px 0; padding-left: 24px; }
 .help ul:not(.legend) { list-style: disc; }
+.help .legend { margin: 6px 0; }
 .help li { margin: 3px 0; }
 .help-note { padding: 6px 10px; background: var(--accent-soft); border-radius: var(--radius-sm); }
 .help kbd { font: inherit; font-size: 0.9em; white-space: nowrap; padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); }
