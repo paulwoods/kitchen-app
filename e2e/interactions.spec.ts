@@ -284,7 +284,7 @@ test('Esc during a Countertop drag draws nothing, and one covering no Base Cabin
   await tool.click()
   await dragOut(page, [400, 400], [800, 800]) // clear plan
   await page.mouse.up()
-  await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet or Island.')
+  await expect(page.getByRole('status')).toHaveText('A Countertop must cover a Base Cabinet, Base end panel or Island.')
   await expect(countertops).toHaveCount(0)
   await expect(preview).toHaveCount(0)
   await expect(tool).toHaveAttribute('aria-pressed', 'true') // ready to try again

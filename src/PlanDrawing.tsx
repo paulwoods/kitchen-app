@@ -319,7 +319,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
             <rect x={110} y={20} width={20} height={120} />
           </g>
         </svg>
-        Solid strip: an End Panel
+        Narrow strip: an End Panel, dashed if overhead
       </li>
       <li>
         <svg viewBox="68 0 240 160" aria-hidden>

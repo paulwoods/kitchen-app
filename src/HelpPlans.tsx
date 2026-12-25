@@ -111,11 +111,11 @@ export const ExistingHelp = () => (
       </tbody>
     </table>
     <p>
-      A Refrigerator end panel takes its height only when you place it, and keeps it if you change the room or move the panel later. So type your <a href="#ceiling">Ceiling heights</a> first.
+      A Refrigerator end panel takes its height only when you place it, and keeps it if you change the Wall or the Ceiling height, or move the panel, later. So type your <a href="#ceiling">Ceiling heights</a> first.
       A Countertop runs over a Base end panel as it does over a Base Cabinet.
     </p>
     <p>
-      The plan draws an End Panel as a solid strip without its name or width: click it to see them. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
+      The plan draws an End Panel as a narrow strip without its name or width: click it to see them. A Wall end panel's strip is dashed, as it hangs overhead. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
     </p>
 
     <h3>Draw a Countertop</h3>
@@ -129,7 +129,7 @@ export const ExistingHelp = () => (
       type another; it is one setting for the whole Project, and changing it affects only what you draw afterwards. Press <kbd>Esc</kbd> to give up; to start over, press <b>Countertop</b> again.
     </p>
     <p>
-      <b>“A Countertop must cover a Base Cabinet or Island.”</b> means it isn't over the middle of one. Draw it again over the Cabinets it rests on.
+      <b>“A Countertop must cover a Base Cabinet, Base end panel or Island.”</b> means it isn't over the middle of one. Draw it again over the Cabinets it rests on.
       If the message also says it <b>“needs at least three corners”</b>, click more corners before you finish.
     </p>
 

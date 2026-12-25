@@ -316,7 +316,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (next === project)
       return setNotice(
         tool === 'countertop'
-          ? `A Countertop ${points.length < 3 ? 'needs at least three corners and ' : ''}must cover a Base Cabinet or Island.`
+          ? `A Countertop ${points.length < 3 ? 'needs at least three corners and ' : ''}must cover a Base Cabinet, Base end panel or Island.`
           : `${AREA_TOOLS[tool]} needs at least three corners and a ${tool === 'flooring' ? 'material' : 'name'}; press Enter when ready.`,
       )
     record(next)

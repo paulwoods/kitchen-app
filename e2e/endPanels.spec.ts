@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
 
 const PANELS = ['Base end panel', 'Wall end panel', 'Tall end panel', 'Refrigerator end panel']
 const panels = (page: Page) => page.locator('.workspace > svg g.end-panel')
@@ -73,3 +73,27 @@ for (const theme of ['light', 'dark'] as const)
     const [first, last] = [await middle(page, 0), await middle(page, 3)]
     await expect(page).toHaveScreenshot({ clip: { x: first.x - 40, y: first.y - 70, width: last.x - first.x + 80, height: 140 } })
   })
+
+test('an End Panel keeps its name in notices, on the Change Plan and in the Packet', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    p.cabinetLines = [{ id: 'hh', company: 'Acme', style: 'Shaker', codes: {}, prices: {}, notSupplied: [] }]
+    const panel = { kind: 'base-end-panel', angle: 0, width: 12, depth: 384, height: 552, elevation: 0 }
+    p.existingPlan.cabinets.push({ ...panel, id: 'gone', position: { x: 2000, y: 1500 } })
+    p.proposedPlan.cabinets.push({ ...panel, id: 'new', position: { x: 2400, y: 1500 } })
+    // a stub Wall with no room for a second panel on it
+    p.proposedPlan.walls.push({ id: 'stub', start: { x: 2800, y: 1500 }, length: 16, angle: 0, thickness: 72, loadBearing: false })
+    p.proposedPlan.cabinets.push({ ...panel, id: 'stuck', position: { x: 2808, y: 1728 }, wall: { wallId: 'stub', along: 8, side: 1 } })
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await panels(page).nth(1).dispatchEvent('pointerdown', { button: 0, pointerId: 1 })
+  await page.getByRole('button', { name: 'Duplicate Base end panel' }).click()
+  await expect(page.getByText('No room beside this Base end panel.', { exact: true })).toBeVisible()
+
+  await openScreen(page, 'Change Plan')
+  await expect(page.locator('.changes li', { hasText: 'Base end panel' })).toHaveCount(3)
+  await expect(page.locator('.workspace > svg g.end-panel.ghost rect')).toHaveCSS('fill-opacity', '0')
+
+  await openScreen(page, 'Project Packet')
+  await expect(page.locator('.cabinet-lines').getByRole('rowheader', { name: 'Base end panel', exact: true })).toHaveCount(2)
+  await expect(page.locator('.packet svg g.end-panel').first()).toBeAttached()
+})

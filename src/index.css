@@ -232,6 +232,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .replace { --change: var(--replace); } .change-plan .modify { --change: var(--modify); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost { opacity: var(--plan-ghost-opacity); }
+.change-plan .ghost.end-panel rect { fill-opacity: 0; } /* so its dashes show */
 /* A leaf that lies in its Opening would be lost in a coloured gap. */
 .change-plan .opening:is(.saloon, .pocket) .gap { stroke: var(--sheet); stroke-dasharray: none; }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */

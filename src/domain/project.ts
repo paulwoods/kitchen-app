@@ -456,7 +456,7 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   'base-end-panel': box('cabinets', 'Base end panel', 0.75, 24, 34.5),
   'wall-end-panel': box('cabinets', 'Wall end panel', 0.75, 12, 30, 54),
   'tall-end-panel': box('cabinets', 'Tall end panel', 0.75, 24, 84),
-  'refrigerator-end-panel': box('cabinets', 'Refrigerator end panel', 0.75, 24, 84), // as high as the room, where that is known: see `roomHeight`
+  'refrigerator-end-panel': box('cabinets', 'Refrigerator end panel', 0.75, 24, 84), // as high as its Wall or the ceiling, where that is known: see `wallOrCeilingHeight`
   range: box('appliances', 'Range', 30, 26, 36),
   cooktop: box('appliances', 'Cooktop', 30, 21, 4, 36),
   'wall-oven': box('appliances', 'Wall oven', 30, 24, 50, 20),
@@ -486,13 +486,14 @@ const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet'
 
 // Where a box dropped at `at` ends up: what backs onto a Wall attaches to the nearest one, everything else stays put.
 // An attached box keeps to its Wall while in reach, so one in a corner doesn't flip to the other Wall.
-function placeBox(plan: Plan, b: Box, at: Point): Box {
+// A new or moved one lands on the inch; one placed again `where` it stands keeps its exact spot, e.g. flush with a neighbour.
+function placeBox(plan: Plan, b: Box, at: Point, where: 'inch' | 'exact' = 'inch'): Box {
   const current = 'wall' in b ? b.wall?.wallId : undefined
   const w = SNAPS_TO_WALL.includes(b.kind) ? nearestWall(plan, at, (w) => w.id === current) : undefined
   const { wall: _, ...free } = b as Cabinet
-  if (!w) return { ...free, position: snapPoint(at) } as Box
+  if (!w) return { ...free, position: where === 'exact' ? at : snapPoint(at) } as Box
   const { along, across } = wallFrame(w, at)
-  return attachTo(plan, free as Cabinet, w, snap(along), across >= 0 ? 1 : -1)
+  return attachTo(plan, free as Cabinet, w, where === 'exact' ? along : snap(along), across >= 0 ? 1 : -1)
 }
 
 // Where a box's two-line label is centred: 5" (half its height) inside the front edge, so a shallower box over it, e.g. a Wall
@@ -576,12 +577,12 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
   const next: Plan = { ...plan, [group]: [...plan[group], placed] }
   if (kind !== 'refrigerator-end-panel') return next
-  const height = roomHeight(next, id) ?? placed.height
+  const height = wallOrCeilingHeight(next, id) ?? placed.height
   return patch(next, 'cabinets', id, (c) => ({ ...c, height }))
 }
 
-// How high the room is where a Cabinet stands: its Wall, if that has a height of its own, or else the ceiling, if measured.
-const roomHeight = (plan: Plan, id: string): number | undefined => {
+// How high a Cabinet can reach where it stands: its Wall, if that has a height of its own, or else the ceiling, if measured.
+const wallOrCeilingHeight = (plan: Plan, id: string): number | undefined => {
   const wallId = plan.cabinets.find((c) => c.id === id)?.wall?.wallId
   return plan.walls.find((w) => w.id === wallId)?.height ?? spaceOf(plan, id)?.ceilingHeight
 }
@@ -869,12 +870,16 @@ const isHeight = (v: number) => Number.isFinite(v) && v >= 0
 export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevation' | 'angle'>>
 
 // Typed sizes are applied, then the placement rule re-runs so an attached Cabinet stays against its Wall's face
-// (and keeps its Wall's angle: an attached Cabinet turns only with its Wall).
+// (and keeps its Wall's angle: an attached Cabinet turns only with its Wall). An End Panel's new width keeps it touching
+// the neighbour it covers.
 export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   const { width = 1, depth = 1, height = 1, elevation = 0, angle = 0 } = size
   if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return plan
   if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
-  return updateBox(plan, id, (b) => placeBox(plan, { ...b, ...size } as Box, b.position))
+  return updateBox(plan, id, (b) => {
+    const placed = placeBox(plan, { ...b, ...size } as Box, b.position, 'exact')
+    return isEndPanel(b.kind) && placed.width !== b.width ? snapToNeighbours(plan, placed) : placed
+  })
 }
 
 // A finish, name, Cabinet Code or notes are trimmed; a blank one clears it.
@@ -960,7 +965,7 @@ function inside(pts: Point[], p: Point): boolean {
 
 const CARRIES_COUNTERTOP: CabinetKind[] = ['base-cabinet', 'base-end-panel', 'island']
 
-// The Base Cabinets, Base End Panels and Islands whose centre a Countertop covers.
+// The Base Cabinets, Base end panels and Islands whose centre a Countertop covers.
 export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
   const t = plan.countertops.find((t) => t.id === countertopId)
   return t ? plan.cabinets.filter((c) => CARRIES_COUNTERTOP.includes(c.kind) && inside(t.points, c.position)) : []
@@ -1081,14 +1086,14 @@ function insideCorner(plan: Plan, at: Point, overhang: number): { point: Point; 
 }
 
 // Where a Countertop corner placed at `at` lands: at an inside corner in reach, or else at the nearest corner of a Base
-// Cabinet, Base End Panel, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
+// Cabinet, Base end panel, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
 // that box's `angle`. Otherwise on the nearest inch, with none. Boxes sharing that corner may be blocked differently:
-// it is the one `at` is in or nearest. Where a Base End Panel meets the next box is no corner to land on: its far one, less
-// than an inch on, is where the run ends.
+// it is the one `at` is in or nearest. Where a Base end panel that ends a run meets the box before it is no corner to land
+// on while the panel's far one, where the run ends, is in reach.
 export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERHANG): { point: Point; angle?: number } {
   const inner = insideCorner(plan, at, overhang)
   if (inner) return { point: wholePoint(inner.point), angle: inner.angle }
-  const corners = underCounter(plan)
+  const near = underCounter(plan)
     .flatMap((b) => {
       const { along, across } = frame(b.position, b.angle, at)
       const outside = Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2)) // 0 inside
@@ -1096,10 +1101,14 @@ export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERH
         .filter(({ corner }) => distance(corner, at) <= SNAP_REACH + 2 * overhang) // none further off can be in reach
         .map(({ c, corner }) => {
           const point = overhangingCorner(plan, b, c, overhang)
-          return { corner, point, panel: isEndPanel(b.kind), angle: b.angle, outside, away: Math.min(distance(point, at), distance(corner, at)) }
+          return { box: b, end: c[0], face: c[1], corner, point, angle: b.angle, outside, away: Math.min(distance(point, at), distance(corner, at)) }
         })
     })
-    .filter((c, _, all) => c.away <= SNAP_REACH && !all.some((o) => o.panel !== c.panel && touches(o.corner, c.corner)))
+    .filter((c) => c.away <= SNAP_REACH)
+  const joint = (c: (typeof near)[number]) => near.some((o) => o.box !== c.box && touches(o.corner, c.corner))
+  const runsOn = (c: (typeof near)[number]) => // to the free end of a panel that meets another box at this corner
+    joint(c) && near.some((p) => isEndPanel(p.box.kind) && touches(p.corner, c.corner) && near.some((far) => far.box === p.box && far.face === p.face && far.end !== p.end && !joint(far)))
+  const corners = near.filter((c) => !runsOn(c))
   if (!corners.length) return { point: snapPoint(at) }
   const nearest = corners.reduce((a, b) => (b.away < a.away ? b : a))
   const { point, angle } = corners.filter((c) => touches(c.corner, nearest.corner)).reduce((a, b) => (b.outside < a.outside ? b : a))
@@ -1177,7 +1186,7 @@ function sideEdit(plan: Plan, id: string, side: number, length: number): { plan:
   const moved = pts.map((p, i) => (i === far ? b : i === swung ? c : p))
   if (!simple(moved)) return { plan, refused: `That length would make the Countertop's outline cross itself.` }
   const next = patch(plan, 'countertops', id, (t) => ({ ...t, points: moved }))
-  return cabinetsUnder(next, id).length ? { plan: next } : { plan, refused: 'A Countertop must cover a Base Cabinet or Island.' }
+  return cabinetsUnder(next, id).length ? { plan: next } : { plan, refused: 'A Countertop must cover a Base Cabinet, Base end panel or Island.' }
 }
 
 // The corner `r1` from `b` and `r2` from `c`, the meeting point nearer `was`, rounded to the whole 1/16" (of the four
@@ -1296,7 +1305,7 @@ export function tooTall(plan: Plan, id: string): { top: number; space: string; c
   return { top, space: space.name, ceiling: space.ceilingHeight }
 }
 
-// An Opening, or a Wall Cabinet or Wall End Panel attached to a Wall, whose top is above a Wall with a height of its own; anything else
+// An Opening, or a Wall Cabinet or Wall end panel attached to a Wall, whose top is above a Wall with a height of its own; anything else
 // may rise above a half wall. Only a warning, as `tooTall` is.
 export function tooTallForWall(plan: Plan, id: string): { top: number; wallHeight: number } | undefined {
   const wallId = plan.openings.find((o) => o.id === id)?.wallId ?? plan.cabinets.find((c) => c.id === id && (c.kind === 'wall-cabinet' || c.kind === 'wall-end-panel'))?.wall?.wallId

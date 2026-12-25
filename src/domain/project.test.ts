@@ -998,7 +998,7 @@ describe('typing a Countertop Side length', () => {
   it('is refused when the Countertop would cover no Base Cabinet or Island', () => {
     // A 12" run over b3 alone: Side 2 shortened to 5" swings the bottom up off b3's centre.
     const narrow = drawCountertop(kitchen, 't3', rect(54, 2, 12, 25))
-    expect(sideLengthRefusal(narrow, 't3', 1, 5 * IN)).toBe('A Countertop must cover a Base Cabinet or Island.')
+    expect(sideLengthRefusal(narrow, 't3', 1, 5 * IN)).toBe('A Countertop must cover a Base Cabinet, Base end panel or Island.')
     expect(setSideLength(narrow, 't3', 1, 5 * IN)).toBe(narrow)
   })
 

@@ -36,7 +36,7 @@ describe('End Panels', () => {
     expect(height(half, 'tall-end-panel')).toBe(84)
   })
 
-  it('keep that height whatever becomes of the room or the panel afterwards', () => {
+  it('keep that height whatever becomes of the Wall, the ceiling or the panel afterwards', () => {
     const placed = placeElement(setCeilingHeight(room, 's', 96 * INCH), 'e', 'refrigerator-end-panel', at(40, 20))
     const later = setBoxSize(moveElement(setWallHeight(setCeilingHeight(placed, 's', 108 * INCH), 'w', 90 * INCH), 'e', at(10, 0)), 'e', { depth: 30 * INCH })
     expect(get(later, 'e').height).toBe(96 * INCH)
@@ -47,6 +47,29 @@ describe('End Panels', () => {
     p = placeElement(p, 'left', 'refrigerator-end-panel', at(41, 20))
     p = placeElement(p, 'right', 'refrigerator-end-panel', at(79, 20))
     expect([ends(p, 'left'), ends(p, 'f'), ends(p, 'right')]).toEqual([[41.25, 42], [42, 78], [78, 78.75]])
+  })
+
+  it('stay against their neighbour when resized, as does a Cabinet beside one', () => {
+    let p = placeElement(room, 'f', 'fridge', at(60, 20))
+    p = placeElement(p, 'e', 'refrigerator-end-panel', at(79, 20))
+    p = placeElement(p, 'c', 'base-cabinet', at(91, 20))
+    expect(ends(setBoxSize(p, 'e', { height: 90 * INCH, depth: 30 * INCH, elevation: INCH }), 'e')).toEqual([78, 78.75])
+    expect(ends(setBoxSize(p, 'c', { height: 30 * INCH }), 'c')).toEqual([78.75, 102.75])
+    const atEnd = placeElement(placeElement(room, 'f', 'fridge', at(60, 20)), 'e', 'refrigerator-end-panel', at(79, 20))
+    const wide = setBoxSize(atEnd, 'e', { width: 1.5 * INCH })
+    expect(ends(wide, 'e')).toEqual([78, 79.5])
+    expect(ends(setBoxSize(wide, 'e', { width: 0.75 * INCH }), 'e')).toEqual([78, 78.75])
+  })
+
+  it('leave a Countertop its corners where a run goes on past them', () => {
+    let p = placeElement(room, 'c', 'base-cabinet', at(40, 20))
+    p = placeElement(p, 'e', 'base-end-panel', at(53, 20))
+    p = placeElement(p, 'd', 'base-cabinet', at(65, 20))
+    expect(countertopCorner(p, at(51, 26)).point).toEqual(at(52, 27.75))
+    expect(countertopCorner(p, at(54, 26)).point).toEqual(at(52.75, 27.75))
+    // widened until its far corner is out of reach, its near one is the only one to land on
+    const wide = setBoxSize(placeElement(placeElement(room, 'c', 'base-cabinet', at(40, 20)), 'e', 'base-end-panel', at(53, 20)), 'e', { width: 8 * INCH })
+    expect(countertopCorner(wide, at(ends(wide, 'c')[1], 26)).point).toEqual(at(52, 27.75))
   })
 
   it('carry a Countertop past the end of a run, but stop its Overhang when they stand above it', () => {
