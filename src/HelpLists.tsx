@@ -46,7 +46,7 @@ export const CabinetsHelp = () => (
     <h3>Compare the totals</h3>
     <p>
       The last row adds up each Cabinet Line: at list prices, marked “list”, and at what you would pay, marked “to pay”, which is the sale price or, without one, the list price. A Cabinet with only a sale price counts at that in both. A total that leaves something out
-      says so, such as “2 Cabinets not priced, 1 not supplied”, so check that before you compare. Totals cover Cabinets only, before tax and shipping: panels, fillers and trim are not in them.
+      says so, such as “2 Cabinets not priced, 1 not supplied”, so check that before you compare. Totals cover Cabinets only, <a href="#end-panels">End Panels</a> on the plan included, before tax and shipping: fillers and trim are not in them.
     </p>
 
     <h3>Choose a Cabinet Line</h3>

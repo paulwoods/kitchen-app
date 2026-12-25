@@ -149,3 +149,14 @@ it('draws a Barn door partly shut against the face it hangs on, with its slide d
   const upright = setDoorType(hung({ x: 0, y: 120 * IN }, { x: 0, y: 60 * IN }), 'd', 'barn')
   expect(marks(upright)).toEqual(['line -4 76 -4 12', 'line -4 28 -4 60'])
 })
+
+it('draws End Panels as strips without lettering, which the legend explains', () => {
+  const project = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) =>
+    placeElement(placeElement(plan, 'e', 'base-end-panel', { x: 0, y: 0 }), 'c', 'tall-cabinet', { x: 5 * FOOT, y: 0 }))
+  const html = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />)
+  expect(html).toContain('end-panel base-end-panel')
+  expect(html).toContain('Tall')
+  expect(html).not.toContain('Base end panel')
+  expect(html).not.toContain('3/4')
+  expect(renderToStaticMarkup(<Legend changePlan={false} />)).toContain('Solid strip: an End Panel')
+})

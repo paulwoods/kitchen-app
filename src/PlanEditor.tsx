@@ -12,6 +12,7 @@ import {
   OPENINGS,
   boxName,
   cabinetCodeHint,
+  isEndPanel,
   cabinetsUnder,
   countertopCorner,
   countertopRectangle,
@@ -94,7 +95,7 @@ const readClosedGroups = (): string[] => {
 
 const PALETTE: [string, ElementKind[]][] = [
   ['Opening', ['door', 'window', 'cased-opening']],
-  ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island']],
+  ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel']],
   ['Appliance', ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']],
   ['Fixture', ['sink', 'faucet']],
   ['Utility', ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register']],
@@ -212,7 +213,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (!duplicable) return
     const id = newId()
     const next = edit(duplicateElement, duplicable.id, id)
-    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' ? ' Cabinet' : ''}.`)
+    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' && !isEndPanel(cabinet.kind) ? ' Cabinet' : ''}.`)
     record(next)
     setNotice(null)
     setSelected(id)
@@ -707,7 +708,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
               {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
-              {cabinet && (['finishedLeft', 'finishedRight'] as const).map((side) => (
+              {cabinet && !isEndPanel(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
                 <label key={side} className="check">
                   <input
                     type="checkbox"

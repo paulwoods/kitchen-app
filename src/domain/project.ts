@@ -24,7 +24,8 @@ export const DOOR_DEFAULTS: DoorDirection & { doorType: DoorType } = { doorType:
 export type Door = OpeningOf<'door'> & DoorDirection & { doorType: DoorType }
 export type Opening = Door | OpeningOf<'window' | 'cased-opening'>
 
-export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island'
+export type EndPanelKind = 'base-end-panel' | 'wall-end-panel' | 'tall-end-panel' | 'refrigerator-end-panel'
+export type CabinetKind = 'base-cabinet' | 'wall-cabinet' | 'tall-cabinet' | 'island' | EndPanelKind
 export type ApplianceKind = 'range' | 'cooktop' | 'wall-oven' | 'fridge' | 'dishwasher' | 'microwave' | 'hood'
 export type FixtureKind = 'sink' | 'faucet'
 export type BoxKind = CabinetKind | ApplianceKind | FixtureKind
@@ -452,6 +453,10 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   'wall-cabinet': box('cabinets', 'Wall', 30, 12, 30, 54),
   'tall-cabinet': box('cabinets', 'Tall', 24, 24, 84),
   island: box('cabinets', 'Island', 48, 36, 34.5),
+  'base-end-panel': box('cabinets', 'Base end panel', 0.75, 24, 34.5),
+  'wall-end-panel': box('cabinets', 'Wall end panel', 0.75, 12, 30, 54),
+  'tall-end-panel': box('cabinets', 'Tall end panel', 0.75, 24, 84),
+  'refrigerator-end-panel': box('cabinets', 'Refrigerator end panel', 0.75, 24, 84), // as high as the room, where that is known: see `roomHeight`
   range: box('appliances', 'Range', 30, 26, 36),
   cooktop: box('appliances', 'Cooktop', 30, 21, 4, 36),
   'wall-oven': box('appliances', 'Wall oven', 30, 24, 50, 20),
@@ -462,19 +467,22 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   sink: box('fixtures', 'Sink', 33, 22, 9, 27),
   faucet: box('fixtures', 'Faucet', 2, 2, 14, 36),
 }
+const END_PANELS: Record<EndPanelKind, true> = { 'base-end-panel': true, 'wall-end-panel': true, 'tall-end-panel': true, 'refrigerator-end-panel': true }
+export const isEndPanel = (kind: BoxKind): kind is EndPanelKind => kind in END_PANELS
+
 // A box's own name if it has one; otherwise a Cabinet's code; otherwise its kind's name.
 export const boxName = (b: Box) => b.name ?? ('code' in b ? b.code : undefined) ?? BOXES[b.kind].label
 
 // The usual catalog code for a Cabinet of this kind and size, only ever suggested: manufacturers differ. None for an
-// Island, usually built of several Cabinets, or when a size in the code isn't whole inches.
+// Island, usually built of several Cabinets, for an End Panel, or when a size in the code isn't whole inches.
 export function cabinetCodeHint({ kind, width, height }: Cabinet): string | undefined {
-  if (kind === 'island') return undefined
+  if (kind === 'island' || isEndPanel(kind)) return undefined
   const sizes = (kind === 'base-cabinet' ? [width] : [width, height]).map((s) => s / INCH)
   return sizes.every(Number.isInteger) ? `${BOXES[kind].label[0]}${sizes.join('')}` : undefined
 }
 
 // The cooktop sits in the Countertop and an Island stands free; neither attaches.
-const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'range', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']
+const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', ...(Object.keys(END_PANELS) as EndPanelKind[]), 'range', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']
 
 // Where a box dropped at `at` ends up: what backs onto a Wall attaches to the nearest one, everything else stays put.
 // An attached box keeps to its Wall while in reach, so one in a corner doesn't flip to the other Wall.
@@ -566,7 +574,16 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  return { ...plan, [group]: [...plan[group], placed] }
+  const next: Plan = { ...plan, [group]: [...plan[group], placed] }
+  if (kind !== 'refrigerator-end-panel') return next
+  const height = roomHeight(next, id) ?? placed.height
+  return patch(next, 'cabinets', id, (c) => ({ ...c, height }))
+}
+
+// How high the room is where a Cabinet stands: its Wall, if that has a height of its own, or else the ceiling, if measured.
+const roomHeight = (plan: Plan, id: string): number | undefined => {
+  const wallId = plan.cabinets.find((c) => c.id === id)?.wall?.wallId
+  return plan.walls.find((w) => w.id === wallId)?.height ?? spaceOf(plan, id)?.ceilingHeight
 }
 
 // Applies `change` to the one of `plan[key]` with this id; an unknown id leaves the Plan as it was.
@@ -941,9 +958,9 @@ function inside(pts: Point[], p: Point): boolean {
   return hit
 }
 
-const CARRIES_COUNTERTOP: CabinetKind[] = ['base-cabinet', 'island']
+const CARRIES_COUNTERTOP: CabinetKind[] = ['base-cabinet', 'base-end-panel', 'island']
 
-// The Base Cabinets and Islands whose centre a Countertop covers.
+// The Base Cabinets, Base End Panels and Islands whose centre a Countertop covers.
 export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
   const t = plan.countertops.find((t) => t.id === countertopId)
   return t ? plan.cabinets.filter((c) => CARRIES_COUNTERTOP.includes(c.kind) && inside(t.points, c.position)) : []
@@ -967,7 +984,7 @@ export function setOverhang(doc: ProjectDocument, overhang: number): ProjectDocu
 }
 
 // What stands at counter height, so an Overhang can run into it; everything else hangs above the counter or sits in it.
-const AT_COUNTER: BoxKind[] = [...UNDER_COUNTER, 'tall-cabinet', 'range', 'fridge', 'wall-oven']
+const AT_COUNTER: BoxKind[] = [...UNDER_COUNTER, 'tall-cabinet', 'tall-end-panel', 'refrigerator-end-panel', 'range', 'fridge', 'wall-oven']
 
 type Pair = [number, number]
 // The four corners of a box, as signs: -1 or 1 along its width, then -1 (back) or 1 (front) across its depth.
@@ -1064,9 +1081,10 @@ function insideCorner(plan: Plan, at: Point, overhang: number): { point: Point; 
 }
 
 // Where a Countertop corner placed at `at` lands: at an inside corner in reach, or else at the nearest corner of a Base
-// Cabinet, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
+// Cabinet, Base End Panel, Island or dishwasher, with its Overhang, if that corner or where it overhangs is within SNAP_REACH; it has
 // that box's `angle`. Otherwise on the nearest inch, with none. Boxes sharing that corner may be blocked differently:
-// it is the one `at` is in or nearest.
+// it is the one `at` is in or nearest. Where a Base End Panel meets the next box is no corner to land on: its far one, less
+// than an inch on, is where the run ends.
 export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERHANG): { point: Point; angle?: number } {
   const inner = insideCorner(plan, at, overhang)
   if (inner) return { point: wholePoint(inner.point), angle: inner.angle }
@@ -1078,10 +1096,10 @@ export function countertopCorner(plan: Plan, at: Point, overhang = DEFAULT_OVERH
         .filter(({ corner }) => distance(corner, at) <= SNAP_REACH + 2 * overhang) // none further off can be in reach
         .map(({ c, corner }) => {
           const point = overhangingCorner(plan, b, c, overhang)
-          return { corner, point, angle: b.angle, outside, away: Math.min(distance(point, at), distance(corner, at)) }
+          return { corner, point, panel: isEndPanel(b.kind), angle: b.angle, outside, away: Math.min(distance(point, at), distance(corner, at)) }
         })
     })
-    .filter((c) => c.away <= SNAP_REACH)
+    .filter((c, _, all) => c.away <= SNAP_REACH && !all.some((o) => o.panel !== c.panel && touches(o.corner, c.corner)))
   if (!corners.length) return { point: snapPoint(at) }
   const nearest = corners.reduce((a, b) => (b.away < a.away ? b : a))
   const { point, angle } = corners.filter((c) => touches(c.corner, nearest.corner)).reduce((a, b) => (b.outside < a.outside ? b : a))
@@ -1278,10 +1296,10 @@ export function tooTall(plan: Plan, id: string): { top: number; space: string; c
   return { top, space: space.name, ceiling: space.ceilingHeight }
 }
 
-// An Opening, or a Wall Cabinet attached to a Wall, whose top is above a Wall with a height of its own; anything else
+// An Opening, or a Wall Cabinet or Wall End Panel attached to a Wall, whose top is above a Wall with a height of its own; anything else
 // may rise above a half wall. Only a warning, as `tooTall` is.
 export function tooTallForWall(plan: Plan, id: string): { top: number; wallHeight: number } | undefined {
-  const wallId = plan.openings.find((o) => o.id === id)?.wallId ?? plan.cabinets.find((c) => c.id === id && c.kind === 'wall-cabinet')?.wall?.wallId
+  const wallId = plan.openings.find((o) => o.id === id)?.wallId ?? plan.cabinets.find((c) => c.id === id && (c.kind === 'wall-cabinet' || c.kind === 'wall-end-panel'))?.wall?.wallId
   const wallHeight = plan.walls.find((w) => w.id === wallId)?.height
   const top = topOf(plan, id)
   return top === undefined || wallHeight === undefined || top <= wallHeight ? undefined : { top, wallHeight }

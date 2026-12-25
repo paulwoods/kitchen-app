@@ -161,6 +161,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cabinets :is(rect, .front) { stroke: var(--plan-cabinet); }
 .wall-cabinet rect { fill-opacity: 0; }
 .wall-cabinet :is(rect, .front) { stroke-dasharray: 32 20; }
+.end-panel rect { fill: var(--plan-cabinet); }
+.wall-end-panel rect { fill-opacity: 0.4; stroke-dasharray: 32 20; }
+.end-panel .grip { fill: none; stroke: none; pointer-events: stroke; }
 .appliances rect { fill: var(--plan-appliance-fill); }
 .appliances :is(rect, .front) { stroke: var(--plan-appliance); }
 .fixtures rect { fill: var(--plan-fixture-fill); }

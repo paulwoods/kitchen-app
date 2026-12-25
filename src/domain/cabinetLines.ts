@@ -1,5 +1,5 @@
 import { changes } from './changes.ts'
-import { BOXES, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
+import { BOXES, isEndPanel, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
 // One company's cabinets in one style. `codes` is the SKU of each Cabinet, by Change id. `prices` is what each SKU costs,
 // in cents, and `links` the address of the company's page for it (absent until the first is typed), so Cabinets with the
@@ -13,7 +13,7 @@ export type CabinetRow = { changeId: string; elementId: string; name: string; co
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
-const kindName = (k: CabinetKind) => (k === 'island' ? BOXES[k].label : `${BOXES[k].label} cabinet`)
+const kindName = (k: CabinetKind) => (k === 'island' || isEndPanel(k) ? BOXES[k].label : `${BOXES[k].label} cabinet`)
 
 // A Cabinet's Finished Sides, in words; undefined for neither.
 const finishedSides = (c: Cabinet) => (c.finishedLeft ? (c.finishedRight ? 'Left and right' : 'Left') : c.finishedRight && 'Right')

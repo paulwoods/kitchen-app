@@ -58,8 +58,12 @@ How a door opens. Every door is exactly one of: **Swing** (one hinged leaf, open
 _Avoid_: Door style, double door (say Double Swing or Saloon)
 
 **Cabinet**:
-A box of casework: Base, Wall, Tall, or an Island.
+A box of casework: Base, Wall, Tall, or an Island. An End Panel counts as one too, though it is no box.
 _Avoid_: Unit, cupboard
+
+**End Panel**:
+A thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge: a Base, Wall, Tall or Refrigerator end panel. It is a Cabinet with a place of its own on the plan, where it takes up room in the run. It is not a Finished Side, which is a Cabinet's own side and takes up none, and it has no Finished Sides itself. A Refrigerator end panel starts as high as its Wall, if that has a height of its own, or else the Ceiling Height, or else 84"; once placed, its height is only what the Owner-Builder makes it.
+_Avoid_: Side panel (the plan editor's), decorative panel, skin, gable
 
 **Cabinet Code**:
 The industry catalog code for a Cabinet, such as B24 (Base, 24" wide), W3030 (Wall, 30" wide by 30" high) or SB36 (Sink Base, 36" wide). It is separate from the Owner-Builder's own name for the Cabinet, such as "Pantry left".
@@ -71,7 +75,7 @@ _Avoid_: Company code, model number, part number
 
 **Finished Side**:
 The left or right side of a Cabinet that is finished because it will be seen, such as at the end of a run. Left and right are as you stand facing the Cabinet's front, however it is turned on the plan. It describes the Cabinet, so changing one on a kept Cabinet is a Modify. It is not the Cabinet's Finish, which is what the Cabinet looks like, such as "oak", nor the finish Phase, when finishing work is done.
-_Avoid_: Finished end, end panel, exposed side
+_Avoid_: Finished end, end panel (a separate piece: see End Panel), exposed side
 
 **Notes**:
 The Owner-Builder's own reminders about a Cabinet, such as "soft-close hinges" or "filler strip on left". Like its name, they are only a label: they never describe work to be done, so they never produce a Change or a warning. They belong to that one Cabinet: neither a Duplicate nor a replacement takes them. An Inspection's notes are something else: what was written down about its result.

@@ -77,8 +77,8 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet</th>
           <td>
-            Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. All but the Island turn their backs to a Wall when you drop
-            them near one, and line up with the one beside them.
+            Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. Then the <a href="#end-panels">End Panels</a>: Base end panel, Wall end panel, Tall end panel and
+            Refrigerator end panel. All but the Island turn their backs to a Wall when you drop them near one, and line up with the one beside them.
           </td>
         </tr>
         <tr>
@@ -93,6 +93,30 @@ export const ExistingHelp = () => (
       </tbody>
     </table>
     <p><b>“A door sits within a Wall: drop it on one.”</b> means the click was too far from any Wall. Click closer, or draw the Wall first. On a Wall too short for it, a door or window is made narrower to fit.</p>
+
+    <h3 id="end-panels">Cover a side with an End Panel</h3>
+    <p>
+      An End Panel is a thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge. Place it from the <b>Cabinet</b> group and drop it near the side it covers: it slides over to touch it. It takes up room in the
+      run, so a 36" Fridge between two of them needs 37 1/2". Each starts 3/4" wide, and you can change every size in its panel:
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">End Panel</th><th scope="col">Depth</th><th scope="col">Height</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Base end panel</th><td>24"</td><td>34 1/2"</td></tr>
+        <tr><th scope="row">Wall end panel</th><td>12"</td><td>30", hung 54" off the floor</td></tr>
+        <tr><th scope="row">Tall end panel</th><td>24"</td><td>84"</td></tr>
+        <tr><th scope="row">Refrigerator end panel</th><td>24"</td><td>That of the Wall it is against, if you gave the Wall a <b>Height</b>; or else the Space's <b>Ceiling height</b>; or else 84"</td></tr>
+      </tbody>
+    </table>
+    <p>
+      A Refrigerator end panel takes its height only when you place it, and keeps it if you change the room or move the panel later. So type your <a href="#ceiling">Ceiling heights</a> first.
+      A Countertop runs over a Base end panel as it does over a Base Cabinet.
+    </p>
+    <p>
+      The plan draws an End Panel as a solid strip without its name or width: click it to see them. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
+    </p>
 
     <h3>Draw a Countertop</h3>
     <ol>
@@ -142,7 +166,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -161,11 +185,11 @@ export const ExistingHelp = () => (
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
     <p>
       A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Cabinet Code</b>, as your
-      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own.
+      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own; an End Panel shows neither.
       So do <To screen="permits" /> and <To screen="budget" />. <To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.
     </p>
     <p>
-      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island gets none, nor does a size that isn't whole inches.
+      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island or End Panel gets none, nor does a size that isn't whole inches.
     </p>
     <Note>The code is only a label, so it never makes a Change, but a different code after the Cabinet is ordered or its work is done gets a warning on <To screen="purchases" />, <To screen="tasks" /> or <To screen="subcontractors" />. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
 
@@ -193,7 +217,7 @@ export const ExistingHelp = () => (
       Window 10" from the door.”</b> It is only a warning. Press <b>Flip slide</b>, move the door or make it narrower.
     </p>
 
-    <h3>Check that everything fits under the ceiling</h3>
+    <h3 id="ceiling">Check that everything fits under the ceiling</h3>
     <ol>
       <li>Click a Space on its outline or its label.</li>
       <li>Type its <b>Ceiling height</b> and press <kbd>Enter</kbd>. If the ceiling slopes, use its lowest height. It shows under the Space's name on the plan, on screen and in print.</li>
@@ -203,7 +227,7 @@ export const ExistingHelp = () => (
       90".”</b> It is only a warning. Check its <b>Height</b> and its <b>Height off floor</b> or <b>Sill height</b>, or the Ceiling Height. Clear the field to go back to having none.
     </p>
     <p>
-      In a Wall with a <b>Height</b> of its own, an Opening, or a Wall Cabinet hung on it, that reaches above the Wall says so in the same way, such as <b>“Too tall: its top is at 80", but its Wall is 42"
+      In a Wall with a <b>Height</b> of its own, an Opening, or a Wall Cabinet or Wall end panel hung on it, that reaches above the Wall says so in the same way, such as <b>“Too tall: its top is at 80", but its Wall is 42"
       high.”</b> One too tall for both its Wall and the ceiling shows both notes.
     </p>
 
@@ -229,7 +253,7 @@ export const ExistingHelp = () => (
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
-      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. Click the Cabinet and tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
+      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <a href="#end-panels">End Panel</a>. Otherwise, click the Cabinet and tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
       facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark them. If the Cabinet is one to buy, <To screen="cabinets" /> lists them under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
     <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>

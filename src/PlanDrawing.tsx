@@ -6,11 +6,13 @@ import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.
 import {
   BOXES,
   boxName,
+  isEndPanel,
   labelAt,
   UTILITIES,
   wallEnd,
   wallHeightText,
   wallPoint,
+  type Box,
   type Door,
   type Opening,
   type Point,
@@ -50,6 +52,8 @@ export function ScaleLine({ layout }: { layout: ReturnType<typeof printLayout> }
   return <p className="scale">Scale {layout.scale.label} when printed at 100% (actual size). Dimensions are in inches.</p>
 }
 
+const GRIP = 16 // how wide an End Panel is to press, in screen pixels
+
 // Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
@@ -67,6 +71,8 @@ type PlanContentsProps = {
 export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
+  const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
+  const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
       <defs>
@@ -112,10 +118,10 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         const w = openingWall(plan, o)
         return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
       })}
-      {[...plan.cabinets, ...plan.appliances, ...plan.fixtures].map((b) => {
+      {boxes.filter((b) => !isEndPanel(b.kind)).map((b) => {
         const { x, y, angle } = labelAt(b)
         return (
-        <g key={b.id} onPointerDown={grab?.(b.id)} className={`box ${BOXES[b.kind].group} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`}>
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
           <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
             <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
             {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
@@ -129,6 +135,13 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         </g>
         )
       })}
+      {/* over the boxes they stand between, and too thin for lettering or a heavier front, or to press without a wider `grip` */}
+      {boxes.filter((b) => isEndPanel(b.kind)).map((b) => (
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
+          <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
+          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
+        </g>
+      ))}
       {plan.countertops.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
       ))}
@@ -300,6 +313,14 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
     <ul className="legend">
       <li>{box('cabinets base-cabinet')} Heavy edge: the front of a Cabinet, Appliance or Sink</li>
       <li>{box('cabinets wall-cabinet')} Dashed: a Wall Cabinet, overhead</li>
+      <li>
+        <svg viewBox="0 0 240 160" aria-hidden>
+          <g className="box cabinets end-panel">
+            <rect x={110} y={20} width={20} height={120} />
+          </g>
+        </svg>
+        Solid strip: an End Panel
+      </li>
       <li>
         <svg viewBox="68 0 240 160" aria-hidden>
           <defs>
