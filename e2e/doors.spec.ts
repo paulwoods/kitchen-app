@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
 
 const door = (page: Page) => page.locator('.workspace > svg .opening.door')
 // How the fixture's one door is drawn: its leaf and arc.
@@ -36,10 +36,10 @@ test('flipping a door on the Proposed Plan is a Modify with its Task, until it i
   expect(await drawn(page)).toBe(hinged)
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(change(page).locator('.differences li')).toHaveCount(2)
-  await page.getByRole('link', { name: 'Tasks' }).click()
+  await openScreen(page, 'Tasks')
   await expect(page.locator('.task', { hasText: 'Change Door' })).toHaveCount(1)
 
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await openDoor(page)
   await page.getByRole('button', { name: 'Flip hinges' }).click()
   await page.getByRole('button', { name: 'Flip side' }).click()
@@ -57,7 +57,7 @@ test('flipping a door on the Existing Plan corrects both plans, and only doors c
     await openOpening(page, kind, title)
     await expect(page.getByRole('button', { name: /^Flip/ })).toHaveCount(0)
   }
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await expect(page.locator('.changes li').first()).toBeVisible()
   expect(await drawn(page)).toBe(flipped)
   await expect(change(page)).toHaveCount(0)
@@ -82,12 +82,12 @@ test('a Door Type is chosen in the panel, with only the flips it has a use for',
   }
   expect(seen.size).toBe(5)
   await type.selectOption('Saloon')
-  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await openScreen(page, 'Change Plan')
   await expect(page.locator('.workspace > svg .opening.door.modify path.swing')).toHaveCount(4)
   const stroke = (part: string) => page.locator(`.workspace > svg .opening.door.modify ${part}`).first().evaluate((e) => getComputedStyle(e).stroke)
   expect(await stroke('line.mark')).toBe('rgb(178, 106, 0)')
   expect(await stroke('.gap')).not.toBe('rgb(178, 106, 0)') // or its leaves could not be seen
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await openDoor(page)
   await type.selectOption('Swing')
   await expect(change(page)).toHaveCount(0)

@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { editProject, projectPath, saveProjectWithEveryColour, test } from './fixtures'
+import { editProject, openScreen, projectPath, saveProjectWithEveryColour, test } from './fixtures'
 
 const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
 const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
@@ -12,13 +12,13 @@ test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2027-03-04T12:00
 test('the Project Packet is the last link on every Project screen, and its address reloads', async ({ page, projectId }) => {
   for (const screen of SCREENS) {
     await page.goto(projectPath(projectId, screen))
-    await expect(page.getByRole('navigation', { name: 'Plans' }).getByRole('link').last()).toHaveText('Project Packet')
+    await expect(page.getByRole('navigation', { name: 'Screens', includeHidden: true }).getByRole('link', { includeHidden: true }).last()).toHaveText('Project Packet')
   }
   await page.goto(projectPath(projectId, 'budget'))
-  await page.getByRole('link', { name: 'Project Packet' }).click()
+  await openScreen(page, 'Project Packet')
   await expect(page).toHaveURL(projectPath(projectId, 'packet'))
   await page.reload()
-  await expect(page.getByRole('link', { name: 'Project Packet' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'Project Packet', includeHidden: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('.packet .cover')).toContainText('test 1')
   await expect(page.locator('.packet .cover')).toContainText('March 4, 2027')
 })
@@ -81,7 +81,7 @@ test('the contents jump to the plans and the Changes, and nothing can be edited'
   await expect(changes.getByRole('heading', { name: 'Changes' })).toBeInViewport()
 
   await expect(page.locator('.packet').locator('button, input, select, textarea, form, [contenteditable]')).toHaveCount(0)
-  await expect(page.locator('header button')).toHaveText(['Print'])
+  await expect(page.locator('header button:not(.menu)')).toHaveText(['Print'])
 })
 
 test('a packet left open overnight prints the new date', async ({ page, projectId }) => {

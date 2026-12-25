@@ -3,7 +3,6 @@ import { BlurInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
-import { Page } from './LeftBar.tsx'
 import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { paidFor, paymentTargets } from './wording.ts'
 
@@ -27,7 +26,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
   return (
     <div className="editor">
       {header}
-      <Page className="tasks">
+      <main className="tasks">
         <label>
           Contingency (%){' '}
           <BlurInput label="Contingency" type="number" min="0" step="1" value={shown.contingency === undefined ? undefined : String(shown.contingency)} onCommit={(v) => run((d) => setContingency(d, Number(v ?? 0)))} />
@@ -88,7 +87,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
           </form>
           {!targets.size && <p className="hint">Record a Quote, Purchase or Permit first: every Payment is against one.</p>}
         </section>
-      </Page>
+      </main>
     </div>
   )
 }

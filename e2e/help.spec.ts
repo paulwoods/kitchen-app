@@ -1,9 +1,10 @@
 import { expect, type Page } from '@playwright/test'
-import { projectPath, test } from './fixtures'
+import { openMenu, projectPath, test } from './fixtures'
 
-const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
+const SCREENS = ['existing', 'proposed', 'change-plan', 'tasks', 'subcontractors', 'permits', 'cabinets', 'purchases', 'budget', 'packet']
 const helpLink = (page: Page) => page.getByRole('link', { name: 'Help', exact: true })
 const openHelp = async (page: Page) => {
+  await openMenu(page)
   const [help] = await Promise.all([page.waitForEvent('popup'), helpLink(page).click()])
   await expect(help.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible()
   return help
@@ -38,6 +39,7 @@ test('Help opens from a Project screen at its section, leaves the screen as it w
 test('every Project screen links to its own section, in place on screen and hidden in print', async ({ page, projectId }) => {
   for (const screen of SCREENS) {
     await page.goto(projectPath(projectId, screen))
+    await openMenu(page)
     await expect(helpLink(page)).toHaveAttribute('href', `/help#${screen}`)
     await expect(helpLink(page)).toHaveAttribute('target', '_blank')
     await page.emulateMedia({ media: 'print' })
@@ -49,14 +51,16 @@ test('every Project screen links to its own section, in place on screen and hidd
 test('a missing Project opens Help at the top, and the loading page has the link', async ({ page }) => {
   await page.goto(projectPath('no-such-project', 'tasks'))
   await expect(page.getByRole('heading', { name: 'Project not found' })).toBeVisible()
+  await openMenu(page)
   await expect(helpLink(page)).toHaveAttribute('href', '/help')
   await page.route('/api/projects', () => {}) // never answers
   await page.goto('/')
   await expect(page.getByText('Loading…')).toBeVisible()
+  await openMenu(page)
   await expect(helpLink(page)).toBeVisible()
 })
 
-test('the Help page is in order, works from the keyboard, fits the window and prints without the left bar', async ({ page }) => {
+test('the Help page is in order, works from the keyboard, fits the window and prints without the sidebar', async ({ page }) => {
   await page.goto('/help')
   const levels = await page.locator('h1, h2, h3, h4').evaluateAll((all) => all.map((h) => Number(h.tagName[1])))
   expect(levels[0]).toBe(1)
@@ -65,7 +69,7 @@ test('the Help page is in order, works from the keyboard, fits the window and pr
 
   const contents = page.getByRole('navigation', { name: 'Contents' }).getByRole('link')
   await expect(contents).toHaveText([
-    'Getting started', 'Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget', 'Project Packet',
+    'Getting started', 'Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Tasks', 'Subcontractors', 'Permits', 'Cabinets', 'Purchases', 'Budget', 'Project Packet',
   ])
   await contents.filter({ hasText: 'Tasks' }).focus()
   await page.keyboard.press('Enter')
@@ -74,6 +78,6 @@ test('the Help page is in order, works from the keyboard, fits the window and pr
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('.left-bar')).toBeHidden()
+  await expect(page.locator('.sidebar')).toBeHidden()
   await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible()
 })

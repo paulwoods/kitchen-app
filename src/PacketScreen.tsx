@@ -5,7 +5,6 @@ import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { printLayout } from './domain/print.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
-import { Page } from './LeftBar.tsx'
 import { BudgetList, CabinetList, PermitList, PurchaseList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
@@ -43,8 +42,8 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   ]
   return (
     <div className="editor">
-      <ScreenHeader project={project} screen="packet"><span className="gap" /></ScreenHeader>
-      <Page className="tasks packet">
+      <ScreenHeader project={project} screen="packet" />
+      <main className="tasks packet">
         <section className="cover">
           <p>Project Packet</p>
           <h2>{project.name}</h2>
@@ -64,7 +63,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
         <div id="changes"><ChangeList project={project} /></div>
         {LISTS.map(({ id, List }) => <List key={id} project={project} />)}
-      </Page>
+      </main>
     </div>
   )
 }

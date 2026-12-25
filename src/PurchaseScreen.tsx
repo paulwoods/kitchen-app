@@ -3,7 +3,6 @@ import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type Purc
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
-import { Page } from './LeftBar.tsx'
 import { cents, dollarsTyped, Options, useScreen, type ScreenProps } from './useScreen.tsx'
 import { affectedPurchase, coveringQuote } from './wording.ts'
 
@@ -24,7 +23,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
   return (
     <div className="editor">
       {header}
-      <Page className="tasks">
+      <main className="tasks">
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {chosen && <p className="hint">Values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {all.length > 0 && (
@@ -75,7 +74,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
             </tbody>
           </table>
         )}
-      </Page>
+      </main>
     </div>
   )
 }

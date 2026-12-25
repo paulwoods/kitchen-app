@@ -26,7 +26,7 @@
   --plan-ghost-opacity: 0.5;
   --on-solid: #fff; /* text on a solid emerald or red button or badge */
   --surface: #fff; --surface-hover: #f1f5f9; --row-hover: rgba(79, 70, 229, 0.05);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06); --backdrop: rgba(15, 23, 42, 0.5);
   --radius: 4px; --radius-sm: 3px; --gap: 12px; --control-h: 32px;
   /* Status tints and Change Kind colours, each said once. */
   --ok-bg: #e8f5e9; --warn-bg: #fff8e1; --warn-fg: #8a5200; --notice-bg: #fbe9a8; --notice-fg: #4d3a00; --danger-bg: #fdecea;
@@ -61,7 +61,7 @@
 * { box-sizing: border-box; word-spacing: 0.08em; } /* the font's own space is so narrow that words run together */
 body { margin: 0; font: 14px/1.4 "Plus Jakarta Sans", "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--pad); min-height: 100vh; }
 /* One panel surface, shared by every panel. */
-.home, .editor header, .left-bar, .workspace aside, .tasks { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.home, .editor header, .palette, .workspace aside, .tasks { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
 h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
 a { color: var(--accent); text-underline-offset: 3px; }
 a:hover { color: var(--accent-strong); }
@@ -81,25 +81,48 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* Colours fade, on screen only, so that paper never catches one half way. */
 @media screen and (prefers-reduced-motion: no-preference) {
   a, button, input, select, .import, .palette summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+  dialog.sidebar[open], .tip { animation: fade-in 0.15s; }
 }
+@keyframes fade-in { from { opacity: 0; } }
 
-.home { flex: 1; min-width: 0; align-self: flex-start; max-width: 720px; margin: 24px auto; padding: 12px 16px; }
-@media (max-width: 760px) { .home { margin: 16px; } }
+/* The sidebar beside the page. The page scrolls, so the sidebar sticks to the window. */
+.shell { display: flex; min-height: 100vh; }
+.content { flex: 1; min-width: 0; }
+.sidebar { position: sticky; top: 0; z-index: 2; flex: none; flex-direction: column; width: 220px; height: 100vh; background: var(--surface); border-right: 1px solid var(--rule); }
+.sidebar:is(:not(dialog), [open]) { display: flex; }
+.sidebar nav { flex: 1; min-height: 0; padding: 8px; overflow-y: auto; scrollbar-width: thin; }
+.sidebar .foot { padding: 8px; border-top: 1px solid var(--rule); }
+.sidebar ul { margin: 0; padding: 0; list-style: none; }
+.sidebar .group { margin-top: 8px; }
+.sidebar .group p { margin: 0; padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.sidebar :is(a, button) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h); margin-bottom: 2px; padding: 4px 9px; border: 0; border-radius: var(--radius); background: none; color: var(--ink-soft); font-weight: 600; text-align: left; text-decoration: none; }
+.sidebar :is(a, button):hover { background: var(--surface-hover); color: var(--ink); }
+.sidebar a[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
+.sidebar :focus-visible { outline-offset: -2px; } /* inside, as the list clips what is outside it */
+.icon { flex: none; }
+.version { display: block; padding: 4px 9px; font-size: 12px; color: var(--ink-muted); }
+/* Collapsed to its icons: a rule stands for each heading, and each name is still there to be spoken. */
+.sidebar.collapsed { width: 56px; }
+.collapsed .group { padding-top: 8px; border-top: 1px solid var(--rule); }
+.collapsed .group p { display: none; }
+.collapsed .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.collapsed .version { padding: 4px 0; font-size: 11px; text-align: center; }
+.tip { position: fixed; left: 60px; display: flex; align-items: center; height: var(--control-h); padding: 0 10px; border-radius: var(--radius); background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+
+.home { width: calc(100% - 2 * var(--gap)); max-width: 720px; margin: 24px auto; padding: 12px 16px; }
 .home h1 { font-size: 24px; line-height: 1.1; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .home form { display: flex; gap: 12px; }
 
 .editor { display: flex; flex-direction: column; gap: var(--gap); height: 100vh; padding: var(--gap); }
 /* A save-trouble banner above the editor takes its height from the editor, not from the foot of the window. */
 @media screen and (min-width: 701px) {
-  #root:has(> .editor) { display: flex; flex-direction: column; height: 100vh; }
-  #root > .editor { flex: 1; min-height: 0; }
+  .content:has(> .editor) { display: flex; flex-direction: column; height: 100vh; }
+  .content > .editor { flex: 1; min-height: 0; }
 }
 .editor header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; }
-.editor h1 { font-size: 16px; line-height: 1.1; margin: 0 8px 0 2px; }
-.workspace, .page { display: flex; gap: var(--gap); flex: 1; min-height: 0; }
-/* Outside the editor the page itself scrolls, so the bar sticks to the window. */
-#root > .page { min-height: 100vh; padding: var(--gap); }
-#root > .page > .left-bar { position: sticky; top: var(--gap); height: calc(100vh - 2 * var(--gap)); }
+.editor h1 { font-size: 16px; line-height: 1.1; margin: 0 0 0 2px; overflow-wrap: anywhere; }
+.screen-name { margin-right: auto; color: var(--ink-soft); }
+.workspace { display: flex; gap: var(--gap); flex: 1; min-height: 0; }
 .workspace svg { flex: 1; background: var(--sheet); user-select: none; touch-action: none; border-radius: var(--radius); border: 1px solid var(--rule); }
 .workspace svg.draw { cursor: crosshair; }
 .workspace aside { width: 240px; padding: 12px; overflow-y: auto; }
@@ -115,12 +138,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .danger { color: var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }
 
-.left-bar { flex: none; width: 140px; display: flex; flex-direction: column; }
-.bar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; }
-.theme { width: var(--control-h); margin: 4px 8px 0; padding: 0; font-size: 16px; line-height: 1; }
-.help-link { padding: 4px 8px; }
-.version { padding: 4px 8px; font-size: 12px; color: var(--ink-muted); }
-.palette { flex: 1; min-height: 0; padding: 4px 8px; overflow-y: auto; }
+.palette { flex: none; width: 140px; padding: 4px 8px; overflow-y: auto; }
 .palette summary { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; cursor: pointer; color: var(--ink-soft); }
 .palette summary::before { content: '▸'; }
 .palette details[open] > summary::before { rotate: 90deg; }
@@ -184,10 +202,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .select .utility { cursor: move; }
 .link { stroke: var(--select); stroke-dasharray: 6 4; pointer-events: none; }
 .workspace aside select { font: inherit; padding: 4px 6px; }
-.editor header nav { display: flex; flex-wrap: wrap; gap: 2px; margin-right: auto; font-weight: 600; }
-.editor header nav a { padding: 4px 8px; text-decoration: none; border-radius: var(--radius-sm); color: var(--ink-soft); }
-.editor header nav a:hover { color: var(--ink); background: var(--surface-hover); }
-.editor header nav a[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
 .changes { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 4px; }
 .changes h3 { font-size: 0.9em; margin: 8px 0 4px; }
 .changes ul { margin: 0; padding-left: 0; list-style: none; }
@@ -212,7 +226,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .task .note { color: var(--warn-fg); }
 .tasks form { display: flex; gap: 12px; margin-top: 16px; }
 .tasks form input { flex: 1; }
-.editor header .gap { flex: 1; }
 .changes li.active { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
 /* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
 .change-plan .add { --change: var(--add); } .change-plan .remove { --change: var(--remove); } .change-plan .relocate { --change: var(--relocate); }
@@ -361,19 +374,19 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A phone's width cannot fit palette, plan and inspector side by side: stack them, or the plan's
    flex item collapses to zero and no one can draw. */
 @media (max-width: 700px) {
-  .workspace, .page { flex-direction: column; }
+  .workspace { flex-direction: column; }
   .workspace svg { flex: none; height: 60vh; min-width: 0; }
   .workspace aside { width: auto; }
   /* The stacked panels would squeeze the palette to nothing in 100vh: let the page scroll instead. */
   .editor { height: auto; min-height: 100vh; }
-  /* No bar: the palette is a strip at the top and the version is the page's last line, the theme button beside it. */
-  .left-bar { display: contents; }
-  .bar-foot { order: 1; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-end; }
-  .theme { margin: 0; }
-  .help-link { display: flex; align-items: center; min-height: var(--control-h); }
-  .palette { flex: none; max-height: 25vh; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
-  #root > .page { padding: 0; gap: 0; }
-  .home { flex: none; align-self: stretch; }
+  /* The sidebar opens over the page, from the menu button. */
+  dialog.sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; height: 100dvh; max-height: none; margin: 0; padding: 0; border-width: 0 1px 0 0; color: inherit; }
+  dialog.sidebar::backdrop { background: var(--backdrop); }
+  .menu { display: inline-flex; align-items: center; justify-content: center; width: var(--control-h); padding: 0; }
+  .page-header { padding: var(--gap) var(--gap) 0; }
+  .home { margin: var(--gap) auto; }
+  /* The palette is a strip above the plan. */
+  .palette { width: auto; max-height: 25vh; }
   /* Touch: dense rows, but fingers still need room. */
   :root { --control-h: 44px; }
   .palette button, .changes :is(.restore, .pick) { min-height: var(--control-h); }
@@ -397,9 +410,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .import, .projects .actions, .projects th:last-child { display: none; }
   .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; padding: 0; }
-  .editor header > :not(h1), .left-bar, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
-  .workspace, .page { display: block; }
-  #root > .page { min-height: 0; padding: 0; }
+  .editor header > :not(h1), .sidebar, .page-header, .palette, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
+  .shell { min-height: 0; }
+  .shell, .workspace { display: block; }
   .workspace svg { flex: none; background: none; }
   .workspace aside { width: auto; border: 0; padding: 0; }
   .workspace aside > :not(.changes) { display: none; }

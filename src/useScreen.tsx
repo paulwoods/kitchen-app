@@ -3,7 +3,8 @@ import { commit, redo, startHistory, undo } from './domain/history.ts'
 import type { Change } from './domain/changes.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { label } from './domain/tasks.ts'
-import { Link, projectPath, SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
+import { MenuButton } from './MenuButton.tsx'
+import { SCREEN_TITLES, type Screen } from './router.ts'
 
 // A Trade, Phase or status as a heading or option reads it.
 export const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : s === 'hvac' ? 'HVAC' : s[0].toUpperCase() + s.slice(1))
@@ -19,21 +20,13 @@ export const dollarsTyped = (c?: number) => (c === undefined ? undefined : Strin
 // An <option> for each of a list of Trades, Phases or statuses.
 export const Options = ({ of }: { of: readonly string[] }) => of.map((x) => <option key={x} value={x}>{titled(x)}</option>)
 
-// A screen's header: the screen links, then its own buttons, if any, then Print.
+// A screen's header: on a phone the menu button, then the Project's name, the screen's, its own buttons, if any, and Print.
 export function ScreenHeader({ project, screen, printTitle, children }: { project: ProjectDocument; screen: Screen; printTitle?: string; children?: ReactNode }) {
   return (
     <header>
-      <Link href="/">← Projects</Link>
-      <h1>
-        {project.name}
-      </h1>
-      <nav aria-label="Plans">
-        {SCREENS.map((s) => (
-          <Link key={s} href={projectPath(project.id, s)} aria-current={s === screen ? 'page' : undefined}>
-            {SCREEN_TITLES[s]}
-          </Link>
-        ))}
-      </nav>
+      <MenuButton />
+      <h1>{project.name}</h1>
+      <span className="screen-name">{SCREEN_TITLES[screen]}</span>
       {children}
       <button onClick={() => print()} title={printTitle}>Print</button>
     </header>
@@ -84,16 +77,13 @@ export function useUndo(project: ProjectDocument, onChange: (p: ProjectDocument)
 // The props of a list screen.
 export type ScreenProps = { project: ProjectDocument; onChange: (p: ProjectDocument) => void }
 
-// What a screen that isn't a Plan shares: the undo history, and the header with the screen links, Undo/Redo and Print.
+// What a screen that isn't a Plan shares: the undo history, and the header with Undo/Redo and Print.
 // `run` applies a command and saves it.
 export function useScreen(project: ProjectDocument, onChange: (p: ProjectDocument) => void, screen: Screen) {
   const { shown, record, buttons } = useUndo(project, onChange)
   const run = (cmd: (d: ProjectDocument) => ProjectDocument) => record(cmd(shown))
   const header = (
-    <ScreenHeader project={project} screen={screen}>
-      <span className="gap" />
-      {buttons}
-    </ScreenHeader>
+    <ScreenHeader project={project} screen={screen}>{buttons}</ScreenHeader>
   )
   return { shown, run, header }
 }

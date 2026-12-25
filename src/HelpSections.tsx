@@ -51,6 +51,17 @@ function StartHelp() {
       </ol>
       <Note>You can go back and edit the plans at any time. The Tasks, Purchases and Permit suggestions follow, and work already done or ordered that no longer matches is flagged in red.</Note>
 
+      <h3 id="sidebar">Going from screen to screen</h3>
+      <p>
+        The sidebar at the left links to every screen of the Project you are in, under <b>Plans</b>, <b>Work</b> and <b>Money</b>, with the <To screen="packet" /> last. The screen
+        you are on is highlighted. <b>Projects</b>, at the top, goes back to the <a href="#projects">Project list</a>. This Help, the light and dark button and the version number are at the bottom.
+      </p>
+      <p>
+        Press <b>Collapse sidebar</b>, at the very bottom, to shrink it to a strip of icons; point at an icon to see its name. The same button, now <b>Expand sidebar</b>, brings the names back. It starts
+        collapsed on the Existing and Proposed Plans, to leave room to draw, and full width everywhere else. The app remembers your choice on this device, once for those two plans and once for all the other screens.
+      </p>
+      <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, or tap outside it.</p>
+
       <h3>Saving</h3>
       <p>There is no Save button: every edit is saved to the server as you make it. If a save goes wrong, a red message appears at the top of the page.</p>
       <ul>
@@ -96,7 +107,7 @@ function StartHelp() {
       </p>
 
       <h3>Light and dark</h3>
-      <p>The ☾ or ☀ button by the version number switches between light and dark mode. Until you press it, the app follows your device.</p>
+      <p>Press <b>Switch to dark mode</b> or <b>Switch to light mode</b>, the moon or sun near the bottom of <a href="#sidebar">the sidebar</a>. Until you press it, the app follows your device.</p>
     </>
   )
 }
@@ -104,14 +115,14 @@ function StartHelp() {
 function ProjectsHelp() {
   return (
     <>
-      <p>The Project list is the first page of the app. It holds all your Projects. A Project is one kitchen remodel. To come back here from a Project, press <b>← Projects</b> at the top left.</p>
+      <p>The Project list is the first page of the app. It holds all your Projects. A Project is one kitchen remodel. To come back here from a Project, press <b>Projects</b> at the top of <a href="#sidebar">the sidebar</a>.</p>
       <h3>Create a Project</h3>
       <ol>
         <li>Type a name in <b>Project name</b>.</li>
         <li>Press <b>New Project</b>. The new Project opens at its empty <To screen="existing" />.</li>
       </ol>
       <h3>Open a Project</h3>
-      <p>Press <b>Open</b> beside its name. It opens at its Existing Plan; the links along the top go to its other screens. You can bookmark any of them.</p>
+      <p>Press <b>Open</b> beside its name. It opens at its Existing Plan; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
       <h3>Rename a Project</h3>
       <ol>
         <li>Click its name in the list and type the new one.</li>

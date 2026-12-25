@@ -11,6 +11,20 @@ const NORTH_WALL = 'c61d8a40-2937-4bb4-a471-5088e111f2fa'
 const REMOVED_WALL = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
 export const projectPath = (id: string, screen = '') => `/projects/${id}/${screen}`.replace(/\/$/, '')
 
+// Opens the menu that holds the sidebar on a phone; a wide window always shows it.
+export async function openMenu(page: Page) {
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await expect(page.locator('.sidebar')).toBeAttached()
+  if (page.viewportSize()!.width <= 700 && !(await page.locator('.sidebar').isVisible())) await menu.click()
+  await expect(page.locator('.sidebar')).toBeVisible()
+}
+
+// Goes to a screen by its link in the sidebar.
+export async function openScreen(page: Page, title: string) {
+  await openMenu(page)
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: title, exact: true }).click()
+}
+
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
 // a plan point straight to client pixels; the app's own toSvg() does the reverse). Fonts are awaited first:
 // a late font swap shifts the header and the plan with it.

@@ -5,7 +5,6 @@ import {
 } from './domain/cabinetLines.ts'
 import { formatLength } from './domain/length.ts'
 import { newId } from './id.ts'
-import { Page } from './LeftBar.tsx'
 import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
@@ -22,7 +21,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
   return (
     <div className="editor">
       {header}
-      <Page className="tasks">
+      <main className="tasks">
         {!rows.length && <p className="hint">No Cabinets to buy yet: add or replace one on the Proposed Plan.</p>}
         {rows.length > 0 && !lines.length && <p className="hint">Add a Cabinet Line below, one company's cabinets in one style, to price these Cabinets.</p>}
         {(rows.length > 0 || lines.length > 0) && (
@@ -121,7 +120,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
           <input aria-label="Style" placeholder="Style, such as Haven Harbor Shaker" value={draft.style} onChange={(e) => setDraft({ ...draft, style: e.target.value })} />
           <button className="primary" disabled={!draft.company.trim() || !draft.style.trim()}>Add Cabinet Line</button>
         </form>
-      </Page>
+      </main>
     </div>
   )
 }

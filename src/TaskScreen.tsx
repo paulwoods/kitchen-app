@@ -4,7 +4,6 @@ import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, task
 import { subcontractors } from './domain/subcontractors.ts'
 import { BlurInput } from './BlurInput.tsx'
 import { affectedTasks } from './domain/affected.ts'
-import { Page } from './LeftBar.tsx'
 import { Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { taskNotes } from './wording.ts'
 
@@ -24,7 +23,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
   return (
     <div className="editor">
       {header}
-      <Page className="tasks">
+      <main className="tasks">
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
         {PHASES.map((phase) => {
           const group = tasksIn(phase, all)
@@ -90,7 +89,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
           </select>
           <button className="primary">Add Task</button>
         </form>
-      </Page>
+      </main>
     </div>
   )
 }

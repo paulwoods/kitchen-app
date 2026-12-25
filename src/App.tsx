@@ -8,11 +8,11 @@ import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } 
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
-import { Page } from './LeftBar.tsx'
 import { PacketScreen } from './PacketScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
+import { Page, Shell } from './Sidebar.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
 import { TaskScreen } from './TaskScreen.tsx'
 import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath, type Screen } from './router.ts'
@@ -104,89 +104,93 @@ export default function App() {
   )
 
   if (redirectTo) return null
-  if (route.name === 'help') return <HelpScreen />
-  if (projects === null) return <Page className="home">Loading…</Page>
+  if (route.name === 'help') return <Shell><HelpScreen /></Shell>
+  if (projects === null) return <Shell><Page className="home">Loading…</Page></Shell>
 
   if (route.name === 'project') {
     if (!project)
       return (
-        <Page className="home" helpAt="">
-          <h1>Project not found</h1>
-          <p>This Project has been deleted, or the link is wrong.</p>
-          <Link href="/">← All Projects</Link>
-        </Page>
+        <Shell missing>
+          <Page className="home">
+            <h1>Project not found</h1>
+            <p>This Project has been deleted, or the link is wrong.</p>
+            <Link href="/">← All Projects</Link>
+          </Page>
+        </Shell>
       )
     const { screen } = route
     return (
-      <>
+      <Shell>
         {banner}
         {isPage(screen) ? (
           createElement(PAGES[screen], { key: project.id, project, onChange: save })
         ) : (
           <PlanEditor key={`${project.id}/${screen}`} project={project} screen={screen} onChange={save} />
         )}
-      </>
+      </Shell>
     )
   }
 
   return (
-    <Page className="home list">
-      <div className="home-bar">
-        <h1>{APP}</h1>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!name.trim()) return
-            const p = createProject(newId(), name.trim())
-            save(p)
-            navigate(projectPath(p.id))
-          }}
-        >
-          <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="primary">New Project</button>
-        </form>
-        <label className="import">
-          Import JSON…
-          <input type="file" accept="application/json,.json" onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = '' // so the same file can be chosen again
-            if (file) upload(file)
-          }} />
-        </label>
-      </div>
-      {banner}
-      <div className="table-scroll">
-        <table className="projects">
-          <thead>
-            <tr><th>Project</th><th>Actions</th></tr>
-          </thead>
-          <tbody>
-            {projects.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <BlurInput label={`Name of ${p.name}`} value={p.name} onCommit={(v) => v && renameProject(p, v) !== p && save(renameProject(p, v))} />
-                </td>
-                <td className="actions">
-                  {deleting === p.id ? (
-                    <>
-                      <button className="danger confirm" onClick={() => remove(p.id)}>Delete for good</button>
-                      <button onClick={() => setDeleting(null)}>Keep</button>
-                    </>
-                  ) : (
-                    <>
-                      <Link href={projectPath(p.id)}>Open</Link>
-                      <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>
-                      <button onClick={() => download(p)}>Export</button>
-                      <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="hint">Click a name to rename it. Delete asks once more before it removes a Project.</p>
-    </Page>
+    <Shell>
+      <Page className="home list">
+        <div className="home-bar">
+          <h1>{APP}</h1>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!name.trim()) return
+              const p = createProject(newId(), name.trim())
+              save(p)
+              navigate(projectPath(p.id))
+            }}
+          >
+            <input aria-label="Project name" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="primary">New Project</button>
+          </form>
+          <label className="import">
+            Import JSON…
+            <input type="file" accept="application/json,.json" onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = '' // so the same file can be chosen again
+              if (file) upload(file)
+            }} />
+          </label>
+        </div>
+        {banner}
+        <div className="table-scroll">
+          <table className="projects">
+            <thead>
+              <tr><th>Project</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {projects.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <BlurInput label={`Name of ${p.name}`} value={p.name} onCommit={(v) => v && renameProject(p, v) !== p && save(renameProject(p, v))} />
+                  </td>
+                  <td className="actions">
+                    {deleting === p.id ? (
+                      <>
+                        <button className="danger confirm" onClick={() => remove(p.id)}>Delete for good</button>
+                        <button onClick={() => setDeleting(null)}>Keep</button>
+                      </>
+                    ) : (
+                      <>
+                        <Link href={projectPath(p.id)}>Open</Link>
+                        <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>
+                        <button onClick={() => download(p)}>Export</button>
+                        <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="hint">Click a name to rename it. Delete asks once more before it removes a Project.</p>
+      </Page>
+    </Shell>
   )
 }

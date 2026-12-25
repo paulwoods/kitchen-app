@@ -7,7 +7,6 @@ import {
 } from './domain/permits.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type InspectionResult } from './domain/tasks.ts'
 import { newId } from './id.ts'
-import { Page } from './LeftBar.tsx'
 import { cents, changeName, dollarsTyped, Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
 import { PERMIT_REMINDER, permitName } from './wording.ts'
 
@@ -32,7 +31,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
   return (
     <div className="editor">
       {header}
-      <Page className="tasks">
+      <main className="tasks">
         <section>
           <h2>Suggested</h2>
           <p className="hint">{PERMIT_REMINDER}</p>
@@ -118,7 +117,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
             <button className="primary" onClick={create}>Add Permit</button>
           </p>
         </section>
-      </Page>
+      </main>
     </div>
   )
 }

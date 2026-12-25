@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
 
 const boxes = (page: Page, kind: string) => page.locator(`.workspace > svg g.box.${kind}`)
 const selected = (page: Page) => page.locator('aside h2').first()
@@ -91,7 +91,7 @@ test('double-clicking a door or a Utility Point adds one beside it', async ({ pa
   await undo(page).click()
   await expect(doors).toHaveCount(1)
 
-  await page.getByRole('link', { name: 'Existing Plan' }).click()
+  await openScreen(page, 'Existing Plan')
   const points = page.locator('.workspace > svg g.utility')
   await expect(points).toHaveCount(6)
   await doubleClick(page, 3824, 1312) // the outlet

@@ -1,34 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
-import { test, projectPath } from './fixtures'
+import { openMenu, test, projectPath } from './fixtures'
 
 const VERSION = `v${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')).version}`
 
-// Wide: at the foot of a 140px bar on the left. Narrow: one line below everything else.
+// At the foot of the sidebar, below the theme button; on a phone, in the menu.
 async function expectVersionInPlace(page: Page) {
+  await openMenu(page)
   const version = page.getByText(VERSION, { exact: true })
-  await expect(version).toBeVisible({ timeout: 10_000 })
-  const { width, height } = page.viewportSize()!
+  await expect(version).toBeInViewport({ ratio: 1 })
   const box = (await version.boundingBox())!
-  const theme = page.getByRole('button', { name: 'Switch to dark mode' })
-  await expect(theme).toBeVisible()
-  const button = (await theme.boundingBox())!
-  if (width > 700) {
-    await expect(version).toBeInViewport({ ratio: 1 })
-    expect(box.y + box.height).toBeGreaterThan(height - 40)
-    const bar = (await page.locator('.left-bar').boundingBox())!
-    expect(bar.width).toBe(140)
-    expect(bar.x).toBeLessThan(20)
-    expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width)
-    expect(button.y + button.height).toBeLessThanOrEqual(box.y) // just above it
-    expect(button.y + button.height).toBeGreaterThan(box.y - 10)
-  } else {
-    const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
-    expect(box.y + box.height).toBeGreaterThan(pageHeight - 40)
-    expect(box.height).toBeLessThan(30)
-    expect(button.x).toBeGreaterThanOrEqual(box.x + box.width) // beside it
-    expect(button.y + button.height).toBeGreaterThan(pageHeight - 40)
-  }
+  const bar = (await page.locator('.sidebar').boundingBox())!
+  const button = (await page.getByRole('button', { name: 'Switch to dark mode' }).boundingBox())!
+  expect(bar.x).toBe(0)
+  expect(bar.height).toBe(page.viewportSize()!.height)
+  expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width)
+  expect(box.y).toBeGreaterThan(bar.height - 100)
+  expect(button.y + button.height).toBeLessThanOrEqual(box.y)
+  expect(button.y + button.height).toBeGreaterThan(box.y - 10)
 }
 
 for (const screen of ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {

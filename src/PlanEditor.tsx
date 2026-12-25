@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
-import { LeftBar } from './LeftBar.tsx'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
@@ -536,30 +535,28 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       {layout && <ScaleLine layout={layout} />}
       {layout && <Legend changePlan={readOnly} />}
       <div className="workspace">
-        <LeftBar>
-          {!readOnly && (
-            <nav className="palette" aria-label="Palette">
-              {PALETTE.map(([group, kinds]) => (
-                <details key={group} open={!closedGroups.includes(group)} onToggle={(e) => toggleGroup(group, e.currentTarget.open)}>
-                  <summary>
-                    <h2>{group}</h2>
-                  </summary>
-                  {kinds.map((k) => (
-                    <button
-                      key={k}
-                      draggable
-                      aria-pressed={mode === k}
-                      onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
-                      onClick={() => pickMode(mode === k ? 'select' : k)}
-                    >
-                      {kindLabel(k)}
-                    </button>
-                  ))}
-                </details>
-              ))}
-            </nav>
-          )}
-        </LeftBar>
+        {!readOnly && (
+          <nav className="palette" aria-label="Palette">
+            {PALETTE.map(([group, kinds]) => (
+              <details key={group} open={!closedGroups.includes(group)} onToggle={(e) => toggleGroup(group, e.currentTarget.open)}>
+                <summary>
+                  <h2>{group}</h2>
+                </summary>
+                {kinds.map((k) => (
+                  <button
+                    key={k}
+                    draggable
+                    aria-pressed={mode === k}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
+                    onClick={() => pickMode(mode === k ? 'select' : k)}
+                  >
+                    {kindLabel(k)}
+                  </button>
+                ))}
+              </details>
+            ))}
+          </nav>
+        )}
         <svg
           ref={svgRef}
           viewBox={`${shownView.x} ${shownView.y} ${shownView.w} ${shownView.h}`}

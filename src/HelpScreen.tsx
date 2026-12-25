@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { HELP, HelpSections } from './HelpSections.tsx'
-import { Page } from './LeftBar.tsx'
+import { Page } from './Sidebar.tsx'
 
 // How to use the app, one section per screen. Each section's id is its address: the Help link opens /help#tasks from Tasks.
 export function HelpScreen() {

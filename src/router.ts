@@ -1,8 +1,15 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 
 // ponytail: hand-rolled router; every route is `/`, `/help` or `/projects/:id/:screen`. Switch to a library if that stops holding.
-export const SCREENS = ['existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet'] as const
-export type Screen = (typeof SCREENS)[number]
+// The screens in the sidebar's order, under its headings.
+export const SCREEN_GROUPS = [
+  { title: 'Plans', screens: ['existing', 'proposed', 'change-plan'] },
+  { title: 'Work', screens: ['tasks', 'subcontractors', 'permits'] },
+  { title: 'Money', screens: ['cabinets', 'purchases', 'budget'] },
+  { title: 'Project Packet', screens: ['packet'] },
+] as const
+export type Screen = (typeof SCREEN_GROUPS)[number]['screens'][number]
+export const SCREENS = SCREEN_GROUPS.flatMap<Screen>((g) => g.screens)
 export const SCREEN_TITLES: Record<Screen, string> = { existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
 
 export type Route =

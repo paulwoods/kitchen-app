@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, deleteProject, editProject, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
+import { test, deleteProject, editProject, openScreen, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -25,7 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.mouse.click(at.x, at.y)
     await expect(page.locator('aside h2')).toHaveText('Wall')
     await expect(wall).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(143, 140, 255)' : 'rgb(79, 70, 229)')
-    await page.getByRole('link', { name: 'Change Plan' }).click() // where a removed one is drawn as removed
+    await openScreen(page, 'Change Plan') // where a removed one is drawn as removed
     await expect(page.locator('.workspace svg .remove .wall.load-bearing')).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(255, 138, 128)' : 'rgb(198, 40, 40)')
   })
 
@@ -145,7 +145,7 @@ test('a closed palette group stays closed on the other editable plan and after a
   await expect(fridge).toBeVisible()
   await page.locator('summary', { hasText: 'Appliance' }).click()
   await expect(fridge).toBeHidden()
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await expect(sink).toBeVisible()
   await expect(fridge).toBeHidden()
   await page.reload()
@@ -190,7 +190,7 @@ test('typing a Countertop Side length changes no other Side; a length the next S
 test('a Countertop dragged and resized in the Proposed Plan has an arrow and both Changes in the Change Plan', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await drawCountertop(page)
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await expect(page).toHaveURL(/proposed$/)
   // The Cabinet it was drawn over is further left in the Proposed Plan: drag it, by its outline, over that one.
   const from = await planToClient(page, 3312, 2688)
@@ -204,7 +204,7 @@ test('a Countertop dragged and resized in the Proposed Plan has an arrow and bot
   await side.fill('28')
   await side.press('Enter')
   await expect(side).toHaveValue('28"')
-  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await openScreen(page, 'Change Plan')
   await expect(page).toHaveURL(/change-plan$/)
   const listed = (kind: string) => page.locator('.changes li', { hasText: new RegExp(`${kind}\\s*Countertop`) })
   await expect(listed('Relocate')).toHaveCount(1)
@@ -698,11 +698,11 @@ test('a Wall is given a height, drawn and listed as a Modify, and runs to the ce
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(change).toHaveCount(1)
 
-  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await openScreen(page, 'Change Plan')
   await expect(plan.locator('.modify .short-wall')).toHaveCount(1)
   await expect(plan.locator('.modify:has(.short-wall) .wall')).toHaveCSS('stroke', 'rgb(178, 106, 0)')
 
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await openWall(page, 500, 1920)
   await height.fill('')
   await height.press('Enter')
@@ -749,7 +749,7 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await expect(change).toContainText('ceiling height: 90" → 96"')
   await expect(change.locator('xpath=ancestor::section[1]/h3')).toHaveText('Kitchen')
 
-  await page.getByRole('link', { name: 'Change Plan' }).click()
+  await openScreen(page, 'Change Plan')
   await expect(page.locator('.workspace > svg .area-label')).toContainText('Ceiling 96"')
   const outline = page.locator('.workspace > svg .area.outline.modify polygon')
   await expect(outline).toHaveCSS('stroke', 'rgb(178, 106, 0)')
@@ -759,24 +759,24 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await expect(outline).not.toHaveCSS('stroke-width', width)
   await expect(outline).toHaveCSS('stroke', 'rgb(178, 106, 0)')
 
-  await page.getByRole('link', { name: 'Tasks' }).click()
+  await openScreen(page, 'Tasks')
   const task = page.locator('.task', { hasText: 'Change ceiling' })
   await expect(task).toHaveCount(1)
-  await page.getByRole('link', { name: 'Permits' }).click()
+  await openScreen(page, 'Permits')
   await page.getByLabel('Modify Ceiling (Kitchen)').check()
   await expect(page.getByLabel('Modify Ceiling (Kitchen)')).toBeChecked()
-  await page.getByRole('link', { name: 'Budget' }).click()
+  await openScreen(page, 'Budget')
   const allowance = page.getByLabel('Allowance for Modify Ceiling (Kitchen)')
   await allowance.fill('1200')
   await allowance.press('Tab')
   await expect(page.locator('tr', { has: allowance })).toContainText('$1,200.00')
 
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await openKitchen(page)
   await ceiling.fill('90')
   await ceiling.press('Enter')
   await expect(change).toHaveCount(0)
-  await page.getByRole('link', { name: 'Tasks' }).click()
+  await openScreen(page, 'Tasks')
   await expect(page.locator('header h1')).toBeVisible()
   await expect(task).toHaveCount(0)
 })
@@ -795,7 +795,7 @@ test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await expect(page.locator('g.box.base-cabinet', { hasText: 'SB24' })).toHaveCount(1)
   // A reload drops a save still on its way, so wait for the server to have it.
   await expect.poll(async () => JSON.stringify((await (await request.get('/api/projects')).json()).find((r: { project: { id: string } }) => r.project.id === projectId))).toContain('SB24')
@@ -836,15 +836,15 @@ test('changing the Cabinet Code of an ordered Cabinet warns on Purchases, Tasks 
   await page.getByLabel('Status of Tall U2484').selectOption('ordered')
   const warning = page.getByRole('row', { name: /Tall (U|T)2484/ }).getByText('Its Change has changed since it was ordered')
   await expect(warning).toHaveCount(0)
-  await page.getByRole('link', { name: 'Proposed Plan' }).click()
+  await openScreen(page, 'Proposed Plan')
   await page.locator('g.box.tall-cabinet', { hasText: 'U2484' }).locator('rect').click({ position: { x: 3, y: 3 } })
   await page.getByLabel('Cabinet Code').fill('T2484')
   await page.getByLabel('Cabinet Code').press('Enter')
-  await page.getByRole('link', { name: 'Purchases' }).click()
+  await openScreen(page, 'Purchases')
   await expect(warning).toHaveCount(1)
-  await page.getByRole('link', { name: 'Tasks', exact: true }).click()
+  await openScreen(page, 'Tasks')
   await expect(affected).toHaveCount(1)
-  await page.getByRole('link', { name: 'Subcontractors' }).click()
+  await openScreen(page, 'Subcontractors')
   await expect(page.getByText('Covers done work the Proposed Plan has since changed')).toHaveCount(1)
 })
 
@@ -890,7 +890,7 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await page.getByRole('button', { name: 'Choose RTA, Harbor' }).click()
   await expect(page.getByRole('button', { name: 'Un-choose RTA, Harbor' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Purchases' }).click()
+  await openScreen(page, 'Purchases')
   const price = page.getByLabel('Price of Tall U2484').first()
   await expect(price).toHaveValue('')
   await expect(price).toHaveAttribute('placeholder', '600.5')
@@ -900,12 +900,12 @@ test('Cabinet Lines are compared, and the chosen one prices the Purchases', asyn
   await price.press('Enter')
   await page.getByLabel('Status of Tall U2484').last().selectOption('ordered')
 
-  await page.getByRole('link', { name: 'Budget' }).click()
+  await openScreen(page, 'Budget')
   await expect(page.getByRole('row', { name: /Add Left/ })).toContainText('$550.00')
   await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50')
-  await page.getByRole('link', { name: 'Cabinets' }).click()
+  await openScreen(page, 'Cabinets')
   await type('Sale price of Left from RTA, Harbor', '700')
-  await page.getByRole('link', { name: 'Budget' }).click()
+  await openScreen(page, 'Budget')
   await expect(page.getByRole('row', { name: /Add Right/ })).toContainText('$600.50') // ordered, so it stays
   // A reload drops a save still on its way, so wait for the server to have it.
   await expect.poll(async () => JSON.stringify((await (await request.get('/api/projects')).json()).find((r: { project: { id: string } }) => r.project.id === projectId))).toContain('70000')
