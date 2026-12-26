@@ -168,6 +168,13 @@ describe('lettering on the Change Plan', () => {
     expect(change(plan, (p) => widen(deleteElement(p, 'w')))).toEqual(['27" @ 0, 9', 'B27 @ 0, 15', 'ghost B24 24" @ 0, 19.5', 'ghost W2430 24" @ 0, 24'])
   })
 
+  it("leaves out a ghost's width if it is that of the ghost under it, whatever is new there", () => {
+    const plan = planOf({ b: base(), w: wall() })
+    const gone = (p: Plan) => deleteElement(deleteElement(p, 'b'), 'w')
+    const island = planOf({ i: { kind: 'island', w: 60, d: 24, y: 18 } }).cabinets[0]
+    expect(change(plan, (p) => ({ ...gone(p), cabinets: [island] })).slice(-2).map((t) => t.split(' @')[0])).toEqual(['ghost B24 24"', 'ghost W2430'])
+  })
+
   it('puts the old place of one moved a little beyond its new one, and lets one moved clear stand alone', () => {
     const plan = planOf({ b: base() })
     const by = (x: number) => change(plan, (p) => moveElement(p, 'b', { x: x * INCH, y: 0 }))

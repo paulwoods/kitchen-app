@@ -79,7 +79,7 @@ export function lettering(plan: Plan, marks: Map<string, string> = new Map()): L
   for (const b of items) {
     const below = under.get(b)!
     const current = below.filter((o) => !isGhost(o))
-    const bottom = (current.length ? current : below).filter((o) => !under.get(o)!.length)
+    const bottom = (current.length ? current : below).filter((o) => !under.get(o)!.some((u) => isGhost(u) === isGhost(o)))
     const sameWidth = bottom.length > 0 && bottom.every((o) => o.width === b.width)
     const showsWidth = b.kind === 'faucet' || (below.length > 0 && !sameWidth)
     const says = showsWidth ? `${boxName(b)} ${formatLength(b.width)}` : boxName(b)
