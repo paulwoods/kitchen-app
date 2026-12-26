@@ -1,0 +1,91 @@
+import { formatLength } from './length.ts'
+import { boxName, isEndPanel, isMolding, unframe, type Box, type Plan, type Point, type Space } from './project.ts'
+
+// The names and widths written on a plan's Cabinets, Appliances and Fixtures: what each says and where it goes.
+
+const SIZE = 60 // the lettering's font size: `.lettering` in index.css
+const AREA_SIZE = 106 // a Space's or Flooring's: `.area-label`
+const LINE = 1.2 // a line's height, in ems
+const ROW = SIZE * LINE
+const GAP = 12 // between a front and the lettering on either side of it: half the front's own thickness
+const JOINT = 1.5 // how far things that only touch can overlap, being placed to the nearest 1/16" of the screen's axes
+
+// Plus Jakarta Sans' character widths, in hundredths of an em; any other character counts as a whole em.
+const WIDTHS = new Map(
+  Object.entries({
+    17: ' ', 23: 'ijl', 25: "'", 26: 'I', 27: ',', 28: '!', 29: '.:', 30: '()|', 31: ';', 32: '[]{}', 34: 'r', 35: '`', 37: '1', 38: 'J', 39: 'ft', 40: '"', 43: '/\\', 45: 'z', 48: '*', 49: 'x', 50: '-?',
+    51: 'Ts', 52: 'v', 53: 'L', 54: '7y', 55: 'k', 57: 'ahnu', 58: 'FZ', 60: '269X_c', 61: '+3<=>E^~', 62: '5Ye', 63: '48', 64: 'PR', 65: '$AKSV', 66: 'go', 67: 'bdpq', 69: 'B', 70: 'U', 73: '&0', 74: 'DHN',
+    78: 'C', 79: '#', 80: 'w', 82: 'G', 84: 'M', 88: 'OQ', 91: 'm', 93: '@', 97: '%', 98: 'W',
+  }).flatMap(([width, chars]) => [...chars].map((c) => [c, Number(width) / 100] as const)),
+)
+const WORD_SPACING = 0.08 // index.css adds this to every space
+const textWidth = (text: string, size: number) => [...text].reduce((sum, c) => sum + (WIDTHS.get(c) ?? 1) + (c === ' ' ? WORD_SPACING : 0), 0) * size
+
+// A rectangle about its middle, turned: a box's footprint, or the room a line of text takes.
+type Rect = Pick<Box, 'position' | 'angle' | 'width' | 'depth'>
+export const corners = ({ position, angle, width, depth }: Rect): Point[] =>
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => unframe(position, angle, (x * width) / 2, (y * depth) / 2))
+
+// How far p is along `angle` from the plan's origin.
+const along = (p: Point, angle: number) => p.x * Math.cos((angle * Math.PI) / 180) + p.y * Math.sin((angle * Math.PI) / 180)
+const reach = (r: Rect, angle: number) => Math.max(...corners(r).map((p) => along(p, angle)))
+
+// Whether two rectangles share area: they do unless some side of one has the other wholly beyond it.
+const overlap = (a: Rect, b: Rect) =>
+  [a.angle, a.angle + 90, b.angle, b.angle + 90].every((t) => Math.min(reach(a, t), reach(b, t)) + Math.min(reach(a, t + 180), reach(b, t + 180)) > JOINT)
+
+const sameWay = (a: number, b: number) => Math.cos(((a - b) * Math.PI) / 180) > 0.7 // within 45°
+const readable = (angle: number) => (angle > 90 && angle < 270 ? (angle + 180) % 360 : angle)
+
+// Where a Space's or Flooring's label goes.
+export const areaMiddle = (points: Point[]): Point => ({ x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length })
+export const ceilingText = ({ ceilingHeight }: Space) => (ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(ceilingHeight)}`)
+// The room those labels take, as AreaShape draws them; 6% over, as a Space's is bolder.
+function areaLabels(plan: Plan): Rect[] {
+  const line = (points: Point[], text: string, down = 0): Rect => {
+    const { x, y } = areaMiddle(points)
+    return { position: { x, y: y + down * AREA_SIZE }, angle: 0, width: textWidth(text, AREA_SIZE) * 1.06, depth: AREA_SIZE * LINE }
+  }
+  return [
+    ...plan.flooring.map((f) => line(f.points, f.material)),
+    ...plan.spaces.flatMap((s) => {
+      const ceiling = ceilingText(s)
+      return ceiling ? [line(s.points, s.name, -2.3), line(s.points, ceiling, -1.1)] : [line(s.points, s.name)]
+    }),
+  ]
+}
+
+// One line of text, centred at `position`, and the room it takes. `id` is its item's.
+export type Lettering = Rect & { id: string; text: string }
+
+// Every item but an End Panel or molding has its name in front of it, and its width just inside its front or, if it stands
+// over another, after its name, unless the bottom items under it say the same. The names of a stack go from the lowest item,
+// nearest the front, out; each then moves out a row at a time until it is clear of all other lettering but Wall dimensions.
+export function lettering(plan: Plan): Lettering[] {
+  // Lowest first. The sort keeps the plan's own order for items at one height, which no edit changes.
+  const items: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).sort((a, b) => a.elevation - b.elevation)
+  const under = new Map(items.map((b, i) => [b, items.slice(0, i).filter((o) => overlap(o, b))]))
+  const text = (b: Box, facing: number, out: number, says: string): Lettering => ({
+    id: b.id, text: says, position: unframe(b.position, facing, 0, out), angle: readable(facing), width: textWidth(says, SIZE), depth: ROW,
+  })
+  const widths = items
+    .filter((b) => !under.get(b)!.length && b.kind !== 'faucet')
+    .map((b) => text(b, b.angle, Math.max(0, b.depth / 2 - GAP - ROW / 2), formatLength(b.width)))
+  const taken: Rect[] = [...areaLabels(plan), ...widths]
+  const names = new Map<Box, { name: Lettering; facing: number }>()
+  for (const b of items) {
+    const below = under.get(b)!
+    const bottom = below.filter((o) => !under.get(o)!.length)
+    const says = b.kind === 'faucet' || (below.length && !(bottom.length && bottom.every((o) => o.width === b.width))) ? `${boxName(b)} ${formatLength(b.width)}` : boxName(b)
+    const facing = b.kind === 'faucet' ? (below.at(-1) ?? b).angle : b.angle // a Faucet has no front of its own
+    const front = facing + 90
+    const starts = [b, ...below.filter((o) => sameWay(o.angle, facing))].map((o) => reach(o, front) + GAP)
+    const past = below.map((o) => names.get(o)!).filter((n) => sameWay(n.facing, facing)).map((n) => reach(n.name, front))
+    let out = Math.max(...starts, ...past) + ROW / 2 - along(b.position, front)
+    let name = text(b, facing, out, says)
+    while (taken.some((t) => overlap(t, name))) name = text(b, facing, (out += ROW), says)
+    names.set(b, { name, facing })
+    taken.push(name)
+  }
+  return [...widths, ...[...names.values()].map((n) => n.name)]
+}

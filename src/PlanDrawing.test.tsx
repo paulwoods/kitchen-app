@@ -174,3 +174,12 @@ it('draws End Panels as strips without lettering, which the legend explains', ()
   expect(html).not.toContain('3/4')
   expect(renderToStaticMarkup(<Legend changePlan={false} />)).toContain('Narrow strip: an End Panel, dashed if overhead')
 })
+
+it('draws the lettering over every item, faded for a ghost', () => {
+  const html = renderToStaticMarkup(<PlanDrawing project={room} screen="change-plan" />)
+  expect(html.indexOf('class="lettering')).toBeGreaterThan(Math.max(html.lastIndexOf('<g class="box'), html.lastIndexOf('class="area countertop')))
+  expect(html).toMatch(/class="lettering remove ghost">Sink</)
+  expect(html).toMatch(/class="lettering relocate ghost">Range</)
+  expect(html).toMatch(/class="lettering relocate">Range</)
+  expect(html).toMatch(/class="lettering">Island</)
+})

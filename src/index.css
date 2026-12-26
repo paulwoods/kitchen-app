@@ -156,7 +156,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .opening.selected .gap { stroke: var(--select-soft); }
 .box rect { stroke-width: 8; }
 .box .front { stroke-width: 24; } /* 3x the outline, and heavier than the selected one */
-.box .label { font-size: 60px; text-anchor: middle; fill: var(--plan-label); pointer-events: none; }
+.lettering { font-size: 60px; text-anchor: middle; fill: var(--plan-label); stroke: var(--sheet); stroke-width: 10; stroke-linejoin: round; paint-order: stroke; pointer-events: none; } /* its size and font are measured in lettering.ts */
 .cabinets rect { fill: var(--plan-cabinet-fill); }
 .cabinets :is(rect, .front) { stroke: var(--plan-cabinet); }
 .wall-cabinet rect { fill-opacity: 0; }

@@ -2,13 +2,12 @@ import { useId, type PointerEvent, type ReactNode } from 'react'
 import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength } from './domain/length.ts'
+import { areaMiddle, ceilingText, lettering } from './domain/lettering.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
   BOXES,
-  boxName,
   isEndPanel,
   isMolding,
-  labelAt,
   moldingOutline,
   UTILITIES,
   wallEnd,
@@ -91,7 +90,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       </defs>
       <rect x={sheet.x} y={sheet.y} width={sheet.w} height={sheet.h} fill={`url(#${idPrefix}grid)`} />
       {plan.spaces.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="space" className={changeClass(a.id)} label={a.name} detail={a.ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(a.ceilingHeight)}`} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="space" className={changeClass(a.id)} label={a.name} detail={ceilingText(a)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
       ))}
       {plan.flooring.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
@@ -121,23 +120,15 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         const w = openingWall(plan, o)
         return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
       })}
-      {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => {
-        const { x, y, angle } = labelAt(b)
-        return (
+      {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
           <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
             <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
             {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
             {b.kind !== 'faucet' && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
           </g>
-          <text x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className="label">
-            {/* name above, width below, just inside the front so a box over this one leaves them clear */}
-            <tspan x={x} dy="-0.6em">{boxName(b)}</tspan>
-            <tspan x={x} dy="1.2em">{formatLength(b.width)}</tspan>
-          </text>
         </g>
-        )
-      })}
+      ))}
       {/* over the boxes they stand between, and too thin for lettering or a heavier front, or to press without a wider `grip` */}
       {boxes.filter((b) => isEndPanel(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
@@ -171,6 +162,12 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
             {UTILITY_MARKS[u.kind]}
           </text>
         </g>
+      ))}
+      {/* over all the items, so none hides another's name */}
+      {lettering(plan).map(({ id, text, position: { x, y }, angle }, i) => (
+        <text key={i} x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className={`lettering${changeClass(id) ? ` ${changeClass(id)}` : ''}`}>
+          {text}
+        </text>
       ))}
       {arrows.map((a) => (
         <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
@@ -278,7 +275,7 @@ export function CountertopFill({ points, idPrefix = '' }: { points: Point[]; idP
 
 // A Countertop, Flooring or Space: selected by its outline (and label, with any `detail` on a line below), so clicks inside reach what sits on it.
 function AreaShape({ points, kind, idPrefix, className, label, detail, selected, onPointerDown }: { points: Point[]; kind: 'countertop' | 'flooring' | 'space'; idPrefix?: string; className?: string; label?: string; detail?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
-  const mid = { x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length }
+  const mid = areaMiddle(points)
   return (
     <g onPointerDown={onPointerDown} className={`area ${kind}${className ? ` ${className}` : ''}${selected ? ' selected' : ''}`}>
       {kind === 'countertop' && <CountertopFill points={points} idPrefix={idPrefix} />}
@@ -287,7 +284,7 @@ function AreaShape({ points, kind, idPrefix, className, label, detail, selected,
         <text x={mid.x} y={mid.y} dominantBaseline="middle" className="area-label">
           {detail ? (
             <>
-              {/* both above the middle, where a Flooring with the same outline has its material */}
+              {/* both above the middle, where a Flooring with the same outline has its material; `areaLabels` in lettering.ts keeps names clear of them */}
               <tspan x={mid.x} dy="-2.3em">{label}</tspan>
               <tspan x={mid.x} dy="1.2em">{detail}</tspan>
             </>

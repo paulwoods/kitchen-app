@@ -48,6 +48,10 @@ it("explains a Cabinet's Finished Sides, and which side is left", () => {
   for (const words of ['Finished left side', 'Finished right side', 'facing the Cabinet']) expect(text('existing')).toContain(words)
 })
 
+it('explains how to read names and widths', () => {
+  for (const words of ['Read the names and widths', 'Sink 33"', 'nearest the front', 'A Faucet always']) expect(text('existing')).toContain(words)
+})
+
 it('explains moldings, their returns and stock lengths', () => {
   for (const words of ['Left return', 'Right return', 'Fit to cabinets', 'Nothing to change: it already fits its Cabinets']) expect(text('existing')).toContain(words)
   expect(text('cabinets')).toContain('2 × 96"')

@@ -1,5 +1,6 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
+import { corners, lettering } from './lettering.ts'
 import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
@@ -48,12 +49,16 @@ export function printLayout(plan: Plan) {
   ]
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
+  // Names may run into the margin, but not off the paper.
+  const text = lettering(plan).flatMap(corners)
+  const textXs = text.map((p) => p.x)
+  const textYs = text.map((p) => p.y)
   // ponytail: a plan too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.
   const layouts = SCALES.flatMap((scale) => (['landscape', 'portrait'] as const).map((orientation: Orientation) => {
     const m = (MARGIN / scale.inchesPerFoot) * FOOT
-    const x = Math.min(...xs) - m
-    const y = Math.min(...ys) - m
-    const view = points.length ? { x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y } : HOME_VIEW
+    const x = Math.min(Math.min(...xs) - m, ...textXs)
+    const y = Math.min(Math.min(...ys) - m, ...textYs)
+    const view = points.length ? { x, y, w: Math.max(Math.max(...xs) + m, ...textXs) - x, h: Math.max(Math.max(...ys) + m, ...textYs) - y } : HOME_VIEW
     return { view, scale, orientation, paper: { w: (view.w / FOOT) * scale.inchesPerFoot, h: (view.h / FOOT) * scale.inchesPerFoot } }
   }))
   const fits = (l: (typeof layouts)[number]) => l.paper.w <= PAGES[l.orientation].w && l.paper.h <= PAGES[l.orientation].h
