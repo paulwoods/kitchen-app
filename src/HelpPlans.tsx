@@ -321,13 +321,13 @@ export const ExistingHelp = () => (
     <h3 id="names">Read the names and widths</h3>
     <p>Every Cabinet, Appliance and Fixture has its width just inside its front, the heavy edge, and its name just outside it. End Panels and moldings have neither.</p>
     <p>
-      Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest item off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127
+      Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127
       and then a W2112 above it, read DB21-3, W2127, W2112, going away from the front.
     </p>
     <ul>
-      <li>The width inside is that of the bottom item. One above it has its own width after its name, such as <b>Sink 33"</b>, or only its name if it is just as wide as what is at the bottom.</li>
+      <li>The width inside is that of the one at the bottom. One above it has its own width after its name, such as <b>Sink 33"</b>, or only its name if it is just as wide as what is at the bottom.</li>
       <li>A Faucet always has its width after its name.</li>
-      <li>A name that would run into another, or into the label of a Space or Flooring, moves further out. It stays centred on its own item, so look straight back from it to find which one it names.</li>
+      <li>A name that would run into another, or into the label of a Space or Flooring, moves further out. It stays centred on what it names, so look straight back from it to find that.</li>
       <li>A name can lie over whatever is in front, such as an Island or a Wall. Clicking it clicks what is under it.</li>
     </ul>
 

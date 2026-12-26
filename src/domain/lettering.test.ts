@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { INCH } from './length.ts'
 import { lettering } from './lettering.ts'
 import { printLayout } from './print.ts'
-import { createProject, drawFlooring, drawSpace, placeElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
+import { createProject, deleteElement, drawFlooring, drawSpace, editPlan, placeElement, proposedPlan, replaceElement, restoreElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
 
 const EMPTY = createProject('p', 'k').existingPlan
 type Item = { kind: BoxKind; name?: string; x?: number; y?: number; w?: number; d?: number; off?: number; angle?: number }
@@ -109,6 +109,13 @@ describe('lettering', () => {
     const plan = planOf({ a: { kind: 'wall-cabinet', name: 'A' }, b: { kind: 'wall-cabinet', name: 'B' } })
     for (const p of [plan, setBoxSize(plan, 'a', { height: 400 }), setBoxSize(plan, 'b', { depth: 100 }), setBoxName(setBoxName(plan, 'a', 'Z'), 'a', 'A')])
       expect(texts(p)).toEqual(['30"', 'A', 'B'])
+  })
+
+  it('keeps that order when one is deleted and restored, or replaced', () => {
+    const existingPlan = planOf({ a: { kind: 'wall-cabinet', name: 'A' }, b: { kind: 'wall-cabinet', name: 'B' } })
+    const restored = restoreElement(editPlan({ ...createProject('p', 'k'), existingPlan }, 'proposed', (p) => deleteElement(p, 'a')), 'a')
+    expect(texts(proposedPlan(restored))).toEqual(['30"', 'A', 'B'])
+    expect(texts(replaceElement(existingPlan, 'a', 'z'))).toEqual(['30"', 'A', 'B'])
   })
 
   it('clears the labels of Spaces and Flooring', () => {

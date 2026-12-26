@@ -353,7 +353,7 @@ const openingAsUsed = (o: Opening) => (o.kind === 'door' ? asUsed(o) : o)
 const REACH = 24 * INCH
 
 // Where p sits relative to `origin` facing `angle`: `along` that direction, `across` it (+ is clockwise of it).
-function frame(origin: Point, angle: number, p: Point) {
+export function frame(origin: Point, angle: number, p: Point) {
   const rad = (angle * Math.PI) / 180
   const dx = p.x - origin.x
   const dy = p.y - origin.y
@@ -1076,8 +1076,8 @@ const AT_COUNTER: BoxKind[] = [...UNDER_COUNTER, 'tall-cabinet', 'tall-end-panel
 
 type Pair = [number, number]
 // The four corners of a box, as signs: -1 or 1 along its width, then -1 (back) or 1 (front) across its depth.
-const CORNERS: Pair[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-const boxCorner = (b: Box, [i, j]: Pair, past = { end: 0, face: 0 }) =>
+export const CORNERS: Pair[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+export const boxCorner = (b: Pick<Box, 'position' | 'angle' | 'width' | 'depth'>, [i, j]: Pair, past = { end: 0, face: 0 }) =>
   unframe(b.position, b.angle, i * (b.width / 2 + past.end), j * (b.depth / 2 + past.face))
 const wallCorners = (w: Wall) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? 0 : w.length, (j * w.thickness) / 2))
 

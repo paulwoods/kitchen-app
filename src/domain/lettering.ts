@@ -1,5 +1,5 @@
 import { formatLength } from './length.ts'
-import { boxName, isEndPanel, isMolding, unframe, type Box, type Plan, type Point, type Space } from './project.ts'
+import { boxCorner, boxName, CORNERS, frame, isEndPanel, isMolding, unframe, type Box, type Plan, type Point, type Space } from './project.ts'
 
 // The names and widths written on a plan's Cabinets, Appliances and Fixtures: what each says and where it goes.
 
@@ -23,18 +23,17 @@ const textWidth = (text: string, size: number) => [...text].reduce((sum, c) => s
 
 // A rectangle about its middle, turned: a box's footprint, or the room a line of text takes.
 type Rect = Pick<Box, 'position' | 'angle' | 'width' | 'depth'>
-export const corners = ({ position, angle, width, depth }: Rect): Point[] =>
-  [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => unframe(position, angle, (x * width) / 2, (y * depth) / 2))
+export const corners = (r: Rect): Point[] => CORNERS.map((c) => boxCorner(r, c))
 
 // How far p is along `angle` from the plan's origin.
-const along = (p: Point, angle: number) => p.x * Math.cos((angle * Math.PI) / 180) + p.y * Math.sin((angle * Math.PI) / 180)
+const along = (p: Point, angle: number) => frame({ x: 0, y: 0 }, angle, p).along
 const reach = (r: Rect, angle: number) => Math.max(...corners(r).map((p) => along(p, angle)))
 
 // Whether two rectangles share area: they do unless some side of one has the other wholly beyond it.
 const overlap = (a: Rect, b: Rect) =>
   [a.angle, a.angle + 90, b.angle, b.angle + 90].every((t) => Math.min(reach(a, t), reach(b, t)) + Math.min(reach(a, t + 180), reach(b, t + 180)) > JOINT)
 
-const sameWay = (a: number, b: number) => Math.cos(((a - b) * Math.PI) / 180) > 0.7 // within 45°
+const within45 = (a: number, b: number) => Math.cos(((a - b) * Math.PI) / 180) > 0.7
 const readable = (angle: number) => (angle > 90 && angle < 270 ? (angle + 180) % 360 : angle)
 
 // Where a Space's or Flooring's label goes.
@@ -62,8 +61,9 @@ export type Lettering = Rect & { id: string; text: string }
 // over another, after its name, unless the bottom items under it say the same. The names of a stack go from the lowest item,
 // nearest the front, out; each then moves out a row at a time until it is clear of all other lettering but Wall dimensions.
 export function lettering(plan: Plan): Lettering[] {
-  // Lowest first. The sort keeps the plan's own order for items at one height, which no edit changes.
-  const items: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).sort((a, b) => a.elevation - b.elevation)
+  // Lowest first. Items at one height go by id, a replacement by that of what it replaced: no edit changes that, while a restored one has a new place in the plan's list.
+  const key = (b: Box) => b.replaces ?? b.id
+  const items: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).sort((a, b) => a.elevation - b.elevation || (key(a) < key(b) ? -1 : 1))
   const under = new Map(items.map((b, i) => [b, items.slice(0, i).filter((o) => overlap(o, b))]))
   const text = (b: Box, facing: number, out: number, says: string): Lettering => ({
     id: b.id, text: says, position: unframe(b.position, facing, 0, out), angle: readable(facing), width: textWidth(says, SIZE), depth: ROW,
@@ -76,11 +76,13 @@ export function lettering(plan: Plan): Lettering[] {
   for (const b of items) {
     const below = under.get(b)!
     const bottom = below.filter((o) => !under.get(o)!.length)
-    const says = b.kind === 'faucet' || (below.length && !(bottom.length && bottom.every((o) => o.width === b.width))) ? `${boxName(b)} ${formatLength(b.width)}` : boxName(b)
+    const sameWidth = bottom.length > 0 && bottom.every((o) => o.width === b.width)
+    const showsWidth = b.kind === 'faucet' || (below.length > 0 && !sameWidth)
+    const says = showsWidth ? `${boxName(b)} ${formatLength(b.width)}` : boxName(b)
     const facing = b.kind === 'faucet' ? (below.at(-1) ?? b).angle : b.angle // a Faucet has no front of its own
     const front = facing + 90
-    const starts = [b, ...below.filter((o) => sameWay(o.angle, facing))].map((o) => reach(o, front) + GAP)
-    const past = below.map((o) => names.get(o)!).filter((n) => sameWay(n.facing, facing)).map((n) => reach(n.name, front))
+    const starts = [b, ...below.filter((o) => within45(o.angle, facing))].map((o) => reach(o, front) + GAP)
+    const past = below.map((o) => names.get(o)!).filter((n) => within45(n.facing, facing)).map((n) => reach(n.name, front))
     let out = Math.max(...starts, ...past) + ROW / 2 - along(b.position, front)
     let name = text(b, facing, out, says)
     while (taken.some((t) => overlap(t, name))) name = text(b, facing, (out += ROW), says)

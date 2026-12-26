@@ -58,7 +58,7 @@
     --add: #a3e635; --remove: var(--red); --relocate: #38bdf8; --replace: #e879f9; --modify: var(--warn-fg);
   }
 }
-* { box-sizing: border-box; word-spacing: 0.08em; } /* the font's own space is so narrow that words run together */
+* { box-sizing: border-box; word-spacing: 0.08em; } /* the font's own space is so narrow that words run together; lettering.ts allows for it */
 body { margin: 0; font: 14px/1.4 "Plus Jakarta Sans", "Noto Sans", system-ui, sans-serif; color: var(--ink); background: var(--pad); min-height: 100vh; }
 /* One panel surface, shared by every panel. */
 .editor header, .palette, .workspace aside, .tasks { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -182,7 +182,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .countertop-line { stroke: var(--plan-countertop-line); }
 .countertop polygon { fill: none; stroke: var(--plan-countertop); }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
-.area-label { font-size: 106px; text-anchor: middle; fill: var(--plan-area-label); }
+.area-label { font-size: 106px; text-anchor: middle; fill: var(--plan-area-label); } /* measured in lettering.ts too */
 .space .area-label { font-weight: 600; fill: var(--plan-space); }
 .area.outline polygon { fill: none; pointer-events: none; } /* so a click reaches the Wall under it */
 .select .area { cursor: move; }
