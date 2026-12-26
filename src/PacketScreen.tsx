@@ -63,7 +63,8 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
 
 // One plan; on paper, a page of its own, turned as the plan printed alone is.
 function PlanSection({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
-  const layout = printLayout(drawnPlan(project, screen).plan)
+  const { plan, marks } = drawnPlan(project, screen)
+  const layout = printLayout(plan, marks)
   return (
     <section id={screen} className={`plan-page ${layout.orientation}`}>
       <h2>{SCREEN_TITLES[screen]}</h2>

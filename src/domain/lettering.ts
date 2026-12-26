@@ -40,16 +40,16 @@ const readable = (angle: number) => (angle > 90 && angle < 270 ? (angle + 180) %
 export const areaMiddle = (points: Point[]): Point => ({ x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length })
 export const ceilingText = ({ ceilingHeight }: Space) => (ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(ceilingHeight)}`)
 // The room those labels take, as AreaShape draws them; 6% over, as a Space's is bolder.
-function areaLabels(plan: Plan): Rect[] {
-  const line = (points: Point[], text: string, down = 0): Rect => {
+function areaLabels(plan: Plan): (Rect & { id: string })[] {
+  const line = ({ id, points }: { id: string; points: Point[] }, text: string, down = 0) => {
     const { x, y } = areaMiddle(points)
-    return { position: { x, y: y + down * AREA_SIZE }, angle: 0, width: textWidth(text, AREA_SIZE) * 1.06, depth: AREA_SIZE * LINE }
+    return { id, position: { x, y: y + down * AREA_SIZE }, angle: 0, width: textWidth(text, AREA_SIZE) * 1.06, depth: AREA_SIZE * LINE }
   }
   return [
-    ...plan.flooring.map((f) => line(f.points, f.material)),
+    ...plan.flooring.map((f) => line(f, f.material)),
     ...plan.spaces.flatMap((s) => {
       const ceiling = ceilingText(s)
-      return ceiling ? [line(s.points, s.name, -2.3), line(s.points, ceiling, -1.1)] : [line(s.points, s.name)]
+      return ceiling ? [line(s, s.name, -2.3), line(s, ceiling, -1.1)] : [line(s, s.name)]
     }),
   ]
 }
@@ -60,10 +60,13 @@ export type Lettering = Rect & { id: string; text: string }
 // Every item but an End Panel or molding has its name in front of it, and its width just inside its front or, if it stands
 // over another, after its name, unless the bottom items under it say the same. The names of a stack go from the lowest item,
 // nearest the front, out; each then moves out a row at a time until it is clear of all other lettering but Wall dimensions.
-export function lettering(plan: Plan): Lettering[] {
-  // Lowest first. Items at one height go by id, a replacement by that of what it replaced: no edit changes that, while a restored one has a new place in the plan's list.
+// On the Change Plan, whose `marks` tell its ghosts, current items are lettered as if there were none. A ghost goes beyond
+// every current item it overlaps, at whatever height.
+export function lettering(plan: Plan, marks: Map<string, string> = new Map()): Lettering[] {
+  const isGhost = ({ id }: { id: string }) => marks.get(id)?.split(' ').includes('ghost') ?? false
+  // Current ones, then ghosts, each lowest first. Items at one height go by id, a replacement by that of what it replaced: no edit changes that, while a restored one has a new place in the plan's list.
   const key = (b: Box) => b.replaces ?? b.id
-  const items: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).sort((a, b) => a.elevation - b.elevation || (key(a) < key(b) ? -1 : 1))
+  const items: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).sort((a, b) => Number(isGhost(a)) - Number(isGhost(b)) || a.elevation - b.elevation || (key(a) < key(b) ? -1 : 1))
   const under = new Map(items.map((b, i) => [b, items.slice(0, i).filter((o) => overlap(o, b))]))
   const text = (b: Box, facing: number, out: number, says: string): Lettering => ({
     id: b.id, text: says, position: unframe(b.position, facing, 0, out), angle: readable(facing), width: textWidth(says, SIZE), depth: ROW,
@@ -71,21 +74,23 @@ export function lettering(plan: Plan): Lettering[] {
   const widths = items
     .filter((b) => !under.get(b)!.length && b.kind !== 'faucet')
     .map((b) => text(b, b.angle, Math.max(0, b.depth / 2 - GAP - ROW / 2), formatLength(b.width)))
-  const taken: Rect[] = [...areaLabels(plan), ...widths]
+  const taken = [...areaLabels(plan), ...widths]
   const names = new Map<Box, { name: Lettering; facing: number }>()
   for (const b of items) {
     const below = under.get(b)!
-    const bottom = below.filter((o) => !under.get(o)!.length)
+    const current = below.filter((o) => !isGhost(o))
+    const bottom = (current.length ? current : below).filter((o) => !under.get(o)!.length)
     const sameWidth = bottom.length > 0 && bottom.every((o) => o.width === b.width)
     const showsWidth = b.kind === 'faucet' || (below.length > 0 && !sameWidth)
     const says = showsWidth ? `${boxName(b)} ${formatLength(b.width)}` : boxName(b)
-    const facing = b.kind === 'faucet' ? (below.at(-1) ?? b).angle : b.angle // a Faucet has no front of its own
+    // a Faucet has no front of its own, nor does the one that replaced it
+    const facing = b.kind === 'faucet' ? (below.findLast((o) => o.elevation <= b.elevation && o.kind !== 'faucet') ?? b).angle : b.angle
     const front = facing + 90
     const starts = [b, ...below.filter((o) => within45(o.angle, facing))].map((o) => reach(o, front) + GAP)
     const past = below.map((o) => names.get(o)!).filter((n) => within45(n.facing, facing)).map((n) => reach(n.name, front))
     let out = Math.max(...starts, ...past) + ROW / 2 - along(b.position, front)
     let name = text(b, facing, out, says)
-    while (taken.some((t) => overlap(t, name))) name = text(b, facing, (out += ROW), says)
+    while (taken.some((t) => (isGhost(b) || !isGhost(t)) && overlap(t, name))) name = text(b, facing, (out += ROW), says)
     names.set(b, { name, facing })
     taken.push(name)
   }

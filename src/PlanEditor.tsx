@@ -205,7 +205,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const rectangle = press?.to && countertopRectangle(plan, press.from, press.to, projectOverhang(project))
   const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
-  const layout = printing ? printLayout(plan) : null
+  const layout = printing ? printLayout(plan, drawing.marks) : null
   const shownView = layout?.view ?? view
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.

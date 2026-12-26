@@ -465,6 +465,11 @@ export const ChangePlanHelp = () => (
       <li><b>Modify</b> is amber. A Plan Element that is both moved and modified is amber too, with an arrow. A Space whose Ceiling Height changes has an amber outline and shows its new height.</li>
     </ul>
     <p>Something faded and dashed is a ghost: it shows where a removed, replaced or moved Plan Element stands today. Press <b>Legend</b> beside the plan to see these marks drawn.</p>
+    <p>
+      <a href="#names">Names and widths</a> are where they are on the <To screen="proposed" />. A ghost's name is faded, and where it shares its spot with something on the Proposed Plan, it is further out than the
+      names there. For a B24 replaced by a B27, with a W2430 above, read B27, W2430 24" and a faded B24 24", going away from the front; the width inside is the B27's. The ghost has only its name if it is
+      just as wide as what is now at the bottom. Where nothing takes its place, its width is inside it and its name just outside its front, both faded.
+    </p>
 
     <h3>Find a Change</h3>
     <ul>

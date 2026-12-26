@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { changePlan } from './changes.ts'
 import { INCH } from './length.ts'
 import { lettering } from './lettering.ts'
 import { printLayout } from './print.ts'
-import { createProject, deleteElement, drawFlooring, drawSpace, editPlan, placeElement, proposedPlan, replaceElement, restoreElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
+import { createProject, deleteElement, drawFlooring, drawSpace, editPlan, moveElement, placeElement, proposedPlan, replaceElement, restoreElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
 
 const EMPTY = createProject('p', 'k').existingPlan
 type Item = { kind: BoxKind; name?: string; x?: number; y?: number; w?: number; d?: number; off?: number; angle?: number }
@@ -129,6 +130,75 @@ describe('lettering', () => {
 
   it('gives End Panels and moldings none, nor counts them as under anything', () => {
     expect(texts(planOf({ e: { kind: 'base-end-panel' }, m: { kind: 'crown-molding' }, w: { kind: 'wall-cabinet' } }))).toEqual(['30"', 'Wall'])
+  })
+})
+
+describe('lettering on the Change Plan', () => {
+  // Each text of the Change Plan, as `read` gives it, a ghost's marked; the current ones must be as on the Proposed Plan.
+  const change = (existingPlan: Plan, edit: (p: Plan) => Plan) => {
+    const doc = editPlan({ ...createProject('p', 'k'), existingPlan }, 'proposed', edit)
+    const { plan, marks } = changePlan(doc)
+    const all = lettering(plan, marks).map((t) => ({ ghost: marks.get(t.id)?.includes('ghost'), line: `${t.text} @ ${inches(t.position.x)}, ${inches(t.position.y)}` }))
+    expect(all.filter((t) => !t.ghost).map((t) => t.line)).toEqual(read(proposedPlan(doc)))
+    return all.map((t) => (t.ghost ? `ghost ${t.line}` : t.line))
+  }
+  const base = (more: Partial<Item> = {}): Item => ({ kind: 'base-cabinet', name: 'B24', ...more })
+  const wall = (more: Partial<Item> = {}): Item => ({ kind: 'wall-cabinet', name: 'W2430', w: 24, y: -6, ...more })
+  const widen = (p: Plan) => setBoxName(setBoxSize(replaceElement(p, 'b', 'n'), 'n', { width: 27 * INCH }), 'n', 'B27')
+
+  it('puts a replaced Cabinet beyond its replacement', () => {
+    expect(change(planOf({ b: base() }), widen)).toEqual(['27" @ 0, 9', 'B27 @ 0, 15', 'ghost B24 24" @ 0, 19.5'])
+  })
+
+  it('puts it beyond the Wall Cabinet above, too', () => {
+    expect(change(planOf({ b: base(), w: wall() }), widen)).toEqual(['27" @ 0, 9', 'B27 @ 0, 15', 'W2430 24" @ 0, 19.5', 'ghost B24 24" @ 0, 24'])
+  })
+
+  it("leaves out a ghost's width if it is that of the current one at the bottom", () => {
+    expect(change(planOf({ b: base() }), (p) => setBoxName(replaceElement(p, 'b', 'n'), 'n', 'DB24'))).toEqual(['24" @ 0, 9', 'DB24 @ 0, 15', 'ghost B24 @ 0, 19.5'])
+  })
+
+  it('letters a removed stack as the Existing Plan does', () => {
+    const plan = planOf({ b: base(), w: wall(), n: wall({ name: 'W2130', w: 21, off: 90 }) })
+    expect(change(plan, (p) => ['b', 'w', 'n'].reduce(deleteElement, p))).toEqual(read(plan).map((t) => `ghost ${t}`))
+  })
+
+  it('puts a removed stack beyond what replaces its bottom, lowest first', () => {
+    const plan = planOf({ b: base(), w: wall() })
+    expect(change(plan, (p) => widen(deleteElement(p, 'w')))).toEqual(['27" @ 0, 9', 'B27 @ 0, 15', 'ghost B24 24" @ 0, 19.5', 'ghost W2430 24" @ 0, 24'])
+  })
+
+  it('puts the old place of one moved a little beyond its new one, and lets one moved clear stand alone', () => {
+    const plan = planOf({ b: base() })
+    const by = (x: number) => change(plan, (p) => moveElement(p, 'b', { x: x * INCH, y: 0 }))
+    expect(by(6)).toEqual(['24" @ 6, 9', 'B24 @ 6, 15', 'ghost B24 @ 0, 19.5'])
+    expect(by(60)).toEqual(['24" @ 60, 9', 'ghost 24" @ 0, 9', 'B24 @ 60, 15', 'ghost B24 @ 0, 15'])
+  })
+
+  it('moves a ghost out to clear the names of current ones beside it, whichever is lower', () => {
+    const plan = planOf({ a: base({ name: 'Everyday plates', w: 12 }), b: base({ name: 'Baking supplies', w: 12, x: 12, off: 1 }) })
+    expect(change(plan, (p) => deleteElement(p, 'a'))).toEqual(['12" @ 12, 9', 'ghost 12" @ 0, 9', 'Baking supplies @ 12, 15', 'ghost Everyday plates @ 0, 19.5'])
+  })
+
+  it("moves only ghosts to clear a removed Flooring's label", () => {
+    const around = [{ x: -100, y: -85 }, { x: 100, y: -85 }, { x: 100, y: 115 }, { x: -100, y: 115 }].map((q) => ({ x: q.x * INCH, y: q.y * INCH })) // its middle at 0, 15
+    const plan = drawFlooring(planOf({ b: base() }), 'f', around, 'Oak')
+    expect(change(plan, (p) => deleteElement(p, 'f'))).toEqual(['24" @ 0, 9', 'B24 @ 0, 15'])
+    expect(change(plan, (p) => deleteElement(deleteElement(p, 'f'), 'b'))).toEqual(read(plan).map((t) => `ghost ${t}`))
+  })
+
+  it("prints a ghost's name at the edge of the plan whole", () => {
+    const plan = planOf({ b: base({ d: 1 }), ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`w${n}`, wall({ y: 0, d: 1, off: 50 + n })])) })
+    const { plan: drawn, marks } = changePlan(editPlan({ ...createProject('p', 'k'), existingPlan: plan }, 'proposed', widen))
+    const { view } = printLayout(drawn, marks)
+    const lowest = lettering(drawn, marks).find((t) => marks.get(t.id)?.includes('ghost'))!
+    expect(view.y + view.h).toBeCloseTo(lowest.position.y + lowest.depth / 2) // so the plan would end nearer without it
+  })
+
+  it("turns a replaced Faucet's name with the Sink it stood on, not with the new Faucet", () => {
+    const plan = planOf({ s: { kind: 'sink', angle: 180 }, f: { kind: 'faucet', y: 8 } })
+    const texts = change(plan, (p) => replaceElement(p, 'f', 'n'))
+    expect(texts.slice(-2)).toEqual(['Faucet 2" @ 0, -18.5', 'ghost Faucet 2" @ 0, -23'])
   })
 })
 

@@ -28,7 +28,8 @@ function doorReach({ doorType, hinge, side, width }: Door): [along: number, acro
 
 // The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
 // the page turns: landscape, unless portrait prints the plan at a larger scale.
-export function printLayout(plan: Plan) {
+// `marks` are the Change Plan's, which its lettering depends on.
+export function printLayout(plan: Plan, marks?: Map<string, string>) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
   // a door swings out of one). A molding is too long for that: it goes by its outline.
   const boxes = [...plan.cabinets.filter((c) => !isMolding(c.kind)), ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
@@ -50,7 +51,7 @@ export function printLayout(plan: Plan) {
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   // Names may run into the margin, but not off the paper.
-  const text = lettering(plan).flatMap(corners)
+  const text = lettering(plan, marks).flatMap(corners)
   const textXs = text.map((p) => p.x)
   const textYs = text.map((p) => p.y)
   // ponytail: a plan too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.

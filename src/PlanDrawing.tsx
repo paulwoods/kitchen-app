@@ -33,7 +33,7 @@ const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 // it prints, its size on paper in its width and height, which on screen index.css overrides to fit the page's width.
 export function PlanDrawing({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
   const drawing = drawnPlan(project, screen)
-  const layout = printLayout(drawing.plan)
+  const layout = printLayout(drawing.plan, drawing.marks)
   const { view, paper } = layout
   return (
     <svg
@@ -164,7 +164,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         </g>
       ))}
       {/* over all the items, so none hides another's name */}
-      {lettering(plan).map(({ id, text, position: { x, y }, angle }, i) => (
+      {lettering(plan, marks).map(({ id, text, position: { x, y }, angle }, i) => (
         <text key={i} x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className={`lettering${changeClass(id) ? ` ${changeClass(id)}` : ''}`}>
           {text}
         </text>
