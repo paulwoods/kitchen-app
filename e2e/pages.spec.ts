@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { deleteProject, editProject, projectPath, test } from './fixtures'
+import { deleteProject, editProject, openScreen, projectPath, test } from './fixtures'
 
 // The pages that are not a Project's screen: they have the same header and panel as the ones that are.
 
@@ -104,6 +104,47 @@ test('clicking elsewhere saves a new name, and only one Project is renamed at a 
   await rows.last().getByRole('button', { name: 'Delete' }).click()
   await rows.last().getByRole('button', { name: 'Delete for good' }).click()
   await expect(rows).toHaveCount(1)
+})
+
+test('Escape saves nothing, even of a name with spaces around it', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => { p.name = `Spaced ${projectId} ` })
+  await listOnly(page, projectId)
+  await page.goto('/')
+  let saves = 0
+  page.on('request', (r) => { if (r.method() === 'PUT') saves++ })
+  await page.getByRole('button', { name: 'Rename' }).click()
+  await page.keyboard.type('Not this')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Rename' })).toBeFocused()
+  await page.getByRole('button', { name: 'Duplicate' }).click() // a save that does happen, so any before it has been seen
+  await expect.poll(() => saves).toBeGreaterThan(0)
+  expect(saves).toBe(1)
+  await page.locator('tbody tr').last().getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete for good' }).click()
+})
+
+test('leaving the Project list ends a rename', async ({ page, projectId }) => {
+  await listOnly(page, projectId)
+  await page.goto(projectPath(projectId, 'overview'))
+  await openScreen(page, 'Projects')
+  await page.getByRole('button', { name: 'Rename' }).click()
+  await page.goBack()
+  await expect(page).toHaveURL(/overview$/)
+  await page.goForward()
+  await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('textbox')).toHaveCount(0)
+})
+
+test('renaming a Project with a long name leaves the rows where they are', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => { p.name = 'A kitchen with a very long name '.repeat(12).trim() })
+  await listOnly(page, projectId)
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const height = async () => (await page.locator('tbody tr').boundingBox())!.height
+  const before = await height()
+  await page.getByRole('button', { name: 'Rename' }).click()
+  await expect(page.getByRole('table').getByRole('textbox')).toBeFocused()
+  expect(Math.abs((await height()) - before)).toBeLessThan(2)
 })
 
 test('with no Projects, the list says how to start', async ({ page }) => {

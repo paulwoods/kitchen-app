@@ -50,6 +50,8 @@ export default function App() {
       })
   }, [])
 
+  useEffect(() => () => setRenaming(null), [route.name]) // leaving the list ends a rename
+
   const redirectTo = route.name === 'redirect' ? route.to : null
   useEffect(() => {
     if (redirectTo) navigate(redirectTo, { replace: true })
@@ -180,8 +182,8 @@ export default function App() {
                           defaultValue={p.name}
                           onFocus={(e) => e.target.select()}
                           onBlur={(e) => {
-                            const renamed = renameProject(p, e.target.value)
-                            if (renamed.name !== p.name) save(renamed)
+                            const renamed = e.target.value === p.name ? p : renameProject(p, e.target.value)
+                            if (renamed !== p) save(renamed)
                             setRenaming(null)
                           }}
                           onKeyDown={(e) => {

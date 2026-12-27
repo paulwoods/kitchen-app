@@ -423,8 +423,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A Project's name is a field in the place of its text while it is renamed, and Open the one link among its row's buttons. */
 .project-table th[scope='row'], .project-table th[scope='row'] input { font-weight: 600; font-variant-numeric: normal; }
 @media screen {
-  .project-table th[scope='row'] { padding: calc(var(--control-h) / 2 - 6px) 8px; overflow-wrap: anywhere; } /* level with the buttons */
-  .project-table th[scope='row']:has(input) { padding: 4px 1px; }
+  .project-table th[scope='row'] { padding: calc(var(--control-h) / 2 - 6px) 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* level with the buttons, and on one line as the field is, so the rows stay put */
+  .project-table th[scope='row']:has(input) { padding: 4px 1px; overflow: visible; }
 }
 .project-table .actions a { display: inline-flex; align-items: center; min-height: var(--control-h); padding: 2px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; text-decoration: none; }
 .project-table .actions a:hover { background: var(--accent-hover); }
