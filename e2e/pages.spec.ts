@@ -44,7 +44,12 @@ test('Projects are created, renamed, duplicated and deleted with the keyboard al
   await page.goto('/')
   const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) })
   const focused = page.locator(':focus')
-  await row(`Keyboard ${projectId}`).getByRole('link', { name: 'Open' }).focus()
+  const link = (name: string) => row(name).getByRole('link') // the only one in the row, so there is no Open
+  await expect(link(`Keyboard ${projectId}`)).toHaveText(`Keyboard ${projectId}`)
+  await link(`Keyboard ${projectId}`).press('Enter')
+  await expect(page).toHaveURL(projectPath(projectId, 'overview'))
+  await page.goBack()
+  await link(`Keyboard ${projectId}`).focus()
   for (const action of ['Rename', 'Duplicate']) {
     await page.keyboard.press('Tab')
     await expect(focused).toHaveText(action)
@@ -73,6 +78,7 @@ test('Projects are created, renamed, duplicated and deleted with the keyboard al
   const renamed = row(`Renamed ${projectId}`)
   await expect(renamed.getByRole('button', { name: 'Rename' })).toBeFocused()
   await expect(page.getByRole('table').getByRole('textbox')).toHaveCount(0)
+  await expect(link(`Renamed ${projectId}`)).toHaveText(`Renamed ${projectId}`)
   await renamed.getByRole('button', { name: 'Delete' }).press('Enter')
   await renamed.getByRole('button', { name: 'Delete for good' }).press('Enter')
   await expect(renamed).toHaveCount(0)
@@ -104,6 +110,8 @@ test('clicking elsewhere saves a new name, and only one Project is renamed at a 
   await rows.last().getByRole('button', { name: 'Delete' }).click()
   await rows.last().getByRole('button', { name: 'Delete for good' }).click()
   await expect(rows).toHaveCount(1)
+  await rows.getByRole('link', { name: `First ${projectId}`, exact: true }).click()
+  await expect(page).toHaveURL(projectPath(projectId, 'overview'))
 })
 
 test('Escape saves nothing, even of a name with spaces around it', async ({ page, projectId, request }) => {

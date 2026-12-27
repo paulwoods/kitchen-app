@@ -13,7 +13,7 @@
      erases its wall by stroking in it, so it stays opaque. */
   --pad: #f1f5f9; --sheet: #fff; --grid: #e2e8f0; --grid-line: #c9d8c0; --rule: #cbd5e1;
   --ink: #1e293b; --ink-soft: #475569; --ink-muted: #5b6a80; --placeholder: #64748b; --red: #b3261e;
-  --accent: #4f46e5; --accent-strong: #4338ca; --accent-soft: #eef2ff; --accent-hover: #e0e7ff; --select: #4f46e5; --select-soft: #7c86f5;
+  --accent: #4f46e5; --accent-strong: #4338ca; --accent-soft: #eef2ff; --select: #4f46e5; --select-soft: #7c86f5;
   --main: #047857; --main-strong: #065f46;
   --plan-stroke: #333; --plan-dim: #555; --plan-label: #444; /* plan symbols keep their drawing greys */
   --plan-load-bearing: #000; /* blacker than ink */
@@ -41,7 +41,7 @@
   :root[data-theme='dark'] {
     --pad: #0b1120; --grid: #2a374b; --rule: #3d4b61;
     --ink: #e2e8f0; --ink-soft: #aebacb; --ink-muted: #94a3b8; --placeholder: var(--ink-muted); --red: #ff8a80;
-    --accent: #a5b4fc; --accent-strong: #c7d2fe; --accent-soft: #2b2f63; --accent-hover: #363b7a;
+    --accent: #a5b4fc; --accent-strong: #c7d2fe; --accent-soft: #2b2f63;
     --main: #34d399; --main-strong: #6ee7b7; --on-solid: #0f172a;
     --surface: #161e2d; --surface-hover: #243047; --row-hover: rgba(165, 180, 252, 0.08);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -420,14 +420,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .import:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .import input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .table-scroll { overflow-x: auto; }
-/* A Project's name is a field in the place of its text while it is renamed, and Open the one link among its row's buttons. */
+/* A Project's name is a link to it, and a field in the link's place while it is renamed. */
 .project-table th[scope='row'], .project-table th[scope='row'] input { font-weight: 600; font-variant-numeric: normal; }
 @media screen {
-  .project-table th[scope='row'] { padding: calc(var(--control-h) / 2 - 6px) 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* level with the buttons, and on one line as the field is, so the rows stay put */
-  .project-table th[scope='row']:has(input) { padding: 4px 1px; overflow: visible; }
+  .project-table th[scope='row'] { padding: 0; }
+  .project-table th[scope='row'] a { display: inline-block; max-width: 100%; padding: calc(var(--control-h) / 2 - 6px) 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; } /* level with the buttons, and on one line as the field is, so the rows stay put */
+  .project-table th[scope='row'] a:focus-visible { outline-offset: -2px; } /* or the heading row covers its top */
+  .project-table th[scope='row']:has(input) { padding: 4px 1px; }
 }
-.project-table .actions a { display: inline-flex; align-items: center; min-height: var(--control-h); padding: 2px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; text-decoration: none; }
-.project-table .actions a:hover { background: var(--accent-hover); }
 .project-table .confirm, .project-table .confirm:hover { background: var(--red); border-color: var(--red); color: var(--on-solid); }
 
 /* A plan outside the editor: as wide as its page on screen; its own width and height, in inches, print it to scale. */

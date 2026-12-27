@@ -193,7 +193,7 @@ export default function App() {
                             renameButton.current?.focus() // which leaves the field, and so saves it
                           }}
                         />
-                      ) : p.name}
+                      ) : <Link href={projectPath(p.id)}>{p.name}</Link>}
                     </th>
                     <td className="actions">
                       {deleting === p.id ? (
@@ -203,7 +203,6 @@ export default function App() {
                         </>
                       ) : (
                         <>
-                          <Link href={projectPath(p.id)}>Open</Link>{' '}
                           <button ref={renaming === p.id ? renameButton : undefined} onClick={() => setRenaming(p.id)}>Rename</button>{' '}
                           <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>{' '}
                           <button onClick={() => download(p)}>Export</button>{' '}

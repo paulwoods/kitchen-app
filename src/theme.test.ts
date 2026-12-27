@@ -166,7 +166,7 @@ for (const [theme, from] of Object.entries({ light: lightValues, dark: darkValue
       ['ink-muted', ['pad', 'surface']],
       ['placeholder', ['surface']],
       ['accent', ['surface', 'accent-soft']],
-      ['accent-strong', ['accent-hover']],
+      ['accent-strong', ['surface']],
       ['on-solid', ['main', 'main-strong', 'red']],
       ['red', ['surface', 'surface-hover', 'danger-bg', 'warn-bg']],
       ['warn-fg', ['surface', 'warn-bg']],

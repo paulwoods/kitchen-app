@@ -135,7 +135,7 @@ function ProjectsHelp() {
         <li>Press <b>New Project</b>. The new Project opens on its <To screen="overview" />, which shows you where to start.</li>
       </ol>
       <h3>Open a Project</h3>
-      <p>Press <b>Open</b> beside its name. It opens on its <To screen="overview" />; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
+      <p>Press its name. It opens on its <To screen="overview" />; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
       <h3>Rename a Project</h3>
       <ol>
         <li>Press <b>Rename</b>. Its name becomes a field, with the old name selected.</li>
