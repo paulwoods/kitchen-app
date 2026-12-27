@@ -1,7 +1,6 @@
-import { createElement, useEffect, useState, useSyncExternalStore, type ComponentType } from 'react'
+import { createElement, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import type { PlanScreen } from './domain/changes.ts'
 import { createProject, duplicateProject, renameProject, type ProjectDocument } from './domain/project.ts'
-import { BlurInput } from './BlurInput.tsx'
 import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
@@ -39,6 +38,8 @@ export default function App() {
   const [storageError, setStorageError] = useState<string | null>(null)
   const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const renameButton = useRef<HTMLButtonElement>(null) // of the Project being renamed
 
   useEffect(() => {
     loadProjects()
@@ -67,9 +68,9 @@ export default function App() {
           : APP
   })
 
-  // Every change to a Project is saved straight away.
+  // Every change to a Project is saved straight away. It keeps its place in the list, so a click that ends a rename lands where it was aimed.
   const save = (p: ProjectDocument) => {
-    setProjects((ps) => [...(ps ?? []).filter((q) => q.id !== p.id), p])
+    setProjects((ps) => ps?.some((q) => q.id === p.id) ? ps.map((q) => (q.id === p.id ? p : q)) : [...(ps ?? []), p])
     saveProject(p)
   }
 
@@ -163,7 +164,7 @@ export default function App() {
       <Page title={APP} actions={actions}>
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
-            <p className="hint">Click a name to rename it. Delete asks once more before it removes a Project.</p>
+            <p className="hint">Delete asks once more before it removes a Project.</p>
             <table className="purchases quiet project-table" aria-label="Projects">
               <thead>
                 <tr><th>Project</th><th className="actions">Actions</th></tr>
@@ -172,7 +173,25 @@ export default function App() {
                 {projects.map((p) => (
                   <tr key={p.id}>
                     <th scope="row">
-                      <BlurInput label={`Name of ${p.name}`} required value={p.name} onCommit={(v) => renameProject(p, v!) !== p && save(renameProject(p, v!))} />
+                      {renaming === p.id ? (
+                        <input
+                          autoFocus
+                          aria-label={`Name of ${p.name}`}
+                          defaultValue={p.name}
+                          onFocus={(e) => e.target.select()}
+                          onBlur={(e) => {
+                            const renamed = renameProject(p, e.target.value)
+                            if (renamed.name !== p.name) save(renamed)
+                            setRenaming(null)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'Enter' && e.key !== 'Escape') return
+                            e.preventDefault() // or Enter would press the button too
+                            if (e.key === 'Escape') e.currentTarget.value = p.name
+                            renameButton.current?.focus() // which leaves the field, and so saves it
+                          }}
+                        />
+                      ) : p.name}
                     </th>
                     <td className="actions">
                       {deleting === p.id ? (
@@ -183,6 +202,7 @@ export default function App() {
                       ) : (
                         <>
                           <Link href={projectPath(p.id)}>Open</Link>{' '}
+                          <button ref={renaming === p.id ? renameButton : undefined} onClick={() => setRenaming(p.id)}>Rename</button>{' '}
                           <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>{' '}
                           <button onClick={() => download(p)}>Export</button>{' '}
                           <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>

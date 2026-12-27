@@ -138,10 +138,11 @@ function ProjectsHelp() {
       <p>Press <b>Open</b> beside its name. It opens on its <To screen="overview" />; <a href="#sidebar">the sidebar</a> goes to its other screens. You can bookmark any of them.</p>
       <h3>Rename a Project</h3>
       <ol>
-        <li>Click its name in the list and type the new one.</li>
-        <li>Press <kbd>Enter</kbd>, or click elsewhere.</li>
+        <li>Press <b>Rename</b>. Its name becomes a field, with the old name selected.</li>
+        <li>Type the new name.</li>
+        <li>Press <kbd>Enter</kbd>, or click elsewhere, to save it. Press <kbd>Esc</kbd> to keep the old name.</li>
       </ol>
-      <p>A Project must have a name: if you empty the field, the old name comes back.</p>
+      <p>A Project must have a name: if you empty the field, it keeps the old one.</p>
       <h3>Try another version</h3>
       <p>
         Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and compare.

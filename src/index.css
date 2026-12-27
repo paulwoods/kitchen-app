@@ -402,7 +402,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .budget.quiet th:nth-child(n + 2) { width: 118px; }
 .payment-table th:is(:nth-child(2), :nth-child(3)) { width: 118px; }
 .payment-table th:nth-child(5) { width: 88px; }
-.project-table th:nth-child(2) { width: 318px; }
+.project-table th:nth-child(2) { width: 400px; }
 
 .permit { border-top: 1px solid var(--rule); padding: 6px 0 10px; }
 .permit h3 { font-size: 14px; margin: 6px 0; }
@@ -420,9 +420,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .import:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .import input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .table-scroll { overflow-x: auto; }
-/* A Project's name is a field in the place of a heading, and Open the one link among its row's buttons. */
-.project-table th[scope='row'] input { font-weight: 600; font-variant-numeric: normal; }
-@media screen { .project-table th[scope='row'] { padding: 4px 1px; } }
+/* A Project's name is a field in the place of its text while it is renamed, and Open the one link among its row's buttons. */
+.project-table th[scope='row'], .project-table th[scope='row'] input { font-weight: 600; font-variant-numeric: normal; }
+@media screen {
+  .project-table th[scope='row'] { padding: calc(var(--control-h) / 2 - 6px) 8px; overflow-wrap: anywhere; } /* level with the buttons */
+  .project-table th[scope='row']:has(input) { padding: 4px 1px; }
+}
 .project-table .actions a { display: inline-flex; align-items: center; min-height: var(--control-h); padding: 2px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; text-decoration: none; }
 .project-table .actions a:hover { background: var(--accent-hover); }
 .project-table .confirm, .project-table .confirm:hover { background: var(--red); border-color: var(--red); color: var(--on-solid); }
