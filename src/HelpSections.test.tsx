@@ -71,7 +71,7 @@ it('explains where the Change Plan puts the names of ghosts', () => {
 })
 
 it('explains Elevations: how to choose one, their letters, and why one is narrower than its Wall', () => {
-  for (const words of ['key plan', 'grouped by Space', 'lettered clockwise', 'Kitchen A', 'Elevation A', 'splits that side', 'less than 12" wide', "11' 7 1/2\" wide", 'dashed V', 'Ceiling Height not measured']) expect(text('elevations').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
+  for (const words of ['key plan', 'grouped by Space', 'lettered clockwise', 'Kitchen A', 'Elevation A', 'splits that side', 'less than 12" wide', "11' 7 1/2\" wide", 'dashed V', 'only its part along this Wall', 'standing in the corner', 'A dashed circle is behind', 'within 6" of this side', 'Ceiling Height not measured']) expect(text('elevations').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
   expect(text('existing')).toContain('links to a drawing of each side of the Wall')
 })
 

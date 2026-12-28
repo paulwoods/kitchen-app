@@ -20,14 +20,23 @@ import {
   type Opening,
   type Point,
   type ProjectDocument,
+  type UtilityKind,
   type UtilityPoint,
   type Wall,
 } from './domain/project.ts'
 import { label } from './domain/tasks.ts'
 
-// What a Utility Point shows on the plan: one letter in a circle, coloured by its trade.
+// What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
 const UTILITY_R = 5 * 16 // 5" radius
+export const UtilityMark = ({ kind, x = 0, y = 0 }: { kind: UtilityKind; x?: number; y?: number }) => (
+  <>
+    <circle cx={x} cy={y} r={UTILITY_R} />
+    <text x={x} y={y} dominantBaseline="central" className="mark">
+      {UTILITY_MARKS[kind]}
+    </text>
+  </>
+)
 const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 
 // A plan of a Project as a still picture: nothing in it can be selected, moved, panned or zoomed. It is the whole plan as
@@ -169,10 +178,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
           onPointerDown={grab?.(u.id)}
           className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked?.includes(u) ? ' linked' : ''}`}
         >
-          <circle cx={u.position.x} cy={u.position.y} r={UTILITY_R} />
-          <text x={u.position.x} y={u.position.y} dominantBaseline="central" className="mark">
-            {UTILITY_MARKS[u.kind]}
-          </text>
+          <UtilityMark kind={u.kind} x={u.position.x} y={u.position.y} />
         </g>
       ))}
       {/* over all the items, so none hides another's name */}

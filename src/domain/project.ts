@@ -663,6 +663,12 @@ const convexParts = (b: Box): Point[][] => {
   return on.map(([p, q], i) => [p, q, other[i][1], other[i][0]])
 }
 
+// The outline of each line of a molding that runs along any of these boxes.
+export const moldingAlong = (m: Cabinet, boxes: Box[]): Point[][] => {
+  const outlines = boxes.flatMap(convexParts)
+  return pathLines(moldingPoints(m), m.closed).flatMap((line, i) => (liesAlong(line, outlines, [-INCH, INCH]) > INCH ? [convexParts(m)[i]] : []))
+}
+
 // Gives a molding another path, where it stands; refused if that is none, or is the one it has.
 function reshape(plan: Plan, id: string, change: (path: Point[], m: Cabinet) => Point[] | undefined): Plan {
   const m = plan.cabinets.find((c) => c.id === id)

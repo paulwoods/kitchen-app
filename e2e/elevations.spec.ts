@@ -18,7 +18,7 @@ test('an Elevation opens from the sidebar, and the list, the key plan and Back a
   await choice(page, 'Elevation').selectOption('Kitchen D')
   await expect(title(page)).toHaveText('Kitchen D')
   await expect(page).toHaveURL(new RegExp(`elevations\\?plan=proposed&elevation=${SOUTH}\\.r0$`))
-  await expect(drawing(page)).toHaveAccessibleName('Kitchen D: Tall, Base, Plates, Wall')
+  await expect(drawing(page)).toHaveAccessibleName('Kitchen D: Tall, Wall oven, Dishwasher, Base, Plates, Wall, M. Wave, DW')
   await expect(drawing(page).locator('.cabinet')).toHaveCount(4) // and not the two standing free
   await expect(keyPlan(page).locator('[aria-current]')).toHaveAccessibleName('Kitchen D')
 
@@ -62,6 +62,28 @@ test('every letter on the key plan opens its own Elevation', async ({ page, proj
     await page.mouse.click(letter.x + letter.width / 2, letter.y + letter.height / 2)
     await expect(title(page)).toHaveText(name)
   }
+})
+
+test('an Elevation shows what is over its Cabinets, dashes what they hide, and outlines what stands in the corner', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    Object.assign(p.fixtures[0], { position: { x: 3072, y: 3036 }, angle: 180 }) // the sink, over the Base Cabinet with no name
+    p.countertops.push({ id: 'top', points: [[2496, 2836], [3264, 2836], [3264, 3228], [2496, 3228]].map(([x, y]) => ({ x, y })), height: 576 })
+    p.utilityPoints.push(
+      { id: 'drain', kind: 'drain', position: { x: 3072, y: 3036 }, height: 18 * 16 },
+      { id: 'outlet', kind: 'outlet', position: { x: 2860, y: 3210 }, height: 44 * 16 },
+      { id: 'far', kind: 'light', position: { x: 3000, y: 1600 }, height: 96 * 16 }, // in the middle of the room
+    )
+  })
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=${SOUTH}.r0`)
+  await expect(drawing(page)).toHaveAccessibleName('Kitchen D: Tall, Wall oven, Dishwasher, Sink, Base, Countertop, Drain (hidden), Outlet, Plates, Wall, M. Wave, DW')
+  await expect(drawing(page).locator('.countertop')).toHaveCount(1)
+  await expect(drawing(page).locator('.utility')).toHaveText(['Drain (hidden)D', 'OutletO'])
+  await expect(drawing(page).locator('.utility.behind')).toHaveText('Drain (hidden)D')
+  await expect(drawing(page).locator('.corner')).toHaveCount(0)
+
+  await choice(page, 'Elevation').selectOption('Kitchen E') // 3 3/4" from the end of the run
+  await expect(drawing(page)).toHaveAccessibleName('Kitchen E: DW (in the corner)')
+  await expect(drawing(page).locator('.corner')).toHaveCount(1)
 })
 
 test('the height comes from the Ceiling Height, and a note says when none is measured', async ({ page, projectId, request }) => {

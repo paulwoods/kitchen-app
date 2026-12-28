@@ -538,7 +538,7 @@ export const ChangePlanHelp = () => (
 export const ElevationsHelp = () => (
   <>
     <p>
-      An Elevation shows one side of one Wall as you stand in the room facing it, with its doors, windows and other Openings, and its Cabinets, at their true place, width and height off the floor. It is worked out from a
+      An Elevation shows one side of one Wall as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. It is worked out from a
       plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
     </p>
 
@@ -568,7 +568,15 @@ export const ElevationsHelp = () => (
       <li>Each Cabinet has its name or Cabinet Code, and its <a href="#front">Front</a>, as you set it or else the usual one for its kind and width. The line near the floor is its toe kick.</li>
       <li>The dashed V on a Cabinet door points to the side its hinges are on.</li>
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
-      <li>Only Cabinets against the Wall show. An Island, or a Cabinet standing free, doesn't. Nor, for now, do End Panels, moldings, Appliances, Fixtures, Countertops or Utility Points.</li>
+      <li>Only what is against the Wall shows. An Island, or a Cabinet or Appliance standing free, doesn't.</li>
+      <li>Sinks, Faucets and cooktops show when they are over one of the Wall's Cabinets.</li>
+      <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
+      <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
+      <li>
+        A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas and <b>H</b> HVAC register. A dashed circle is behind a Cabinet or
+        Appliance. Point at one to see its name.
+      </li>
+      <li>A Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
     </ul>
     <p>
       The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a

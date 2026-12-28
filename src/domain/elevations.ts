@@ -1,7 +1,7 @@
-import { frontRows, toeKick, type FrontRow } from './fronts.ts'
+import { frontRows, itemsOver, toeKick, type FrontRow } from './fronts.ts'
 import { INCH } from './length.ts'
-import { alongFace, ceilingNote, roomSides, wallHeights, type Span } from './model.ts'
-import { boxName, CORNERS, frame, isCasework, OPENINGS, signedArea, spaceAt, topOfBox, wallEnd, wallPoint, type OpeningKind, type Plan, type Point, type Wall } from './project.ts'
+import { alongFace, ceilingNote, COUNTERTOP, roomSides, wallHeights, type Span } from './model.ts'
+import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallEnd, wallPoint, type Box, type BoxKind, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
 
 // Elevations, worked out from a Plan: which there are, and what each shows, without knowing what draws it.
 
@@ -11,6 +11,7 @@ export type Elevation = { id: string; wallId: string; side: 1 | -1; from: number
 const NARROWEST = 12 * INCH // a side narrower than this needs something on it to have an Elevation
 const JOINT = 1 // how far things that only touch can overlap, being placed to the nearest 1/16"
 const SHORT = 2 * INCH // how far off a Wall's face another can stop and still meet it
+const NEAR = 6 * INCH // how far off a Wall's face a Utility Point, or what stands in a corner, still belongs to it
 
 // Every Elevation of a Plan: Space by Space, and in each clockwise from the one nearest the top.
 export function elevations(plan: Plan): Elevation[] {
@@ -75,13 +76,11 @@ function mostlyFacing(plan: Plan, w: Wall, side: 1 | -1, [from, to]: Span) {
 // The clear stretches of one side of a Wall, between the Walls that come out on it, to the nearest 1/16" as all lengths are.
 function stretches(plan: Plan, w: Wall, side: 1 | -1): Span[] {
   const others = plan.walls.filter((o) => o !== w)
-  // One that carries on in line with this Wall, or leaves it on the other side, doesn't come out on this one.
-  const comesOut = (o: Wall) => [o.start, wallEnd(o)].some((p) => side * frame(w.start, w.angle, p).across > w.thickness / 2 + JOINT)
-  const taken = others.filter(comesOut).flatMap((o) => {
+  const taken = others.filter((o) => comesOut(w, side, o)).flatMap((o) => {
     const span = covers(w, side, o, JOINT) ?? covers(w, side, o, SHORT)
     return span ? [span] : []
   }).sort((a, b) => a[0] - b[0])
-  const away = others.filter((o) => !comesOut(o))
+  const away = others.filter((o) => !comesOut(w, side, o))
   let at = outerCorner(away, w, side, 0)
   const last = outerCorner(away, w, side, w.length)
   const clear: Span[] = []
@@ -90,6 +89,18 @@ function stretches(plan: Plan, w: Wall, side: 1 | -1): Span[] {
     at = Math.max(at, to)
   }
   return last - at > JOINT ? [...clear, [at, last]] : clear
+}
+
+// Whether another Wall comes out on a side of this one: not if it carries on in line with it, or leaves it on the other side.
+const comesOut = (w: Wall, side: 1 | -1, o: Wall) => [o.start, wallEnd(o)].some((p) => side * frame(w.start, w.angle, p).across > w.thickness / 2 + JOINT)
+
+// The Walls just past an end of a stretch of a Wall's side, `out` being the way there: coming out on it, or in line with it.
+function wallsAt(plan: Plan, w: Wall, side: 1 | -1, end: number, out: 1 | -1): Wall[] {
+  const places = [0, side * (w.thickness / 2 + SHORT + JOINT)].map((across) => wallPoint(w, end + (out * INCH) / 2, across))
+  return plan.walls.filter((o) => o !== w && places.some((p) => {
+    const { along, across } = frame(o.start, o.angle, p)
+    return Math.abs(across) <= o.thickness / 2 && along >= -o.thickness / 2 && along <= o.length + o.thickness / 2
+  }))
 }
 
 // The stretch of a Wall's face that another covers, no further off than `reach`. Walls end half their thickness past their
@@ -123,26 +134,138 @@ function outerCorner(others: Wall[], w: Wall, side: 1 | -1, end: number): number
   return Math.round(out * Math.max(out * end, ...corners.map((c) => out * c)))
 }
 
+const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)]
 const overlaps = ([a, b]: Span, [c, d]: Span) => Math.min(b, d) - Math.max(a, c) > JOINT
 
 const openingsOn = (plan: Plan, w: Wall, part: Span) => plan.openings.filter((o) => o.wallId === w.id && overlaps([o.offset, o.offset + o.width], part))
 const attached = <B extends Plan['cabinets'][number] | Plan['appliances'][number]>(boxes: B[], w: Wall, side: 1 | -1, part: Span) =>
   boxes.filter((b) => b.wall?.wallId === w.id && b.wall.side === side && overlaps([b.wall.along - b.width / 2, b.wall.along + b.width / 2], part))
 const hasSomething = (plan: Plan, w: Wall, side: 1 | -1, part: Span) =>
-  openingsOn(plan, w, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length > 0
+  openingsOn(plan, w, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length + utilitiesBy(plan, w, side, part).length > 0
+
+// How far along a Wall a place is, and how far off the face of one side of it.
+function fromFace(w: Wall, side: 1 | -1, p: Point): { along: number; off: number } {
+  const { along, across } = frame(w.start, w.angle, p)
+  return { along, off: side * across - w.thickness / 2 }
+}
+
+// The Utility Points within 6" of a side's face. One inside the Wall is on the only side with a room, or else the side it is
+// nearer, or on both from the very middle.
+function utilitiesBy(plan: Plan, w: Wall, side: 1 | -1, [from, to]: Span): UtilityPoint[] {
+  const rooms = roomSides(plan, w)
+  const deepest = rooms.length === 1 && rooms[0] === side ? w.thickness : w.thickness / 2
+  return plan.utilityPoints.filter((u) => {
+    const { along, off } = fromFace(w, side, u.position)
+    return along >= from - JOINT && along <= to + JOINT && off <= NEAR && off >= -Math.min(NEAR, deepest) - 0.01
+  })
+}
+
+// Where along a Wall an area lies in front of it, over at least `least` of the first `depth` off its face.
+function reaches(w: Wall, side: 1 | -1, points: Point[], depth: number, least: number): Span[] {
+  const edges = points.map((p, i) => [p, points[(i + 1) % points.length]].map((q) => fromFace(w, side, q)))
+  const crossing = ([a, b]: typeof edges[number], off: number) => ((a.off - off) * (b.off - off) < 0 ? [a.along + ((off - a.off) / (b.off - a.off)) * (b.along - a.along)] : [])
+  // Cut where its outline turns, or comes to the face or to `depth`: between two cuts it changes evenly.
+  const cuts = [...new Set(edges.flatMap((e) => [e[0].along, ...crossing(e, 0), ...crossing(e, depth)]))].sort((a, b) => a - b)
+  return cuts.slice(1).reduce<Span[]>((spans, to, i) => {
+    const from = cuts[i]
+    const middle = (from + to) / 2
+    const offs = edges.flatMap(([a, b]) => ((a.along - middle) * (b.along - middle) < 0 ? [a.off + ((middle - a.along) / (b.along - a.along)) * (b.off - a.off)] : [])).sort((a, b) => a - b)
+    const covered = offs.reduce((sum, off, k) => (k % 2 ? sum + Math.max(0, Math.min(off, depth) - Math.max(offs[k - 1], 0)) : sum), 0)
+    if (covered < least) return spans
+    const last = spans.at(-1)
+    return last && from - last[1] < JOINT ? [...spans.slice(0, -1), [last[0], to]] : [...spans, [from, to]]
+  }, [])
+}
 
 // Where something is on an Elevation: from its left end, and off the floor.
 type Placed = { id: string; name: string; left: number; right: number; bottom: number; top: number }
 export type DrawnRow = Pick<FrontRow, 'kind' | 'glass'> & { bottom: number; top: number; doors: { hinge: 'left' | 'right'; left: number; right: number }[] }
 export type DrawnCabinet = Placed & { kick: number; rows: DrawnRow[] } // kick: how high its toe kick is, if it has any
-export type ElevationDrawing = { width: number; height: number; note?: string; openings: (Placed & { kind: OpeningKind; leaves: number })[]; cabinets: DrawnCabinet[] }
+export type ElevationDrawing = {
+  width: number
+  height: number
+  note?: string
+  openings: (Placed & { kind: OpeningKind; leaves: number })[]
+  cabinets: DrawnCabinet[] // boxes of casework, the nearer after the farther
+  endPanels: Placed[]
+  appliances: Placed[]
+  inCounter: (Placed & { kind: BoxKind })[] // sinks, faucets and cooktops
+  countertops: Placed[] // one that goes round something has a part on either side of it
+  moldings: Placed[]
+  corners: Placed[] // what is on the Walls at either end and stands in the corner
+  utilityPoints: { id: string; kind: UtilityKind; name: string; at: number; height: number; behind: boolean }[] // behind: a Cabinet or Appliance hides it
+}
 
 // What an Elevation shows, as you stand facing it. `height` is the Wall's, and `note` says so if it had to be guessed.
 export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevation): ElevationDrawing {
   const w = plan.walls.find((w) => w.id === wallId)!
   // The left end is where the Wall starts on the side clockwise of it, and where it ends on the other.
-  const across = (a: number, b: number) => (side > 0 ? { left: a - from, right: b - from } : { left: to - b, right: to - a })
-  const cabinets = attached(plan.cabinets.filter((c) => isCasework(c.kind)), w, side, [from, to]).sort((a, b) => a.depth - b.depth) // the nearer over the farther
+  const fromLeft = (along: number) => Math.round(side > 0 ? along - from : to - along) + 0 // + 0 turns -0 into 0
+  const across = (a: number, b: number) => (side > 0 ? { left: fromLeft(a), right: fromLeft(b) } : { left: fromLeft(b), right: fromLeft(a) })
+  const part: Span = [from, to]
+  const hung = attached(plan.cabinets, w, side, part)
+  const cabinets = hung.filter((c) => isCasework(c.kind)).sort((a, b) => a.depth - b.depth) // the nearer over the farther
+  // From one end of a box to the other along the Wall, however it is turned.
+  const lengthOf = (b: Box): Span => spanOf(CORNERS.map((c) => frame(w.start, w.angle, boxCorner(b, c)).along))
+  const placed = (b: Box): Placed => ({ id: b.id, name: boxName(b), ...across(...lengthOf(b)), bottom: b.elevation, top: topOfBox(b) })
+  // Over a Cabinet, and not only under it as a sink is under a Wall Cabinet.
+  const inCounter = new Set(cabinets.flatMap((c) => itemsOver(plan, c, ['sink', 'faucet', 'cooktop']).filter((b) => topOfBox(b) > c.elevation && overlaps(lengthOf(b), part))))
+  const appliances = attached(plan.appliances, w, side, part)
+  const shown: Box[] = [...hung.filter((c) => !isMolding(c.kind)), ...appliances]
+
+  const [before, after] = [wallsAt(plan, w, side, from, -1), wallsAt(plan, w, side, to, 1)]
+  // What is long enough to run on past this Wall's end does, unless another Wall is there.
+  const within = ([a, b]: Span): Span => [before.length ? Math.max(a, from) : a, after.length ? Math.min(b, to) : b]
+
+  const countertops = plan.countertops.flatMap((t): Placed[] => {
+    const under = new Set(cabinetsUnder(plan, t.id).map((c) => c.id))
+    const covered = shown.filter((b) => under.has(b.id) || (appliances.some((a) => a === b) && topOfBox(b) <= t.height && inside(t.points, b.position)))
+    if (!covered.length) return []
+    const depths = covered.map((b) => b.depth)
+    return reaches(w, side, t.points, Math.max(...depths), Math.min(...depths) / 2)
+      .map(within)
+      .filter((span) => covered.some((b) => overlaps(span, lengthOf(b))))
+      .map((span) => ({ id: t.id, name: 'Countertop', ...across(...span), bottom: Math.max(0, t.height - COUNTERTOP), top: t.height }))
+  })
+
+  // Moldings run along the tops of Wall and Tall Cabinets, and the End Panels beside them.
+  const crowned = hung.filter((c) => !isMolding(c.kind) && !['base-cabinet', 'base-end-panel'].includes(c.kind))
+  const moldings = plan.cabinets.filter((c) => isMolding(c.kind)).flatMap((m): Placed[] => {
+    // Only its lines along the fronts: one along a Cabinet's side is seen end on, in the miter of the line it meets.
+    const spans = crowned.length ? moldingAlong(m, crowned).filter(([a, b]) => {
+      const [p, q] = [fromFace(w, side, a), fromFace(w, side, b)]
+      return Math.abs(q.along - p.along) > Math.abs(q.off - p.off)
+    }).map((outline) => spanOf(outline.map((p) => fromFace(w, side, p).along))) : []
+    if (!spans.length) return []
+    const [a, b] = spanOf(crowned.flatMap(lengthOf))
+    const [start, end] = within(spanOf(spans.flat()))
+    return [{ id: m.id, name: boxName(m), ...across(Math.max(start, a - NEAR), Math.min(end, b + NEAR)), bottom: m.elevation, top: topOfBox(m) }]
+  })
+
+  const corners = ([[before, from], [after, to]] as const).flatMap(([walls, end]) =>
+    [...plan.cabinets, ...plan.appliances].filter((b) => {
+      const beside = walls.find((o) => o.id === b.wall?.wallId)
+      if (!beside || !comesOut(w, side, beside)) return false
+      const places = CORNERS.map((c) => fromFace(w, side, boxCorner(b, c)))
+      const [near, far] = spanOf(places.map((p) => p.off))
+      const middle = fromFace(w, side, b.position).along
+      return near <= NEAR && far > 0 && (end === from ? middle > from : middle < to) && overlaps(lengthOf(b), part)
+    }))
+
+  // The nearest to you of what stands in front of the Wall at a place on it.
+  const hides = [...shown, ...corners].map((b) => ({ b, length: lengthOf(b), front: Math.max(...CORNERS.map((c) => fromFace(w, side, boxCorner(b, c)).off)) }))
+  const near = new Set(utilitiesBy(plan, w, side, part))
+  const utilityPoints = plan.utilityPoints.flatMap((u) => {
+    const { along, off } = fromFace(w, side, u.position)
+    const footprint = shown.some((b) => {
+      const { along, across } = frame(b.position, b.angle, u.position)
+      return Math.abs(along) <= b.width / 2 && Math.abs(across) <= b.depth / 2
+    })
+    if (!near.has(u) && !(footprint && along >= from && along <= to)) return []
+    const behind = hides.some(({ b, length: [a, z], front }) => along > a && along < z && off < front && u.height < topOfBox(b) && (u.height > b.elevation || !b.elevation))
+    return [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(along), height: u.height, behind }]
+  })
+
   return {
     width: to - from,
     height: wallHeights(plan).heights.get(wallId)!,
@@ -167,5 +290,9 @@ export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevati
       }).filter((r) => r.top - r.bottom >= INCH / 2) // or nothing of it shows above the toe kick
       return { id: c.id, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
     }),
+    endPanels: hung.filter((c) => isEndPanel(c.kind)).map(placed),
+    appliances: appliances.map(placed),
+    inCounter: [...inCounter].map((b) => ({ ...placed(b), kind: b.kind })),
+    countertops, moldings, corners: corners.map(placed), utilityPoints,
   }
 }

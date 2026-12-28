@@ -471,6 +471,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .elevation .cabinet > rect { fill: var(--plan-cabinet-fill); }
 .elevation .cabinet :is(rect, path) { stroke: var(--plan-cabinet); }
 .elevation .cabinet .swing { stroke-width: 5; stroke-dasharray: 32 20; }
+.elevation .end-panel > rect { fill: var(--plan-cabinet); }
+.elevation .appliance rect { fill: var(--plan-appliance-fill); stroke: var(--plan-appliance); }
+.elevation .countertop rect { fill: var(--plan-countertop-fill); stroke: var(--plan-countertop); }
+.elevation .fixture rect { stroke: var(--plan-fixture); }
+.elevation .corner rect { stroke-width: 4; }
+.elevation .behind circle { stroke-dasharray: 32 20; }
 .elevation .opening rect { fill: var(--sheet); }
 .elevation .floor-line { stroke-width: 24; }
 .key-plan { display: block; width: 100%; max-height: 320px; background: var(--sheet); border: 1px solid var(--rule); }

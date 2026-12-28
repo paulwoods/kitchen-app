@@ -2,24 +2,28 @@ import type { ReactNode } from 'react'
 import { elevationDrawing, type DrawnCabinet, type DrawnRow, type Elevation } from './domain/elevations.ts'
 import { INCH } from './domain/length.ts'
 import { SIZE, textWidth } from './domain/lettering.ts'
-import { BOXES, frame, isCasework, wallPoint, wallEnd, type Plan } from './domain/project.ts'
+import { BOXES, frame, isCasework, UTILITIES, wallPoint, wallEnd, type Plan } from './domain/project.ts'
+import { UtilityMark } from './PlanDrawing.tsx'
 import { Link } from './router.ts'
 
 const MARGIN = 6 * INCH // of floor and air round the Wall
 const LEAST_SCALE = 1 / 6 // screen pixels to a plan unit, so that names stay readable: a window too narrow for it scrolls the drawing
+const MARK = 3 * INCH // the radius of a Utility Point's mark: smaller than on a plan, as more of them stand close together
 
 // One Elevation as a line drawing, its floor at the bottom: nothing on it can be selected.
 export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: Elevation }) {
-  const { width, height, openings, cabinets } = elevationDrawing(plan, elevation)
-  const items = [...openings, ...cabinets]
-  const [left, right] = [Math.min(0, ...items.map((i) => i.left)) - MARGIN, Math.max(width, ...items.map((i) => i.right)) + MARGIN]
-  const high = Math.max(height, ...items.map((i) => i.top)) + MARGIN
-  const shows = [...items].sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
+  const { width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = elevationDrawing(plan, elevation)
+  const items = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings]
+  const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, right: u.at + MARK, bottom: u.height - MARK, top: u.height + MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
+  const all: Area[] = [...items, ...corners, ...marks]
+  const [left, right] = [Math.min(0, ...all.map((i) => i.left)) - MARGIN, Math.max(width, ...all.map((i) => i.right)) + MARGIN]
+  const [low, high] = [Math.min(0, ...all.map((i) => i.bottom)) - MARGIN, Math.max(height, ...all.map((i) => i.top)) + MARGIN]
+  const shows = [...items, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))].sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
   return (
     <div className="elevation-view">
       <svg
         role="img" aria-label={`${elevation.name}: ${shows.length ? shows.join(', ') : 'nothing on it'}`} className="elevation"
-        viewBox={`${left} ${-high} ${right - left} ${high + MARGIN}`} style={{ minWidth: (right - left) * LEAST_SCALE }}
+        viewBox={`${left} ${-high} ${right - left} ${high - low}`} style={{ minWidth: (right - left) * LEAST_SCALE }}
       >
         <rect x={0} y={-height} width={width} height={height} className="wall-face" />
         {openings.map((o) => (
@@ -30,8 +34,32 @@ export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: E
             <Name of={o} room={o}>{o.name}</Name>
           </g>
         ))}
-        {cabinets.map((c) => <CabinetFront key={c.id} c={c} />)}
+        {corners.map((c) => <g key={c.id} className="corner"><Outline of={c} /></g>)}
+        {cabinets.map((c) => <CabinetFront key={c.id} c={c} over={[...appliances, ...countertops, ...inCounter, ...marks]} />)}
+        {endPanels.map((c) => <g key={c.id} className="cabinet end-panel"><Outline of={c} /></g>)}
+        {appliances.map((a) => (
+          <g key={a.id} className="appliance">
+            <Outline of={a} />
+            <Name of={a} room={clearest(a, [a], [...inCounter, ...marks])}>{a.name}</Name>
+          </g>
+        ))}
+        {countertops.map((t, i) => <g key={`${t.id}${i}`} className="countertop"><Outline of={t} /></g>)}
+        {inCounter.map((b) => (
+          <g key={b.id} className={b.kind === 'cooktop' ? 'appliance' : 'fixture'}>
+            <Outline of={b} />
+            {b.kind === 'faucet'
+              ? <text x={(b.left + b.right) / 2} y={-b.top - SIZE / 3} className="lettering">{b.name}</text> // too narrow to have its name in it
+              : <Name of={b} room={b}>{b.name}</Name>}
+          </g>
+        ))}
+        {moldings.map((m) => <g key={m.id} className="cabinet"><Outline of={m} /></g>)}
         <path d={`M ${left} 0 H ${right}`} className="floor-line" />
+        {marks.map((u) => (
+          <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`} transform={`translate(${u.at} ${-u.height}) scale(${MARK / (5 * INCH)})`}>
+            <title>{u.name}</title>
+            <UtilityMark kind={u.kind} />
+          </g>
+        ))}
       </svg>
     </div>
   )
@@ -40,15 +68,23 @@ export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: E
 type Area = { left: number; right: number; bottom: number; top: number }
 const Outline = ({ of: { left, right, bottom, top } }: { of: Area }) => <rect x={left} y={-top} width={Math.max(0, right - left)} height={Math.max(0, top - bottom)} />
 
-function CabinetFront({ c }: { c: DrawnCabinet }) {
-  // Its name goes on the tallest row, clear of the lines between rows.
-  const tallest = c.rows.reduce<Area>((a, b) => (b.top - b.bottom > a.top - a.bottom ? { ...b, left: c.left, right: c.right } : a), { ...c, top: c.bottom })
+// The tallest stretch of any of the `rows` of something that is clear of what is drawn `over` it: where its name goes. With
+// none high enough for a name, the tallest row.
+function clearest(of: Area, rows: Pick<Area, 'bottom' | 'top'>[], over: Area[]): Area {
+  const high = (a: Pick<Area, 'bottom' | 'top'>) => a.top - a.bottom
+  const tallest = (areas: typeof rows) => areas.reduce<Area>((a, b) => (high(b) > high(a) ? { ...of, bottom: b.bottom, top: b.top } : a), { ...of, top: of.bottom })
+  const cover = over.filter((o) => o.left < of.right && o.right > of.left)
+  const clear = tallest(cover.reduce((parts, o) => parts.flatMap((p) => (o.top <= p.bottom || o.bottom >= p.top ? [p] : [{ ...p, top: Math.min(p.top, o.bottom) }, { ...p, bottom: Math.max(p.bottom, o.top) }])), rows))
+  return high(clear) >= SIZE ? clear : tallest(rows)
+}
+
+function CabinetFront({ c, over }: { c: DrawnCabinet; over: Area[] }) {
   return (
     <g className="cabinet">
       <Outline of={c} />
       {c.kick > 0 && <path d={`M ${c.left} ${-(c.bottom + c.kick)} H ${c.right}`} />}
       {c.rows.map((r, i) => <Row key={i} r={r} c={c} />)}
-      <Name of={c} room={c.rows.length ? tallest : c}>{c.name}</Name>
+      <Name of={c} room={clearest(c, c.rows.length ? c.rows : [c], over)}>{c.name}</Name>
     </g>
   )
 }

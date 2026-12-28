@@ -96,7 +96,7 @@ export function modelSolids(plan: Plan): Solid[] {
   ]
 }
 
-const COUNTERTOP = 1.5 * INCH // how thick a Countertop is, down from its height: the usual, as the plan doesn't say
+export const COUNTERTOP = 1.5 * INCH // how thick a Countertop is, down from its height: the usual, as the plan doesn't say
 
 const floor = (id: string, points: Point[], color: string): Solid => ({ id, of: 'floor', color, shape: { kind: 'prism', points, up: [0, 0] } })
 

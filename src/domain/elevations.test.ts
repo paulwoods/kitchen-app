@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { elevationDrawing, elevations, elevationsOf, type Elevation } from './elevations.ts'
 import { setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
-import { createProject, drawSpace, drawWall, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
+import { createProject, drawMolding, drawSpace, drawWall, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -150,11 +150,21 @@ describe('what an Elevation shows', () => {
     expect(drawn(p, 'Kitchen A').cabinets).toEqual([])
   })
 
-  it('leaves out what stands free, Islands, End Panels, Moldings and Appliances', () => {
+  it('leaves out Islands and what stands free, with what is over them', () => {
     const free = { ...fitted, cabinets: fitted.cabinets.map(({ wall: _, ...c }) => c) }
     expect(drawn(free, 'Kitchen A').cabinets).toEqual([])
-    const others = place(place(place(room, 'i', 'island', 70, 60), 'panel', 'base-end-panel', 30, 14), 'fridge', 'fridge', 90, 14)
-    expect(drawn(others, 'Kitchen A').cabinets).toEqual([])
+    const others = place(place(place(place(room, 'i', 'island', 70, 60), 'sink', 'sink', 70, 60), 'fridge', 'fridge', 100, 60), 'top', 'cooktop', 30, 14)
+    expect(drawn(others, 'Kitchen A')).toMatchObject({ cabinets: [], appliances: [], inCounter: [] })
+  })
+
+  it('has the Appliances and End Panels attached to its side, apart from its Cabinets', () => {
+    const p = place(place(place(room, 'fridge', 'fridge', 100, 17), 'panel', 'refrigerator-end-panel', 80, 14), 'hood', 'hood', 40, 12)
+    const { cabinets, endPanels, appliances } = drawn(p, 'Kitchen A')
+    expect(cabinets).toEqual([])
+    expect(places(appliances)).toEqual({ fridge: [79.75, 115.75, 0, 70], hood: [22.75, 52.75, 66, 84] })
+    const { left, right, bottom, top } = endPanels[0]
+    expect([endPanels.length, (right - left) / INCH, bottom, top / INCH]).toEqual([1, 0.75, 0, 84])
+    expect(drawn(p, 'Kitchen C')).toMatchObject({ endPanels: [], appliances: [] })
   })
 
   it('has only what is on its part of a Wall that is split', () => {
@@ -168,6 +178,152 @@ describe('what an Elevation shows', () => {
     expect(name(fitted)).toBe('Base')
     expect(name(setBoxCode(fitted, 'base', 'B24'))).toBe('B24')
     expect(name(setBoxName(setBoxCode(fitted, 'base', 'B24'), 'base', 'Pans'))).toBe('Pans')
+  })
+})
+
+describe('the sinks, faucets and cooktops on an Elevation', () => {
+  const bases = place(place(room, 'l', 'base-cabinet', 40, 14), 'r', 'base-cabinet', 64, 14)
+  it('are those over its Cabinets, at their true place, size and height', () => {
+    const p = place(place(setBoxSize(bases, 'l', { width: 36 * INCH }), 'sink', 'sink', 40, 15), 'faucet', 'faucet', 40, 5)
+    expect(places(drawn(p, 'Kitchen A').inCounter)).toEqual({ sink: [21.25, 54.25, 27, 36], faucet: [36.75, 38.75, 36, 50] })
+    expect(places(drawn(place(bases, 'top', 'cooktop', 52, 14), 'Kitchen A').inCounter)).toEqual({ top: [34.75, 64.75, 36, 40] })
+  })
+
+  it('have a faucet where two Cabinets meet, once', () => {
+    const { inCounter } = drawn(place(bases, 'faucet', 'faucet', 52, 5), 'Kitchen A')
+    expect(inCounter.map((f) => f.id)).toEqual(['faucet'])
+  })
+
+  it('leave out one that is only under a Wall Cabinet', () => {
+    expect(drawn(place(place(room, 'w', 'wall-cabinet', 40, 8), 'sink', 'sink', 40, 15), 'Kitchen A').inCounter).toEqual([])
+  })
+})
+
+// Base Cabinets round the corner of the north and west Walls: north's from the corner, and west's from their fronts on.
+const run = (p: Plan, id: string, kind: Parameters<typeof placeElement>[2], ...spots: [number, number][]) => spots.reduce((q, [x, y], i) => place(q, `${id}${i}`, kind, x, y), p)
+const corner = run(room, 'n', 'base-cabinet', [14, 14], [38, 14], [62, 14])
+const L = run(corner, 'w', 'base-cabinet', [14, 40], [14, 64])
+const top = (p: Plan, id: string, points: [number, number][], height = 36): Plan => ({ ...p, countertops: [...p.countertops, { id, points: points.map(([x, y]) => at(x, y)), height: height * INCH }] })
+const lShaped = top(L, 't', [[2.25, 2.25], [75, 2.25], [75, 27.75], [27.75, 27.75], [27.75, 77], [2.25, 77]])
+
+describe('a Countertop on an Elevation', () => {
+  it('shows only its part along this Wall', () => {
+    expect(places(drawn(lShaped, 'Kitchen A').countertops)).toEqual({ t: [0, 72.75, 34.5, 36] })
+    expect(places(drawn(lShaped, 'Kitchen D').countertops)).toEqual({ t: [115.5 - 74.75, 115.5, 34.5, 36] }) // the corner is on the right as you face west
+    expect(drawn(lShaped, 'Kitchen B').countertops).toEqual([])
+  })
+
+  it('has no sink from its other leg', () => {
+    const p = place(place(lShaped, 'here', 'sink', 50, 15), 'there', 'sink', 15, 56)
+    expect(drawn(p, 'Kitchen A').inCounter.map((f) => f.id)).toEqual(['here'])
+    expect(drawn(p, 'Kitchen D').inCounter.map((f) => f.id)).toEqual(['there'])
+  })
+
+  it('is not one that only starts in the corner, over the other Wall\'s Cabinets', () => {
+    const p = top(run(run(room, 'w', 'base-cabinet', [14, 14], [14, 40]), 'n', 'base-cabinet', [40, 14]), 't', [[2.25, 2.25], [27.75, 2.25], [27.75, 52], [2.25, 52]])
+    const west = { ...p, cabinets: p.cabinets.map((c) => (c.id === 'w0' ? { ...c, angle: 270, wall: { wallId: 'west', side: 1 as const, along: 106 * INCH } } : c)) }
+    expect(drawn(west, 'Kitchen A').countertops).toEqual([])
+  })
+
+  it('is over a dishwasher too, and in two parts where it goes round something', () => {
+    const p = place(place(run(room, 'n', 'base-cabinet', [14, 14], [92, 14]), 'dw', 'dishwasher', 38, 14), 'range', 'range', 65, 15)
+    const round = top(p, 't', [[2.25, 2.25], [104, 2.25], [104, 27.75], [80, 27.75], [80, 4], [50, 4], [50, 27.75], [2.25, 27.75]])
+    expect(drawn(round, 'Kitchen A').countertops.map((t) => [t.left / INCH, t.right / INCH])).toEqual([[0, 47.75], [77.75, 101.75]])
+    const only = { ...round, cabinets: round.cabinets.filter((c) => c.id !== 'n0') }
+    expect(drawn(only, 'Kitchen A').countertops.map((t) => t.left)).toEqual([0, 77.75 * INCH])
+  })
+
+  it("reaches past a Wall's free end, but not into the Wall at the other or past where one carries on in line", () => {
+    const p = top(place(split, 'c', 'base-cabinet', 74, 46), 't', [[62, -4], [88, -4], [88, 64], [62, 64]])
+    const [e] = elevationsOf(p, 'middle').filter((e) => elevationDrawing(p, e).countertops.length)
+    const { countertops: [t], width } = elevationDrawing(p, e)
+    expect([t.left / INCH, (t.right - width) / INCH].map(Math.abs).sort()).toEqual([0, 4])
+    const two = drawSpace(wall(wall(empty, 'a', 0, 0, 100, 0), 'b', 100, 0, 200, 0), 'k', rectangle(0, 0, 200, 100), 'Kitchen')
+    const across = top(run(two, 'c', 'base-cabinet', [80, 14], [120, 14]), 't', [[60, 2.25], [140, 2.25], [140, 27.75], [60, 27.75]])
+    expect(places(drawn(across, 'Kitchen A').countertops).t.slice(0, 2)).toEqual([60, 100])
+  })
+})
+
+describe('a Molding on an Elevation', () => {
+  const uppers = run(run(room, 'n', 'wall-cabinet', [18, 8], [48, 8]), 'w', 'wall-cabinet', [8, 30], [8, 60])
+  const path = [at(63, 2.25), at(63, 14.25), at(14.25, 14.25), at(14.25, 75)]
+  it("shows only its part along this Wall's Cabinets, with its miter", () => {
+    const p = drawMolding(drawMolding(uppers, 'riser', 'riser-molding', path), 'crown', 'crown-molding', path)
+    expect(places(drawn(p, 'Kitchen A').moldings)).toEqual({ riser: [11.25, 60.75, 84, 87], crown: [12, 63.75, 87, 90] })
+    const [riser] = drawn(p, 'Kitchen D').moldings
+    expect([riser.left, riser.right].map((v) => 115.5 - v / INCH)).toEqual([72.75, 11.25])
+    expect(drawn(p, 'Kitchen B').moldings).toEqual([])
+  })
+
+  it('stops where the Cabinets on its Wall do', () => {
+    const p = drawMolding(run(room, 'n', 'wall-cabinet', [18, 8], [48, 8]), 'riser', 'riser-molding', [at(2.25, 14.25), at(130, 14.25)])
+    expect(places(drawn(p, 'Kitchen A').moldings).riser[1]).toBeLessThan(70)
+  })
+
+  it('is not one along Base Cabinets only', () => {
+    const p = drawMolding(corner, 'riser', 'riser-molding', [at(2.25, 26.25), at(75, 26.25)])
+    expect(drawn(p, 'Kitchen A').moldings).toEqual([])
+  })
+})
+
+describe('the Utility Points on an Elevation', () => {
+  const point = (p: Plan, id: string, kind: Parameters<typeof placeElement>[2], x: number, y: number, height?: number): Plan => {
+    const next = place(p, id, kind, x, y)
+    return height === undefined ? next : { ...next, utilityPoints: next.utilityPoints.map((u) => (u.id === id ? { ...u, height: height * INCH } : u)) }
+  }
+  const shown = (p: Plan, name = 'Kitchen A') => Object.fromEntries(drawn(p, name).utilityPoints.map((u) => [u.id, [u.at / INCH, u.height / INCH, u.behind]]))
+
+  it('are those near its face or in the footprint of what it shows', () => {
+    const p = [
+      ['outlet', 'outlet', 40, 3], ['drain', 'drain', 40, 16], ['gas', 'gas', 90, 12], // a backsplash outlet, a drain 14" out under the sink, and gas behind the range
+      ['island', 'outlet', 70, 70], ['light', 'light', 72, 60],
+      ['far', 'outlet', 120, 9], // 6 3/4" off the face
+    ].reduce<Plan>((q, [id, kind, x, y]) => point(q, id as string, kind as 'outlet', x as number, y as number), place(place(place(place(room, 'base', 'base-cabinet', 40, 14), 'sink', 'sink', 40, 15), 'range', 'range', 90, 15), 'i', 'island', 70, 70))
+    expect(shown(p)).toEqual({ outlet: [37.75, 44, false], drain: [37.75, 18, true], gas: [87.75, 6, true] })
+  })
+
+  it("leave out those on the Wall's other side, and have one in the Wall on the side with the room", () => {
+    expect(shown(point(point(room, 'outside', 'outlet', 40, -3), 'in', 'outlet', 60, -1))).toEqual({ in: [57.75, 44, false] })
+    const two = drawSpace(split, 'k', rectangle(0, 0, 144, 120), 'Kitchen')
+    const p = point(point(two, 'east', 'outlet', 61, 30), 'middle', 'switch', 60, 40)
+    expect(elevationsOf(p, 'middle').map((e) => elevationDrawing(p, e).utilityPoints.map((u) => u.id))).toEqual([['middle'], ['east', 'middle']])
+  })
+
+  it('have only those on its part of a Wall that is split', () => {
+    const p = point(point(split, 'l', 'outlet', 20, 3), 'r', 'outlet', 100, 3)
+    expect([shown(p, 'Kitchen A'), shown(p, 'Kitchen D')].map((s) => Object.keys(s))).toEqual([['l'], ['r']])
+  })
+
+  it('are behind a Cabinet or Appliance only at a height where it is', () => {
+    const p = place(place(room, 'base', 'base-cabinet', 40, 14), 'upper', 'wall-cabinet', 40, 8)
+    const heights = [0, 20, 34.5, 44, 54, 60, 84]
+    const all = heights.reduce((q, h) => point(q, `h${h}`, 'outlet', 40, 3, h), p)
+    expect(heights.filter((h) => shown(all)[`h${h}`][2])).toEqual([0, 20, 60])
+  })
+
+  it('are on a side less than 12" wide, which has an Elevation for one', () => {
+    const nook = wall(room, 'stub', 12, 0, 12, 30)
+    expect(widths(point(nook, 'switch', 'switch', 6, 3), 'north')).toEqual([7.5, 127.5])
+  })
+})
+
+describe('the corners of an Elevation', () => {
+  it('have a plain outline of what is on the Wall beside it, at its depth and height', () => {
+    const p = place(L, 'upper', 'wall-cabinet', 8, 20)
+    const upper = { ...p, cabinets: p.cabinets.map((c) => (c.id === 'upper' ? { ...c, wall: { wallId: 'west', side: 1 as const, along: 102 * INCH }, angle: 270, position: at(8.25, 18) } : c)) }
+    expect(places(drawn(upper, 'Kitchen A').corners)).toEqual({ upper: [0, 12, 54, 84] })
+    expect(places(drawn(L, 'Kitchen D').corners)).toEqual({ n0: [91.5, 115.5, 0, 34.5] })
+    expect(drawn(L, 'Kitchen D').cabinets.map((c) => c.id)).toEqual(['w0', 'w1'])
+  })
+
+  it('have none for a run that starts 30" from the corner', () => {
+    expect(drawn(run(room, 'w', 'base-cabinet', [14, 44]), 'Kitchen A').corners).toEqual([])
+  })
+
+  it('have Appliances and End Panels too, from the side of the Wall beside it that faces them only', () => {
+    const p = place(place(split, 'fridge', 'fridge', 77, 21), 'panel', 'tall-end-panel', 58, 3)
+    expect(drawn(p, 'Kitchen D').corners.map((c) => c.id)).toEqual(['fridge'])
+    expect(drawn(p, 'Kitchen A').corners.map((c) => c.id)).toEqual(['panel'])
   })
 })
 
