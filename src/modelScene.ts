@@ -297,7 +297,7 @@ function build(solids: Solid[]) {
       if (s.of === 'floor') mesh.renderOrder = i - solids.length
       if (s.of === 'cabinet') edges = own(new EdgesGeometry(geometry))
     }
-    if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others are dark already
+    if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others stand out already
     if (s.wallId && !walls.has(s.wallId)) {
       walls.set(s.wallId, new Group())
       scene.add(walls.get(s.wallId)!)

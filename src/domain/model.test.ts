@@ -304,6 +304,29 @@ describe('Utility Points', () => {
     expect(of(lone, 'u')[0].wallId).toBe('w')
   })
 
+  it('moves it along clear of an Opening at its height, and of a Wall that meets its own part way', () => {
+    const x = (p: Plan) => takesUp(of(p, 'u'))[0]
+    const door = place(room, 'd', 'door', 60, 0) // 44" to 76"
+    expect(x(place(door, 'u', 'switch', 77, 3))).toEqual([76, 78.75])
+    expect(x(place(door, 'u', 'switch', 58, 3))).toEqual([41.25, 44])
+    const win = place(room, 'win', 'window', 60, 0) // 42" to 78", from 36" up
+    expect(x(place(win, 'u', 'outlet', 77, 3))).toEqual([78, 80.75])
+    expect(x(high(place(win, 'u', 'outlet', 60, 3), 18))).toEqual([58.625, 61.375]) // under it
+    expect(x(place(drawWall(room, 'middle', at(120, 0), at(120, 120)), 'u', 'outlet', 117, 2))).toEqual([115, 117.75])
+  })
+
+  it('stands it on an End Panel over the back of an Island', () => {
+    const island = place(room, 'i', 'island', 120, 60)
+    const panelled: Plan = { ...island, cabinets: [...island.cabinets, { ...island.cabinets[0], id: 'e', kind: 'base-end-panel', angle: 90, width: 12, depth: 48 * INCH, position: { x: 120 * INCH, y: 42 * INCH - 6 } }] }
+    expect(takesUp(of(place(panelled, 'u', 'outlet', 120, 45), 'u'))[1]).toEqual([41, 41.25])
+  })
+
+  it('keeps it under the ceiling and off the floor', () => {
+    expect(takesUp(of(high(place(measured, 'u', 'outlet', 60, 3), 130), 'u'))[2]).toEqual([103.5, 108])
+    expect(takesUp(of(high(place(measured, 'u', 'hvac-register', 60, 3), 107), 'u'))[2]).toEqual([104, 108])
+    expect(takesUp(of(high(place(measured, 'u', 'outlet', 60, 3), 0), 'u'))[2]).toEqual([0, 4.5])
+  })
+
   it('stands where its point is with nothing to be on', () => {
     expect(takesUp(of(place(empty, 'u', 'outlet', 0, 0), 'u'))[2]).toEqual([41.75, 46.25])
   })
@@ -329,6 +352,10 @@ describe('Utility Points', () => {
     expect(of(register, 'u')[0].wallId).toBeUndefined()
     expect(takesUp(of(place(measured, 'u', 'hvac-register', 60, 1), 'u'))[1]).toEqual([2.25, 6.25]) // clear of the Wall
     for (const [x, y] of [[238, 60], [270, 40]]) expect(takesUp(of(place(measured, 'u', 'hvac-register', x, y), 'u'))[0][1], `${x}"`).toBe(x === 238 ? 237.75 : 272)
+    for (const x of [3, 6]) {
+      const [across, down] = takesUp(of(place(measured, 'u', 'hvac-register', x, 3), 'u')) // in the corner, clear of both Walls
+      expect(Math.min(across[0], down[0]), `${x}"`).toBeGreaterThanOrEqual(2.25)
+    }
     const past = place(drawWall(empty, 'w', at(0, 0), at(50, 0)), 'u', 'hvac-register', 70, 20)
     expect(takesUp(of(past, 'u'))[0]).toEqual([65, 75])
   })

@@ -546,7 +546,7 @@ export const ModelHelp = () => (
 
     <p>
       Of the Utility Points you see outlets, switches, lights and HVAC registers, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
-      height you gave it. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor; higher up it is on the nearest Wall.
+      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is.
     </p>
     <p>
       Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings show their returns.

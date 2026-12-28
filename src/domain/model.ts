@@ -5,11 +5,11 @@ import {
   asUsed,
   boxCorner,
   boxName,
-  clearSpan,
   CORNERS,
   frame,
   inside,
   isCasework,
+  isEndPanel,
   isMolding,
   moldingOutline,
   OPENINGS,
@@ -54,7 +54,7 @@ export type Move =
   | { kind: 'slide'; by: Point }
 
 // One piece of a Plan Element or a Space. `opens` is on the pieces of a door or drawer, which move together: a pair of
-// doors is two, each with an id of its own. `wallId` is the Wall it is, or is in, and hides with.
+// doors is two, each with an id of its own. `wallId` is the Wall it is, or is in or on, and hides with.
 export type Solid = {
   id: string
   of: 'floor' | 'wall' | 'opening' | 'countertop' | 'cabinet' | 'appliance' | 'fixture' | 'utility' | 'light'
@@ -71,7 +71,8 @@ const COLORS = { wall: '#e4dfd3', trim: '#f4f3ef', glass: '#bcd7e8', dark: '#2a2
 
 // Everything the model draws. The floors come first, each lying over those before it.
 export function modelSolids(plan: Plan): Solid[] {
-  const { heights } = wallHeights(plan)
+  const high = wallHeights(plan)
+  const { heights } = high
   return [
     ...plan.spaces.map((s) => floor(s.id, s.points, STANDARD.floor)),
     ...plan.flooring.map((f) => floor(f.id, f.points, lookColor(f.material, STANDARD.flooring))),
@@ -90,7 +91,7 @@ export function modelSolids(plan: Plan): Solid[] {
     ...plan.cabinets.flatMap((c) => cabinetSolids(plan, c)),
     ...plan.appliances.flatMap((a) => APPLIANCES[a.kind](parts(a, 'appliance', STANDARD.appliance))),
     ...plan.fixtures.flatMap((f) => FIXTURES[f.kind](parts(f, 'fixture', STANDARD.appliance))),
-    ...plan.utilityPoints.flatMap((u) => utilitySolids(plan, u)),
+    ...plan.utilityPoints.flatMap((u) => utilitySolids(plan, u, high)),
   ]
 }
 
@@ -316,7 +317,7 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
     // An upright disc, and a knob on the front.
     disc: ([along, out]: [number, number], r: number, up: Span, look?: Parameters<typeof loft>[1]) => loft(up.map((u) => ring([along, out, u], r)), look),
     knob: (along: number, up: number, r: number) => loft([d, d + INCH].map((out) => ring([along, out, up], r, r, 90)), { part: 'pull', color: detail }),
-    // A plain front, and a dark panel such as glass or controls set on one.
+    // A plain front, and a panel such as glass or controls set on one, dark unless the front is.
     front: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d], [bottom + gap, top - gap]),
     slab: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d - face / 4], [bottom + gap, top - gap]),
     dark: (along: Span, up: Span) => box(along, [d - face / 4, d], up, { part: 'panel', color: detail }),
@@ -556,29 +557,30 @@ const THICK = INCH / 4 // how far a plate or grille stands out
 
 // Outlets, switches and registers on what is nearest, facing the room, a register at the floor or ceiling lying flat in it,
 // and lights by themselves. Water, drain and gas are not drawn.
-function utilitySolids(plan: Plan, u: UtilityPoint): Solid[] {
+function utilitySolids(plan: Plan, u: UtilityPoint, { heights, usual }: ReturnType<typeof wallHeights>): Solid[] {
   if (u.kind === 'water-supply' || u.kind === 'drain' || u.kind === 'gas') return []
-  const ceiling = spaceAt(plan, u.position)?.ceilingHeight ?? wallHeights(plan).usual
+  const ceiling = spaceAt(plan, u.position)?.ceilingHeight ?? usual
   const top = Math.min(u.height, ceiling)
+  const fixture = (position: Point, angle: number, width: number, depth: number, height: number, bottom: number) =>
+    parts({ id: u.id, position, angle, width, depth, height, elevation: Math.max(0, Math.min(bottom, ceiling - height)) }, u.kind === 'light' ? 'light' : 'utility', COLORS.plate)
   if (u.kind === 'light') {
-    const { across, high } = LIGHT
-    const { w, h, disc } = parts({ id: u.id, position: u.position, angle: 0, width: across, depth: across, height: high, elevation: Math.max(0, top - high) }, 'light', COLORS.plate)
+    const { w, h, disc } = fixture(u.position, 0, LIGHT.across, LIGHT.across, LIGHT.high, top - LIGHT.high)
     return [disc([w / 2, w / 2], 0.4 * w, [0, h], { color: COLORS.lit, lit: true }), disc([w / 2, w / 2], w / 2, [0.3 * h, 0.8 * h])]
   }
-  const register = u.kind === 'hvac-register'
-  const { long, high } = register ? REGISTER : PLATE
-  const on = nearestFace(plan, u, long)
-  if (register && (top === 0 || top === ceiling)) {
-    const position = on ? unframe(u.position, on.angle, 0, on.push) : u.position
-    const { w, d, h, box } = parts({ id: u.id, position, angle: on?.angle ?? 0, width: long, depth: high, height: THICK, elevation: Math.max(0, top - THICK) }, 'utility', COLORS.plate)
-    return [box([0, w], [0, d], [0.2 * h, 0.8 * h]), ...slots(w).map((along) => box(along, [0.15 * d, 0.85 * d], [0, h], { part: 'panel', color: COLORS.dark }))]
+  const { long, high } = u.kind === 'hvac-register' ? REGISTER : PLATE
+  const up: Span = [top - high / 2, top + high / 2]
+  const on = nearestFace(plan, u, heights, long, up)
+  const angle = on?.angle ?? 0
+  const slot = { part: 'panel', color: COLORS.dark } as const
+  if (u.kind === 'hvac-register' && (top === 0 || top === ceiling)) {
+    const { w, d, h, box } = fixture(clearOfWalls(plan, u.position, angle, long, high), angle, long, high, THICK, top - THICK)
+    return [box([0, w], [0, d], [0.2 * h, 0.8 * h]), ...slots(w).map((along) => box(along, [0.15 * d, 0.85 * d], [0, h], slot))]
   }
-  const position = on ? unframe(on.at, on.angle, 0, THICK / 2) : u.position
-  const { w, d, h, box } = parts({ id: u.id, position, angle: on?.angle ?? 0, width: long, depth: THICK, height: high, elevation: Math.max(0, top - high / 2) }, 'utility', COLORS.plate)
+  const { w, d, h, box } = fixture(on ? unframe(on.at, angle, 0, THICK / 2) : u.position, angle, long, THICK, high, up[0])
   const raised = (along: Span, up: Span, look: Parameters<typeof box>[3]) => box(along, [0.8 * d, d], up, look)
   return [
     box([0, w], [0, 0.8 * d], [0, h]),
-    ...(register ? slots(w).map((along) => raised(along, [0.15 * h, 0.85 * h], { part: 'panel', color: COLORS.dark }))
+    ...(u.kind === 'hvac-register' ? slots(w).map((along) => raised(along, [0.15 * h, 0.85 * h], slot))
       : u.kind === 'outlet' ? [[0.14, 0.45], [0.55, 0.86]].map(([from, to]) => raised([0.25 * w, 0.75 * w], [from * h, to * h], { color: COLORS.socket }))
       : [raised([0.32 * w, 0.68 * w], [0.22 * h, 0.78 * h], {})]),
   ].map((s) => ({ ...s, ...(on?.wallId && { wallId: on.wallId }) }))
@@ -586,42 +588,77 @@ function utilitySolids(plan: Plan, u: UtilityPoint): Solid[] {
 
 const slots = (w: number) => Array.from({ length: 8 }, (_, i): Span => [(0.08 + 0.11 * i) * w, (0.14 + 0.11 * i) * w])
 
-// The side of a Wall, or the back of a Cabinet, nearest a Utility Point: where on it to put something `long`, which way that
-// faces, and how far to `push` a register lying at the point so that it clears the Wall. A Wall with a room on one side only
-// has it there, though the point is in the Wall or just past it. The back of a Cabinet counts only where it shows.
-function nearestFace(plan: Plan, u: UtilityPoint, long: number): { at: Point; angle: number; push: number; wallId?: string } | undefined {
-  const { heights } = wallHeights(plan)
-  const beyond = (v: number, [from, to]: Span) => Math.max(from - v, v - to, 0)
-  const fit = (along: number, [from, to]: Span) => (to - from < long ? (from + to) / 2 : Math.max(from + long / 2, Math.min(to - long / 2, along)))
+const beyond = (v: number, [from, to]: Span) => Math.max(from - v, v - to, 0)
+
+// The side of a Wall that something `across` it goes on: where the room is, if there is one on one side only and it is in the
+// Wall or just past it, or else the side it is on.
+function sideFor(plan: Plan, w: Wall, across: number): 1 | -1 {
+  const sides = roomSides(plan, w)
+  const near = Math.abs(across) < w.thickness / 2 + REACH
+  return (near && sides.length === 1 && sides[0]) || (across < 0 ? -1 : 1)
+}
+
+const wallCorners = (w: Wall) => ([[0, -1], [1, -1], [1, 1], [0, 1]] as const).map(([i, j]) => wallPoint(w, i * w.length, (j * w.thickness) / 2))
+
+// The side of a Wall, or the back of a Cabinet, nearest a Utility Point: where on it to put something `long`, taking up `up`,
+// and which way that faces. On a Wall it is clear of the Openings and of the Walls that meet it. The back of a Cabinet
+// counts only where it shows, and may have an End Panel on it.
+function nearestFace(plan: Plan, u: UtilityPoint, heights: Map<string, number>, long: number, up: Span): { at: Point; angle: number; wallId?: string } | undefined {
+  // The place nearest `along` that is within a length and clear of what is `taken` of it, or as good as can be.
+  const fit = (along: number, length: Span, taken: Span[] = []) => {
+    const [from, to] = [length[0] + long / 2, length[1] - long / 2]
+    if (from > to) return (from + to) / 2
+    const best = Math.max(from, Math.min(to, along))
+    const free = [best, ...taken.flatMap(([a, b]) => [a - long / 2, b + long / 2])]
+      .filter((at) => at >= from && at <= to && taken.every(([a, b]) => at + long / 2 <= a + 0.01 || at - long / 2 >= b - 0.01))
+    return free.length ? free.reduce((a, b) => (Math.abs(b - along) < Math.abs(a - along) ? b : a)) : best
+  }
   const walls = plan.walls.map((w) => {
     const { along, across } = frame(w.start, w.angle, u.position)
-    const { start, end } = clearSpan(plan, w)
-    const sides = roomSides(plan, w)
     const half = w.thickness / 2
-    const near = Math.abs(across) < half + REACH
-    const side = (near && sides.length === 1 && sides[0]) || Math.sign(across) || 1
-    const clear = half + REGISTER.high / 2
+    const side = sideFor(plan, w, across)
+    const openings = plan.openings.filter((o) => o.wallId === w.id && o.sillHeight < up[1] && o.sillHeight + o.height > up[0]).map((o): Span => [o.offset, o.offset + o.width])
+    const meeting = plan.walls.filter((o) => o !== w).flatMap((o): Span[] => {
+      // Where the sides of the other Wall cross a line just off this face.
+      const corners = wallCorners(o).map((q) => frame(w.start, w.angle, q)).map((q) => ({ along: q.along, off: side * q.across - half - THICK }))
+      const crossed = corners.flatMap((a, i) => {
+        const b = corners[(i + 1) % 4]
+        return a.off * b.off < 0 ? [a.along + (a.off / (a.off - b.off)) * (b.along - a.along)] : []
+      })
+      return crossed.length ? [[Math.min(...crossed), Math.max(...crossed)]] : []
+    })
     return {
-      at: wallPoint(w, fit(along, [start, end]), side * half), angle: side > 0 ? w.angle : w.angle + 180, push: Math.abs(across) < clear ? clear - side * across : 0, wallId: w.id,
-      off: Math.hypot(beyond(along, [0, w.length]), beyond(across, [-half, half]), beyond(u.height, [0, heights.get(w.id)!])),
+      at: wallPoint(w, fit(along, [0, w.length], [...openings, ...meeting]), side * half), angle: side > 0 ? w.angle : w.angle + 180, wallId: w.id,
+      distance: Math.hypot(beyond(along, [0, w.length]), beyond(across, [-half, half]), beyond(u.height, [0, heights.get(w.id)!])),
     }
   })
   const backs = plan.cabinets.filter((c) => isCasework(c.kind)).flatMap((c) => {
     const { along, across } = frame(c.position, c.angle, u.position)
     const [half, back] = [c.width / 2, -c.depth / 2]
     const a = fit(along, [-half, half])
-    const behind = [
-      ...plan.walls.map((w) => ([[0, -1], [1, -1], [1, 1], [0, 1]] as const).map(([i, j]) => wallPoint(w, i * w.length, (j * w.thickness) / 2))),
-      ...[...plan.cabinets.filter((o) => o !== c && isCasework(o.kind)), ...plan.appliances].filter((o) => o.elevation < topOfBox(c) && topOfBox(o) > c.elevation).map((o) => CORNERS.map((k) => boxCorner(o, k))),
-    ]
-    if ([1, 3, 5].some((n) => behind.some((area) => inside(area, unframe(c.position, c.angle, a, back - n * INCH))))) return []
+    const behind = (by: number) => unframe(c.position, c.angle, a, back - by * INCH)
+    const beside = [...plan.cabinets.filter((o) => o !== c && !isMolding(o.kind)), ...plan.appliances].filter((o) => o.elevation < topOfBox(c) && topOfBox(o) > c.elevation)
+    const areas = (panels: boolean) => beside.filter((o) => isEndPanel(o.kind) === panels).map((o) => CORNERS.map((k) => boxCorner(o, k)))
+    const hidden = [...plan.walls.map(wallCorners), ...areas(false)]
+    if ([1, 3, 5].some((by) => hidden.some((area) => inside(area, behind(by))))) return []
+    const panels = areas(true).filter((area) => inside(area, behind(0.25))).flat().map((q) => frame(c.position, c.angle, q).across)
     return [{
-      at: unframe(c.position, c.angle, a, back), angle: c.angle + 180, push: 0,
-      off: Math.hypot(beyond(along, [-half, half]), across - back, beyond(u.height, [c.elevation, topOfBox(c)])),
+      at: unframe(c.position, c.angle, a, Math.min(back, ...panels)), angle: c.angle + 180,
+      distance: Math.hypot(beyond(along, [-half, half]), across - back, beyond(u.height, [c.elevation, topOfBox(c)])),
     }]
   })
-  return [...walls, ...backs].reduce<((typeof walls)[number] | (typeof backs)[number]) | undefined>((a, b) => (a && a.off <= b.off ? a : b), undefined)
+  return [...walls, ...backs].reduce<((typeof walls)[number] | (typeof backs)[number]) | undefined>((a, b) => (a && a.distance <= b.distance ? a : b), undefined)
 }
+
+// Where something lying flat at a place has its middle once it is moved out of the Walls.
+const clearOfWalls = (plan: Plan, at: Point, angle: number, long: number, deep: number): Point =>
+  plan.walls.reduce((p, w) => {
+    const { along, across } = frame(w.start, w.angle, p)
+    const turn = ((angle - w.angle) * Math.PI) / 180
+    const clear = (w.thickness + long * Math.abs(Math.sin(turn)) + deep * Math.abs(Math.cos(turn))) / 2
+    if (along < 0 || along > w.length || Math.abs(across) >= clear) return p
+    return unframe(p, w.angle, 0, sideFor(plan, w, across) * clear - across)
+  }, at)
 
 // What the model says of an item when it is clicked: its name as the plan has it, or its kind, and its size.
 export function itemLine(plan: Plan, id: string): string | undefined {
