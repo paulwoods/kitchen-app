@@ -146,6 +146,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .palette button { display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 8px; min-height: 28px; font-size: 13px; cursor: grab; }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
+.front-rows { min-width: 0; margin: 0 0 12px; padding: 8px; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.front-rows select { width: 100%; }
+.front-rows [role='group'] { margin-bottom: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.front-rows p { margin: 0 0 8px; color: var(--ink-soft); }
 .wall.load-bearing:where(:not(.selected)) { stroke: var(--plan-load-bearing); } /* :where, so a Change Kind still wins */
 .short-wall { stroke: var(--sheet); stroke-opacity: 0.7; fill: none; pointer-events: none; }
 .select .wall, .select .opening, .select .box { cursor: move; }

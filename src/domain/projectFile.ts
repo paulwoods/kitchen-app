@@ -1,3 +1,4 @@
+import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { createProject, DOOR_DEFAULTS, DOOR_TYPES, type Plan, type ProjectDocument } from './project.ts'
 
 // A Project document as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
@@ -34,15 +35,20 @@ const withDefaults = (p: Plan): Plan => {
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's, which the drawing depends on); check deeper if damaged files ever get through.
+// door's and a Front's, which the drawing depends on); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isList = (v: unknown) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.id === 'string')
 const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
 const oneOf = (...all: unknown[]) => (v: unknown) => all.includes(v)
 const isOpening = (o: Json) => o.kind !== 'door' || (optional(o.doorType, oneOf(...Object.keys(DOOR_TYPES))) && optional(o.hinge, oneOf('start', 'end')) && optional(o.side, oneOf(1, -1)))
+const isRow = (r: unknown, i: number, all: unknown[]) =>
+  isObject(r) && Object.hasOwn(ROW_KINDS, r.kind as string) &&
+  optional(r.glass, (v) => v === true && isDoorRow(r.kind as RowKind)) && optional(r.hinge, (v) => v === 'right' && r.kind === 'door') &&
+  (i === all.length - 1 ? r.height === undefined : Number.isInteger(r.height) && (r.height as number) >= 0)
+const isCabinet = (c: Json) => optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
 const isPlan = (v: unknown) =>
-  isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening))
+  isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet))
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&

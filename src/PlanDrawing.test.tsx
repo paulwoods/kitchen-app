@@ -1,3 +1,4 @@
+import { setFrontLayout } from './domain/fronts.ts'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
@@ -93,6 +94,11 @@ it('tells a Finished Side ticked or unticked in words', () => {
   expect(list(editPlan(room, 'proposed', (p) => setFinishedSide(p, 'i', 'finishedLeft', true)))).toContain('<li>finished left side: no → yes</li>')
   const was = editPlan(room, 'existing', (p) => setFinishedSide(p, 'i', 'finishedRight', true))
   expect(list(editPlan(was, 'proposed', (p) => setFinishedSide(p, 'i', 'finishedRight', false)))).toContain('<li>finished right side: yes → no</li>')
+})
+
+it("tells a Cabinet's Front in words", () => {
+  const list = renderToStaticMarkup(<ChangeList project={editPlan(room, 'proposed', (p) => setFrontLayout(p, 'i', 'drawers-3'))} />)
+  expect(list).toContain('<li>front: drawer over doors → 3 drawers</li>')
 })
 
 // A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.

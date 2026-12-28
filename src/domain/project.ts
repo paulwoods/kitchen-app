@@ -1,6 +1,7 @@
 import { INCH, formatLength } from './length.ts'
 import type { Payment } from './budget.ts'
 import type { CabinetLine } from './cabinetLines.ts'
+import type { StoredRow } from './fronts.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
@@ -55,8 +56,9 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
 // `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
+// `front` is its Front once one is set that isn't the usual one; absent, it has the usual one.
 // `returnLeft` and `returnRight` are how far a molding's Returns run back from the fronts of the Cabinets; absent for none.
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; returnLeft?: number; returnRight?: number }
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; returnLeft?: number; returnRight?: number }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture

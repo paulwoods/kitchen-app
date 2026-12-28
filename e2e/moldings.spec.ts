@@ -28,6 +28,7 @@ test('moldings fit the row they are dropped on, take Returns, and are fitted aga
   await place(page, 'Riser molding', 2000, 1500)
   for (const [label, value] of [['Width', '60"'], ['Depth', '3/4"'], ['Height', '3"'], ['Height off floor', '84"']]) await expect(field(page, label)).toHaveValue(value)
   await expect(page.getByLabel(/^Finished (left|right) side$/)).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Front' })).toHaveCount(0)
   await place(page, 'Crown molding', 2480, 1500)
   await expect(field(page, 'Width')).toHaveValue('60"')
   await expect(field(page, 'Height off floor')).toHaveValue('87"') // on the riser

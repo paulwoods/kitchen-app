@@ -1,3 +1,4 @@
+import { frontRows, isUnder, toeKick } from './fronts.ts'
 import { FOOT, INCH, formatLength } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import {
@@ -259,15 +260,15 @@ function parts(b: Box, of: Solid['of'], standard: string) {
     front: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d], [bottom + gap, top - gap]),
     slab: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d - face / 4], [bottom + gap, top - gap]),
     dark: (along: Span, up: Span) => box(along, [d - face / 4, d], up, { color: COLORS.dark }),
-    // A door with a frame of rails round a panel set back.
-    panelled: ([left, right]: Span, [low, high]: Span) => {
+    // A door with a frame of rails round a panel set back, or round glass; or only a thin frame, round an `open` shelf.
+    panelled: ([left, right]: Span, [low, high]: Span, panel: 'solid' | 'glass' | 'open' = 'solid') => {
       const [l, r, bottom, top] = [left + gap, right - gap, low + gap, high - gap]
-      const rail = Math.min(2.25 * INCH, (r - l) / 4, (top - bottom) / 4)
+      const rail = Math.min(panel === 'open' ? BOARD : 2.25 * INCH, (r - l) / 4, (top - bottom) / 4)
       const out: Span = [d - face, d]
       return [
         box([l, l + rail], out, [bottom, top]), box([r - rail, r], out, [bottom, top]),
         box([l + rail, r - rail], out, [bottom, bottom + rail]), box([l + rail, r - rail], out, [top - rail, top]),
-        box([l + rail, r - rail], [d - face, d - face / 3], [bottom + rail, top - rail]),
+        ...(panel === 'open' ? [] : [box([l + rail, r - rail], [d - face, d - face / 3], [bottom + rail, top - rail], panel === 'glass' ? { color: COLORS.glass, glass: true } : {})]),
       ]
     },
     // A handle, centered at a place on the front and standing out from it: `long` one way and thin the other.
@@ -287,48 +288,27 @@ function parts(b: Box, of: Solid['of'], standard: string) {
   }
 }
 
-// A Front's rows, from top to bottom; together they are as high as the Cabinet, its toe kick included.
-export type FrontRow = { kind: 'drawer' | 'false' | 'door' | 'doors'; height: number }
-const DRAWER = 6 * INCH
-const TALL_SPLIT = 54 * INCH // off the floor
-const SINGLE_DOOR = 24 * INCH // the widest
-
-// The usual Front of a Cabinet for its kind and width, and for a sink or cooktop over it. End Panels and Moldings have none.
-export function frontRows(plan: Plan, c: Cabinet): FrontRow[] {
-  if (!isCasework(c.kind)) return []
-  const doors = (height: number): FrontRow => ({ kind: c.width > SINGLE_DOOR ? 'doors' : 'door', height })
-  if (c.kind === 'wall-cabinet') return [doors(c.height)]
-  if (c.kind === 'tall-cabinet') {
-    const upper = topOfBox(c) - TALL_SPLIT
-    return upper > 0 && upper < c.height ? [doors(upper), doors(c.height - upper)] : [doors(c.height)]
-  }
-  const top: FrontRow = { kind: over(plan, c, ['sink', 'cooktop']) ? 'false' : 'drawer', height: Math.min(DRAWER, c.height) }
-  return c.height > DRAWER ? [top, doors(c.height - DRAWER)] : [top]
-}
-
-// Whether one of these is over a Cabinet: by more than 3" each way, as one over the Cabinet beside it may reach a little past.
-function over(plan: Plan, c: Cabinet, kinds: Box['kind'][]): boolean {
-  return [...plan.appliances, ...plan.fixtures].filter((b) => kinds.includes(b.kind)).some((b) => {
-    const corners = CORNERS.map((k) => frame(c.position, c.angle, boxCorner(b, k)))
-    const shared = (values: number[], size: number) => Math.min(size / 2, Math.max(...values)) - Math.max(-size / 2, Math.min(...values)) > Math.min(3 * INCH, size / 2)
-    return shared(corners.map((q) => q.along), c.width) && shared(corners.map((q) => q.across), c.depth)
-  })
-}
-
 const PULL = 6 * INCH
+const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   const p = parts(c, 'cabinet', STANDARD.cabinet)
   const { w, d, h, face } = p
   if (isMolding(c.kind)) return [{ id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'prism', points: moldingOutline(c), up: [c.elevation, topOfBox(c)] } }]
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
-  const kick = c.kind !== 'wall-cabinet' && c.elevation === 0 ? Math.min(4 * INCH, h / 4) : 0
+  const kick = toeKick(c)
+  const overSink = isUnder(plan, c, ['sink'])
   const body: Span = [0, d - face]
   let top = h
-  const fronts = frontRows(plan, c).flatMap((row) => {
+  const rows = frontRows(plan, c).map((row) => {
     const up: Span = [Math.max(top - row.height, kick), top]
     top -= row.height
-    if (up[1] - up[0] < INCH / 2) return [] // nothing of it shows above the toe kick
+    return { ...row, up, open: row.kind === 'shelf' || !!row.glass }
+  }).filter(({ up }) => up[1] - up[0] >= INCH / 2) // or nothing of it shows above the toe kick
+  const fronts = rows.flatMap((row) => {
+    const { up } = row
+    if (row.kind === 'shelf') return p.panelled([0, w], up, 'open')
+    const panel = row.glass ? 'glass' : 'solid'
     const middle = (up[0] + up[1]) / 2
     if (row.kind === 'false') return [p.front([0, w], up)]
     if (row.kind === 'drawer') return [p.front([0, w], up), p.pull(w / 2, middle, 'level', Math.min(PULL, w / 2))]
@@ -336,11 +316,24 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
     const inset = Math.min(1.25 * INCH, w / 8)
     // Within reach: near the top of a low door, and the bottom of a high one.
     const at = c.elevation + middle < 48 * INCH ? up[1] - inset - long / 2 : up[0] + inset + long / 2
-    if (row.kind === 'door') return [...p.panelled([0, w], up), p.pull(w - inset, at, 'upright', long)]
-    return [...p.panelled([0, w / 2], up), ...p.panelled([w / 2, w], up), p.pull(w / 2 - inset, at, 'upright', long), p.pull(w / 2 + inset, at, 'upright', long)]
+    if (row.kind === 'door') return [...p.panelled([0, w], up, panel), p.pull(row.hinge === 'right' ? inset : w - inset, at, 'upright', long)]
+    return [...p.panelled([0, w / 2], up, panel), ...p.panelled([w / 2, w], up, panel), p.pull(w / 2 - inset, at, 'upright', long), p.pull(w / 2 + inset, at, 'upright', long)]
   })
+  // Hollow where a row can be seen into: sides, a back, a shelf where one row meets the next, and a board behind each other row.
+  const hollow = () => {
+    const t = Math.min(BOARD, w / 4, body[1] / 4, (h - kick) / 4)
+    const inner: Span = [t, w - t]
+    const closed = rows.filter((r) => !r.open)
+    return [
+      p.box([0, t], body, [kick, h]), p.box([w - t, w], body, [kick, h]), p.box(inner, [0, t], [kick, h]),
+      p.box(inner, [t, body[1]], [kick, kick + t]), ...(overSink ? [] : [p.box(inner, [t, body[1]], [h - t, h])]),
+      ...(overSink ? [] : rows.slice(1)).map(({ up }) => p.box(inner, [t, body[1] - t], [Math.max(kick, up[1] - t / 2), up[1] + t / 2])),
+      ...closed.map(({ up }) => p.box(inner, [body[1] - t, body[1]], up)),
+    ]
+  }
+  const carcass = rows.some((r) => r.open) ? hollow() : overSink ? p.openTop(body, [kick, h], BOARD) : [p.box([0, w], body, [kick, h])]
   return [
-    ...(over(plan, c, ['sink']) ? p.openTop(body, [kick, h], 0.75 * INCH) : [p.box([0, w], body, [kick, h])]), // open, so the basin shows
+    ...carcass, // open at the top under a sink, so the basin shows
     ...(kick ? [p.box([0, w], [0, d - face - Math.min(3 * INCH, d / 4)], [0, kick], { part: 'toe-kick', color: COLORS.toeKick })] : []),
     ...fronts,
   ]

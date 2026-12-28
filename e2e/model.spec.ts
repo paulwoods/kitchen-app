@@ -122,6 +122,22 @@ test('it shows the kitchen from the back too, and without its Appliances', async
   await expect(canvas(page)).toHaveScreenshot('model-from-the-back.png')
 })
 
+test('it draws the Fronts as set, glass and open shelves included', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    const fronts = {
+      drawers: [{ kind: 'drawer', height: 96 }, { kind: 'drawer', height: 196 }, { kind: 'drawer' }],
+      hinged: [{ kind: 'false', height: 96 }, { kind: 'door', hinge: 'right' }],
+      glass: [{ kind: 'doors', glass: true }],
+      shelves: [{ kind: 'drawer', height: 96 }, { kind: 'shelf', height: 196 }, { kind: 'shelf' }],
+    }
+    for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0
+    p.cabinets = Object.entries(fronts).map(([id, front], i) => ({ id, kind: 'base-cabinet', position: { x: i * 480, y: 0 }, angle: 0, width: 480, depth: 384, height: 552, elevation: 0, front }))
+  })
+  await openModel(page, projectId)
+  await type(page, 'Down', '15')
+  await expect(canvas(page)).toHaveScreenshot('model-fronts.png')
+})
+
 test('it says when no Ceiling Height is measured, and stops once one is', async ({ page, projectId, request }) => {
   const note = page.getByText("Ceiling Height not measured: Walls drawn 8' high")
   await openModel(page, projectId)

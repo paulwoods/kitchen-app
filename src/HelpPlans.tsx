@@ -190,7 +190,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has <b>Left return</b>, <b>Right return</b> and <b>Fit to cabinets</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#front">Front</a> (not an End Panel or molding), and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has <b>Left return</b>, <b>Right return</b> and <b>Fit to cabinets</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -281,6 +281,24 @@ export const ExistingHelp = () => (
       facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark them. If the Cabinet is one to buy, <To screen="cabinets" /> lists them under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
     <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>
+
+    <h3 id="front">Set a Cabinet's Front</h3>
+    <p>
+      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="3d-model" /> does. Until you set one, a Cabinet has the usual Front for its kind
+      and width, with a false front under a sink or cooktop. Base, Wall and Tall Cabinets and Islands have one; End Panels and moldings don't.
+    </p>
+    <ol>
+      <li>Click the Cabinet. In its panel, under <b>Front</b>, choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
+      <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b> or <b>Open shelf</b>. <b>Row 1</b> is the top one.</li>
+      <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
+      <li>Type a row's <b>height</b>. The last row has none to type: it takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
+      <li><b>Add row</b> splits the last row in two. <b>Remove row</b> gives a row's height to the last one.</li>
+    </ol>
+    <p>
+      A height that leaves no room for the last row is outlined in red and not saved, and <b>Add row</b> is greyed out when there is no room for one. If you make the Cabinet too short for its rows, they all shrink to fit. To go back, choose <b>Usual</b> under <b>Front Layout</b>;
+      choosing the layout that is the usual one does the same.
+    </p>
+    <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”, and changing it after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet. A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</Note>
 
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
@@ -396,7 +414,7 @@ export const ProposedHelp = () => (
         <tr><th scope="row">Add</th><td>Placed or drew something that isn't there today.</td></tr>
         <tr><th scope="row">Remove</th><td>Deleted something that is there today.</td></tr>
         <tr><th scope="row">Relocate</th><td>Moved something to another place, or turned it.</td></tr>
-        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size, finish or Finished Sides. The old and new values are listed below it.</td></tr>
+        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size, finish, Finished Sides or Front. The old and new values are listed below it.</td></tr>
         <tr><th scope="row">Replace</th><td>Swapped something for a new one, with the Replace button.</td></tr>
       </tbody>
     </table>
@@ -513,7 +531,7 @@ export const ModelHelp = () => (
       drawn 8' high”</b>. Type the Ceiling Height of the Space on the <To screen="proposed" /> to put it right.
     </p>
     <p>
-      Each Cabinet has the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
+      Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
       granite: “Painted navy blue” is navy. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
     </p>
 

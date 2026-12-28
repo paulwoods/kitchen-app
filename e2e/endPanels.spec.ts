@@ -28,6 +28,7 @@ test('each End Panel is placed from the palette, sized in its panel, and listed 
     await place(page, name, 1800 + 300 * i, 1400)
     await expect(field(page, 'Width')).toHaveValue('3/4"')
     await expect(page.getByLabel(/^Finished (left|right) side$/)).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Front' })).toHaveCount(0)
     for (const label of ['Depth', 'Height', 'Height off floor', 'Finish', 'Name', 'Cabinet Code', 'Notes']) await expect(field(page, label)).toBeEditable()
   }
   await field(page, 'Height').fill('90')

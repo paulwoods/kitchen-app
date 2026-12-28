@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
-import { bounds, ceilingNote, fitAway, frontRows, hiddenWalls, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
+import { bounds, ceilingNote, fitAway, hiddenWalls, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
 import { createProject, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxFinish, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
@@ -204,6 +205,23 @@ describe('where things stand', () => {
   it('hinges a single door on the left, as you stand facing it, so its pull is on the right', () => {
     const p = setBoxSize(place(empty, 'c', 'wall-cabinet', 0, 0), 'c', { width: 18 * INCH })
     expect(takesUp(of(p, 'c').filter((s) => s.part === 'pull'))[0][0]).toBeGreaterThan(4)
+  })
+
+  it('hinges it on the right when its Front says so, its pull on the left', () => {
+    const p = setFrontRow(setBoxSize(place(empty, 'c', 'wall-cabinet', 0, 0), 'c', { width: 18 * INCH }), 'c', 0, { hinge: 'right' })
+    expect(takesUp(of(p, 'c').filter((s) => s.part === 'pull'))[0][1]).toBeLessThan(-4)
+  })
+
+  it('draws the Front as set: a pull for each drawer and door, glass to see through, and open shelves with neither', () => {
+    const c = setBoxSize(place(empty, 'c', 'base-cabinet', 0, 0), 'c', { width: 30 * INCH })
+    const drawn = (p: Plan) => [of(p, 'c').filter((s) => s.part === 'pull').length, of(p, 'c').filter((s) => s.glass).length]
+    expect(drawn(setFrontLayout(c, 'c', 'drawers-4'))).toEqual([4, 0])
+    expect(drawn(setFrontLayout(c, 'c', 'glass'))).toEqual([2, 2])
+    expect(drawn(setFrontLayout(c, 'c', 'shelves'))).toEqual([0, 0])
+    // Whether something other than glass is in the way 6" in from the front, 20" off the floor.
+    const filled = (p: Plan) => of(p, 'c').some(({ shape: s, glass }) => !glass && s.kind === 'box' && [[s.along, 0], [s.across, 6], [s.up, 20]].every(([span, v]) => (span as number[])[0] <= (v as number) * INCH && (v as number) * INCH <= (span as number[])[1]))
+    expect([filled(c), filled(setFrontLayout(c, 'c', 'glass')), filled(setFrontLayout(c, 'c', 'shelves'))]).toEqual([true, false, false])
+    for (const layout of ['glass', 'shelves'] as const) expect(takesUp(noPulls(of(setFrontLayout(c, 'c', layout), 'c')))).toEqual(takesUp(noPulls(of(c, 'c'))))
   })
 
   it('lays a Countertop with its top at its height, open over a sink, whether inside it or out past its edge', () => {

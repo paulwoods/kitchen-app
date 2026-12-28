@@ -1,3 +1,4 @@
+import { frontDifference } from './fronts.ts'
 import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
@@ -5,7 +6,7 @@ export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
 // What a Change is to: a Plan Element or, the one exception, the ceiling of the Space `elementId` names.
 export type ChangedKind = PlanElementKind | 'ceiling'
 // One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined. A door's
-// are told in words: its type by name, its direction as it looks on the plan, e.g. from "left" to "right".
+// are told in words: its type by name, its direction as it looks on the plan, e.g. from "left" to "right"; so is a Front.
 export type Difference = { property: string; before?: string | number | boolean; after?: string | number | boolean }
 // `id` is stable across recomputation, so Tasks and Purchases can be keyed by it later. `space` names the Space it
 // falls in: where a Remove stood in the Existing Plan, where any other Change stands in the Proposed Plan. A Replace
@@ -106,6 +107,17 @@ function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: str
   })
 }
 
+// A Cabinet's differences, its Front's in words, and only if it isn't what it was.
+function cabinetDifferences(diffs: Difference[], before: Plan, after: Plan, id: string): Difference[] {
+  const [was, now] = [before, after].map((p) => p.cabinets.find((c) => c.id === id))
+  if (!was || !now) return diffs
+  return diffs.flatMap((d) => {
+    if (d.property !== 'front') return [d]
+    const words = frontDifference(before, was, after, now)
+    return words ? [{ property: 'front', ...words }] : []
+  })
+}
+
 // A Space whose Ceiling Height differs is a Modify, in that Space itself, only when both plans give one: until it is
 // measured it is unknown. Nothing else about a Space is ever a Change.
 const ceilingChanges = (before: Plan, after: Plan): Change[] =>
@@ -134,7 +146,7 @@ export function changes(doc: ProjectDocument): Change[] {
     ...before.flatMap((e) => {
       const now = after.get(e.id)
       if (!now) return replaced.has(e.id) ? [] : [change('remove', e)]
-      const diffs = doorDifferences(differences(e, now), doc.existingPlan, proposed, e.id)
+      const diffs = cabinetDifferences(doorDifferences(differences(e, now), doc.existingPlan, proposed, e.id), doc.existingPlan, proposed, e.id)
       // A resized Countertop's corners move with its Sides: it is also a Relocate only if it was dragged.
       const resized = diffs.some((d) => d.property.startsWith(SIDE))
       const relocated = now.at !== e.at && (!resized || now.movedBy !== e.movedBy)

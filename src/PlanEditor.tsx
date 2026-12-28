@@ -4,6 +4,7 @@ import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
+import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
@@ -72,6 +73,7 @@ import {
   tooTall,
   tooTallForWall,
   type Box,
+  type Cabinet,
   type ElementKind,
   type OpeningKind,
   type Point,
@@ -497,6 +499,55 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const textField = (label: string, value: string, set: (t: string) => ProjectDocument, { hint, multiline }: { hint?: string; multiline?: boolean } = {}) => (
     <Field key={`${selected}-${label}-${value}`} label={label} value={value} hint={hint} multiline={multiline} reportUnsaved={reportUnsaved} commit={(t) => t.trim() === value || apply(set(t))} />
   )
+  // A Cabinet's Front: a Front Layout to fill in its rows, then each row from the top.
+  const frontFields = (c: Cabinet) => {
+    const rows = frontRows(plan, c)
+    const last = rows.length - 1
+    return (
+      <fieldset className="front-rows">
+        <legend>Front</legend>
+        <label>
+          Front Layout
+          <select value={c.front ? (frontLayout(plan, c) ?? 'rows') : ''} onChange={(e) => record(edit(setFrontLayout, c.id, (e.target.value || undefined) as FrontLayout | undefined))}>
+            <option value="">Usual: {frontWords(plan, { ...c, front: undefined })}</option>
+            {c.front && !frontLayout(plan, c) && <option value="rows" disabled>As set below</option>}
+            {Object.entries(FRONT_LAYOUTS).map(([layout, { label }]) => <option key={layout} value={layout}>{label}</option>)}
+          </select>
+        </label>
+        {rows.map((r, i) => {
+          const name = `Row ${i + 1}`
+          return (
+            <div key={i} role="group" aria-label={name}>
+              <label>
+                {name}
+                <select value={r.kind} onChange={(e) => record(edit(setFrontRow, c.id, i, { kind: e.target.value as RowKind }))}>
+                  {Object.entries(ROW_KINDS).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+                </select>
+              </label>
+              {r.kind === 'door' && (
+                <label>
+                  {name} hinges
+                  <select value={r.hinge ?? 'left'} onChange={(e) => record(edit(setFrontRow, c.id, i, { hinge: e.target.value === 'right' ? 'right' : undefined }))}>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                  </select>
+                </label>
+              )}
+              {isDoorRow(r.kind) && (
+                <label className="check">
+                  <input type="checkbox" checked={!!r.glass} onChange={(e) => record(edit(setFrontRow, c.id, i, { glass: e.target.checked || undefined }))} />
+                  {name} glass
+                </label>
+              )}
+              {i < last ? lengthField(`${name} height`, r.height, (v) => edit(setFrontRow, c.id, i, { height: v })) : <p>{name} height: {formatLength(r.height)}, what is left</p>}
+              {last > 0 && <button onClick={() => record(edit(removeFrontRow, c.id, i))}>Remove row {i + 1}</button>}
+            </div>
+          )
+        })}
+        <button disabled={edit(addFrontRow, c.id) === project} onClick={() => record(edit(addFrontRow, c.id))}>Add row</button>
+      </fieldset>
+    )
+  }
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
   const sideFields = (id: string, points: Point[]) =>
@@ -734,6 +785,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   {side === 'finishedLeft' ? 'Finished left side' : 'Finished right side'}
                 </label>
               ))}
+              {cabinet && isCasework(cabinet.kind) && frontFields(cabinet)}
               {cabinet && isMolding(cabinet.kind) && (
                 <>
                   {optionalLengthField('Left return', cabinet.returnLeft, (v) => edit(setReturn, cabinet.id, 'returnLeft', v), 'None')}

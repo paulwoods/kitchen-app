@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
+import { FRONT_LAYOUTS, ROW_KINDS } from './domain/fronts.ts'
 import { BOXES, DOOR_TYPES, OPENINGS, UTILITIES } from './domain/project.ts'
 import { LISTS } from './filters.ts'
 import { HelpSections } from './HelpSections.tsx'
@@ -46,6 +47,10 @@ it("explains a Cabinet's Notes", () => {
 
 it("explains a Cabinet's Finished Sides, and which side is left", () => {
   for (const words of ['Finished left side', 'Finished right side', 'facing the Cabinet']) expect(text('existing')).toContain(words)
+})
+
+it("explains a Cabinet's Front, with every Front Layout and kind of row", () => {
+  for (const words of ['Front Layout', 'Usual', 'Add row', 'Remove row', 'takes what is left', ...Object.values(FRONT_LAYOUTS).map((l) => l.label), ...Object.values(ROW_KINDS)]) expect(text('existing')).toContain(words)
 })
 
 it('explains how to read names and widths', () => {
