@@ -1,6 +1,6 @@
 import { changes } from './changes.ts'
 import { INCH } from './length.ts'
-import { BOXES, isCasework, isMolding, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
+import { BOXES, isCasework, isMolding, moldingLength, moldingLines, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
 // One company's cabinets in one style. `codes` is the SKU of each Cabinet, by Change id. `prices` is what each SKU costs,
 // in cents, and `links` the address of the company's page for it (absent until the first is typed), so Cabinets with the
@@ -10,7 +10,7 @@ import { BOXES, isCasework, isMolding, proposedPlan, type Cabinet, type CabinetK
 export type LinePrice = { list?: number; sale?: number }
 export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; links?: Record<string, string>; stockLengths?: Record<string, number>; notSupplied: string[] }
 
-// A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length.
+// A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length, its `width` its total length with miters.
 export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string; molding?: true }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
@@ -25,7 +25,7 @@ export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   const cabinets = new Map(proposedPlan(doc).cabinets.map((c) => [c.id, c]))
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
+    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: isMolding(c.kind) ? moldingLength(c) : c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
   })
 }
 
@@ -100,11 +100,28 @@ export function setStockLength(doc: ProjectDocument, lineId: string, changeId: s
   return sku && length > 0 ? updateLine(doc, lineId, (l) => ({ ...l, stockLengths: { ...l.stockLengths, [sku]: length } })) : doc
 }
 
-// How many to buy of the SKU a Cabinet has: one, or for a molding the stock lengths it takes, Returns included. An offcut
-// is never used for another, nor is anything added for miters.
+// The fewest Stock Lengths that `lines` can be cut from. A line that fits is cut in one piece, and offcuts are used for the others;
+// one longer than the Stock Length is joined, of whole lengths and a piece cut like any other.
+function fewestPieces(lines: number[], stock: number): number {
+  const parts = lines.map((l) => l % stock).filter((l) => l > 0).sort((a, b) => b - a)
+  const whole = lines.reduce((sum, l) => sum + Math.floor(l / stock), 0)
+  // The first of `parts` goes on each different offcut in `left` in turn, or on a new length; `best` is the fewest found so far.
+  // ponytail: past 12 pieces each goes on the first offcut that takes it, which may count one too many; search on if that matters.
+  const pack = ([part, ...rest]: number[], left: number[], best: number): number => {
+    if (left.length >= best) return best
+    if (part === undefined) return left.length
+    const fits = [...new Set(left.filter((l) => l >= part))]
+    const tries = [...fits.map((l) => left.with(left.indexOf(l), l - part)), [...left, stock - part]]
+    return (parts.length > 12 ? tries.slice(0, 1) : tries).reduce((least, next) => pack(rest, next, least), best)
+  }
+  return whole + pack(parts, [], Infinity)
+}
+
+// How many to buy of the SKU a Cabinet has: one, or for a molding the Stock Lengths its lines are cut from, miters included.
+// Offcuts are not shared between moldings, nor is anything added for saw cuts.
 export function stockPieces(doc: ProjectDocument, line: CabinetLine, changeId: string): number {
   const c = proposedPlan(doc).cabinets.find((c) => changeId === `add:${c.id}` || changeId === `replace:${c.replaces}`)
-  return c && isMolding(c.kind) ? Math.ceil((c.width + (c.returnLeft ?? 0) + (c.returnRight ?? 0)) / stockLength(line, changeId)) : 1
+  return c && isMolding(c.kind) ? fewestPieces(moldingLines(c).map((l) => l.cut - (l.slanted ? 1 : 0)), stockLength(line, changeId)) : 1
 }
 
 // What a Cabinet would cost to buy, however many of its SKU that takes: at its sale price, or else its list price. Unknown

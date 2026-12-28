@@ -11,7 +11,8 @@ import {
   isCasework,
   isEndPanel,
   isMolding,
-  moldingOutline,
+  moldingLength,
+  moldingRun,
   OPENINGS,
   signedArea,
   spaceAt,
@@ -382,10 +383,9 @@ const PULL = 6 * INCH
 const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
+  if (isMolding(c.kind)) return [molding(c)]
   const p = parts(c, 'cabinet', STANDARD.cabinet)
   const { w, d, h, face } = p
-  if (c.kind === 'crown-molding') return [crown(c, p)]
-  if (isMolding(c.kind)) return [{ id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'prism', points: moldingOutline(c), up: [c.elevation, topOfBox(c)] } }]
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
   const kick = toeKick(c)
   // A sink that reaches down into it: it is open at the top, and shelves and drawer boxes stay below the basin.
@@ -437,17 +437,14 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   ]
 }
 
-// A crown's profile, carried along the fronts and back along its Returns, mitered where it turns: outside those, as its
-// outline on the plan is. It leans out from the Cabinets in a cove, between a flat at the bottom and one at the top.
-function crown(c: Cabinet, { w, d, h, loft }: Parts): Solid {
-  const cove = Array.from({ length: 9 }, (_, i) => (i * Math.PI) / 16).map((t) => [d - (5 / 6) * d * Math.cos(t), h / 6 + (2 / 3) * h * Math.sin(t)])
-  const profile = [[0, h], [0, 0], [d / 6, 0], ...cove, [d, h]]
-  const endOf = (side: -1 | 1, length?: number) => {
-    const end = side < 0 ? 0 : w
-    const corner = profile.map(([out, up]): Place => [end + (length ? side * out : 0), out, up])
-    return length ? [corner.map(([along, , up]): Place => [along, -length, up]), corner] : [corner]
-  }
-  return loft([...endOf(-1, c.returnLeft), ...endOf(1, c.returnRight).reverse()])
+// A molding's profile, carried along its path and mitered where that turns. A riser is a board; a crown leans out from the Cabinets
+// in a cove, between a flat at the bottom and one at the top. Each place on it is part of the way through it, and how high up it is.
+function molding(c: Cabinet): Solid {
+  const cove = Array.from({ length: 9 }, (_, i) => (i * Math.PI) / 16).map((t) => [1 - (5 / 6) * Math.cos(t), 1 / 6 + (2 / 3) * Math.sin(t)])
+  const profile = c.kind === 'crown-molding' ? [[0, 1], [0, 0], [1 / 6, 0], ...cove, [1, 1]] : [[0, 1], [0, 0], [1, 0], [1, 1]]
+  const runs = profile.map(([part, up]) => moldingRun(c, part).map((p): Point3 => ({ ...p, up: c.elevation + up * c.height })))
+  const corners = c.path!.map((_, i) => runs.map((run) => run[i]))
+  return { id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'loft', outlines: c.closed ? [...corners, corners[0]] : corners } }
 }
 
 // Four burners on a flat top, up to `h`.
@@ -664,7 +661,7 @@ const clearOfWalls = (plan: Plan, at: Point, angle: number, long: number, deep: 
 export function itemLine(plan: Plan, id: string): string | undefined {
   const find = <T extends { id: string }>(list: T[]) => list.find((e) => e.id === id)
   const box = find<Box>([...plan.cabinets, ...plan.appliances, ...plan.fixtures])
-  if (box) return `${boxName(box)}: ${formatLength(box.width)} wide, ${formatLength(box.depth)} deep, ${formatLength(box.height)} high`
+  if (box) return `${boxName(box)}: ${isMolding(box.kind) ? `${formatLength(moldingLength(box as Cabinet))} long` : `${formatLength(box.width)} wide`}, ${formatLength(box.depth)} deep, ${formatLength(box.height)} high`
   const opening = find(plan.openings)
   if (opening) return `${OPENINGS[opening.kind].label}: ${formatLength(opening.width)} wide, ${formatLength(opening.height)} high`
   const wall = find(plan.walls)

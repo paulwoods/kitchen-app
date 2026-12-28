@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { centerOf, createProject, placeElement, setBoxSize, setReturn, spotOn, stackedAt, type ElementKind, type Plan, type Point } from './project.ts'
+import { centerOf, createProject, drawMolding, placeElement, setBoxSize, spotOn, stackedAt, type ElementKind, type Plan, type Point } from './project.ts'
 
 const IN = 16
 const EMPTY = createProject('p', 'k').existingPlan
@@ -33,16 +33,21 @@ it('leaves out Walls, Openings, Flooring, Spaces and Utility Points', () => {
   expect(ids(put(plan, 'base', 'base-cabinet'))).toEqual(['base'])
 })
 
-it('goes by how a Cabinet is turned, and by the returns of a molding', () => {
+it('goes by how a Cabinet is turned, and by the lines of a molding', () => {
   const at = { x: AT.x, y: AT.y + 14 * IN } // past the Island's front, until it is turned
   const plan = put(EMPTY, 'i', 'island')
   expect(ids(setBoxSize(plan, 'i', { depth: 24 * IN }), at)).toEqual([])
   expect(ids(setBoxSize(plan, 'i', { depth: 24 * IN, angle: 90 }), at)).toEqual(['i'])
-  const crown = put(EMPTY, 'c', 'crown-molding')
-  const onReturn = { x: AT.x + 49 * IN, y: AT.y - 6 * IN }
-  expect(ids(crown, onReturn)).toEqual([])
-  const returned = setReturn(crown, 'c', 'returnRight', 12 * IN)
-  expect(ids(returned, spotOn(returned, 'c', onReturn))).toEqual(['c'])
+  const corner = { x: AT.x + 48 * IN, y: AT.y }
+  const side = { x: corner.x + 5 * IN, y: AT.y - 6 * IN } // beside the second line, where its grip is
+  const crown = drawMolding(EMPTY, 'c', 'crown-molding', [AT, corner])
+  expect(ids(crown, { ...side, x: corner.x + IN })).toEqual([])
+  const round = drawMolding(EMPTY, 'c', 'crown-molding', [AT, corner, { x: corner.x, y: AT.y - 12 * IN }])
+  expect(ids(round, { ...side, x: corner.x + IN })).toEqual(['c'])
+  expect(ids(round, side)).toEqual([])
+  expect(ids(round, spotOn(round, 'c', side))).toEqual(['c'])
+  const loop = drawMolding(EMPTY, 'c', 'crown-molding', rectangle(AT.x, AT.y, 48 * IN, 24 * IN), true)
+  expect(ids(loop, { x: AT.x + 24 * IN, y: AT.y + 12 * IN })).toEqual([]) // within the loop, but not on it
 })
 
 it('takes a press beside a thin End Panel as one on it, and not on its neighbour', () => {

@@ -31,7 +31,7 @@ Putting a Plan Element removed from the Proposed Plan back as it stands on the E
 _Avoid_: Undelete, undo, revert
 
 **Duplicate**:
-A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own (a Molding's keeps its Returns) and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
+A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
 _Avoid_: Copy (the Proposed Plan starts as one), clone
 
 **Stacked here**:
@@ -70,15 +70,11 @@ A thin finished piece, bought separately, that covers the side of a Cabinet or a
 _Avoid_: Side panel (the plan editor's), decorative panel, skin, gable
 
 **Molding**:
-A long finished piece, bought by the Stock Length, that runs along the top of a row of Wall or Tall Cabinets. A **Riser** stands on the Cabinets, flush with their fronts; a **Crown** starts at the top of the riser, or of the Cabinets if there is none, and projects into the room. It is a Cabinet with a place of its own on the plan, one for each straight stretch, so a corner where two rows meet takes two. It is fitted to its row when placed and whenever the Owner-Builder asks, never by itself, and has no Finished Sides.
+A long finished piece, bought by the Stock Length, that runs along the top of the Wall or Tall Cabinets. A **Riser** stands on the Cabinets, flush with their fronts; a **Crown** starts at the top of the riser, or of the Cabinets if there is none, and projects into the room. It is a Cabinet with a place of its own on the plan: a path of lines the Owner-Builder draws along the fronts, round as many corners as it needs, open or closed into a loop. Its room side is the side of the path away from the Cabinets. Its total length is that of its lines as they are cut, each by its longest edge, miters included. It starts at the height of what is along it when drawn, and after that only the Owner-Builder changes it. Moving all of it is a Relocate; changing its shape, or flipping its room side, is a Modify. It has no Finished Sides.
 _Avoid_: Trim, cornice, filler, light rail
 
-**Return**:
-The part of a Molding that turns the corner at its left or right end and runs back along the Cabinet's side, where that end is exposed. Left and right are as you stand facing the front, as with Finished Sides. It is part of the Molding, given as a length, so changing one is a Modify.
-_Avoid_: Side piece, wrap; returned (a Purchase sent back)
-
 **Stock Length**:
-How long one piece of a Molding is as a company sells it, such as 96". It belongs to the SKU within its Cabinet Line, as its prices do. A Molding takes as many as its length and Returns come to, rounded up for each Molding separately: offcuts are not shared.
+How long one piece of a Molding is as a company sells it, such as 96". It belongs to the SKU within its Cabinet Line, as its prices do. A Molding takes as many as its lines can be cut from: a line that fits is cut in one piece, offcuts are used for its other lines, and only a line longer than the Stock Length is joined. Offcuts are not shared between Moldings, and nothing is added for saw cuts or mistakes.
 _Avoid_: Stick, piece size
 
 **Cabinet Code**:

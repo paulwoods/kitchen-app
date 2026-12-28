@@ -1,5 +1,5 @@
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
-import { createProject, DOOR_DEFAULTS, DOOR_TYPES, type Plan, type ProjectDocument } from './project.ts'
+import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 // A Project document as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
@@ -20,7 +20,36 @@ export function importProject(text: string): ProjectDocument {
 // The Project document itself, with defaults for fields added since it was saved, or throw `damaged`.
 export function checkProject(v: unknown, damaged = 'This Project document is damaged.'): ProjectDocument {
   if (!isProject(v)) throw new Error(damaged)
-  return { ...v, existingPlan: withDefaults(v.existingPlan), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan) }) }
+  return {
+    ...v, existingPlan: withDefaults(v.existingPlan), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan) }),
+    ...(v.taskOverrides && { taskOverrides: withPathsIn(v.taskOverrides, 'doneFor') }), ...(v.purchaseDetails && { purchaseDetails: withPathsIn(v.purchaseDetails, 'orderedFor') }),
+  }
+}
+
+// A molding saved as one straight run about its `position`, with Returns at its ends, as the path it is now: where it was, and the
+// same in every plan it is the same in, so this is no Change.
+type OldMolding = Cabinet & { returnLeft?: number; returnRight?: number }
+function withPath(c: Cabinet): Cabinet {
+  if (!isMolding(c.kind) || c.path) return c
+  const { returnLeft, returnRight, ...m } = c as OldMolding
+  const half = Math.max(1, m.width / 2) // 1/8" at the least, or it would be no line
+  const front = (c.kind === 'crown-molding' ? -m.depth : m.depth) / 2 // the line of the fronts it was fitted to
+  const end = (x: number, back = 0): Point[] => (back > 1 ? [{ x, y: front - back }, { x, y: front }] : [{ x, y: front }])
+  const path = [...end(-half, returnLeft), ...end(half, returnRight).reverse()]
+  return { ...m, width: 0, path: path.map(({ x, y }) => ({ x: Math.round(x) || 0, y: Math.round(y) || 0 })), roomSide: 1 }
+}
+
+// The same for what a molding was when it was ordered or installed (see `changeSnapshots`), or it would look altered since.
+function withPathsIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor'): R {
+  const convert = (snapshot: unknown) => {
+    try {
+      const [kind, e] = JSON.parse(snapshot as string)
+      return e?.kind && isMolding(e.kind) ? JSON.stringify([kind, withPath(e)]) : snapshot
+    } catch {
+      return snapshot // none, or not one this app recorded
+    }
+  }
+  return Object.fromEntries(Object.entries(records).map(([id, r]) => [id, r && field in r ? { ...r, [field]: convert((r as Json)[field]) } : r])) as R
 }
 
 // ponytail: no schema versions yet; fields added since a Plan was saved get their defaults here.
@@ -29,13 +58,14 @@ const withDefaults = (p: Plan): Plan => {
   const plan = { ...EMPTY_PLAN, ...p }
   return {
     ...plan,
+    cabinets: plan.cabinets.map(withPath),
     walls: plan.walls.map((w) => ({ ...w, loadBearing: w.loadBearing ?? false })),
     openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, doorType: o.doorType ?? DOOR_DEFAULTS.doorType, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
   }
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's and a Front's, which the drawing depends on); check deeper if damaged files ever get through.
+// door's, a Front's and a molding's path, which the drawing depends on); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isList = (v: unknown) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.id === 'string')
@@ -46,7 +76,9 @@ const isRow = (r: unknown, i: number, all: unknown[]) =>
   isObject(r) && Object.hasOwn(ROW_KINDS, r.kind as string) &&
   optional(r.glass, (v) => v === true && isDoorRow(r.kind as RowKind)) && optional(r.hinge, (v) => v === 'right' && r.kind === 'door') &&
   (i === all.length - 1 ? r.height === undefined : Number.isInteger(r.height) && (r.height as number) >= 0)
-const isCabinet = (c: Json) => optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
+const isMoldingPath = ({ path, closed, roomSide }: Json) =>
+  Array.isArray(path) && path.every((p) => isObject(p) && Number.isInteger(p.x) && Number.isInteger(p.y)) && optional(closed, (v) => v === true) && isPath(path, !!closed) && oneOf(1, -1)(roomSide)
+const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as BoxKind) && isMoldingPath(c))) && optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet))
 const isProject = (v: unknown): v is ProjectDocument =>

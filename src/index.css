@@ -131,6 +131,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .wall.selected { stroke: var(--select); }
 .preview { stroke: var(--select); stroke-dasharray: 24 16; }
 .snap { fill: var(--select); pointer-events: none; }
+.dot { cursor: grab; fill: var(--sheet); stroke: var(--select); }
+.dot circle { stroke-width: 2; vector-effect: non-scaling-stroke; }
+.dot .reach { fill: transparent; stroke: none; }
 .dim { text-anchor: middle; fill: var(--plan-dim); pointer-events: none; }
 .error { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 6px var(--gap); background: var(--danger-bg); color: var(--red); }
 .danger { color: var(--red); }

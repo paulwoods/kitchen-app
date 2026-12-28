@@ -3,7 +3,7 @@ import { affectedPurchases, affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
 import { addFrontRow, frontLayout, frontRows, removeFrontRow, setFrontLayout, setFrontRow, type FrontLayout } from './fronts.ts'
 import { INCH } from './length.ts'
-import { createProject, drawWall, deleteElement, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
+import { createProject, drawWall, deleteElement, drawMolding, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase } from './purchases.ts'
 import { editTask, tasks } from './tasks.ts'
@@ -80,7 +80,7 @@ describe("a Cabinet's Front", () => {
   })
 
   it('is for Cabinets that have one', () => {
-    for (const kind of ['base-end-panel', 'crown-molding'] as const) expect(pick('doors')(one(kind, 30))).toEqual(one(kind, 30))
+    for (const p of [one('base-end-panel', 30), drawMolding(createProject('p', 'k').existingPlan, 'c', 'crown-molding', [at(0, 0), at(30, 0)])]) expect(pick('doors')(p)).toEqual(p)
   })
 })
 

@@ -1,5 +1,6 @@
 import { frontDifference, setFrontOf } from './fronts.ts'
-import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { formatLength } from './length.ts'
+import { angleOf, asUsed, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -74,13 +75,15 @@ function differences(before: Located, after: Located): Difference[] {
     .map((property) => ({ property, before: before.props[property], after: after.props[property] }) as Difference)
 }
 
+// Which way on the plan `angle` runs, or the way back if `sign` is -1.
+function towards(angle: number, sign: number) {
+  const rad = (angle * Math.PI) / 180
+  const [x, y] = [sign * Math.cos(rad), sign * Math.sin(rad)]
+  return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'bottom' : 'top'
+}
+
 // A door's type by name, and where on the plan its hinges and the side it opens to are, if its type has a use for them.
 function doorWords(door: Door, wall: Wall): Record<string, string | undefined> {
-  const towards = (angle: number, sign: number) => {
-    const rad = (angle * Math.PI) / 180
-    const [x, y] = [sign * Math.cos(rad), sign * Math.sin(rad)]
-    return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'bottom' : 'top'
-  }
   const type = DOOR_TYPES[door.doorType]
   return {
     doorType: type.label,
@@ -107,11 +110,25 @@ function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: str
   })
 }
 
-// A Cabinet's differences, its Front's in words, and only if it isn't what it was.
+// A molding's shape: its line lengths, or that they are the same though it isn't.
+function shapeDifference(was: Cabinet, now: Cabinet): Difference[] {
+  const near = was.path!.length === now.path!.length && was.path!.every((p, i) => [p.x - now.path![i].x, p.y - now.path![i].y].every((v) => Math.abs(v) <= 1))
+  if (near) return [] // a slanted line typed back to its old length can end 1/16" off
+  const [before, after] = [was, now].map((m) => moldingLines(m).map((l) => formatLength(l.length)).join(' + '))
+  return [{ property: 'shape', before, after: after === before ? `${after}, points moved` : after }]
+}
+
+// A Cabinet's differences, its Front's and a molding's in words, and only if it isn't what it was. Which way a molding's room side
+// is on the plan is told by its longest line on the Proposed Plan.
 function cabinetDifferences(diffs: Difference[], before: Plan, after: Plan, id: string): Difference[] {
   const [was, now] = [before, after].map((p) => p.cabinets.find((c) => c.id === id))
   if (!was || !now) return diffs
   return diffs.flatMap((d) => {
+    if (d.property === 'path' && was.path && now.path) return shapeDifference(was, now)
+    if (d.property === 'roomSide' && was.path && now.path) {
+      const [before, after] = [was, now].map((m) => towards(angleOf(longestLine(now)) + 90, m.roomSide!))
+      return [{ property: 'roomSide', before, after }]
+    }
     if (d.property !== 'front') return [d]
     const words = frontDifference(before, was, after, now)
     return words ? [{ property: 'front', ...words }] : []

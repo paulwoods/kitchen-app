@@ -9,6 +9,7 @@ import {
   isEndPanel,
   isMolding,
   moldingOutline,
+  moldingRun,
   UTILITIES,
   wallEnd,
   wallHeightText,
@@ -207,8 +208,7 @@ const EndPanelGrip = ({ b, upp }: { b: Box; upp: number }) => (
 const MOLDING_REACH = 6 * 16 // a molding's grip is never wider than 6", so the shallowest Cabinet under it can still be pressed, however far out the view is zoomed
 function MoldingGrip({ m, upp }: { m: Cabinet; upp: number }) {
   const width = Math.max(m.depth, Math.min(GRIP * upp, MOLDING_REACH))
-  const middle = m.kind === 'crown-molding' ? (width - m.depth) / 2 : (m.depth - width) / 2
-  return <path d={`M ${-m.width / 2} ${middle} H ${m.width / 2}`} strokeWidth={width} className="grip" transform={placing(m)} />
+  return <path d={`M ${moldingRun(m, width / m.depth / 2).map((p) => `${p.x} ${p.y}`).join(' L ')}${m.closed ? ' Z' : ''}`} strokeWidth={width} className="grip" />
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
@@ -406,7 +406,7 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', returnLeft: 'left return', returnRight: 'right return', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', roomSide: 'room side', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

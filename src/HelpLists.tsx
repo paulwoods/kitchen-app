@@ -34,8 +34,9 @@ export const CabinetsHelp = () => (
 
     <h3 id="stock-length">Price molding by the stock length</h3>
     <p>
-      <a href="#moldings">Molding</a> is sold in stock lengths, so its prices are for one length. Under its SKU is how many it takes, such as “2 × 96"”. Its <b>Width</b> is its length on the plan; the count adds its returns to that, and rounds up for each
-      molding by itself. It doesn't share offcuts between moldings or add anything for miters, so buy extra if you need it.
+      <a href="#moldings">Molding</a> is sold in stock lengths, so its prices are for one length. Under its SKU is its total length with miters and how many stock lengths that takes, such as “126" · 2 × 96"”. Its <b>Width</b> is that total too. The count
+      is of how the lines can be cut: one that fits is cut in one piece, what is left over is used for the molding's other lines, and only a line longer than the stock length is joined. So with 96" lengths, three 60" lines take 3, but 72", 12" and 12" take 1. It
+      doesn't share offcuts between moldings or add anything for saw cuts and mistakes, so buy extra if you need it.
     </p>
     <ol>
       <li>Type the <b>SKU</b> first.</li>

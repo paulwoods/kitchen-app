@@ -3,7 +3,7 @@ import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import { bounds, ceilingNote, fitAway, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
-import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setReturn, setUtilityPoint, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
+import { createProject, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setUtilityPoint, setWallHeight, type BoxKind, type MoldingKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -158,7 +158,8 @@ describe('Cabinets', () => {
     expect(rows(setBoxSize(one('tall-cabinet', 24), 'c', { elevation: 4 * INCH }))).toEqual([['door', 34], ['door', 50]])
     expect(rows(setBoxSize(one('tall-cabinet', 24), 'c', { height: 50 * INCH }))).toEqual([['door', 50]])
     expect(rows(setBoxSize(one('base-cabinet', 24), 'c', { height: 6 * INCH }))).toEqual([['drawer', 6]])
-    for (const kind of ['base-end-panel', 'crown-molding'] as const) expect(rows(one(kind, 24))).toEqual([])
+    expect(rows(one('base-end-panel', 24))).toEqual([])
+    expect(rows(drawMolding(empty, 'c', 'crown-molding', [at(0, 0), at(24, 0)]))).toEqual([])
   })
 
   it('has a false front under a sink or cooktop, though not beside one', () => {
@@ -182,7 +183,7 @@ describe('Cabinets', () => {
 describe('where things stand', () => {
   const countertop = (points: Point[]): Plan => ({ ...empty, countertops: [{ id: 't', points, height: 36 * INCH }] })
   const noPulls = (solids: Solid[]) => solids.filter((s) => s.part !== 'pull')
-  const kinds: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'riser-molding', 'crown-molding', 'range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet']
+  const kinds: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet']
 
   it.each(kinds)('fills just the room a %s has on the plan, at any size', (kind) => {
     const usual = place(empty, 'b', kind, 100, 100)
@@ -362,25 +363,35 @@ describe('Utility Points', () => {
 })
 
 describe('Moldings', () => {
-  const molding = (kind: 'riser-molding' | 'crown-molding') => setBoxSize(place(empty, 'm', kind, 0, 0), 'm', { width: 60 * INCH })
-  const spans = (p: Plan) => takesUp(of(p, 'm')).slice(0, 2)
+  // The fronts of a row 60" wide, with nothing by them, and round its left side: the room is below them on the page.
+  const front = [at(-30, 0), at(30, 0)]
+  const round = [at(-30, -12), ...front]
+  const spans = (kind: MoldingKind, points: Point[], closed = false) => takesUp(of(drawMolding(empty, 'm', kind, points, closed), 'm'))
 
-  it('shows a Return on each end that has one, and none on the other', () => {
-    const [riser, crown] = [molding('riser-molding'), molding('crown-molding')]
-    expect(spans(riser)).toEqual([[-30, 30], [-0.375, 0.375]])
-    expect(spans(crown)).toEqual([[-30, 30], [-1.5, 1.5]])
-    expect(spans(setReturn(riser, 'm', 'returnLeft', 12 * INCH))).toEqual([[-30, 30], [-11.625, 0.375]])
-    expect(spans(setReturn(crown, 'm', 'returnLeft', 12 * INCH))).toEqual([[-33, 30], [-13.5, 1.5]]) // outside the Cabinets
-    expect(spans(setReturn(crown, 'm', 'returnRight', 12 * INCH))).toEqual([[-30, 33], [-13.5, 1.5]])
+  it('follows the whole path, a riser over the Cabinets and a crown out from them', () => {
+    expect(spans('riser-molding', front)).toEqual([[-30, 30], [-0.75, 0], [84, 87]])
+    expect(spans('crown-molding', front)).toEqual([[-30, 30], [0, 3], [84, 87]])
+    expect(spans('riser-molding', round)).toEqual([[-30, 30], [-12, 0], [84, 87]])
+    expect(spans('crown-molding', round)).toEqual([[-33, 30], [-12, 3], [84, 87]])
   })
 
-  it('has a crown lean out into the room from the Cabinets up, along its Returns too', () => {
-    const points = of(setReturn(molding('crown-molding'), 'm', 'returnLeft', 12 * INCH), 'm').flatMap(solidPoints)
+  it('has a crown lean out into the room from the Cabinets up, mitered round the corner', () => {
+    const points = of(drawMolding(empty, 'm', 'crown-molding', round), 'm').flatMap(solidPoints)
     const reach = (up: number) => points.filter((q) => Math.abs(q.up - up * INCH) < 0.01)
-    const front = (up: number) => Math.max(...reach(up).map((q) => q.y)) / INCH
-    const left = (up: number) => Math.min(...reach(up).map((q) => q.x)) / INCH
-    expect([front(84), front(87)]).toEqual([-1, 1.5])
-    expect([left(84), left(87)]).toEqual([-30.5, -33])
+    const [out, left] = [84, 87].map((up) => [Math.max(...reach(up).map((q) => q.y)) / INCH, Math.min(...reach(up).map((q) => q.x)) / INCH])
+    expect([out, left]).toEqual([[0.5, -30.5], [3, -33]])
+    expect(reach(87)).toContainEqual({ ...at(-33, 3), up: 87 * INCH })
+  })
+
+  it('goes all the way round a closed loop', () => {
+    const [solid] = of(drawMolding(empty, 'm', 'crown-molding', rectangle(0, 0, 40, 20), true), 'm')
+    const { outlines } = solid.shape as Extract<Solid['shape'], { kind: 'loft' }>
+    expect(outlines).toHaveLength(5)
+    expect(outlines[4]).toEqual(outlines[0])
+  })
+
+  it('says how long one is, with miters', () => {
+    expect(itemLine(drawMolding(empty, 'm', 'crown-molding', round), 'm')).toBe('Crown molding: 78" long, 3" deep, 3" high')
   })
 })
 
@@ -521,7 +532,8 @@ describe('what opens', () => {
     expect(open(noPulls(french[1]))[0][0]).toBeGreaterThan(14)
     const [door] = leaves(box('microwave'))
     expect(open(noPulls(door))[0][1]).toBeLessThan(-14) // hung on the left, away from its controls
-    for (const kind of ['cooktop', 'hood', 'sink', 'faucet', 'base-end-panel', 'crown-molding'] as const) expect(leaves(box(kind)), kind).toEqual([])
+    for (const kind of ['cooktop', 'hood', 'sink', 'faucet', 'base-end-panel'] as const) expect(leaves(box(kind)), kind).toEqual([])
+    expect(leaves(drawMolding(empty, 'b', 'crown-molding', [at(0, 0), at(24, 0)]))).toEqual([])
   })
 
   it('opens each Door Type the way it is drawn on the plan', () => {

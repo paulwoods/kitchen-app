@@ -16,7 +16,16 @@ import {
   cabinetCodeHint,
   isCasework,
   isMolding,
-  fitToCabinets,
+  drawMolding,
+  flipMolding,
+  moldingCorner,
+  moldingLength,
+  moldingLines,
+  moldingOutline,
+  moldingPoints,
+  newMolding,
+  setLineLength,
+  setMoldingPoint,
   cabinetsUnder,
   countertopCorner,
   countertopRectangle,
@@ -42,7 +51,6 @@ import {
   setBoxSize,
   setBoxFinish,
   setFinishedSide,
-  setReturn,
   replaceElement,
   setCeilingHeight,
   setCountertopHeight,
@@ -79,6 +87,7 @@ import {
   type Cabinet,
   type Countertop,
   type ElementKind,
+  type MoldingKind,
   type OpeningKind,
   type Point,
   type ProjectDocument,
@@ -111,6 +120,8 @@ const PALETTE: [string, ElementKind[]][] = [
 ]
 const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
 const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES || k in UTILITIES
+// A molding is drawn point by point, like an area, but may be left open.
+const isMoldingTool = (m: string): m is MoldingKind => m in BOXES && isMolding(m as Box['kind'])
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
 
 // A box's own name if it has one; a Cabinet's code; otherwise a Served Element's kind, numbered when the plan has more than one of its
@@ -124,11 +135,11 @@ function servedName(plan: Plan, b: Box) {
 // A kind in full where it stands alone: "Wall Cabinet", not "Wall".
 const fullKindLabel = (k: ElementKind) => `${kindLabel(k)}${k in BOXES && BOXES[k as Box['kind']].group === 'cabinets' && k !== 'island' && isCasework(k as Cabinet['kind']) ? ' Cabinet' : ''}`
 
-// What a row of the Stacked here list says, such as `Wall Cabinet · 30" wide · 54" up · W3030`.
+// What a row of the Stacked here list says, such as `Wall Cabinet · 30" wide · 54" up · W3030`; a molding has its total length.
 function stackedRow(plan: Plan, e: Box | Countertop) {
   if (!('kind' in e)) return 'Countertop'
   const name = e.name ?? (BOXES[e.kind].group === 'cabinets' ? fullKindLabel(e.kind) : servedName(plan, e))
-  return [name, `${formatLength(e.width)} wide`, `${formatLength(e.elevation)} up`, ...('code' in e && e.code ? [e.code] : [])].join(' · ')
+  return [name, isMolding(e.kind) ? `${formatLength(moldingLength(e as Cabinet))} long` : `${formatLength(e.width)} wide`, `${formatLength(e.elevation)} up`, ...('code' in e && e.code ? [e.code] : [])].join(' · ')
 }
 
 // Areas are drawn corner by corner, or a Countertop by dragging out a rectangle; Flooring and Spaces take their material or name before they are finished.
@@ -143,8 +154,9 @@ const CLICK_SLOP = 4
 // is snapped: `countertopRectangle` does that.
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
-type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
-type Drag = { id: string; grab: Point; doc?: ProjectDocument } // `doc`: the Project with the element where it has been dragged to
+type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", or to draw a molding
+// `doc`: the Project with the element where it has been dragged to; `dot`, the one point of a molding that is dragged, and where it was pressed
+type Drag = { id: string; grab: Point; doc?: ProjectDocument; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
 // the next render, as the press may first save what was typed in the panel, which can move it.
 type Spot = { id: string; at: Point; center?: Point }
@@ -207,6 +219,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const opening = plan.openings.find((o) => o.id === picked)
   const box = boxes.find((b) => b.id === picked)
   const cabinet = plan.cabinets.find((c) => c.id === picked)
+  const molding = cabinet?.path && cabinet
   const countertop = plan.countertops.find((t) => t.id === picked)
   const flooring = plan.flooring.find((f) => f.id === picked)
   const space = plan.spaces.find((s) => s.id === picked)
@@ -229,14 +242,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Where an area's corner placed at `p` lands, `snapped` if on a cabinet's; one that closes a Countertop, on its first.
   const closes = (p: Point) => corners.length >= 3 && Math.hypot(p.x - corners[0].x, p.y - corners[0].y) <= CLOSE
   const landing = (p: Point): { point: Point; snapped?: boolean } => {
+    if (isMoldingTool(mode)) {
+      const { point, snapped } = moldingCorner(plan, p)
+      const off = (q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
+      // On the first or last point again, unless a cabinet's corner is nearer: two of those can be a panel's thickness apart.
+      const again = [...(corners.length >= 3 ? [{ q: corners[0], reach: CLOSE }] : []), ...corners.slice(-1).map((q) => ({ q, reach: CLICK_SLOP * upp }))]
+        .filter(({ q, reach }) => off(q) <= (snapped ? off(point) : reach)).sort((a, b) => off(a.q) - off(b.q))[0]
+      return { point: again?.q ?? point, snapped }
+    }
     if (mode !== 'countertop') return { point: p }
     if (closes(p)) return { point: corners[0] }
     const { point, angle } = countertopCorner(plan, p, projectOverhang(project))
     return { point, snapped: angle !== undefined }
   }
-  const nextCorner = cursor && landing(cursor)
-  // What is being drawn so far: an area's corners and the pointer, or the rectangle dragged out.
-  const outline = [...corners, ...(nextCorner ? [nextCorner.point] : [])]
   const rectangle = press?.to && countertopRectangle(plan, press.from, press.to, projectOverhang(project))
   const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
@@ -245,6 +263,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
   const upp = layout ? paperUnitsPerPixel(layout) : Math.max(view.w / size.w, view.h / size.h)
+  const nextCorner = cursor && landing(cursor)
+  // What is being drawn so far: an area's or molding's corners and the pointer.
+  const outline = [...corners, ...(nextCorner ? [nextCorner.point] : [])]
+  // A molding being drawn, as finishing it with a click at the pointer would leave it.
+  const at = (p: Point | undefined, q: Point | undefined) => !!p && !!q && p.x === q.x && p.y === q.y
+  const looped = corners.length >= 3 && at(nextCorner?.point, corners[0])
+  const sketch = isMoldingTool(mode) ? newMolding(plan, '', mode, looped || at(nextCorner?.point, corners.at(-1)) ? corners : outline, looped) : null
   // What the grid covers: the whole svg, in which the view is centered.
   const [w, h] = [size.w * upp, size.h * upp]
   const sheet = layout ? shownView : { x: view.x - (w - view.w) / 2, y: view.y - (h - view.h) / 2, w, h }
@@ -257,13 +282,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     record(next)
     setNotice(null)
     setSelected(id)
-  }
-
-  const fitSelected = (id: string) => {
-    const next = edit(fitToCabinets, id)
-    if (next === project) return setNotice('Nothing to change: it already fits its Cabinets, or there are no Wall or Tall Cabinets to fit.')
-    record(next)
-    setNotice(null)
   }
 
   const removeSelected = () => {
@@ -283,6 +301,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     }
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     if (e.key === 'Enter' && isAreaTool(mode) && !(typing && mode === 'countertop')) finishArea(mode) // there, it sets the Overhang
+    if (isMoldingTool(mode) && !typing && corners.length && (e.key === 'Enter' || e.key === 'Backspace')) {
+      e.preventDefault()
+      if (e.key === 'Enter') finishMolding(mode)
+      else setCorners(corners.slice(0, -1))
+      return
+    }
     const modified = e.metaKey || e.ctrlKey || e.altKey
     if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
       e.preventDefault()
@@ -334,9 +358,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
-  // As toPlan, but unsnapped for the Countertop tool, whose corners may snap to a cabinet's instead.
+  // As toPlan, but unsnapped for the Countertop and molding tools, whose corners may snap to a cabinet's instead.
   const toCorner = (e: ClientPoint): Point => {
-    if (mode !== 'countertop') return toPlan(e)
+    if (mode !== 'countertop' && !isMoldingTool(mode)) return toPlan(e)
     const { x, y } = toSvg(e)
     return { x, y }
   }
@@ -373,6 +397,17 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setSelected(id)
   }
 
+  function finishMolding(kind: MoldingKind, closed = false) {
+    const id = newId()
+    const next = edit(drawMolding, id, kind, corners, closed)
+    if (next === project) return setNotice(closed ? 'A molding can\'t fold back on itself: close it from another point.' : `A ${kindLabel(kind).toLowerCase()} needs at least two points.`)
+    record(next)
+    setCorners([])
+    setNotice(null)
+    setMode('select')
+    setSelected(id)
+  }
+
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     const p = toCorner(e)
     if (mode === 'select' || dragged.current) return
@@ -383,6 +418,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       if (closes(p) || again) return finishArea(mode)
       const last = corners.at(-1)
       if (mode === 'countertop' && last?.x === point.x && last.y === point.y) return // snapped to the same corner again
+      return setCorners([...corners, point])
+    }
+    if (isMoldingTool(mode)) {
+      const { point } = landing(p)
+      if (corners.length >= 3 && at(point, corners[0])) return finishMolding(mode, true)
+      if (at(point, corners.at(-1))) return corners.length > 1 ? finishMolding(mode) : undefined
+      if (corners.length && !newMolding(plan, '', mode, [...corners, point])) return setNotice('A molding can\'t fold back on itself.')
+      setNotice(null)
       return setCorners([...corners, point])
     }
     if (mode !== 'draw') return place(mode, p)
@@ -414,6 +457,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     leaveField()
     selectAt(id, spotOn(plan, id, toSvg(e)))
     setDrag({ id, grab: toPlan(e) })
+  }
+
+  // Pressing a dot of the selected molding starts dragging that point.
+  const grabDot = (id: string, index: number) => (e: PointerEvent<SVGGElement>) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    svgRef.current!.setPointerCapture(e.pointerId)
+    presses.current = [presses.current.at(-1) ?? null, null]
+    setNotice(null)
+    setUnsaved([])
+    leaveField()
+    setDrag({ id, grab: toPlan(e), dot: { index, clientX: e.clientX, clientY: e.clientY } })
   }
 
   // Both presses must have grabbed the same element: the first may instead have placed it, or finished an area over it.
@@ -461,6 +516,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pulled = dragOut(e)
     if (pulled) setPress(pulled)
     if (!drag) return
+    if (drag.dot) {
+      if (!drag.doc && Math.hypot(e.clientX - drag.dot.clientX, e.clientY - drag.dot.clientY) <= CLICK_SLOP) return
+      const { x, y } = toSvg(e)
+      return setDrag({ ...drag, doc: edit(setMoldingPoint, drag.id, drag.dot.index, { x, y }) })
+    }
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
     setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined })
   }
@@ -491,11 +551,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const message = `${label} not changed: “${text}” can't be used here.`
     setUnsaved((all) => (all.includes(message) ? all : [...all, message]))
   }
-  const lengthField = (label: string, value: number, set: (v: number) => ProjectDocument, min = 1) => (
+  const lengthField = (label: string, value: number, set: (v: number) => ProjectDocument, min = 1, light?: (on: boolean) => void) => (
     <Field
       key={`${selected}-${label}-${value}`}
       label={label}
       value={formatLength(value)}
+      light={light}
       reportUnsaved={reportUnsaved}
       commit={(t) => {
         const v = parseLength(t, min)
@@ -600,6 +661,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         }}
       />
     ))
+  // One length field per line of a molding, along the Cabinets, and what they come to.
+  const lineFields = (m: Cabinet) => (
+    <>
+      {moldingLines(m).map(({ length }, i) =>
+        lengthField(`Line ${i + 1}`, length, (v) => edit(setLineLength, m.id, i, v), 1, (on) => setLitSide(on ? { id: m.id, side: i } : null)))}
+      <p>Total length, with miters: {formatLength(moldingLength(m))}</p>
+      <p className="flips"><button onClick={() => record(edit(flipMolding, m.id))}>Flip side</button></p>
+    </>
+  )
   const spaceLine = (id: string) => {
     const tall = tooTall(plan, id)
     const overWall = tooTallForWall(plan, id)
@@ -666,7 +736,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 {kinds.map((k) => (
                   <button
                     key={k}
-                    draggable
+                    draggable={!isMoldingTool(k)}
                     aria-pressed={mode === k}
                     onDragStart={(e) => e.dataTransfer.setData('text/plain', k)}
                     onClick={() => pickMode(mode === k ? 'select' : k)}
@@ -693,24 +763,39 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           onDrop={(e) => {
             e.preventDefault()
             const kind = e.dataTransfer.getData('text/plain')
-            if (!readOnly && isElementKind(kind)) place(kind, toPlan(e))
+            if (!readOnly && isElementKind(kind) && !isMoldingTool(kind)) place(kind, toPlan(e))
           }}
-          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
+          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
           <PlanContents drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
+            {molding && <SideNumbers points={moldingPoints(molding)} open={!molding.closed} lit={litSide?.id === molding.id ? litSide.side : null} upp={upp} />}
             {focus &&
               linked.map((u) => (
                 <line key={u.id} x1={focus.position.x} y1={focus.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
               ))}
           </PlanContents>
           {mode === 'countertop' && outline.length >= 3 && <CountertopFill points={outline} />}
+          {molding && mode === 'select' && moldingPoints(molding).map((p, i) => (
+            <g key={i} className="dot" onPointerDown={grabDot(molding.id, i)}>
+              <circle cx={p.x} cy={p.y} r={12 * upp} className="reach" />
+              <circle cx={p.x} cy={p.y} r={5 * upp} />
+            </g>
+          ))}
+          {sketch && (
+            <g className={`box cabinets molding ${sketch.kind}`}>
+              <polygon points={moldingOutline(sketch).map((q) => `${q.x},${q.y}`).join(' ')} />
+            </g>
+          )}
           {corners.length > 0 && (
             <polyline points={outline.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
           {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
+          {isMoldingTool(mode) && nextCorner && corners.length > 0 && !at(nextCorner.point, corners.at(-1)) && (
+            <LineLength from={corners.at(-1)!} to={nextCorner.point} upp={upp} />
+          )}
           {rectangle && (
             <>
               <CountertopFill points={rectangle} />
@@ -817,7 +902,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
               {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
               {spaceLine(box.id)}
-              {lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
+              {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
               {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
               {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
               {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
@@ -833,16 +918,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 </label>
               ))}
               {cabinet && isCasework(cabinet.kind) && frontFields(cabinet)}
-              {cabinet && isMolding(cabinet.kind) && (
-                <>
-                  {optionalLengthField('Left return', cabinet.returnLeft, (v) => edit(setReturn, cabinet.id, 'returnLeft', v), 'None')}
-                  {optionalLengthField('Right return', cabinet.returnRight, (v) => edit(setReturn, cabinet.id, 'returnRight', v), 'None')}
-                </>
-              )}
-              {!('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
+              {!molding && !('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
               {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
               {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
-              {cabinet && isMolding(cabinet.kind) && <p><button onClick={() => fitSelected(cabinet.id)}>Fit to cabinets</button></p>}
               {elementActions(boxName(box))}
             </>
           ) : utilityPoint ? (
@@ -905,6 +983,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 {mode === 'countertop' ? 'Drag from corner to corner for a rectangle, or click each corner' : 'Click each corner'}; click the first corner or press Enter to finish. Esc cancels.
               </p>
             </>
+          ) : isMoldingTool(mode) ? (
+            <>
+              <h2>{kindLabel(mode)}</h2>
+              <p>Total length, with miters: {formatLength(sketch ? moldingLength(sketch) : 0)}</p>
+              <p className="hint">
+                Click each point along the fronts of the Cabinets; click the last point again or press Enter to finish, or click the first to close a loop. Backspace takes back a point; Esc cancels.
+              </p>
+            </>
           ) : (
             <p className="hint">
               {readOnly
@@ -931,9 +1017,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   )
 }
 
-// Each Side's number at its middle; the `lit` Side is highlighted.
-function SideNumbers({ points, lit, upp }: { points: Point[]; lit: number | null; upp: number }) {
-  return points.map((a, i) => {
+// The length of the line of a molding being drawn, beside it.
+function LineLength({ from, to, upp }: { from: Point; to: Point; upp: number }) {
+  const [x, y] = [to.x - from.x, to.y - from.y]
+  return <DimLabel from={from} to={to} angle={((Math.atan2(y, x) * 180) / Math.PI + 360) % 360} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>{formatLength(Math.hypot(x, y))}</DimLabel>
+}
+
+// Each Side's number at its middle; the `lit` Side is highlighted. An `open` line of points has none from the last to the first.
+function SideNumbers({ points, open, lit, upp }: { points: Point[]; open?: boolean; lit: number | null; upp: number }) {
+  return (open ? points.slice(0, -1) : points).map((a, i) => {
     const b = points[(i + 1) % points.length]
     const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2]
     return (

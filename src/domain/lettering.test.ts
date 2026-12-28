@@ -3,7 +3,7 @@ import { changePlan } from './changes.ts'
 import { INCH } from './length.ts'
 import { lettering } from './lettering.ts'
 import { printLayout } from './print.ts'
-import { createProject, deleteElement, drawFlooring, drawSpace, editPlan, moveElement, placeElement, proposedPlan, replaceElement, restoreElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
+import { createProject, deleteElement, drawFlooring, drawMolding, drawSpace, editPlan, moveElement, placeElement, proposedPlan, replaceElement, restoreElement, setBoxName, setBoxSize, setCeilingHeight, type BoxKind, type BoxSize, type Plan } from './project.ts'
 
 const EMPTY = createProject('p', 'k').existingPlan
 type Item = { kind: BoxKind; name?: string; x?: number; y?: number; w?: number; d?: number; off?: number; angle?: number }
@@ -129,7 +129,7 @@ describe('lettering', () => {
   })
 
   it('gives End Panels and moldings none, nor counts them as under anything', () => {
-    expect(texts(planOf({ e: { kind: 'base-end-panel' }, m: { kind: 'crown-molding' }, w: { kind: 'wall-cabinet' } }))).toEqual(['30"', 'Wall'])
+    expect(texts(planOf({ e: { kind: 'base-end-panel' }, w: { kind: 'wall-cabinet' } }, drawMolding(EMPTY, 'm', 'crown-molding', [{ x: -15 * INCH, y: 0 }, { x: 15 * INCH, y: 0 }])))).toEqual(['30"', 'Wall'])
   })
 })
 

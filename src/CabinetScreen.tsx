@@ -92,7 +92,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                                 <QuietInput label={`SKU of ${cell}`} value={sku} onCommit={(v) => run((d) => setSku(d, l.id, r.changeId, v))} />
                                 {r.molding && (
                                   <div className="stock">
-                                    {stockPieces(shown, l, r.changeId)} ×{' '}
+                                    {formatLength(r.width)} · {stockPieces(shown, l, r.changeId)} ×{' '}
                                     <QuietInput
                                       label={`Stock length of ${cell}`} required readOnly={!sku} title={sku ? 'Stock length' : 'Type the SKU first'} value={formatLength(stockLength(l, r.changeId))}
                                       onCommit={(typed = '') => {

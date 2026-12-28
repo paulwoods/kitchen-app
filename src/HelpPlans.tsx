@@ -64,7 +64,7 @@ export const ExistingHelp = () => (
     <h3 id="place">Place doors, Cabinets, Appliances and the rest</h3>
     <ol>
       <li>Press what you want in the palette, the list at the left of the plan (above it on a phone).</li>
-      <li>Click the plan where it goes. You can also drag it from the palette onto the plan.</li>
+      <li>Click the plan where it goes. You can also drag it from the palette onto the plan. A <a href="#moldings">molding</a> is drawn point by point instead.</li>
       <li>The new Plan Element is selected, so you can type its real sizes in its panel.</li>
     </ol>
     <p>Press <kbd>Esc</kbd>, or the same button again, to change your mind before you click. Press a group's name to fold it away; the app remembers which ones you folded.</p>
@@ -78,7 +78,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet</th>
           <td>
             Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. Then the <a href="#end-panels">End Panels</a>: Base end panel, Wall end panel, Tall end panel and
-            Refrigerator end panel. Last, two <a href="#moldings">moldings</a>: Riser molding and Crown molding. All but the Island and the moldings turn their backs to a Wall when you drop them near one, and line up with the one beside them.
+            Refrigerator end panel. Last, two <a href="#moldings">moldings</a>: Riser molding and Crown molding. All but the Island and the moldings turn their backs to a Wall when you drop them near one, and line up with the one beside them. Moldings aren't dropped but <a href="#moldings">drawn</a>.
           </td>
         </tr>
         <tr>
@@ -118,28 +118,38 @@ export const ExistingHelp = () => (
       The plan draws an End Panel as a narrow strip without its name or width: click it to see them. A Wall end panel's strip is dashed, as it hangs overhead. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
     </p>
 
-    <h3 id="moldings">Finish the top of a row with molding</h3>
+    <h3 id="moldings">Finish the top of the Cabinets with molding</h3>
     <p>
-      A Riser molding stands on top of your Wall or Tall Cabinets, flush with their fronts. A Crown molding starts at the top of the riser, or of the Cabinets if there is none, and stands out into the room. Place one for each straight
-      stretch, so two where rows meet at a corner:
+      A Riser molding stands on top of your Wall or Tall Cabinets, flush with their fronts. A Crown molding starts at the top of the riser, or of the Cabinets if there is none, and stands out into the room. You draw each as one line that turns every corner it
+      comes to:
     </p>
     <ol>
-      <li>Place the Cabinets first, and any End Panels beside them.</li>
-      <li>If you want a riser, press <b>Riser molding</b> in the <b>Cabinet</b> group and click one of the Cabinets. It fits the whole row at once.</li>
-      <li>Press <b>Crown molding</b> and click one of the Cabinets.</li>
-      <li>If an end is exposed, type how far the molding runs back along the Cabinet's side under <b>Left return</b> or <b>Right return</b>. Left and right are as you stand facing the front. Leave them blank for none.</li>
+      <li>Place the Cabinets first, and any End Panels beside them. If you want a riser, draw it before the crown.</li>
+      <li>Press <b>Riser molding</b> or <b>Crown molding</b> in the <b>Cabinet</b> group.</li>
+      <li>
+        Click where the molding starts, then each corner it turns, along the fronts of the Cabinets. To run it back along an exposed side, click the Cabinet's back corner too. A point lands on the front or back corner of a Wall Cabinet, Tall Cabinet or End
+        Panel within 3", marked with a dot, and otherwise on the nearest inch. Press <kbd>Backspace</kbd> to take back the last point.
+      </li>
+      <li>To finish, click the last point again, double-click it, or press <kbd>Enter</kbd>. To go all the way round, such as over an island of Tall Cabinets, click the first point again. <kbd>Esc</kbd> cancels.</li>
     </ol>
     <p>
-      A row is every Cabinet and End Panel that touches the next, with the same front line and the same top. A gap, even for a filler, a deeper Cabinet or a taller one ends it. Base Cabinets and Islands make no row. Click away from any row and the
-      molding lands there, 96" long. A riser starts 3/4" deep and a crown 3" deep, both 3" high, and you can change every size. Its <b>Width</b> is its length, without the returns.
+      As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That is the length to cut: each line counts by its longest edge. A 3" deep crown round a 90" front with a 12" side at each end is
+      96" + 15" + 15", so 126". Nothing is added for saw cuts or mistakes. <b>“A molding can't fold back on itself.”</b> means that point would turn the line back over the one before, so click another.
     </p>
     <p>
-      A molding stays as it is when you change, move or add Cabinets, and a crown stays where it is if you add a riser later. To fit it again, click it and press <b>Fit to cabinets</b>. It goes to the nearest row and takes its length and its height off the
-      floor, but keeps its own <b>Height</b> and <b>Depth</b>. So fit a riser before the crown above it. <b>“Nothing to change: it already fits its Cabinets, or there are no Wall or Tall Cabinets to fit.”</b> means there was nothing to do.
+      The crown stands out on the side away from the Cabinets, and the riser lies over them. If there are no Cabinets along the line, or some on both sides, the app picks a side: click the molding and press <b>Flip side</b> if it is the wrong one. A riser
+      starts 3/4" deep and a crown 3" deep, both 3" high. It starts at the highest top of the Wall and Tall Cabinets along it, or a crown at the top of the riser, or at 84" if there is nothing.
     </p>
     <p>
-      The plan draws a riser as a dark strip along the fronts and a crown as a pale strip before them, without a name or width. To pick one, click it, or a little behind the fronts for a riser and a little before them for a crown. In every list it is a Cabinet,
-      with its own Task, Purchase and row on <To screen="cabinets" />, where it is <a href="#stock-length">priced by the stock length</a>. On the Proposed Plan, changing a return on a molding you are keeping is a Modify. A copy keeps the returns.
+      Click a molding to change it. It has a dot at each point: drag one to move that point, or drag the molding anywhere else to move all of it. Its panel lists each line's length along the Cabinets as <b>Line 1</b>, <b>Line 2</b> and so on, numbered on the
+      plan. Type a length and that line stretches, and the rest shifts with it. You can't add or take away points: delete the molding and draw it again.
+    </p>
+    <p>
+      A molding stays as it is when you change, move or add Cabinets, and a crown stays at its height if you add a riser later: type a new <b>Height off floor</b>.
+    </p>
+    <p>
+      The plan draws a riser as a dark strip along the fronts and a crown as a pale strip before them, without a name or length. To pick one, click it, or a little behind the fronts for a riser and a little before them for a crown. In every list it is a Cabinet,
+      with its own Task, Purchase and row on <To screen="cabinets" />, where it is <a href="#stock-length">priced by the stock length</a>. On the Proposed Plan, moving all of a molding you are keeping is a Relocate; changing its shape or flipping it is a Modify.
     </p>
 
     <h3>Draw a Countertop</h3>
@@ -194,7 +204,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#front">Front</a> (not an End Panel or molding), and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has <b>Left return</b>, <b>Right return</b> and <b>Fit to cabinets</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#front">Front</a> (not an End Panel or molding), and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
           </td>
         </tr>
         <tr>
@@ -396,9 +406,9 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
-        <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring or Space; in a field, use the value you typed, or start a new line in Notes</td></tr>
+        <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring, Space or molding; in a field, use the value you typed, or start a new line in Notes</td></tr>
         <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel what you are placing or drawing and go back to Select</td></tr>
-        <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete what is selected</td></tr>
+        <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete what is selected; while drawing a molding, <kbd>Backspace</kbd> takes back its last point</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></th><td>Redo</td></tr>
       </tbody>
@@ -568,7 +578,7 @@ export const ModelHelp = () => (
       height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is.
     </p>
     <p>
-      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings show their returns.
+      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings follow their whole line, round every corner.
     </p>
 
     <h3>Print it</h3>

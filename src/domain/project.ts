@@ -57,8 +57,10 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
 // `front` is its Front once one is set; until then it is absent, and has the usual one.
-// `returnLeft` and `returnRight` are how far a molding's Returns run back from the fronts of the Cabinets; absent for none.
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; returnLeft?: number; returnRight?: number }
+// A molding is a `path` of points, in whole sixteenths from its `position` as it is turned by its `angle`. Those two change only when
+// all of it is moved, so its shape and its place are told apart; `width` is 0, its length being its lines'. `closed` is a loop, back
+// to its first point; `roomSide`, the side of the path its room is on (+1 is clockwise of its direction).
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; path?: Point[]; closed?: true; roomSide?: 1 | -1 }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
 export type Fixture = BoxOf<FixtureKind>
 export type Box = Cabinet | Appliance | Fixture
@@ -461,8 +463,8 @@ export const BOXES: Record<BoxKind, ReturnType<typeof box>> = {
   'wall-end-panel': box('cabinets', 'Wall end panel', 0.75, 12, 30, 54),
   'tall-end-panel': box('cabinets', 'Tall end panel', 0.75, 24, 84),
   'refrigerator-end-panel': box('cabinets', 'Refrigerator end panel', 0.75, 24, 84), // as high as its Wall or the ceiling, where that is known: see `wallOrCeilingHeight`
-  'riser-molding': box('cabinets', 'Riser molding', 96, 0.75, 3, 84), // both as high as the usual Wall and Tall Cabinets, until fitted to a row: see `fitToRow`
-  'crown-molding': box('cabinets', 'Crown molding', 96, 3, 3, 84),
+  'riser-molding': box('cabinets', 'Riser molding', 0, 0.75, 3, 84), // both as high as the usual Wall and Tall Cabinets, where there are none along it: see `newMolding`
+  'crown-molding': box('cabinets', 'Crown molding', 0, 3, 3, 84),
   range: box('appliances', 'Range', 30, 26, 36),
   cooktop: box('appliances', 'Cooktop', 30, 21, 4, 36),
   'wall-oven': box('appliances', 'Wall oven', 30, 24, 50, 20),
@@ -551,76 +553,150 @@ function offBox(b: Box, p: Point) {
 }
 
 export const topOfBox = (b: Box) => b.elevation + b.height
-const MAKES_ROW: CabinetKind[] = ['wall-cabinet', 'tall-cabinet']
-const JOINS_ROW: CabinetKind[] = [...MAKES_ROW, 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel']
-const JOINT = 1.5 // how far apart two boxes that touch can be, both being placed to the nearest 1/16" of the screen's axes
+// What a molding runs along, whose corners its points snap to and which its room side is away from; and what it starts on top of.
+const HOLDS_MOLDING: BoxKind[] = ['wall-cabinet', 'tall-cabinet']
+const BESIDE_MOLDING: BoxKind[] = [...HOLDS_MOLDING, ...(Object.keys(END_PANELS) as EndPanelKind[])]
 
-// The row a molding on Cabinet `c` runs along: every Cabinet and End Panel touching the next, with c's front line and top.
-function rowOf(plan: Plan, c: Cabinet): Cabinet[] {
-  const front = (n: Cabinet) => frame(c.position, c.angle, unframe(n.position, n.angle, 0, n.depth / 2)).across
-  const inLine = plan.cabinets.filter((n) => JOINS_ROW.includes(n.kind) && sameWay(n, c) && topOfBox(n) === topOfBox(c) && Math.abs(front(n) - c.depth / 2) <= JOINT)
-  const row = [c]
-  for (const last of row) row.push(...inLine.filter((n) => !row.includes(n) && endGap(last, n, n.position) <= JOINT)) // `row` grows as this goes
-  return row
+// Where a molding's point placed at `at` lands: on the nearest front or back corner in reach of what it can run along, or else on the inch.
+export function moldingCorner(plan: Plan, at: Point): { point: Point; snapped?: true } {
+  const [corner] = plan.cabinets
+    .filter((c) => BESIDE_MOLDING.includes(c.kind))
+    .flatMap((c) => CORNERS.map((k) => boxCorner(c, k)))
+    .filter((p) => distance(p, at) <= SNAP_REACH)
+    .sort((p, q) => distance(p, at) - distance(q, at))
+  return corner ? { point: wholePoint(corner), snapped: true } : { point: snapPoint(at) }
 }
 
-// A molding fitted to the row of Wall or Tall Cabinets nearest `at`, of those within `reach` (the highest of two as near,
-// as where one is stacked on another): as long as the row and on top of it, a riser flush with the fronts and a crown out
-// from them, on the row's riser if it has one. As it was if there is no such row.
-function fitToRow(plan: Plan, m: Cabinet, at: Point, reach = Infinity): Cabinet {
-  const [nearest] = plan.cabinets
-    .filter((c) => MAKES_ROW.includes(c.kind))
-    .map((c) => rowOf(plan, c))
-    .map((row) => ({ row, off: Math.min(...row.map((n) => offBox(n, at))) }))
-    .filter(({ off }) => off <= reach)
-    .sort((a, b) => a.off - b.off || topOfBox(b.row[0]) - topOfBox(a.row[0]))
-  if (!nearest) return m
-  const { row } = nearest
-  const [c] = row
-  const spans = row.map((n) => ({ along: frame(c.position, c.angle, n.position).along, half: n.width / 2 }))
-  const start = Math.min(...spans.map((s) => s.along - s.half))
-  const end = Math.max(...spans.map((s) => s.along + s.half))
-  // Their widths together, unless they overlap by more than rounding their places can: 1/16" over could take another stock length.
-  const widths = row.reduce((sum, n) => sum + n.width, 0)
-  const width = Math.abs(widths - (end - start)) <= JOINT * row.length ? widths : Math.round(end - start)
-  const crown = m.kind === 'crown-molding'
-  const risers = plan.cabinets.filter((r) => {
-    const { along, across } = frame(c.position, c.angle, r.position)
-    return crown && r.kind === 'riser-molding' && sameWay(r, c) && along + r.width / 2 > start + JOINT && along - r.width / 2 < end - JOINT && Math.abs(across) <= c.depth / 2
+// Each line of a path, from one point to the next; a closed one's last goes back to the first.
+const pathLines = (points: Point[], closed?: boolean): [Point, Point][] =>
+  (closed ? points : points.slice(0, -1)).map((p, i) => [p, points[(i + 1) % points.length]])
+const unit = ([a, b]: [Point, Point]): Point => ({ x: (b.x - a.x) / distance(a, b), y: (b.y - a.y) / distance(a, b) })
+const dot = (u: Point, v: Point) => u.x * v.x + u.y * v.y
+export const angleOf = ([a, b]: [Point, Point]) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+
+const SHARPEST = Math.cos((165 * Math.PI) / 180) // a corner turning further back than this has a miter too long to be one
+// Whether a molding can take this path: a line at least, or three for a loop, each of some length and none folding back over the one before.
+export function isPath(points: Point[], closed?: boolean): boolean {
+  if (points.length < (closed ? 3 : 2)) return false
+  const lines = pathLines(points, closed)
+  if (lines.some(([a, b]) => touches(a, b))) return false
+  const ways = lines.map(unit)
+  return ways.every((u, i) => (!closed && i === ways.length - 1) || dot(u, ways[(i + 1) % ways.length]) > SHARPEST)
+}
+
+// The path `out` from this one, to its clockwise side if positive, its corners mitered.
+function pathBeside(points: Point[], closed: boolean | undefined, out: number): Point[] {
+  const ways = pathLines(points, closed).map(unit)
+  return points.map((p, i) => {
+    const after = ways[i] ?? ways[i - 1]
+    const before = ways[i - 1] ?? (closed ? ways.at(-1)! : after)
+    const by = out / (1 + dot(before, after))
+    return { x: p.x - (before.y + after.y) * by, y: p.y + (before.x + after.x) * by }
   })
+}
+
+// How much of the line from a to b the convex `outlines` lie along, no further to its clockwise side than `within`.
+const liesAlong = ([a, b]: [Point, Point], outlines: Point[][], within: Pair): number =>
+  outlines.reduce((sum, outline) => {
+    const local = outline.map((p) => frame(a, angleOf([a, b]), p)).map(({ along, across }) => ({ x: along, y: across }))
+    const xs = clip(local, [EPS, distance(a, b) - EPS], within).map((p) => p.x)
+    return sum + (xs.length ? Math.max(...xs) - Math.min(...xs) : 0)
+  }, 0)
+
+// A molding along `points`, or null if they make no path. Its room side is the one with less of the Cabinets along it, and it starts at the
+// highest top along it: of the risers for a crown, or else of the Wall and Tall Cabinets.
+export function newMolding(plan: Plan, id: string, kind: MoldingKind, points: Point[], closed = false): Cabinet | null {
+  const pts = points.map(wholePoint)
+  if (!isPath(pts, closed)) return null
+  const lines = pathLines(pts, closed)
+  const of = (kinds: BoxKind[]) => plan.cabinets.filter((c) => kinds.includes(c.kind))
+  const beside = of(BESIDE_MOLDING).flatMap(convexParts)
+  const held = (within: Pair) => lines.reduce((sum, l) => sum + liesAlong(l, beside, within), 0)
+  const tops = (kinds: BoxKind[]) => of(kinds).filter((c) => lines.some((l) => liesAlong(l, convexParts(c), [-INCH, INCH]) > 0)).map(topOfBox)
+  const risers = kind === 'crown-molding' ? tops(['riser-molding']) : []
+  const under = risers.length ? risers : tops(HOLDS_MOLDING)
+  const { group: _, label: __, ...size } = BOXES[kind]
   return {
-    ...m,
-    angle: c.angle,
-    width,
-    position: wholePoint(unframe(c.position, c.angle, (start + end) / 2, (c.depth + (crown ? m.depth : -m.depth)) / 2)),
-    elevation: Math.max(topOfBox(c), ...risers.map(topOfBox)),
+    id, kind, ...size, angle: 0, position: pts[0],
+    path: pts.map((p) => shiftBetween(pts[0], p)), ...(closed && { closed }), roomSide: held([EPS, INCH]) <= held([-INCH, -EPS]) ? 1 : -1,
+    ...(under.length && { elevation: Math.max(...under) }),
   }
 }
 
-// Fits a molding again, to the row nearest where it meets the fronts; its own height and thickness stay. The Plan is left
-// as it was if there is no row, or the molding already fits.
-export function fitToCabinets(plan: Plan, id: string): Plan {
-  const m = plan.cabinets.find((c) => c.id === id)
-  if (!m || !isMolding(m.kind)) return plan
-  const fitted = fitToRow(plan, m, unframe(m.position, m.angle, 0, (m.kind === 'crown-molding' ? -m.depth : m.depth) / 2))
-  return same(fitted, m) ? plan : patch(plan, 'cabinets', id, () => fitted)
+export function drawMolding(plan: Plan, id: string, kind: MoldingKind, points: Point[], closed = false): Plan {
+  const m = newMolding(plan, id, kind, points, closed)
+  return m ? { ...plan, cabinets: [...plan.cabinets, m] } : plan
 }
 
-// A molding's outline on the plan. Its Returns, as wide as it is thick, run back from the fronts of its Cabinets: a riser's
-// on top of them, flush with their sides, and a crown's outside those, meeting it at the corner.
+// The points of a molding's path, on the plan.
+export const moldingPoints = (m: Cabinet): Point[] => m.path!.map((p) => unframe(m.position, m.angle, p.x, p.y))
+// How far its thickness goes to the clockwise side of its path: a crown's out into the room, and a riser's back over the Cabinets.
+const thickness = (m: Cabinet) => m.depth * m.roomSide! * (m.kind === 'crown-molding' ? 1 : -1)
+// A molding's path run `part` of the way through its thickness: 0 along its line, 1 along its other side.
+export const moldingRun = (m: Cabinet, part: number): Point[] => pathBeside(moldingPoints(m), m.closed, part * thickness(m))
+
+// A molding's outline on the plan; a loop's is cut through at its first corner.
 export function moldingOutline(m: Cabinet): Point[] {
-  const crown = m.kind === 'crown-molding'
-  const [front, back] = [m.depth / 2, -m.depth / 2]
-  // One end's corners from the front to the back, `side` -1 the left and 1 the right.
-  const endOf = (side: -1 | 1, length?: number): [number, number][] => {
-    const end = (side * m.width) / 2
-    if (!length) return [[end, front], [end, back]]
-    const [outer, inner] = crown ? [end + side * m.depth, end] : [end, end - side * m.depth]
-    const tip = Math.min(back, (crown ? back : front) - length)
-    return [[outer, front], [outer, tip], [inner, tip], [inner, back]]
-  }
-  return [...endOf(-1, m.returnLeft).reverse(), ...endOf(1, m.returnRight)].map(([along, across]) => unframe(m.position, m.angle, along, across))
+  const ring = (pts: Point[]) => (m.closed ? [...pts, pts[0]] : pts)
+  return [...ring(moldingRun(m, 0)), ...ring(moldingRun(m, 1)).reverse()]
 }
+
+// Each line of a molding: its `length` along the Cabinets, and its `cut` length, that of its longest edge, miters included. A
+// `slanted` one can be 1/16" off, its ends being rounded to the plan's.
+export function moldingLines(m: Cabinet): { length: number; cut: number; slanted: boolean }[] {
+  const [on, other] = [0, 1].map((part) => pathLines(moldingRun(m, part), m.closed))
+  return pathLines(m.path!, m.closed).map(([a, b], i) => {
+    const length = distance(a, b)
+    return { length: Math.round(length), cut: Math.round(Math.max(length, dot(unit(on[i]), shiftBetween(...other[i])))), slanted: a.x !== b.x && a.y !== b.y }
+  })
+}
+
+// A molding's total length, with miters: what its lines are cut from.
+export const moldingLength = (m: Cabinet) => moldingLines(m).reduce((sum, l) => sum + l.cut, 0)
+
+// Each line of a molding as its own four corners; any other box as its own: outlines that `clip` can take.
+const convexParts = (b: Box): Point[][] => {
+  if (!isMolding(b.kind)) return [CORNERS.map((c) => boxCorner(b, c))]
+  const [on, other] = [0, 1].map((part) => pathLines(moldingRun(b as Cabinet, part), (b as Cabinet).closed))
+  return on.map(([p, q], i) => [p, q, other[i][1], other[i][0]])
+}
+
+// Gives a molding another path, where it stands; refused if that is none, or is the one it has.
+function reshape(plan: Plan, id: string, change: (path: Point[], m: Cabinet) => Point[] | undefined): Plan {
+  const m = plan.cabinets.find((c) => c.id === id)
+  const path = m?.path && change(m.path, m)?.map(wholePoint)
+  return !path || !isPath(path, m.closed) || same(path, m.path) ? plan : patch(plan, 'cabinets', id, (c) => ({ ...c, path }))
+}
+
+// Moves one point of a molding to `at`, snapped as in drawing.
+export const setMoldingPoint = (plan: Plan, id: string, index: number, at: Point): Plan =>
+  reshape(plan, id, (path, m) => {
+    const { along, across } = frame(m.position, m.angle, moldingCorner(plan, at).point)
+    return path.map((p, i) => (i === index ? { x: along, y: across } : p))
+  })
+
+// Stretches one line of a molding to `length`, along itself, and shifts the rest of the path with it. A loop's is shifted only as
+// far as the first line running back the other way, which is stretched too (or if none does, only the next point is).
+export function setLineLength(plan: Plan, id: string, line: number, length: number): Plan {
+  if (!isPositive(length)) return plan
+  return reshape(plan, id, (path, { closed }) => {
+    const ways = pathLines(path, closed).map(unit)
+    const u = ways[line]
+    if (!u) return undefined
+    const n = path.length
+    const back = ways.map((_, k) => k + 1).find((k) => k < n && dot(u, ways[(line + k) % n] ?? u) < -0.9999) ?? 1
+    const shifted = closed ? Array.from({ length: back }, (_, k) => (line + 1 + k) % n) : path.map((_, i) => i).slice(line + 1)
+    const [from, far] = [path[line], path[(line + 1) % n]]
+    const by = shiftBetween(far, wholePoint({ x: from.x + length * u.x, y: from.y + length * u.y }))
+    const next = path.map((p, i) => (shifted.includes(i) ? { x: p.x + by.x, y: p.y + by.y } : p))
+    // No line may be turned about, as one too short to give that much would be.
+    return pathLines(next, closed).every((l, i) => !touches(...l) && dot(unit(l), ways[i]) > 0) ? next : undefined
+  })
+}
+
+// Puts a molding's room side on the other side of its path.
+export const flipMolding = (plan: Plan, id: string): Plan =>
+  plan.cabinets.some((c) => c.id === id && c.path) ? patch(plan, 'cabinets', id, (c) => ({ ...c, roomSide: c.roomSide === 1 ? -1 : 1 })) : plan
 
 const utility = (group: UtilityGroup, label: string, height: number, rating?: string) => ({ group, label, height: height * INCH, rating })
 type UtilityGroup = 'plumbing' | 'electrical' | 'gas' | 'hvac'
@@ -638,8 +714,9 @@ export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
 
 export type ElementKind = OpeningKind | BoxKind | UtilityKind
 
-// Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto a plan.
+// Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto a plan; a molding is drawn instead (see `drawMolding`).
 export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
+  if (isMolding(kind as BoxKind)) return plan
   if (kind in UTILITIES) {
     const { group: _, label: __, rating, ...rest } = UTILITIES[kind as UtilityKind]
     const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...(rating && { rating }) }
@@ -656,7 +733,7 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
   const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  const next: Plan = { ...plan, [group]: [...plan[group], isMolding(placed.kind) ? fitToRow(plan, placed as Cabinet, at, SNAP_REACH) : placed] }
+  const next: Plan = { ...plan, [group]: [...plan[group], placed] }
   if (kind !== 'refrigerator-end-panel') return next
   const height = wallOrCeilingHeight(next, id) ?? placed.height
   return patch(next, 'cabinets', id, (c) => ({ ...c, height }))
@@ -832,6 +909,10 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
   }
   if (plan.utilityPoints.some((u) => u.id === id))
     return patch(plan, 'utilityPoints', id, (u) => ({ ...u, position: snapPoint({ x: u.position.x + by.x, y: u.position.y + by.y }) }))
+  if (plan.cabinets.some((c) => c.id === id && c.path)) { // by whole inches from where it is, so its points stay on the corners' fractions
+    const d = snapPoint(by)
+    return patch(plan, 'cabinets', id, (c) => ({ ...c, position: { x: c.position.x + d.x, y: c.position.y + d.y } }))
+  }
   return updateBox(plan, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
@@ -863,14 +944,24 @@ function keepsOut(b: Box, o: Box): boolean {
   return heightsOverlap(o, b)
 }
 
+// The least box round a molding, along its longest line.
+function boxRound(m: Cabinet): Cabinet {
+  const angle = angleOf(longestLine(m))
+  const local = moldingOutline(m).map((p) => frame(m.position, angle, p))
+  const span = (vs: number[]) => [(Math.min(...vs) + Math.max(...vs)) / 2, Math.max(...vs) - Math.min(...vs)]
+  const [[along, width], [across, depth]] = [span(local.map((p) => p.along)), span(local.map((p) => p.across))]
+  return { ...m, angle, width, depth, position: unframe(m.position, angle, along, across) }
+}
+
 function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
   const { replaces: _, name: __, finishedLeft: _left, finishedRight: _right, ...copy } = withoutNotes(b) as Cabinet
   const wall = 'wall' in b ? b.wall : undefined
   const on = wall && plan.walls.find((w) => w.id === wall.wallId)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
-  const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => stretchTaken(b, CORNERS.map((c) => boxCorner(o, c))))
+  const spot = isMolding(b.kind) ? boxRound(b as Cabinet) : b
+  const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => convexParts(o).flatMap((part) => stretchTaken(spot, part)))
   // The Walls across its line end it on either side, so the copy never lands in one or in the next room.
-  const crossing = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(b, wallCorners(w)))
+  const crossing = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(spot, wallCorners(w)))
   let from = Math.max(-Infinity, ...crossing.map(([, hi]) => hi).filter((hi) => hi < 0))
   let to = Math.min(Infinity, ...crossing.map(([lo]) => lo).filter((lo) => lo > 0))
   if (on && wall) {
@@ -879,10 +970,10 @@ function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
     from = Math.max(from, wall.side > 0 ? start - wall.along : wall.along - end)
     to = Math.min(to, wall.side > 0 ? end - wall.along : wall.along - start)
   }
-  const at = nearestFree(b.width, taken, [from, to], 1)
+  const at = nearestFree(spot.width, taken, [from, to], 1)
   if (at === undefined) return undefined
   if (on && wall) return attachTo(plan, { ...copy, id: newId } as Cabinet, on, wall.along + wall.side * at, wall.side)
-  const p = unframe(b.position, b.angle, at, 0)
+  const p = unframe(b.position, spot.angle, at, 0)
   return { ...copy, id: newId, position: { x: Math.round(p.x), y: Math.round(p.y) } } as Box
 }
 
@@ -975,10 +1066,6 @@ export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText
 // Marks a Cabinet's left or right side as finished, or takes that back.
 export const setFinishedSide = (plan: Plan, id: string, side: 'finishedLeft' | 'finishedRight', finished: boolean) =>
   updateBox(plan, id, (b) => ({ ...b, [side]: finished || undefined }))
-
-// Sets how far one of a molding's Returns runs back; `undefined` for none.
-export const setReturn = (plan: Plan, id: string, side: 'returnLeft' | 'returnRight', length: number | undefined) =>
-  length === undefined || isPositive(length) ? patch(plan, 'cabinets', id, (c) => ({ ...c, [side]: length })) : plan
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 
@@ -1345,6 +1432,13 @@ function centroid(pts: Point[]): Point {
   return { x: x / (6 * a), y: y / (6 * a) }
 }
 
+// The longest line of a molding, through the middle of its thickness, and the middle of that.
+export const longestLine = (m: Cabinet) => pathLines(moldingRun(m, 0.5), m.closed).reduce((a, b) => (distance(...b) > distance(...a) ? b : a))
+const moldingMiddle = (m: Cabinet): Point => {
+  const [a, b] = longestLine(m)
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+
 // Points to look up an element's Space by, best first. A Wall sits on the boundary between Spaces, so it (and its
 // Openings) are looked up just off each face instead of on its centreline. ponytail: a Wall between two Spaces takes
 // the one off its clockwise face; it belongs to both, so give it both if Change grouping by Space needs that.
@@ -1356,7 +1450,7 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   const o = plan.openings.find((o) => o.id === id)
   if (o) return offFaces(plan.walls.find((w) => w.id === o.wallId)!, o.offset + o.width / 2)
   const box: Box | undefined = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
-  if (box) return [box.position]
+  if (box) return [isMolding(box.kind) ? moldingMiddle(box as Cabinet) : box.position]
   const u = plan.utilityPoints.find((u) => u.id === id)
   if (u) return [u.position]
   const a = [...plan.countertops, ...plan.flooring].find((a) => a.id === id)
@@ -1376,7 +1470,15 @@ const footprint = (b: Box) => (isMolding(b.kind) ? moldingOutline(b as Cabinet) 
 // outline and a thin one's grip being wider. A shade within its edges, as those of one it touches can be a rounding over them.
 export function spotOn(plan: Plan, id: string, p: Point): Point {
   const b = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
-  if (!b || (isMolding(b.kind) && inside(footprint(b), p))) return p
+  if (!b) return p
+  if (isMolding(b.kind)) {
+    if (inside(footprint(b), p)) return p
+    const spots = pathLines(moldingRun(b as Cabinet, 0.5), (b as Cabinet).closed).map((l) => {
+      const most = distance(...l)
+      return unframe(l[0], angleOf(l), clamp(frame(l[0], angleOf(l), p).along, Math.min(2, most / 2), Math.max(most - 2, most / 2)), 0)
+    })
+    return spots.reduce((a, q) => (distance(q, p) < distance(a, p) ? q : a))
+  }
   const { along, across } = frame(b.position, b.angle, p)
   const within = (v: number, size: number) => { const most = Math.max(0, size / 2 - 2); return clamp(v, -most, most) }
   return unframe(b.position, b.angle, within(along, b.width), within(across, b.depth))
