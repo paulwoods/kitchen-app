@@ -91,7 +91,7 @@ _Avoid_: Finished end, end panel (a separate piece: see End Panel), exposed side
 
 **Front**:
 The face of a Cabinet, as rows from top to bottom, each a drawer, a single door, a pair of doors, a false front or an open shelf; doors may be glass. Until the Owner-Builder sets one, a Cabinet has the usual Front for its kind and width, and for a sink or cooktop above it. It describes the Cabinet, so changing it on a kept Cabinet is a Modify. End Panels and Moldings have none.
-_Avoid_: Face, elevation (a height off the floor), door style
+_Avoid_: Face, elevation (a drawing of a Wall: see Elevation), door style
 
 **Front Layout**:
 A named set of rows, such as "Drawer over doors" or "3 drawers", that the Owner-Builder picks to fill in a Cabinet's Front and may then adjust.
@@ -144,6 +144,10 @@ _Avoid_: Demo plan, diff view, overlay
 **3D Model**:
 A view of the Proposed Plan in three dimensions, worked out from it and only to look at. What the plan doesn't record, such as a ceiling not yet measured, is drawn at a usual size and never saved.
 _Avoid_: Render, 3D plan, walkthrough
+
+**Elevation**:
+A to-scale drawing of one side of one Wall as you stand in the room facing it, between the Walls that meet it there. It shows what belongs to that side, with widths and heights off the floor. It is worked out from a plan and only to read.
+_Avoid_: Wall view, side view, front view, height (say height off the floor)
 
 **Change Kind**:
 Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** (in the Existing Plan only), **Relocate** (the same item in a new position), **Replace** (the Owner-Builder swaps an existing item for a new one in the same role) or **Modify** (the same item in the same place with different properties, such as refaced cabinets or an upgraded circuit). An item keeps its identity across both plans, so a moved sink is a Relocate, not a Remove plus an Add. A kept item may have both a Relocate and a Modify, such as a Countertop both dragged and given a new Side length (a new Side length alone is only a Modify); Add, Remove and Replace always stand alone. A Wall is never replaced, only removed or modified.
