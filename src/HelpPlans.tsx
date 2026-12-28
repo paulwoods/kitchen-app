@@ -604,7 +604,7 @@ export const ElevationsHelp = () => (
     </ol>
     <p>
       It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper with a ruler. The Project's
-      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Proposed Plan's Elevations, a page each.
+      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Proposed Plan's Elevations that have something on them, a page each.
     </p>
   </>
 )
