@@ -171,6 +171,7 @@ test('leaving frees what the browser drew it with', async ({ page, projectId }) 
 })
 
 test('it prints as it is on screen, on one landscape page', async ({ page, projectId, request }) => {
+  await page.setViewportSize({ width: 960, height: 720 }) // 10in by 7.5in, inside the margins
   await furnish(request, projectId)
   await openModel(page, projectId)
   await type(page, 'Facing', '30')
@@ -178,7 +179,6 @@ test('it prints as it is on screen, on one landscape page', async ({ page, proje
   expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
   expect(pdf).toMatch(/\/MediaBox\s*\[0 0 792 612\]/)
   expect((await views(page))[0]).toBe('30')
-  await page.setViewportSize({ width: 960, height: 720 }) // 10in by 7.5in, inside the margins
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('header h1')).toBeVisible()
