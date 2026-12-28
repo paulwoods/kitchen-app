@@ -1,19 +1,23 @@
-import { frontRows, isUnder, toeKick } from './fronts.ts'
+import { frontRows, itemsOver, toeKick } from './fronts.ts'
 import { FOOT, INCH, formatLength } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import {
+  asUsed,
   boxCorner,
+  boxName,
   CORNERS,
   frame,
   inside,
   isCasework,
   isMolding,
   moldingOutline,
+  OPENINGS,
   signedArea,
   spaceAt,
   topOfBox,
   unframe,
   wallEnd,
+  wallHeightText,
   wallPoint,
   type Appliance,
   type Box,
@@ -37,12 +41,20 @@ export type Shape =
   // An outline on the plan carried straight up. A floor's is flat: both ends are 0.
   | { kind: 'prism'; points: Point[]; up: Span }
 
-// One piece of a Plan Element or a Space. `wallId` is the Wall it is, or is in, and hides with.
+// How a door or drawer moves from shut to open.
+export type Move =
+  | { kind: 'swing'; at: Point; by: number } // about an upright line, by degrees clockwise on the plan
+  | { kind: 'drop'; at: Point3; angle: number; by: number } // its top out and down, about a level line at `angle`, by degrees
+  | { kind: 'slide'; by: Point }
+
+// One piece of a Plan Element or a Space. `opens` is on the pieces of a door or drawer, which move together: a pair of
+// doors is two, each with an id of its own. `wallId` is the Wall it is, or is in, and hides with.
 export type Solid = {
   id: string
   of: 'floor' | 'wall' | 'opening' | 'countertop' | 'cabinet' | 'appliance' | 'fixture'
-  part?: 'leaf' | 'pull' | 'toe-kick'
+  part?: 'leaf' | 'pull' | 'toe-kick' | 'panel' | 'rack'
   wallId?: string
+  opens?: Move & { id: string }
   color: string
   glass?: true
   shape: Shape
@@ -137,15 +149,16 @@ function wallSolids(w: Wall, height: number, openings: Opening[]): Solid[] {
 // A window's frame and glass, or a door shut in its Opening; a cased opening is empty.
 function openingSolids(o: Opening, w: Wall): Solid[] {
   if (o.kind === 'cased-opening') return []
-  const solid = (along: Span, across: Span, up: Span, look: Pick<Solid, 'color' | 'part' | 'glass'>): Solid =>
+  const solid = (along: Span, across: Span, up: Span, look: Pick<Solid, 'color' | 'part' | 'glass' | 'opens'>): Solid =>
     ({ id: o.id, of: 'opening', wallId: w.id, ...look, shape: { kind: 'box', origin: w.start, angle: w.angle, along, across, up } })
   const [from, to] = [o.offset, o.offset + o.width]
-  if (o.kind === 'door') return doorLeaves(o, w).flatMap(({ along, across, knobAt }) => {
+  if (o.kind === 'door') return doorLeaves(asUsed(o), w).flatMap(({ along, across, knobAt, move }, i) => {
     const knob = Math.min(INCH, o.width / 16)
     const high = o.sillHeight + Math.min(36 * INCH, o.height / 2)
+    const opens = { id: `${o.id}/${i}`, ...move }
     return [
-      solid(along, across, [o.sillHeight, o.sillHeight + o.height], { part: 'leaf', color: COLORS.trim }),
-      solid([knobAt - knob, knobAt + knob], [across[0] - 2 * INCH, across[1] + 2 * INCH], [high - knob, high + knob], { part: 'pull', color: COLORS.dark }),
+      solid(along, across, [o.sillHeight, o.sillHeight + o.height], { part: 'leaf', color: COLORS.trim, opens }),
+      solid([knobAt - knob, knobAt + knob], [across[0] - 2 * INCH, across[1] + 2 * INCH], [high - knob, high + knob], { part: 'pull', color: COLORS.dark, opens }),
     ]
   })
   const [bottom, top] = [o.sillHeight, o.sillHeight + o.height]
@@ -161,17 +174,26 @@ function openingSolids(o: Opening, w: Wall): Solid[] {
   ]
 }
 
-// Where a door's leaves are when shut, and how far along its Wall each has its knob: at the end away from its hinge, or
-// from where it slides to.
-function doorLeaves({ doorType, offset, width, hinge, side }: Door, w: Wall): { along: Span; across: Span; knobAt: number }[] {
+// Where a door's leaves are when shut, how far along its Wall each has its knob (at the end away from its hinge, or from
+// where it slides to), and how it opens: as the plan draws it.
+function doorLeaves({ doorType, offset, width, hinge, side }: Door, w: Wall): { along: Span; across: Span; knobAt: number; move: Move }[] {
   const thick = Math.min(1.75 * INCH, w.thickness)
   const [end, middle, inset] = [offset + width, offset + width / 2, Math.min(2.5 * INCH, width / 8)]
   const within: Span = [-thick / 2, thick / 2]
+  // Hung on the face it opens to, so it clears the sides of its Opening. A Saloon door swings to both; it is drawn open to one.
+  const swing = (hung: number, way: 1 | -1): Move => ({ kind: 'swing', at: wallPoint(w, hung, (side * thick) / 2), by: 90 * way * side })
+  const slide = (by: number): Move => ({ kind: 'slide', by: unframe({ x: 0, y: 0 }, w.angle, hinge === 'start' ? -by : by, 0) })
   if (doorType === 'double-swing' || doorType === 'saloon')
-    return [{ along: [offset, middle - 1], across: within, knobAt: middle - inset }, { along: [middle + 1, end], across: within, knobAt: middle + inset }]
+    return [
+      { along: [offset, middle - 1], across: within, knobAt: middle - inset, move: swing(offset, 1) },
+      { along: [middle + 1, end], across: within, knobAt: middle + inset, move: swing(end, -1) },
+    ]
   const off = w.thickness / 2 + INCH / 2 // a Barn door hangs clear of its Wall
   const across: Span = doorType !== 'barn' ? within : side > 0 ? [off, off + thick] : [-off - thick, -off]
-  return [{ along: [offset, end], across, knobAt: hinge === 'start' ? end - inset : offset + inset }]
+  const move =
+    doorType === 'swing' ? (hinge === 'start' ? swing(offset, 1) : swing(end, -1))
+    : slide(doorType === 'barn' ? width : width - 2 * inset) // a Pocket door leaves the edge with its knob out, to shut it by
+  return [{ along: [offset, end], across, knobAt: hinge === 'start' ? end - inset : offset + inset, move }]
 }
 
 // Which Walls hide from a camera over a place on the plan: those between it and a room. A Wall with rooms on both sides
@@ -254,12 +276,18 @@ function parts(b: Box, of: Solid['of'], standard: string) {
   })
   const face = Math.min(0.75 * INCH, d / 4) // how thick a door or drawer front is, within the depth
   const gap = Math.min(2, w / 32, h / 32) // round each front
+  const place = (along: number) => unframe(b.position, b.angle, along - w / 2, d / 2) // along its front
+  let count = 0
+  const opening = (move: Move, pieces: Solid[]) => {
+    const opens = { id: `${b.id}/${count++}`, ...move }
+    return pieces.map((s) => ({ ...s, opens }))
+  }
   return {
     w, d, h, face, box,
     // A plain front, and a dark panel such as glass or controls set on one.
     front: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d], [bottom + gap, top - gap]),
     slab: ([l, r]: Span, [bottom, top]: Span) => box([l + gap, r - gap], [d - face, d - face / 4], [bottom + gap, top - gap]),
-    dark: (along: Span, up: Span) => box(along, [d - face / 4, d], up, { color: COLORS.dark }),
+    dark: (along: Span, up: Span) => box(along, [d - face / 4, d], up, { part: 'panel', color: COLORS.dark }),
     // A door with a frame of rails round a panel set back, or round glass; or only a thin frame, round an `open` shelf.
     panelled: ([left, right]: Span, [low, high]: Span, panel: 'solid' | 'glass' | 'open' = 'solid') => {
       const [l, r, bottom, top] = [left + gap, right - gap, low + gap, high - gap]
@@ -277,12 +305,41 @@ function parts(b: Box, of: Solid['of'], standard: string) {
       return box([at - a, at + a], [d, d + INCH], [up - u, up + u], { part: 'pull', color: COLORS.dark })
     },
     // A box open at the top, its sides `thick`.
-    openTop: ([back, out]: Span, [bottom, top]: Span, thick: number) => {
-      const t = Math.min(thick, w / 4, (out - back) / 4, (top - bottom) / 4)
+    openTop: ([l, r]: Span, [back, out]: Span, [bottom, top]: Span, thick: number) => {
+      const t = Math.min(thick, (r - l) / 4, (out - back) / 4, (top - bottom) / 4)
       return [
-        box([0, w], [back, out], [bottom, bottom + t]),
-        box([0, t], [back, out], [bottom + t, top]), box([w - t, w], [back, out], [bottom + t, top]),
-        box([t, w - t], [back, back + t], [bottom + t, top]), box([t, w - t], [out - t, out], [bottom + t, top]),
+        box([l, r], [back, out], [bottom, bottom + t]),
+        box([l, l + t], [back, out], [bottom + t, top]), box([r - t, r], [back, out], [bottom + t, top]),
+        box([l + t, r - t], [back, back + t], [bottom + t, top]), box([l + t, r - t], [out - t, out], [bottom + t, top]),
+      ]
+    },
+    // The body behind the fronts, from `low` to `high`, hollow behind the part of its front given; with no `lid`, open at
+    // the top. `inner` is the room inside, and `t` how thick its thinnest sides are.
+    hollow: ([left, right]: Span, [bottom, top]: Span, [low, high]: Span, lid = true) => {
+      const t = Math.min(BOARD, w / 16, d / 16, (high - low) / 16)
+      const body: Span = [0, d - face]
+      const along: Span = [Math.max(left, t), Math.min(right, w - t)]
+      const up: Span = [Math.max(bottom, low + t), lid ? Math.min(top, high - t) : high]
+      return {
+        t, inner: { along, out: [t, d - face] as Span, up },
+        pieces: [
+          box([0, along[0]], body, [low, high]), box([along[1], w], body, [low, high]), box(along, [0, t], [low, high]),
+          box(along, [t, d - face], [low, up[0]]), ...(lid ? [box(along, [t, d - face], [up[1], high])] : []),
+        ],
+      }
+    },
+    // A door hung at one end of its place on the front. A little past square, or from straight in front it would be only an edge.
+    hinged: (side: 'left' | 'right', [l, r]: Span, pieces: Solid[]) => opening(side === 'left' ? { kind: 'swing', at: place(l), by: 105 } : { kind: 'swing', at: place(r), by: -105 }, pieces),
+    // A door hung at its bottom edge.
+    dropped: (bottom: number, pieces: Solid[]) => opening({ kind: 'drop', at: { ...place(0), up: b.elevation + bottom }, angle: b.angle, by: 90 }, pieces),
+    drawer: (pieces: Solid[]) => opening({ kind: 'slide', by: unframe({ x: 0, y: 0 }, b.angle, 0, 0.75 * d) }, pieces),
+    // A rack in an oven or dishwasher: bars from back to front, on one at each end.
+    rack: ({ along: [l, r], out: [back, out] }: { along: Span; out: Span }, up: number) => {
+      const t = Math.min(INCH / 4, w / 64, d / 64, h / 64)
+      const bar = (along: Span, out: Span) => box(along, out, [up - t, up + t], { part: 'rack', color: COLORS.dark })
+      return [
+        bar([l, r], [back, back + 2 * t]), bar([l, r], [out - 2 * t, out]),
+        ...Array.from({ length: 7 }, (_, i) => l + ((i + 1) * (r - l)) / 8).map((at) => bar([at - t, at + t], [back + 2 * t, out - 2 * t])),
       ]
     },
   }
@@ -297,43 +354,50 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   if (isMolding(c.kind)) return [{ id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'prism', points: moldingOutline(c), up: [c.elevation, topOfBox(c)] } }]
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
   const kick = toeKick(c)
-  const overSink = isUnder(plan, c, ['sink'])
-  const body: Span = [0, d - face]
+  // A sink that reaches down into it: it is open at the top, and shelves and drawer boxes stay below the basin.
+  const sinks = itemsOver(plan, c, ['sink']).filter((s) => s.elevation < topOfBox(c) && topOfBox(s) > c.elevation)
+  const room = Math.min(h, ...sinks.map((s) => s.elevation - c.elevation))
+  const { t, inner, pieces: body } = p.hollow([0, w], [kick, h], [kick, h], !sinks.length)
+  const within: Span = [inner.out[0], 0.9 * inner.out[1]] // a shelf stops short of the doors
   let top = h
   const rows = frontRows(plan, c).map((row) => {
     const up: Span = [Math.max(top - row.height, kick), top]
     top -= row.height
-    return { ...row, up, seeInto: row.kind === 'shelf' || !!row.glass }
+    return { ...row, up }
   }).filter(({ up }) => up[1] - up[0] >= INCH / 2) // or nothing of it shows above the toe kick
   const fronts = rows.flatMap((row) => {
     const { up } = row
+    const high = up[1] - up[0]
     if (row.kind === 'shelf') return p.panelled([0, w], up, 'open')
+    if (row.kind === 'false') return [p.front([0, w], up), p.box(inner.along, [d - face - t, d - face], up)] // a board behind it, as nothing opens there
     const panel = row.glass ? 'glass' : 'solid'
     const middle = (up[0] + up[1]) / 2
-    if (row.kind === 'false') return [p.front([0, w], up)]
-    if (row.kind === 'drawer') return [p.front([0, w], up), p.pull(w / 2, middle, 'level', Math.min(PULL, w / 2))]
-    const long = Math.min(PULL, (up[1] - up[0]) / 3)
+    if (row.kind === 'drawer') {
+      const [bottom, rim] = [up[0] + 0.15 * high, Math.min(up[1] - 0.25 * high, room)]
+      return p.drawer([
+        p.front([0, w], up), p.pull(w / 2, middle, 'level', Math.min(PULL, w / 2)),
+        ...(rim > bottom ? p.openTop([inner.along[0] + t / 2, inner.along[1] - t / 2], inner.out, [bottom, rim], BOARD / 1.5) : []),
+      ])
+    }
+    const long = Math.min(PULL, high / 3)
     const inset = Math.min(1.25 * INCH, w / 8)
     // Within reach: near the top of a low door, and the bottom of a high one.
     const at = c.elevation + middle < 48 * INCH ? up[1] - inset - long / 2 : up[0] + inset + long / 2
-    if (row.kind === 'door') return [...p.panelled([0, w], up, panel), p.pull(row.hinge === 'right' ? inset : w - inset, at, 'upright', long)]
-    return [...p.panelled([0, w / 2], up, panel), ...p.panelled([w / 2, w], up, panel), p.pull(w / 2 - inset, at, 'upright', long), p.pull(w / 2 + inset, at, 'upright', long)]
-  })
-  // Hollow where a row can be seen into: sides, a back, a shelf where one row meets the next, and a board behind each other row.
-  const hollow = () => {
-    const t = Math.min(BOARD, w / 4, body[1] / 4, (h - kick) / 4)
-    const inner: Span = [t, w - t]
-    const closed = rows.filter((r) => !r.seeInto)
+    const thick = Math.min(t, high / 8) / 2
+    const shelves = (high < 28 * INCH ? [1 / 2] : [1 / 3, 2 / 3]).map((part) => up[0] + part * high).filter((at) => at + thick <= room)
     return [
-      p.box([0, t], body, [kick, h]), p.box([w - t, w], body, [kick, h]), p.box(inner, [0, t], [kick, h]),
-      p.box(inner, [t, body[1]], [kick, kick + t]), ...(overSink ? [] : [p.box(inner, [t, body[1]], [h - t, h])]),
-      ...(overSink ? [] : rows.slice(1)).map(({ up }) => p.box(inner, [t, body[1] - t], [Math.max(kick, up[1] - t / 2), up[1] + t / 2])),
-      ...closed.map(({ up }) => p.box(inner, [body[1] - t, body[1]], up)),
+      ...shelves.map((at) => p.box(inner.along, within, [at - thick, at + thick])),
+      ...(row.kind === 'door'
+        ? p.hinged(row.hinge ?? 'left', [0, w], [...p.panelled([0, w], up, panel), p.pull(row.hinge === 'right' ? inset : w - inset, at, 'upright', long)])
+        : [
+            ...p.hinged('left', [0, w / 2], [...p.panelled([0, w / 2], up, panel), p.pull(w / 2 - inset, at, 'upright', long)]),
+            ...p.hinged('right', [w / 2, w], [...p.panelled([w / 2, w], up, panel), p.pull(w / 2 + inset, at, 'upright', long)]),
+          ]),
     ]
-  }
-  const carcass = rows.some((r) => r.seeInto) ? hollow() : overSink ? p.openTop(body, [kick, h], BOARD) : [p.box([0, w], body, [kick, h])]
+  })
   return [
-    ...carcass, // open at the top under a sink, so the basin shows
+    ...body,
+    ...(sinks.length ? [] : rows.slice(1)).map(({ up }) => p.box(inner.along, within, [Math.max(kick, up[1] - t / 2), up[1] + t / 2])), // where one row meets the next
     ...(kick ? [p.box([0, w], [0, d - face - Math.min(3 * INCH, d / 4)], [0, kick], { part: 'toe-kick', color: COLORS.toeKick })] : []),
     ...fronts,
   ]
@@ -346,15 +410,23 @@ const burners = ({ w, d, h, box }: Parts, high: number) =>
     return box([x * w - r, x * w + r], [y * d - r, y * d + r], [h - high, h], { color: COLORS.dark })
   }))
 
+// A body up to `high`, hollow behind its door, with two racks: an oven's or a dishwasher's.
+function oven(p: Parts, door: Span, high: number): Solid[] {
+  const { inner, pieces } = p.hollow([0, p.w], door, [0, high])
+  const [bottom, top] = inner.up
+  const out: Span = [inner.out[0], 0.92 * inner.out[1]]
+  return [...pieces, ...[0.3, 0.65].flatMap((at) => p.rack({ ...inner, out }, bottom + at * (top - bottom)))]
+}
+
 // One look for each kind, stretched to its size.
 const APPLIANCES: Record<Appliance['kind'], (p: Parts) => Solid[]> = {
   range: (p) => {
-    const { w, d, h, face } = p
+    const { w, h } = p
     const high = Math.min(INCH / 2, h / 16)
     return [
-      p.box([0, w], [0, d - face], [0, h - high]), ...burners(p, high),
+      ...oven(p, [0.2 * h, 0.86 * h], h - high), ...burners(p, high),
       p.slab([0, w], [0.86 * h, h - high]), p.dark([0.1 * w, 0.9 * w], [0.89 * h, 0.95 * h]),
-      p.slab([0, w], [0.2 * h, 0.86 * h]), p.dark([0.2 * w, 0.8 * w], [0.35 * h, 0.7 * h]), p.pull(w / 2, 0.8 * h, 'level', 0.8 * w),
+      ...p.dropped(0.2 * h, [p.slab([0, w], [0.2 * h, 0.86 * h]), p.dark([0.2 * w, 0.8 * w], [0.35 * h, 0.7 * h]), p.pull(w / 2, 0.8 * h, 'level', 0.8 * w)]),
       p.front([0, w], [0, 0.2 * h]),
     ]
   },
@@ -363,34 +435,59 @@ const APPLIANCES: Record<Appliance['kind'], (p: Parts) => Solid[]> = {
     return [p.box([0, p.w], [0, p.d], [0, p.h - high]), ...burners(p, high)]
   },
   'wall-oven': (p) => {
-    const { w, d, h, face } = p
+    const { w, h } = p
     return [
-      p.box([0, w], [0, d - face], [0, h]),
+      ...oven(p, [0, 0.86 * h], h),
       p.slab([0, w], [0.86 * h, h]), p.dark([0.3 * w, 0.7 * w], [0.9 * h, 0.96 * h]),
-      p.slab([0, w], [0, 0.86 * h]), p.dark([0.15 * w, 0.85 * w], [0.2 * h, 0.65 * h]), p.pull(w / 2, 0.78 * h, 'level', 0.8 * w),
+      ...p.dropped(0, [p.slab([0, w], [0, 0.86 * h]), p.dark([0.15 * w, 0.85 * w], [0.2 * h, 0.65 * h]), p.pull(w / 2, 0.78 * h, 'level', 0.8 * w)]),
     ]
   },
   fridge: (p) => {
-    const { w, d, h, face } = p
+    const { w, h } = p
+    const { t, inner, pieces } = p.hollow([0, w], [0, h], [0, h])
+    const boards = [0.33, 0.55, 0.77].map((at) => p.box(inner.along, inner.out, [at * h - t / 2, at * h + t / 2]))
     return [
-      p.box([0, w], [0, d - face], [0, h]),
-      p.front([0, w], [0.33 * h, h]), p.pull(0.92 * w, 0.6 * h, 'upright', 0.35 * h),
-      p.front([0, w], [0, 0.33 * h]), p.pull(w / 2, 0.29 * h, 'level', 0.7 * w),
+      ...pieces, ...boards,
+      ...p.hinged('left', [0, w], [p.front([0, w], [0.33 * h, h]), p.pull(0.92 * w, 0.6 * h, 'upright', 0.35 * h)]),
+      ...p.drawer([p.front([0, w], [0, 0.33 * h]), p.pull(w / 2, 0.29 * h, 'level', 0.7 * w), ...p.openTop(inner.along, inner.out, [0.08 * h, 0.25 * h], BOARD)]),
     ]
   },
   dishwasher: (p) => {
-    const { w, d, h, face } = p
-    return [p.box([0, w], [0, d - face], [0, h]), p.slab([0, w], [0.1 * h, h]), p.dark([0.02 * w, 0.98 * w], [0.9 * h, 0.98 * h]), p.pull(w / 2, 0.82 * h, 'level', 0.8 * w)]
+    const { w, h } = p
+    return [...oven(p, [0.1 * h, h], h), ...p.dropped(0.1 * h, [p.slab([0, w], [0.1 * h, h]), p.dark([0.02 * w, 0.98 * w], [0.9 * h, 0.98 * h]), p.pull(w / 2, 0.82 * h, 'level', 0.8 * w)])]
   },
   microwave: (p) => {
-    const { w, d, h, face } = p
-    return [p.box([0, w], [0, d - face], [0, h]), p.slab([0, w], [0, h]), p.dark([0.06 * w, 0.68 * w], [0.15 * h, 0.85 * h]), p.dark([0.8 * w, 0.96 * w], [0.1 * h, 0.9 * h]), p.pull(0.74 * w, h / 2, 'upright', 0.7 * h)]
+    const { w, h } = p
+    const door: Span = [0, 0.78 * w]
+    return [
+      ...p.hollow(door, [0, h], [0, h]).pieces,
+      p.slab([door[1], w], [0, h]), p.dark([0.8 * w, 0.96 * w], [0.1 * h, 0.9 * h]),
+      ...p.hinged('left', door, [p.slab(door, [0, h]), p.dark([0.06 * w, 0.68 * w], [0.15 * h, 0.85 * h]), p.pull(0.74 * w, h / 2, 'upright', 0.7 * h)]),
+    ]
   },
   hood: ({ w, d, h, box }) => [box([0, w], [0, d], [0, 0.35 * h]), box([0.33 * w, 0.67 * w], [0, 0.5 * d], [0.35 * h, h])],
 }
 const FIXTURES: Record<Fixture['kind'], (p: Parts) => Solid[]> = {
-  sink: ({ d, h, openTop }) => openTop([0, d], [0, h], INCH / 2),
+  sink: ({ w, d, h, openTop }) => openTop([0, w], [0, d], [0, h], INCH / 2),
   faucet: ({ w, d, h, box }) => [box([0, w], [0, d], [0, 0.08 * h]), box([0.3 * w, 0.7 * w], [0.1 * d, 0.5 * d], [0.08 * h, 0.9 * h]), box([0.3 * w, 0.7 * w], [0.1 * d, d], [0.9 * h, h])],
+}
+
+// What the model says of an item when it is clicked: its name as the plan has it, or its kind, and its size.
+export function itemLine(plan: Plan, id: string): string | undefined {
+  const find = <T extends { id: string }>(list: T[]) => list.find((e) => e.id === id)
+  const box = find<Box>([...plan.cabinets, ...plan.appliances, ...plan.fixtures])
+  if (box) return `${boxName(box)}: ${formatLength(box.width)} wide, ${formatLength(box.depth)} deep, ${formatLength(box.height)} high`
+  const opening = find(plan.openings)
+  if (opening) return `${OPENINGS[opening.kind].label}: ${formatLength(opening.width)} wide, ${formatLength(opening.height)} high`
+  const wall = find(plan.walls)
+  if (wall) return `Wall: ${formatLength(wall.length)} long, ${wallHeightText(wall.height)}${wall.height === undefined ? '' : ' high'}`
+  const area = ({ points }: { points: Point[] }) => (['x', 'y'] as const).map((k) => formatLength(Math.max(...points.map((q) => q[k])) - Math.min(...points.map((q) => q[k])))).join(' by ')
+  const top = find(plan.countertops)
+  if (top) return `Countertop: ${area(top)}, ${formatLength(top.height)} high`
+  const flooring = find(plan.flooring)
+  if (flooring) return `${flooring.material}: ${area(flooring)}`
+  const space = find(plan.spaces)
+  return space && `${space.name}: ${area(space)}`
 }
 
 // The camera

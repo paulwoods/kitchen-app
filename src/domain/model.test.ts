@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
-import { bounds, ceilingNote, fitAway, hiddenWalls, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
-import { createProject, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxFinish, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
+import { bounds, ceilingNote, fitAway, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
+import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -218,8 +218,8 @@ describe('where things stand', () => {
     expect(drawn(setFrontLayout(c, 'c', 'drawers-4'))).toEqual([4, 0])
     expect(drawn(setFrontLayout(c, 'c', 'glass'))).toEqual([2, 2])
     expect(drawn(setFrontLayout(c, 'c', 'shelves'))).toEqual([0, 0])
-    // Whether something other than glass is in the way 6" in from the front, 20" off the floor.
-    const filled = (p: Plan) => of(p, 'c').some(({ shape: s, glass }) => !glass && s.kind === 'box' && [[s.along, 0], [s.across, 6], [s.up, 20]].every(([span, v]) => (span as number[])[0] <= (v as number) * INCH && (v as number) * INCH <= (span as number[])[1]))
+    // Whether something other than glass is in the way 1/2" in from the front, 5" to the right of its middle and 20" off the floor.
+    const filled = (p: Plan) => of(p, 'c').some(({ shape: s, glass }) => !glass && s.kind === 'box' && [[s.along, 5], [s.across, 11.5], [s.up, 20]].every(([span, v]) => (span as number[])[0] <= (v as number) * INCH && (v as number) * INCH <= (span as number[])[1]))
     expect([filled(c), filled(setFrontLayout(c, 'c', 'glass')), filled(setFrontLayout(c, 'c', 'shelves'))]).toEqual([true, false, false])
     for (const layout of ['glass', 'shelves'] as const) expect(takesUp(noPulls(of(setFrontLayout(c, 'c', layout), 'c')))).toEqual(takesUp(noPulls(of(c, 'c'))))
   })
@@ -257,6 +257,138 @@ describe('where things stand', () => {
     expect(modelSolids(empty)).toEqual([])
     expect(modelSolids(place(empty, 'u', 'outlet', 0, 0))).toEqual([])
   })
+})
+
+describe('what opens', () => {
+  const box = (kind: BoxKind, size: Parameters<typeof setBoxSize>[2] = {}) => setBoxSize(place(empty, 'b', kind, 0, 0), 'b', size)
+  // The pieces of each door and drawer of a Plan Element, in the order they are drawn.
+  const leaves = (p: Plan, id = 'b') => {
+    const pieces = of(p, id).filter((s) => s.opens)
+    return [...new Set(pieces.map((s) => s.opens!.id))].map((door) => pieces.filter((s) => s.opens!.id === door))
+  }
+  // Where pieces are once open, as `takesUp`.
+  const open = (solids: Solid[]) => {
+    const turned = (x: number, y: number, degrees: number) => {
+      const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)]
+      return [x * cos - y * sin, x * sin + y * cos]
+    }
+    const points = solids.flatMap((s) => solidPoints(s).map((q) => {
+      const m = s.opens!
+      if (m.kind === 'slide') return { x: q.x + m.by.x, y: q.y + m.by.y, up: q.up }
+      if (m.kind === 'swing') {
+        const [x, y] = turned(q.x - m.at.x, q.y - m.at.y, m.by)
+        return { x: m.at.x + x, y: m.at.y + y, up: q.up }
+      }
+      const out = turned(0, 1, m.angle) // the way it drops
+      const [o, u] = [(q.x - m.at.x) * out[0] + (q.y - m.at.y) * out[1], q.up - m.at.up]
+      const [up, o2] = turned(u, o, m.by)
+      return { x: q.x + (o2 - o) * out[0], y: q.y + (o2 - o) * out[1], up: m.at.up + up }
+    }))
+    return (['x', 'y', 'up'] as const).map((k) => [Math.min(...points.map((q) => q[k])) / INCH, Math.max(...points.map((q) => q[k])) / INCH])
+  }
+  const noPulls = (solids: Solid[]) => solids.filter((s) => s.part !== 'pull')
+
+  it('swings a single door on the side its Front says, out from the Cabinet', () => {
+    const c = box('wall-cabinet', { width: 18 * INCH }) // 9" each side of the middle, its front 6" down the page
+    for (const [hinge, side] of [[undefined, -1], ['right', 1]] as const) {
+      const doors = leaves(setFrontRow(c, 'b', 0, { hinge }))
+      expect(doors).toHaveLength(1)
+      const [x, y] = open(noPulls(doors[0]))
+      const hung = side < 0 ? x[1] : x[0]
+      expect(Math.abs(hung - side * 9)).toBeLessThan(1) // nothing of it is still in front of the Cabinet
+      expect(y[0]).toBeGreaterThan(5.9)
+      expect(y[1]).toBeGreaterThan(22)
+    }
+  })
+
+  it('opens each of a pair of doors from its own side, wherever the Cabinet faces', () => {
+    const [left, right] = leaves(box('wall-cabinet', { width: 36 * INCH, angle: 180 })) // its left is on the right of the page
+    expect(open(noPulls(left))[0][0]).toBeGreaterThan(17)
+    expect(open(noPulls(right))[0][1]).toBeLessThan(-17)
+    for (const door of [left, right]) expect(open(noPulls(door))[1][1]).toBeLessThan(-5.9)
+  })
+
+  it('slides each drawer out with its box, and leaves false fronts and open shelves shut', () => {
+    const c = box('base-cabinet')
+    const drawers = leaves(setFrontLayout(c, 'b', 'drawers-3'))
+    expect(drawers).toHaveLength(3)
+    for (const drawer of drawers) {
+      const [shut, out] = [takesUp(drawer), open(drawer)]
+      expect(shut[1][0]).toBeLessThan(-8) // its box reaches the back
+      expect(out[1][0] - shut[1][0]).toBeGreaterThan(12)
+      expect(out[1][0]).toBeLessThan(12) // and stays in the Cabinet
+      expect(out[2][0]).toBeCloseTo(shut[2][0], 2)
+    }
+    expect(leaves(setFrontLayout(c, 'b', 'shelves'))).toEqual([])
+    expect(leaves(setFrontLayout(c, 'b', 'false-doors'))).toHaveLength(1)
+  })
+
+  it('has a shelf behind a door, and two behind a high one', () => {
+    // Level boards across the inside, clear of its floor, top and the drawer over it.
+    const shelves = (p: Plan, from: number, to: number) => of(p, 'b').filter(({ opens, shape: s }) => !opens && s.kind === 'box' && s.along[1] - s.along[0] > 12 * INCH && s.up[1] - s.up[0] <= INCH && s.up[0] > (from + 1) * INCH && s.up[1] < (to - 1) * INCH).length
+    expect(shelves(box('base-cabinet'), 4, 28.5)).toBe(1)
+    expect(shelves(box('wall-cabinet'), 54, 84)).toBe(2)
+  })
+
+  it('keeps shelves and drawer boxes out of a sink, but not out of a Cabinet over one', () => {
+    const under = place(setFrontLayout(box('base-cabinet', { width: 36 * INCH }), 'b', 'drawers-3'), 's', 'sink', 0, 0) // its basin is from 27" up
+    const inBasin = of(under, 'b').filter(({ shape: s }) => s.kind === 'box' && s.up[1] > 27 * INCH && s.across[0] < 0 && s.across[1] > 0 && s.along[0] < 0 && s.along[1] > 0)
+    expect(inBasin).toEqual([])
+    expect(leaves(under)).toHaveLength(3)
+    const over = box('wall-cabinet')
+    expect(of(place(over, 's', 'sink', 0, 0), 'b')).toEqual(of(over, 'b'))
+  })
+
+  it('opens the doors of a range, wall oven and dishwasher downward, onto racks', () => {
+    for (const kind of ['range', 'wall-oven', 'dishwasher'] as const) {
+      const p = box(kind, { angle: 90 }) // facing the left of the page
+      const doors = leaves(p)
+      expect(doors, kind).toHaveLength(1)
+      const [shut, [x, , up]] = [takesUp(noPulls(doors[0])), open(noPulls(doors[0]))]
+      expect(x[0], kind).toBeLessThan(shut[0][0] - 15)
+      expect(up[1] - up[0], kind).toBeLessThan(1.01)
+      expect(up[0], kind).toBeCloseTo(shut[2][0], 0)
+      expect(of(p, 'b').filter((s) => s.part === 'rack').length, kind).toBeGreaterThan(4)
+    }
+  })
+
+  it('opens the doors of a fridge and a microwave, and nothing of the other Appliances and Fixtures', () => {
+    expect(leaves(box('fridge')).map((l) => l[0].opens!.kind)).toEqual(['swing', 'slide'])
+    const [door] = leaves(box('microwave'))
+    expect(open(noPulls(door))[0][1]).toBeLessThan(-14) // hung on the left, away from its controls
+    for (const kind of ['cooktop', 'hood', 'sink', 'faucet', 'base-end-panel', 'crown-molding'] as const) expect(leaves(box(kind)), kind).toEqual([])
+  })
+
+  it('opens each Door Type the way it is drawn on the plan', () => {
+    const door = place(room, 'd', 'door', 60, 0) // 44" to 76" along the north Wall, which runs right: its + side is down the page
+    const at = (p: Plan) => leaves(p, 'd').map((l) => open(l.filter((s) => s.part === 'leaf')).slice(0, 2).map((span) => span.map((v) => Math.round(v))))
+    const flip = (p: Plan, way: 'hinge' | 'side') => flipDoor(p, 'd', way)
+    expect(at(door)).toEqual([[[44, 46], [1, 33]]])
+    expect(at(flip(door, 'side'))).toEqual([[[44, 46], [-33, -1]]])
+    expect(at(flip(door, 'hinge'))).toEqual([[[74, 76], [1, 33]]])
+    const both = setDoorType(door, 'd', 'double-swing')
+    expect(at(both)).toEqual([[[44, 46], [1, 17]], [[74, 76], [1, 17]]])
+    expect(at(flip(both, 'side'))).toEqual([[[44, 46], [-17, -1]], [[74, 76], [-17, -1]]])
+    expect(at(setDoorType(flip(door, 'side'), 'd', 'saloon'))).toEqual(at(both)) // its side means nothing to it
+    const barn = setDoorType(door, 'd', 'barn')
+    expect(at(barn)[0][0]).toEqual([12, 44])
+    expect(at(flip(barn, 'hinge'))[0][0]).toEqual([76, 108])
+    // Into its Wall, but for the edge with its knob, to close it by.
+    expect(at(setDoorType(door, 'd', 'pocket'))[0][0]).toEqual([17, 49])
+    expect(at(flip(setDoorType(door, 'd', 'pocket'), 'hinge'))[0][0]).toEqual([71, 103])
+  })
+})
+
+it('tells the name and size of whatever is clicked', () => {
+  let p = drawFlooring(place(place(room, 'd', 'door', 60, 0), 'c', 'base-cabinet', 100, 60), 'f', rectangle(0, 0, 120, 100), 'Walnut')
+  p = setWallHeight(drawCountertop(p, 't', rectangle(60, 45, 100, 30)), 'south', 42 * INCH)
+  const lines = (...ids: string[]) => ids.map((id) => itemLine(p, id))
+  expect(lines('c', 'd', 'north', 'south')).toEqual(['Base: 24" wide, 24" deep, 34 1/2" high', 'Door: 32" wide, 80" high', 'Wall: 240" long, to the ceiling', 'Wall: 240" long, 42" high'])
+  expect(lines('t', 'f', 'kitchen')).toEqual(['Countertop: 100" by 30", 36" high', 'Walnut: 120" by 100"', 'Kitchen: 240" by 120"'])
+  p = setBoxCode(p, 'c', 'B24')
+  expect(itemLine(p, 'c')).toMatch(/^B24: /)
+  expect(itemLine(setBoxName(p, 'c', 'Plates'), 'c')).toMatch(/^Plates: /)
+  expect(itemLine(p, 'gone')).toBeUndefined()
 })
 
 it('fits the whole model in view: its corners are inside the edges, and one is near them', () => {

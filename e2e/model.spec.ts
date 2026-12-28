@@ -138,6 +138,177 @@ test('it draws the Fronts as set, glass and open shelves included', async ({ pag
   await expect(canvas(page)).toHaveScreenshot('model-fronts.png')
 })
 
+// Only these items, all standing level along the page and facing down it, in inches. `x` and `y` are an item's middle.
+type Item = { kind: string; x: number; y?: number; w: number; d: number; h: number; up?: number; front?: object[] }
+const stand = (request: APIRequestContext, id: string, items: Record<string, Item>, more: (p: { walls: object[]; openings: object[] }) => void = () => {}) =>
+  editProject(request, id, ({ proposedPlan: p }) => {
+    for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0
+    for (const [id, { kind, x, y = 0, w, d, h, up = 0, front }] of Object.entries(items)) {
+      const list = /cabinet/.test(kind) ? p.cabinets : p.appliances
+      list.push({ id, kind, position: { x: x * 16, y: y * 16 }, angle: 0, width: w * 16, depth: d * 16, height: h * 16, elevation: up * 16, ...(front && { front }) })
+    }
+    more(p)
+  })
+// Looks level at the model, and tells where on the screen a place is, in inches from its middle: right, up and nearer.
+async function level(page: Page) {
+  await type(page, 'Down', '0')
+  const away = parseFloat((await views(page))[2])
+  return async (right: number, up: number, near: number) => {
+    const { x, y, width, height } = (await canvas(page).boundingBox())!
+    const scale = height / 2 / Math.tan(Math.PI / 8) / (away - near)
+    return [x + width / 2 + right * scale, y + height / 2 - up * scale] as const
+  }
+}
+const line = (page: Page) => page.locator('.model').getByRole('status')
+const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
+
+test('a click opens each kind of door and drawer, another closes it, and it tells its name and size', async ({ page, projectId, request }) => {
+  await still(page)
+  // 156" by 36" by 84", its middle at 66" along and 42" up.
+  await stand(request, projectId, {
+    drawers: { kind: 'base-cabinet', x: 0, w: 24, d: 24, h: 36, front: [{ kind: 'drawer', height: 96 }, { kind: 'door', hinge: 'right' }] },
+    plain: { kind: 'base-cabinet', x: 24, w: 24, d: 24, h: 36, front: [{ kind: 'false', height: 288 }, { kind: 'shelf' }] },
+    pair: { kind: 'wall-cabinet', x: 12, w: 36, d: 24, h: 30, up: 54 },
+    range: { kind: 'range', x: 51, w: 30, d: 24, h: 36 },
+    microwave: { kind: 'microwave', x: 51, w: 30, d: 24, h: 17, up: 60 },
+    dishwasher: { kind: 'dishwasher', x: 78, w: 24, d: 24, h: 34 },
+    oven: { kind: 'wall-oven', x: 105, w: 30, d: 24, h: 50, up: 20 },
+    fridge: { kind: 'fridge', x: 138, w: 36, d: 24, h: 70 },
+  })
+  await openModel(page, projectId)
+  await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
+  const shut = await picture(page)
+  const at = await level(page)
+  const click = async (x: number, up: number) => page.mouse.click(...(await at(x - 72, up - 42, 12)))
+  const first = await picture(page)
+  for (const [x, up, says, opens] of [
+    [24, 30, 'Base: 24" wide, 24" deep, 36" high', false], // the false front
+    [24, 10, 'Base: 24" wide, 24" deep, 36" high', false], // the open shelf
+    [0, 33, 'Base: 24" wide, 24" deep, 36" high', true],
+    [0, 15, 'Base: 24" wide, 24" deep, 36" high', true],
+    [3, 70, 'Wall: 36" wide, 24" deep, 30" high', true],
+    [21, 70, 'Wall: 36" wide, 24" deep, 30" high', true],
+    [51, 20, 'Range: 30" wide, 24" deep, 36" high', true],
+    [46, 68, 'Microwave: 30" wide, 24" deep, 17" high', true],
+    [78, 15, 'Dishwasher: 24" wide, 24" deep, 34" high', true],
+    [105, 40, 'Wall oven: 30" wide, 24" deep, 50" high', true],
+    [138, 50, 'Fridge: 36" wide, 24" deep, 70" high', true],
+    [138, 10, 'Fridge: 36" wide, 24" deep, 70" high', true],
+  ] as const) {
+    const before = await picture(page)
+    await click(x, up)
+    await expect(line(page)).toHaveText(says)
+    expect((await picture(page)) !== before, `${says} at ${x}", ${up}" up`).toBe(opens)
+  }
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(canvas(page)).toHaveScreenshot('model-opened.png')
+  // Paper gets them open too.
+  const onPaper = await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.model canvas')!
+    const before = c.toDataURL()
+    window.dispatchEvent(new Event('beforeprint'))
+    window.dispatchEvent(new Event('afterprint'))
+    return c.toDataURL() === before
+  })
+  expect(onPaper).toBe(true)
+  await page.reload() // leaving forgets them
+  await openModel(page, projectId)
+  expect(await picture(page)).toBe(shut)
+  await level(page)
+  // A drawer comes straight out, so it is still where it was clicked.
+  await click(0, 33)
+  expect(await picture(page)).not.toBe(first)
+  await click(0, 33)
+  expect(await picture(page)).toBe(first)
+  const { x, y } = (await canvas(page).boundingBox())!
+  await page.mouse.click(x + 5, y + 5) // past everything
+  await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
+})
+
+test('it opens every Door Type, and none by a drag', async ({ page, projectId, request }) => {
+  await still(page)
+  const types = ['swing', 'double-swing', 'saloon', 'pocket', 'barn']
+  await stand(request, projectId, {}, (p) => {
+    p.walls.push({ id: 'w', start: { x: 0, y: 0 }, length: 480 * 16, angle: 0, thickness: 72, loadBearing: false })
+    types.forEach((doorType, i) => p.openings.push({ id: doorType, kind: 'door', wallId: 'w', doorType, hinge: 'start', side: 1, offset: (48 + i * 90) * 16, width: 32 * 16, height: 80 * 16, sillHeight: 0 }))
+  })
+  await openModel(page, projectId)
+  const at = await level(page)
+  const places = await Promise.all(types.flatMap((_, i) => (i === 1 || i === 2 ? [56, 72] : [64]).map((x) => at(x + i * 90 - 240, -20, 0)))) // each leaf of a pair
+  const first = await picture(page)
+  const [x, y] = places[0]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y, { steps: 4 })
+  await page.mouse.move(x, y, { steps: 4 }) // back to where it began
+  await page.mouse.up()
+  await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await type(page, 'Down', '0')
+  expect(await picture(page)).toBe(first)
+  for (const place of places) {
+    const before = await picture(page)
+    await page.mouse.click(...place)
+    await expect(line(page)).toHaveText('Door: 32" wide, 80" high')
+    expect(await picture(page)).not.toBe(before)
+  }
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(canvas(page)).toHaveScreenshot('model-doors-opened.png')
+})
+
+test('a click goes past a hidden Wall and hidden Appliances to what is seen', async ({ page, projectId, request }) => {
+  await still(page)
+  await stand(request, projectId, { dishwasher: { kind: 'dishwasher', x: 60, y: 60, w: 24, d: 24, h: 34 }, cabinet: { kind: 'base-cabinet', x: 60, y: 30, w: 24, d: 24, h: 34 } }, (p) => {
+    const corners = [[0, 0], [120, 0], [120, 120], [0, 120]].map(([x, y]) => ({ x: x * 16, y: y * 16 }))
+    corners.forEach((start, i) => p.walls.push({ id: `w${i}`, start, length: 1920, angle: i * 90, thickness: 72, loadBearing: false }))
+    p.openings.push({ id: 'door', kind: 'door', wallId: 'w2', doorType: 'swing', hinge: 'start', side: 1, offset: 44 * 16, width: 32 * 16, height: 80 * 16, sillHeight: 0 }) // in front of them
+  })
+  await openModel(page, projectId)
+  const place = await (await level(page))(0, 15 - 48, 12)
+  await page.mouse.click(...place)
+  await expect(line(page)).toHaveText('Dishwasher: 24" wide, 24" deep, 34" high')
+  await box(page, 'Appliances').uncheck()
+  const before = await picture(page)
+  await page.mouse.click(...place)
+  await expect(line(page)).toHaveText('Base: 24" wide, 24" deep, 34" high')
+  expect(await picture(page)).not.toBe(before)
+})
+
+test('a tap opens a door on a phone', async ({ page, projectId, request }) => {
+  await still(page)
+  await stand(request, projectId, { cabinet: { kind: 'wall-cabinet', x: 0, w: 24, d: 12, h: 30, up: 54 } })
+  await openModel(page, projectId)
+  const before = await picture(page)
+  const { x, y, width, height } = (await canvas(page).boundingBox())!
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(line(page)).toHaveText('Wall: 24" wide, 12" deep, 30" high')
+  expect(await picture(page)).not.toBe(before)
+})
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const)
+  test(`a door ${reducedMotion === 'reduce' ? 'opens at once with reduced motion asked for' : 'takes a moment to open'}`, async ({ page, projectId, request }) => {
+    await page.emulateMedia({ reducedMotion })
+    await stand(request, projectId, { cabinet: { kind: 'wall-cabinet', x: 0, w: 24, d: 12, h: 30, up: 54 } })
+    await openModel(page, projectId)
+    const before = await picture(page)
+    // The picture as the click leaves it, before the next frame.
+    const clicked = page.evaluate(() => new Promise<string>((done) => {
+      const c = document.querySelector<HTMLCanvasElement>('.model canvas')!
+      c.addEventListener('click', () => done(c.toDataURL()))
+    }))
+    const { x, y, width, height } = (await canvas(page).boundingBox())!
+    await page.mouse.click(x + width / 2, y + height / 2)
+    if (reducedMotion === 'reduce') {
+      expect(await clicked).not.toBe(before)
+      expect(await picture(page)).toBe(await clicked)
+    } else {
+      expect(await clicked).toBe(before)
+      await expect.poll(() => picture(page)).not.toBe(before)
+    }
+  })
+
 test('it says when no Ceiling Height is measured, and stops once one is', async ({ page, projectId, request }) => {
   const note = page.getByText("Ceiling Height not measured: Walls drawn 8' high")
   await openModel(page, projectId)

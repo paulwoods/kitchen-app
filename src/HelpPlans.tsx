@@ -525,6 +525,15 @@ export const ModelHelp = () => (
       Untick <b>Appliances</b> to see the kitchen without them.
     </p>
 
+    <h3>Open doors and drawers</h3>
+    <ul>
+      <li>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</li>
+      <li>Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
+      <li>The doors in your Walls open the way the plan draws them. A Saloon door opens to one side only, and a Pocket door leaves its edge showing, so that you can click it to close it.</li>
+      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. Click past everything to clear it.</li>
+    </ul>
+    <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
+
     <h3>What it goes by</h3>
     <p>
       A Wall is as high as its own height, or else the Ceiling Height of the Space beside it. If none is measured, a line above the model says how high the Walls are drawn, such as <b>“Ceiling Height not measured: Walls
@@ -536,6 +545,6 @@ export const ModelHelp = () => (
     </p>
 
     <h3>Print it</h3>
-    <p>Press <b>Print</b>. You get the model just as you have it on screen, on white, on one page on its side. It is not to scale.</p>
+    <p>Press <b>Print</b>. You get the model just as you have it on screen, open doors included, on white, on one page on its side. It is not to scale.</p>
   </>
 )

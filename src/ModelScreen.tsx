@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BlurInput } from './BlurInput.tsx'
 import { formatLength, parseLength } from './domain/length.ts'
-import { ceilingNote, modelSolids } from './domain/model.ts'
+import { ceilingNote, itemLine, modelSolids } from './domain/model.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import type { ModelScene, View } from './modelScene.ts'
 import { Link, SCREEN_TITLES, projectPath } from './router.ts'
@@ -15,6 +15,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   const scene = useRef<ModelScene>(null)
   const [status, setStatus] = useState<'loading' | 'shown' | 'no 3D' | 'not loaded'>('loading')
   const [view, setView] = useState<View>()
+  const [picked, setPicked] = useState<string>()
   const [appliances, setAppliances] = useState(true)
   const empty = !modelSolids(plan).length
 
@@ -23,7 +24,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
     let left = false
     import('./modelScene.ts').then(({ showModel }) => {
       if (left) return
-      scene.current = showModel(holder.current!, plan, SCREEN_TITLES['3d-model'], setView)
+      scene.current = showModel(holder.current!, plan, SCREEN_TITLES['3d-model'], setView, setPicked)
       setStatus(scene.current ? 'shown' : 'no 3D')
     }, () => left || setStatus('not loaded'))
     return () => {
@@ -65,6 +66,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
           </div>
         )}
         {status === 'shown' && note && <p className="hint">{note}. Measure it on the {toPlan}.</p>}
+        {status === 'shown' && <p className="hint" role="status">{(picked && itemLine(plan, picked)) || 'Click a door to open it, or any item for its size.'}</p>}
         <div className="model-view" ref={holder} hidden={empty || status === 'no 3D' || status === 'not loaded'} />
       </main>
     </div>

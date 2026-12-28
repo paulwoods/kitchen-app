@@ -12,6 +12,7 @@ import {
   Mesh,
   MeshLambertMaterial,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   Shape,
   ShapeGeometry,
@@ -23,7 +24,7 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FOOT, INCH } from './domain/length.ts'
-import { START, bounds, fitAway, hiddenWalls, modelSolids, type Solid, type Turn } from './domain/model.ts'
+import { START, bounds, fitAway, hiddenWalls, modelSolids, type Move, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
 
 // Turns the solids of src/domain/model.ts into meshes and shows them. The only file that uses three.js: import it only when
@@ -42,9 +43,12 @@ export type ModelScene = {
 const FOV = 45
 const NEAREST = FOOT
 const FURTHEST = 1000 * FOOT
+const CLICK_SLOP = 4 // a press that moves no further than this many screen pixels is still a click
+const OPENING = 350 // how long a door or drawer takes, in milliseconds
 
-// Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera.
-export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void): ModelScene | null {
+// Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
+// `onPick` of the id of each item clicked, or of none.
+export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void, onPick: (id?: string) => void): ModelScene | null {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true }) // kept, for the printout
   if (!context) return null
@@ -54,7 +58,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const renderer = new WebGLRenderer({ canvas, context }) // see-through, so the page's own background shows
 
   const solids = modelSolids(plan)
-  const { scene, walls, appliances, free } = build(solids)
+  const { scene, walls, appliances, pieces, doors, free } = build(solids)
   const hidden = hiddenWalls(plan)
   const { target, points } = bounds(solids)
   const camera = new PerspectiveCamera(FOV, 1, INCH, 3 * FURTHEST)
@@ -104,6 +108,66 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   window.addEventListener('afterprint', after)
   canvas.addEventListener('webglcontextrestored', render)
 
+  // What is seen at a place on the screen: a ray meets what is hidden too, so that is left out.
+  const pick = (e: MouseEvent): Solid | undefined => {
+    const { left, top, width, height } = canvas.getBoundingClientRect()
+    const ray = new Raycaster(undefined, undefined, camera.near)
+    ray.setFromCamera(new Vector2(((e.clientX - left) / width) * 2 - 1, 1 - ((e.clientY - top) / height) * 2), camera)
+    const seen = [...pieces.keys()].filter((mesh) => {
+      let hides = false
+      mesh.traverseAncestors((o) => (hides ||= !o.visible))
+      return !hides
+    })
+    const hits = ray.intersectObjects(seen, false)
+    const at = (i: number) => pieces.get(hits[i].object as Mesh)!
+    if (!hits.length || at(0).of !== 'floor') return hits.length ? at(0) : undefined
+    return hits.map((_, i) => at(i)).reduce((a, b) => (solids.indexOf(b) > solids.indexOf(a) ? b : a)) // floors all lie at 0: the last is painted over the others
+  }
+  let frame = 0
+  let then = 0
+  const move = (now: number) => {
+    const step = (now - then) / OPENING
+    then = now
+    let moving = false
+    for (const d of doors.values()) {
+      if (d.at === d.to) continue
+      d.at = d.to > d.at ? Math.min(d.to, d.at + step) : Math.max(d.to, d.at - step)
+      d.place(MathUtils.smoothstep(d.at, 0, 1))
+      moving ||= d.at !== d.to
+    }
+    render()
+    frame = moving ? requestAnimationFrame(move) : 0
+  }
+  const toggle = (id: string) => {
+    const door = doors.get(id)!
+    door.to = door.to ? 0 : 1
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      door.at = door.to
+      door.place(door.at)
+      render()
+    } else if (!frame) {
+      then = performance.now()
+      frame = requestAnimationFrame(move)
+    }
+  }
+  // A press that turns, moves or zooms the model is no click, even one that ends where it began.
+  let press: { x: number; y: number; fitted: boolean } | undefined
+  const onDown = (e: PointerEvent) => (press = e.isPrimary ? { x: e.clientX, y: e.clientY, fitted } : undefined)
+  const onMove = (e: PointerEvent) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP) press = undefined
+  }
+  const onClick = (e: MouseEvent) => {
+    if (!press) return
+    fitted = press.fitted
+    press = undefined
+    const solid = pick(e)
+    onPick(solid?.id)
+    if (solid?.opens) toggle(solid.opens.id)
+  }
+  canvas.addEventListener('pointerdown', onDown, true) // ahead of the controls, which count any press as turning it
+  canvas.addEventListener('pointermove', onMove)
+  canvas.addEventListener('click', onClick)
+
   renderer.setPixelRatio(devicePixelRatio)
   camera.position.set(0, 1, 1)
   controls.addEventListener('start', () => (fitted = false))
@@ -127,6 +191,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       render()
     },
     dispose: () => {
+      cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('beforeprint', before)
       window.removeEventListener('afterprint', after)
@@ -142,11 +207,25 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
 
 const outline = ({ x, y }: { x: number; y: number }) => new Vector2(x, -y) // stood up by turning it back about x, below
 
-// The meshes: those of each Wall in a group of its own, as are the Appliances, to hide and show together.
+// Places a door's or drawer's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
+function mover(group: Group, m: Move) {
+  if (m.kind === 'slide') return (part: number) => void group.position.set(m.by.x * part, 0, m.by.y * part)
+  const about = m.kind === 'swing' ? new Vector3(m.at.x, 0, m.at.y) : new Vector3(m.at.x, m.at.up, m.at.y)
+  const line = m.kind === 'swing' ? new Vector3(0, -1, 0) : new Vector3(1, 0, 0).applyAxisAngle(new Vector3(0, -1, 0), MathUtils.degToRad(m.angle))
+  return (part: number) => {
+    group.quaternion.setFromAxisAngle(line, MathUtils.degToRad(m.by * part))
+    group.position.copy(about).sub(about.clone().applyQuaternion(group.quaternion))
+  }
+}
+
+// The meshes: those of each Wall in a group of its own, as are the Appliances, to hide and show together, and within
+// those each door and drawer, to move. `pieces` tells what each mesh is of.
 function build(solids: Solid[]) {
   const scene = new Scene()
   const walls = new Map<string, Group>()
   const appliances = new Group()
+  const pieces = new Map<Mesh, Solid>()
+  const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
   scene.add(appliances, new AmbientLight('#ffffff', 1.7))
   for (const [x, y, z, strength] of [[-0.5, 1, 0.9, 1.5], [0.7, 0.5, -1, 0.9]]) { // so that no two sides of a box look alike
     const sun = new DirectionalLight('#ffffff', strength)
@@ -192,13 +271,19 @@ function build(solids: Solid[]) {
       if (s.of === 'floor') mesh.renderOrder = i - solids.length
       if (s.of === 'cabinet') edges = own(new EdgesGeometry(geometry))
     }
-    if (edges && s.of !== 'wall') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show
+    if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others are dark already
     if (s.wallId && !walls.has(s.wallId)) {
       walls.set(s.wallId, new Group())
       scene.add(walls.get(s.wallId)!)
     }
     const group = s.wallId ? walls.get(s.wallId)! : s.of === 'appliance' ? appliances : scene
-    group.add(mesh)
+    if (s.opens && !doors.has(s.opens.id)) {
+      const door = new Group()
+      doors.set(s.opens.id, { group: door, place: mover(door, s.opens), at: 0, to: 0 })
+      group.add(door)
+    }
+    ;(s.opens ? doors.get(s.opens.id)!.group : group).add(mesh)
+    pieces.set(mesh, s)
   })
-  return { scene, walls, appliances, free: () => made.forEach((x) => x.dispose()) }
+  return { scene, walls, appliances, pieces, doors, free: () => made.forEach((x) => x.dispose()) }
 }
