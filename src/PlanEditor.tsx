@@ -8,6 +8,7 @@ import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorR
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
+  angleOf,
   BOXES,
   DEFAULT_WALL_THICKNESS,
   OPENINGS,
@@ -23,6 +24,7 @@ import {
   moldingLines,
   moldingOutline,
   moldingPoints,
+  isPath,
   newMolding,
   setLineLength,
   setMoldingPoint,
@@ -172,7 +174,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [unsaved, setUnsaved] = useState<string[]>([]) // why what was typed in the panel was not saved, until the next press on the plan
-  const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side whose field is pointed at or focused
+  const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side, or line of a molding, whose field is pointed at or focused
   const [corners, setCorners] = useState<Point[]>([])
   const [press, setPress] = useState<Press | null>(null)
   const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
@@ -267,9 +269,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // What is being drawn so far: an area's or molding's corners and the pointer.
   const outline = [...corners, ...(nextCorner ? [nextCorner.point] : [])]
   // A molding being drawn, as finishing it with a click at the pointer would leave it.
-  const at = (p: Point | undefined, q: Point | undefined) => !!p && !!q && p.x === q.x && p.y === q.y
-  const looped = corners.length >= 3 && at(nextCorner?.point, corners[0])
-  const sketch = isMoldingTool(mode) ? newMolding(plan, '', mode, looped || at(nextCorner?.point, corners.at(-1)) ? corners : outline, looped) : null
+  const samePoint = (p: Point | undefined, q: Point | undefined) => !!p && !!q && p.x === q.x && p.y === q.y
+  const looped = corners.length >= 3 && samePoint(nextCorner?.point, corners[0])
+  const sketch = isMoldingTool(mode) ? newMolding(plan, '', mode, looped || samePoint(nextCorner?.point, corners.at(-1)) ? corners : outline, looped) : null
   // What the grid covers: the whole svg, in which the view is centered.
   const [w, h] = [size.w * upp, size.h * upp]
   const sheet = layout ? shownView : { x: view.x - (w - view.w) / 2, y: view.y - (h - view.h) / 2, w, h }
@@ -422,9 +424,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     }
     if (isMoldingTool(mode)) {
       const { point } = landing(p)
-      if (corners.length >= 3 && at(point, corners[0])) return finishMolding(mode, true)
-      if (at(point, corners.at(-1))) return corners.length > 1 ? finishMolding(mode) : undefined
-      if (corners.length && !newMolding(plan, '', mode, [...corners, point])) return setNotice('A molding can\'t fold back on itself.')
+      if (corners.length >= 3 && samePoint(point, corners[0])) return finishMolding(mode, true)
+      if (samePoint(point, corners.at(-1))) return corners.length > 1 ? finishMolding(mode) : undefined
+      if (corners.length && !isPath([...corners, point])) return setNotice('A molding can\'t fold back on itself.')
       setNotice(null)
       return setCorners([...corners, point])
     }
@@ -784,8 +786,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <circle cx={p.x} cy={p.y} r={5 * upp} />
             </g>
           ))}
+          {/* A quick click that lands on the sketch as it goes away would otherwise be lost. */}
           {sketch && (
-            <g className={`box cabinets molding ${sketch.kind}`}>
+            <g className={`box cabinets molding ${sketch.kind}`} pointerEvents="none">
               <polygon points={moldingOutline(sketch).map((q) => `${q.x},${q.y}`).join(' ')} />
             </g>
           )}
@@ -793,7 +796,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <polyline points={outline.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
           )}
           {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
-          {isMoldingTool(mode) && nextCorner && corners.length > 0 && !at(nextCorner.point, corners.at(-1)) && (
+          {isMoldingTool(mode) && nextCorner && corners.length > 0 && !samePoint(nextCorner.point, corners.at(-1)) && (
             <LineLength from={corners.at(-1)!} to={nextCorner.point} upp={upp} />
           )}
           {rectangle && (
@@ -1020,10 +1023,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 // The length of the line of a molding being drawn, beside it.
 function LineLength({ from, to, upp }: { from: Point; to: Point; upp: number }) {
   const [x, y] = [to.x - from.x, to.y - from.y]
-  return <DimLabel from={from} to={to} angle={((Math.atan2(y, x) * 180) / Math.PI + 360) % 360} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>{formatLength(Math.hypot(x, y))}</DimLabel>
+  return <DimLabel from={from} to={to} angle={(angleOf([from, to]) + 360) % 360} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>{formatLength(Math.hypot(x, y))}</DimLabel>
 }
 
-// Each Side's number at its middle; the `lit` Side is highlighted. An `open` line of points has none from the last to the first.
+// The number of each Side, or line of a molding, at its middle; the `lit` one is highlighted. `open` points have none from the last to the first.
 function SideNumbers({ points, open, lit, upp }: { points: Point[]; open?: boolean; lit: number | null; upp: number }) {
   return (open ? points.slice(0, -1) : points).map((a, i) => {
     const b = points[(i + 1) % points.length]

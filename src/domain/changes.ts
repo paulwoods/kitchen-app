@@ -112,8 +112,10 @@ function doorDifferences(diffs: Difference[], before: Plan, after: Plan, id: str
 
 // A molding's shape: its line lengths, or that they are the same though it isn't.
 function shapeDifference(was: Cabinet, now: Cabinet): Difference[] {
-  const near = was.path!.length === now.path!.length && was.path!.every((p, i) => [p.x - now.path![i].x, p.y - now.path![i].y].every((v) => Math.abs(v) <= 1))
-  if (near) return [] // a slanted line typed back to its old length can end 1/16" off
+  // A slanted line typed back to its old length can end 1/16" off, as can any point put back on a molding turned askew.
+  const rounded = now.angle % 90 !== 0 || [was, now].some((m) => moldingLines(m).some((l) => l.slanted))
+  const near = rounded && was.path!.length === now.path!.length && was.path!.every((p, i) => [p.x - now.path![i].x, p.y - now.path![i].y].every((v) => Math.abs(v) <= 1))
+  if (near) return []
   const [before, after] = [was, now].map((m) => moldingLines(m).map((l) => formatLength(l.length)).join(' + '))
   return [{ property: 'shape', before, after: after === before ? `${after}, points moved` : after }]
 }

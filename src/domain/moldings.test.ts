@@ -177,6 +177,7 @@ describe('Changes to a kept molding', () => {
 
   it('are a Modify for a new shape, whichever point moved, or a flip', () => {
     expect(told((p) => setLineLength(p, 'm', 1, 100 * INCH))).toEqual([{ kind: 'modify', differences: [{ property: 'shape', before: '12" + 90" + 12"', after: '12" + 100" + 12"' }] }])
+    expect(told((p) => setLineLength(p, 'm', 1, 90 * INCH + 1)).map((c) => c.kind)).toEqual(['modify'])
     expect(told((p) => setMoldingPoint(p, 'm', 0, at(25, 8))).map((c) => c.kind)).toEqual(['modify'])
     expect(told((p) => flipMolding(p, 'm'))).toEqual([{ kind: 'modify', differences: [{ property: 'roomSide', before: 'bottom', after: 'top' }] }])
     expect(told((p) => flipMolding(flipMolding(p, 'm'), 'm'))).toEqual([])
@@ -215,6 +216,19 @@ describe('a molding saved with Returns', () => {
     expect(changes(checkProject(saved([c], [c])))).toEqual([])
     for (const [more, kind] of [[{ position: at(80, 20) }, 'relocate'], [{ angle: 90 }, 'relocate'], [{ width: 80 * INCH }, 'modify'], [{ returnLeft: undefined }, 'modify'], [{ depth: 2 * INCH }, 'modify']] as const)
       expect(changes(checkProject(saved([c], [{ ...c, ...more } as Cabinet]))).map((x) => x.id)).toEqual([`${kind}:c`])
+  })
+
+  it('that is only deeper in the Proposed Plan keeps its line, so a Correction still carries', () => {
+    const c = old('c', 'crown-molding', { returnLeft: undefined, returnRight: undefined })
+    const deeper = { ...c, depth: 4 * INCH }
+    const snapshot = JSON.stringify(['modify', deeper])
+    const doc = checkProject({ ...saved([c], [deeper]), purchaseDetails: { 'modify:c': { orderedFor: snapshot } } })
+    const depthOnly = [{ property: 'depth', before: 3 * INCH, after: 4 * INCH }]
+    expect(changes(doc)[0].differences).toEqual(depthOnly)
+    expect(JSON.parse(doc.purchaseDetails!['modify:c'].orderedFor!)[1].path).toEqual(get(doc.proposedPlan!, 'c').path)
+    const corrected = editPlan(doc, 'existing', (p) => setLineLength(p, 'c', 0, 100 * INCH))
+    expect(lengths(corrected.proposedPlan!, 'c')).toEqual([100])
+    expect(changes(corrected)[0].differences).toEqual(depthOnly)
   })
 
   it('stays as it was ordered and installed', () => {

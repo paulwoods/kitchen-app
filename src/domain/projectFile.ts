@@ -20,31 +20,34 @@ export function importProject(text: string): ProjectDocument {
 // The Project document itself, with defaults for fields added since it was saved, or throw `damaged`.
 export function checkProject(v: unknown, damaged = 'This Project document is damaged.'): ProjectDocument {
   if (!isProject(v)) throw new Error(damaged)
+  const existing = v.existingPlan.cabinets ?? []
   return {
-    ...v, existingPlan: withDefaults(v.existingPlan), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan) }),
-    ...(v.taskOverrides && { taskOverrides: withPathsIn(v.taskOverrides, 'doneFor') }), ...(v.purchaseDetails && { purchaseDetails: withPathsIn(v.purchaseDetails, 'orderedFor') }),
+    ...v, existingPlan: withDefaults(v.existingPlan, existing), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan, existing) }),
+    ...(v.taskOverrides && { taskOverrides: withPathsIn(v.taskOverrides, 'doneFor', existing) }), ...(v.purchaseDetails && { purchaseDetails: withPathsIn(v.purchaseDetails, 'orderedFor', existing) }),
   }
 }
 
 // A molding saved as one straight run about its `position`, with Returns at its ends, as the path it is now: where it was, and the
-// same in every plan it is the same in, so this is no Change.
+// same in every plan it is the same in, so this is no Change. Its line was half its depth from its `position`: of the depth it has in
+// the `existing` plan if it stands in the same spot there, or one only made deeper would seem to have another shape too.
 type OldMolding = Cabinet & { returnLeft?: number; returnRight?: number }
-function withPath(c: Cabinet): Cabinet {
+function withPath(c: Cabinet, existing: Cabinet[]): Cabinet {
   if (!isMolding(c.kind) || c.path) return c
   const { returnLeft, returnRight, ...m } = c as OldMolding
   const half = Math.max(1, m.width / 2) // 1/8" at the least, or it would be no line
-  const front = (c.kind === 'crown-molding' ? -m.depth : m.depth) / 2 // the line of the fronts it was fitted to
+  const { depth } = existing.find((e) => e.id === c.id && e.angle === c.angle && e.position.x === c.position.x && e.position.y === c.position.y) ?? m
+  const front = (c.kind === 'crown-molding' ? -depth : depth) / 2 // the line of the fronts it was fitted to
   const end = (x: number, back = 0): Point[] => (back > 1 ? [{ x, y: front - back }, { x, y: front }] : [{ x, y: front }])
   const path = [...end(-half, returnLeft), ...end(half, returnRight).reverse()]
   return { ...m, width: 0, path: path.map(({ x, y }) => ({ x: Math.round(x) || 0, y: Math.round(y) || 0 })), roomSide: 1 }
 }
 
 // The same for what a molding was when it was ordered or installed (see `changeSnapshots`), or it would look altered since.
-function withPathsIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor'): R {
+function withPathsIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor', existing: Cabinet[]): R {
   const convert = (snapshot: unknown) => {
     try {
       const [kind, e] = JSON.parse(snapshot as string)
-      return e?.kind && isMolding(e.kind) ? JSON.stringify([kind, withPath(e)]) : snapshot
+      return e?.kind && isMolding(e.kind) ? JSON.stringify([kind, withPath(e, existing)]) : snapshot
     } catch {
       return snapshot // none, or not one this app recorded
     }
@@ -54,11 +57,11 @@ function withPathsIn<R extends Record<string, object | null>>(records: R, field:
 
 // ponytail: no schema versions yet; fields added since a Plan was saved get their defaults here.
 const EMPTY_PLAN = createProject('', '').existingPlan
-const withDefaults = (p: Plan): Plan => {
+const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
   const plan = { ...EMPTY_PLAN, ...p }
   return {
     ...plan,
-    cabinets: plan.cabinets.map(withPath),
+    cabinets: plan.cabinets.map((c) => withPath(c, existing)),
     walls: plan.walls.map((w) => ({ ...w, loadBearing: w.loadBearing ?? false })),
     openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, doorType: o.doorType ?? DOOR_DEFAULTS.doorType, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
   }

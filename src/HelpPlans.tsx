@@ -135,6 +135,8 @@ export const ExistingHelp = () => (
     <p>
       As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That is the length to cut: each line counts by its longest edge. A 3" deep crown round a 90" front with a 12" side at each end is
       96" + 15" + 15", so 126". Nothing is added for saw cuts or mistakes. <b>“A molding can't fold back on itself.”</b> means that point would turn the line back over the one before, so click another.
+      <b>“A molding can't fold back on itself: close it from another point.”</b> means the line back to the first point would do that. <b>“A riser molding needs at least two points.”</b>, or the same of a crown, means you
+      pressed <kbd>Enter</kbd> too soon.
     </p>
     <p>
       The crown stands out on the side away from the Cabinets, and the riser lies over them. If there are no Cabinets along the line, or some on both sides, the app picks a side: click the molding and press <b>Flip side</b> if it is the wrong one. A riser

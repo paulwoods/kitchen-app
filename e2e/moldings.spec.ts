@@ -85,6 +85,8 @@ test('Backspace takes back a point, Esc cancels, the last point again or the fir
   await pick(page, 'Riser molding')
   await press(page, ...AROUND[1])
   await press(page, ...AROUND[1]) // one point is not a line yet
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('A riser molding needs at least two points.')
   await press(page, ...AROUND[2])
   await press(page, 2240, 1604)
   await expect(page.getByRole('status')).toHaveText("A molding can't fold back on itself.")
@@ -94,6 +96,11 @@ test('Backspace takes back a point, Esc cancels, the last point again or the fir
   await expect(field(page, 'Line 1')).toHaveValue('60"')
   await expect(field(page, 'Line 2')).toHaveCount(0)
   await expect(moldings(page)).toHaveCount(1)
+
+  await pick(page, 'Crown molding')
+  for (const at of [[1760, 1760], [2240, 1760], [2720, 1776], [1760, 1760]] as const) await press(page, ...at)
+  await expect(page.getByRole('status')).toHaveText("A molding can't fold back on itself: close it from another point.")
+  await page.keyboard.press('Escape')
 
   await pick(page, 'Crown molding')
   for (const at of [...AROUND, [2712, 1415], AROUND[0]] as const) await press(page, ...at)

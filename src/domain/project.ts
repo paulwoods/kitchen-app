@@ -684,6 +684,7 @@ export function setLineLength(plan: Plan, id: string, line: number, length: numb
     const u = ways[line]
     if (!u) return undefined
     const n = path.length
+    // Running back the other way, give or take what rounding its ends to 1/16" turns a line.
     const back = ways.map((_, k) => k + 1).find((k) => k < n && dot(u, ways[(line + k) % n] ?? u) < -0.9999) ?? 1
     const shifted = closed ? Array.from({ length: back }, (_, k) => (line + 1 + k) % n) : path.map((_, i) => i).slice(line + 1)
     const [from, far] = [path[line], path[(line + 1) % n]]
@@ -1491,7 +1492,7 @@ export function stackedAt(plan: Plan, p: Point): (Box | Countertop)[] {
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => inside(footprint(b), p))
   const nearEdge = (points: Point[]) => points.some((a, i) => {
     const b = points[(i + 1) % points.length]
-    const { along, across } = frame(a, (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, p)
+    const { along, across } = frame(a, angleOf([a, b]), p)
     return Math.hypot(along - clamp(along, 0, distance(a, b)), across) <= OUTLINE
   })
   const countertops = plan.countertops.filter((t) => inside(t.points, p) || nearEdge(t.points))
