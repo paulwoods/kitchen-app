@@ -22,6 +22,11 @@ describe('the color of a Finish or material', () => {
     expect(look('White oak')).toBe(look('oak'))
     expect(look('black walnut')).toBe(look('walnut'))
     expect(look('Oak, painted white')).toBe(look('white'))
+    expect(look('Navy paint over maple')).toBe(look('navy'))
+    expect(look('White lacquer on maple')).toBe(look('white'))
+    expect(look('Unpainted oak')).toBe(look('oak'))
+    expect(look('Ash gray')).toBe(look('gray'))
+    expect(look('Butcher-block')).toBe(look('butcher block'))
   })
 
   it("goes by a stone's own color when it says one", () => {

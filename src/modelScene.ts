@@ -23,7 +23,7 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FOOT, INCH } from './domain/length.ts'
-import { START, fitAway, hiddenWalls, modelSolids, reach, type Solid, type Turn } from './domain/model.ts'
+import { START, bounds, fitAway, hiddenWalls, modelSolids, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
 
 // Turns the solids of src/domain/model.ts into meshes and shows them. The only file that uses three.js: import it only when
@@ -56,7 +56,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const solids = modelSolids(plan)
   const { scene, walls, appliances, free } = build(solids)
   const hidden = hiddenWalls(plan)
-  const { target, points } = reach(solids)
+  const { target, points } = bounds(solids)
   const camera = new PerspectiveCamera(FOV, 1, INCH, 3 * FURTHEST)
   const controls = new OrbitControls(camera, canvas)
   Object.assign(controls, { minDistance: NEAREST, maxDistance: FURTHEST, maxPolarAngle: Math.PI / 2 }) // never from below the floor
@@ -67,7 +67,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     return { facing: (Math.round(-MathUtils.radToDeg(theta)) + 360) % 360, down: Math.round(90 - MathUtils.radToDeg(phi)), away: Math.round(radius / INCH) * INCH }
   }
   const render = () => {
-    const out = hidden({ x: camera.position.x, y: camera.position.z })
+    const out = hidden({ x: camera.position.x, y: camera.position.z, up: camera.position.y })
     for (const [id, group] of walls) group.visible = !out.has(id)
     renderer.render(scene, camera)
   }

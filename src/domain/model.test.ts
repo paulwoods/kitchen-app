@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
-import { ceilingNote, fitAway, frontRows, hiddenWalls, modelSolids, reach, solidPoints, wallHeights, type Solid } from './model.ts'
-import { createProject, drawFlooring, drawSpace, drawWall, flipDoor, placeElement, setBoxFinish, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
+import { bounds, ceilingNote, fitAway, frontRows, hiddenWalls, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
+import { createProject, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxFinish, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -99,7 +99,7 @@ describe('Walls and Openings', () => {
 })
 
 describe('which Walls hide', () => {
-  const hidden = (p: Plan, x: number, y: number) => [...hiddenWalls(p)(at(x, y))].sort()
+  const hidden = (p: Plan, x: number, y: number, up = 60) => [...hiddenWalls(p)({ ...at(x, y), up: up * INCH })].sort()
 
   for (const [name, p] of [['with a Space', room], ['with no Space drawn', shell]] as const)
     it(`hides those between the camera and the room, ${name}, and none from inside it`, () => {
@@ -115,6 +115,12 @@ describe('which Walls hide', () => {
     expect(hidden(p, 130, 400)).toEqual(['south'])
     expect(hidden(p, 500, 60)).toEqual(['east', 'middle'])
     expect(hidden(p, 60, 60)).toEqual([])
+  })
+
+  it('hides a Wall between two rooms from over the other one, though not from inside it', () => {
+    const p = drawWall(room, 'middle', at(120, 0), at(120, 120))
+    expect(hidden(p, 200, 60, 180)).toEqual(['middle'])
+    expect(hidden(p, 200, 60, 95)).toEqual([])
   })
 
   it('goes by the side the Space is on where a room is L-shaped', () => {
@@ -202,7 +208,7 @@ describe('where things stand', () => {
 
   it('lays a Countertop with its top at its height, open over a sink, whether inside it or out past its edge', () => {
     const top = countertop(rectangle(0, 0, 100, 25))
-    const covers = (p: Plan, x: number, y: number) => of(p, 't').some(({ shape: s }) => s.kind === 'prism' && holds(s.points, at(x, y)))
+    const covers = (p: Plan, x: number, y: number) => of(p, 't').some(({ shape: s }) => s.kind === 'prism' && inside(s.points, at(x, y)))
     expect(takesUp(of(top, 't'))).toEqual([[0, 100], [0, 25], [34.5, 36]])
     expect(covers(top, 50.3, 12.1)).toBe(true)
     for (const y of [12, 18]) { // 33" by 22": inside the edges, and 4" past the front one
@@ -238,7 +244,7 @@ describe('where things stand', () => {
 it('fits the whole model in view: its corners are inside the edges, and one is near them', () => {
   const solids = modelSolids(place(room, 'f', 'fridge', 200, 60))
   for (const aspect of [0.5, 1, 2]) for (const [facing, down] of [[0, 35], [120, 0], [45, 90]]) {
-    const { target, points } = reach(solids)
+    const { target, points } = bounds(solids)
     const away = fitAway(points, target, { facing, down, aspect, fov: 45 })
     expect(away).toBeGreaterThan(10 * FOOT)
     // Seen from the camera by its own axes, worked out apart from fitAway.
@@ -256,10 +262,3 @@ it('fits the whole model in view: its corners are inside the edges, and one is n
     expect(edge).toBeGreaterThan(0.85)
   }
 })
-
-function holds(points: { x: number; y: number }[], p: { x: number; y: number }) {
-  return points.reduce((hit, a, i) => {
-    const b = points.at(i - 1)!
-    return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !hit : hit
-  }, false)
-}

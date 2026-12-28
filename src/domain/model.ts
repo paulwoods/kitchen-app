@@ -121,10 +121,10 @@ function wallSolids(w: Wall, height: number, openings: Opening[]): Solid[] {
   const cuts = [...new Set([start, end, ...openings.flatMap((o) => [o.offset, o.offset + o.width]).filter((c) => c > start && c < end)])].sort((a, b) => a - b)
   return cuts.slice(1).flatMap((to, i) => {
     const from = cuts[i]
-    const holes = openings.filter((o) => o.offset <= from && o.offset + o.width >= to).sort((a, b) => a.sillHeight - b.sillHeight)
+    const here = openings.filter((o) => o.offset <= from && o.offset + o.width >= to).sort((a, b) => a.sillHeight - b.sillHeight)
     const solid: Span[] = []
     let top = 0
-    for (const o of holes) {
+    for (const o of here) {
       if (o.sillHeight > top) solid.push([top, Math.min(o.sillHeight, height)])
       top = Math.max(top, o.sillHeight + o.height)
     }
@@ -175,7 +175,8 @@ function doorLeaves({ doorType, offset, width, hinge, side }: Door, w: Wall): { 
 
 // Which Walls hide from a camera over a place on the plan: those between it and a room. A Wall with rooms on both sides
 // hides only when seen more face on than end on, or it would never be seen from outside. From inside a room none do.
-export function hiddenWalls(plan: Plan): (camera: Point) => Set<string> {
+export function hiddenWalls(plan: Plan): (camera: Point3) => Set<string> {
+  const top = Math.max(...wallHeights(plan).heights.values()) // a camera over it is above the rooms, not in one
   const crosses = (p: Point, angle: number, not?: Wall) => plan.walls.some((w) => w !== not && meets(p, angle, w))
   const points = [...plan.walls.flatMap((w) => [w.start, wallEnd(w)]), ...[...plan.cabinets, ...plan.appliances, ...plan.fixtures].map((b) => b.position)]
   const between = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2
@@ -197,7 +198,7 @@ export function hiddenWalls(plan: Plan): (camera: Point) => Set<string> {
   const rooms = plan.walls.map((w) => ({ w, sides: roomSides(w) }))
 
   return (camera) => {
-    if (plan.spaces.some((s) => inside(s.points, camera)) || [0, 90, 180, 270].every((angle) => crosses(camera, angle))) return new Set()
+    if (camera.up <= top && (plan.spaces.some((s) => inside(s.points, camera)) || [0, 90, 180, 270].every((angle) => crosses(camera, angle)))) return new Set()
     return new Set(rooms.flatMap(({ w, sides }) => {
       const { along, across } = frame(w.start, w.angle, camera)
       if (!sides.some((side) => side * across < 0)) return []
@@ -314,7 +315,6 @@ function over(plan: Plan, c: Cabinet, kinds: Box['kind'][]): boolean {
   })
 }
 
-const STANDS: Cabinet['kind'][] = ['base-cabinet', 'tall-cabinet', 'island']
 const PULL = 6 * INCH
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
@@ -322,7 +322,7 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   const { w, d, h, face } = p
   if (isMolding(c.kind)) return [{ id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'prism', points: moldingOutline(c), up: [c.elevation, topOfBox(c)] } }]
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
-  const kick = STANDS.includes(c.kind) && c.elevation === 0 ? Math.min(4 * INCH, h / 4) : 0
+  const kick = c.kind !== 'wall-cabinet' && c.elevation === 0 ? Math.min(4 * INCH, h / 4) : 0
   const body: Span = [0, d - face]
   let top = h
   const fronts = frontRows(plan, c).flatMap((row) => {
@@ -406,7 +406,7 @@ export const solidPoints = ({ shape: s }: Solid): Point3[] =>
   (s.kind === 'prism' ? s.points : s.along.flatMap((along) => s.across.map((across) => unframe(s.origin, s.angle, along, across)))).flatMap((p) => s.up.map((up) => ({ ...p, up })))
 
 // The box round the whole model: its middle, which the camera looks at, and its corners.
-export function reach(solids: Solid[]): { target: Point3; points: Point3[] } {
+export function bounds(solids: Solid[]): { target: Point3; points: Point3[] } {
   const all = solids.flatMap(solidPoints)
   const [x, y, up] = (['x', 'y', 'up'] as const).map((k): Span => all.reduce<Span>(([lo, hi], p) => [Math.min(lo, p[k]), Math.max(hi, p[k])], [Infinity, -Infinity]))
   const middle = ([lo, hi]: Span) => (lo + hi) / 2

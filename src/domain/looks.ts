@@ -11,8 +11,8 @@ export const STANDARD = {
 // Each word, or words alike, with its color; the first found of a list wins, so what holds another word stands before it.
 type Looks = [words: string, color: string][]
 const WOODS: Looks = [
-  ['butcher block', '#c99a62'], ['oak', '#c9a16b'], ['maple', '#e0c08f'], ['walnut', '#6b4a34'], ['cherry', '#9a4f33'], ['hickory', '#b98a5a'],
-  ['birch', '#e3cba0'], ['ash', '#d8c3a0'], ['pine', '#dcb478'], ['mahogany', '#7a3b2a'], ['bamboo', '#d9b978'], ['teak', '#a9713f'], ['alder', '#c08a5c'], ['beech', '#d9b48a'],
+  ['butcher[- ]block', '#c99a62'], ['oak', '#c9a16b'], ['maple', '#e0c08f'], ['walnut', '#6b4a34'], ['cherry', '#9a4f33'], ['hickory', '#b98a5a'],
+  ['birch', '#e3cba0'], ['ash(?! gr[ae]y)', '#d8c3a0'], ['pine', '#dcb478'], ['mahogany', '#7a3b2a'], ['bamboo', '#d9b978'], ['teak', '#a9713f'], ['alder', '#c08a5c'], ['beech', '#d9b48a'],
 ]
 const COLORS: Looks = [
   ['off[- ]?white|cream|ivory|alabaster', '#f0ebdc'], ['white', '#f7f7f5'], ['navy', '#24365a'], ['charcoal', '#43474d'], ['gr[ae]y', '#9a9da1'], ['sage', '#9caf94'], ['green', '#4d7358'],
@@ -30,6 +30,6 @@ const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(
 // "White oak" is oak, but "Oak, painted white" is white, and so is "White quartz".
 export function lookColor(text: string | undefined, standard: string): string {
   if (!text) return standard
-  const order = /\bpainted\b/i.test(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]
+  const order = /\b(paint|lacquer|enamel)/i.test(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]
   return order.reduce<string | undefined>((found, looks) => found ?? find(looks, text), undefined) ?? standard
 }
