@@ -186,9 +186,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .countertop-line { stroke: var(--plan-countertop-line); }
 .countertop polygon { fill: none; stroke: var(--plan-countertop); }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
-/* The selected Cabinet, Appliance, Fixture or Countertop outlined again over what is stacked with it. Its kind's class dashes it if overhead. */
+/* The selected Cabinet, Appliance, Fixture or Countertop outlined again over what is stacked with it. Its kind's class dashes it if that kind is dashed. */
 .selected-outline { pointer-events: none; }
-.selected-outline :is(rect, polygon, .front) { fill: none; stroke: var(--select); stroke-width: 16; pointer-events: none; }
+.selected-outline :is(rect, polygon, .front) { fill: none; stroke: var(--select); stroke-width: 16; }
 .selected-outline .front, .selected-outline.countertop polygon { stroke-width: 24; }
 .area-label { font-size: 106px; text-anchor: middle; fill: var(--plan-area-label); } /* measured in lettering.ts too */
 .space .area-label { font-weight: 600; fill: var(--plan-space); }
@@ -254,7 +254,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .ghost :is(.wall, .short-wall) { stroke-linecap: butt; } /* square ends, as wide as the Wall, would fill the gaps */
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
-.change-plan .add:is(.box.molding, .riser-molding, .crown-molding) polygon { stroke-width: 16; }
+.change-plan .add:is(.box.molding, .riser-molding, .crown-molding) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */
 .arrow { stroke: var(--relocate); }
 .arrowhead { fill: var(--relocate); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }

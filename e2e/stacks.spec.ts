@@ -59,7 +59,7 @@ test("a selected range under a hood shows its whole outline, which follows a dra
   await expect(selected(page)).toHaveText(/^Hood/)
 
   await openScreen(page, 'Change Plan')
-  await press(page, SPOT.x + 100, front)
+  await page.locator('.changes').getByRole('button', { name: 'Range', exact: true }).click()
   await expectOutlined()
   await expect(outline(page).locator('rect')).toHaveCSS('stroke', await range.locator('rect').evaluate((e) => getComputedStyle(e).stroke)) // Add's colour
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))

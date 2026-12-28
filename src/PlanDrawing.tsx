@@ -73,7 +73,7 @@ type PlanContentsProps = {
 export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
-  // From the lowest off the floor to the highest, so a click on a stack takes the highest; the sort keeps the order of equals.
+  // From the lowest off the floor to the highest, so a click on a stack takes the highest (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].sort((a, b) => a.elevation - b.elevation)
   const selectedBox = boxes.find((b) => b.id === selected)
   const selectedCountertop = plan.countertops.find((a) => a.id === selected)
@@ -132,7 +132,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       {boxes.filter((b) => isEndPanel(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
           <BoxOutline b={b} />
-          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
+          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} transform={placing(b)} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
         </g>
       ))}
       {/* over the Cabinets they lie on. A crown's grip reaches out from the fronts and a riser's back from them, so neither covers the other */}
@@ -182,11 +182,13 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
   )
 }
 
-// A Cabinet, Appliance or Fixture's outline, with its front drawn heavier; an End Panel is too thin for one, and a Faucet too small for it to mean anything.
+const placing = (b: Box) => `translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`
+
+// A Cabinet, Appliance or Fixture's outline, with its front drawn heavier; a molding is a strip with no front, an End Panel is too thin for one, and a Faucet too small for it to mean anything.
 function BoxOutline({ b }: { b: Box }) {
   if (isMolding(b.kind)) return <polygon points={moldingOutline(b as Cabinet).map((q) => `${q.x},${q.y}`).join(' ')} />
   return (
-    <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
+    <g transform={placing(b)}>
       <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
       {b.kind !== 'faucet' && !isEndPanel(b.kind) && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
     </g>
@@ -197,7 +199,7 @@ const MOLDING_REACH = 6 * 16 // a molding's grip is never wider than 6", so the 
 function MoldingGrip({ m, upp }: { m: Cabinet; upp: number }) {
   const width = Math.max(m.depth, Math.min(GRIP * upp, MOLDING_REACH))
   const middle = m.kind === 'crown-molding' ? (width - m.depth) / 2 : (m.depth - width) / 2
-  return <path d={`M ${-m.width / 2} ${middle} H ${m.width / 2}`} strokeWidth={width} className="grip" transform={`translate(${m.position.x} ${m.position.y}) rotate(${m.angle})`} />
+  return <path d={`M ${-m.width / 2} ${middle} H ${m.width / 2}`} strokeWidth={width} className="grip" transform={placing(m)} />
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
