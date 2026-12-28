@@ -164,7 +164,7 @@ The Tasks that start and the Purchases expected in the next 14 days, counting fr
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, Cabinet Lines, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them, Cabinet Lines, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:
