@@ -108,7 +108,7 @@ function wallsAt(plan: Plan, w: Wall, side: 1 | -1, end: number, out: 1 | -1): W
 function covers(w: Wall, side: 1 | -1, o: Wall, reach: number): Span | undefined {
   const half = o.thickness / 2
   const corners = CORNERS.map(([i, j]) => wallPoint(o, i < 0 ? -half : o.length + half, j * half))
-    .map((p) => frame(w.start, w.angle, p)).map(({ along, across }) => ({ along, off: side * across - w.thickness / 2 }))
+    .map((p) => fromFace(w, side, p))
   const at = corners.flatMap((a, i) => {
     const b = corners[(i + 1) % corners.length]
     const cut = (off: number) => ((a.off - off) * (b.off - off) < 0 ? [a.along + ((off - a.off) / (b.off - a.off)) * (b.along - a.along)] : [])

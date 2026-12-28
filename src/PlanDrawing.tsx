@@ -29,13 +29,13 @@ import { label } from './domain/tasks.ts'
 // What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
 const UTILITY_R = 5 * 16 // 5" radius
-export const UtilityMark = ({ kind, x = 0, y = 0 }: { kind: UtilityKind; x?: number; y?: number }) => (
-  <>
+export const UtilityMark = ({ kind, x, y, r = UTILITY_R }: { kind: UtilityKind; x: number; y: number; r?: number }) => (
+  <g transform={r === UTILITY_R ? undefined : `translate(${x} ${y}) scale(${r / UTILITY_R}) translate(${-x} ${-y})`}>
     <circle cx={x} cy={y} r={UTILITY_R} />
     <text x={x} y={y} dominantBaseline="central" className="mark">
       {UTILITY_MARKS[kind]}
     </text>
-  </>
+  </g>
 )
 const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 

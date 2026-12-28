@@ -569,7 +569,7 @@ export const ElevationsHelp = () => (
       <li>The dashed V on a Cabinet door points to the side its hinges are on.</li>
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
       <li>Only what is against the Wall shows. An Island, or a Cabinet or Appliance standing free, doesn't.</li>
-      <li>Sinks, Faucets and cooktops show when they are over one of the Wall's Cabinets.</li>
+      <li>Sinks, faucets and cooktops show when they are over one of the Wall's Cabinets.</li>
       <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
       <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
       <li>

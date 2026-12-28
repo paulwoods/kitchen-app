@@ -55,9 +55,9 @@ export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: E
         {moldings.map((m) => <g key={m.id} className="cabinet"><Outline of={m} /></g>)}
         <path d={`M ${left} 0 H ${right}`} className="floor-line" />
         {marks.map((u) => (
-          <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`} transform={`translate(${u.at} ${-u.height}) scale(${MARK / (5 * INCH)})`}>
+          <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`}>
             <title>{u.name}</title>
-            <UtilityMark kind={u.kind} />
+            <UtilityMark kind={u.kind} x={u.at} y={-u.height} r={MARK} />
           </g>
         ))}
       </svg>
