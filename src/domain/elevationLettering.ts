@@ -38,11 +38,12 @@ export function elevationLettering(d: ElevationDrawing) {
     ...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...located.names, ...located.labels, ...located.numbers,
   ])
   const rows = widthRows(d)
-  const above = widthLine(rows.above, all.top + AWAY, 1)
-  const below = widthLine(rows.below, all.bottom - AWAY, -1)
+  const heights = heightLine(heightsOn(d), all.left - AWAY)
+  // Clear of the heights too, whose figures can reach past the ends of the Wall where many are close together.
+  const above = widthLine(rows.above, Math.max(all.top + AWAY, ...heights.figures.map((f) => f.top)), 1)
+  const below = widthLine(rows.below, Math.min(all.bottom - AWAY, ...heights.figures.map((f) => f.bottom)), -1)
   const lowest = Math.min(all.bottom, ...below.figures.map((f) => f.bottom))
   const total = widthLine([0, d.width], lowest - (below.figures.length ? PAD : AWAY), -1)
-  const heights = heightLine(heightsOn(d), all.left - AWAY)
   const written = reachOf([all, ...[above, below, total, heights].flatMap((l) => l.figures)])
   const extent: Area = { left: written.left - MARGIN, right: written.right + MARGIN, bottom: written.bottom - MARGIN, top: written.top + MARGIN }
   return { ...located, above, below, total, heights, extent, reach: all }
@@ -97,7 +98,7 @@ function locate(d: ElevationDrawing, marks: (Area & ElevationDrawing['utilityPoi
 
   // Those whose labels, where they would go first, run into each other or each other's marks are all numbered alike.
   const crowds = (a: Item, b: Item) => a !== b && (!a.spots.length || !b.spots.length ? overlap(a, b) : overlap(a.spots[0], b.spots[0]) || overlap(a.spots[0], b) || overlap(b.spots[0], a))
-  const inTheWay: Area[] = [...marks, ...d.inCounter]
+  const inTheWay: (Area & { id: string })[] = [...marks, ...d.inCounter]
   const spotted = items.filter((a) => !items.some((b) => crowds(a, b))).flatMap((item) => {
     const spot = item.spots.find((s) => ![...inTheWay, ...names.filter((n) => n.id !== item.id)].some((o) => overlap(s, o)))
     return spot ? [{ item, spot }] : []
@@ -111,7 +112,7 @@ function locate(d: ElevationDrawing, marks: (Area & ElevationDrawing['utilityPoi
   const numbers: Numbered[] = []
   items.filter((i) => !labelled.has(i.id)).forEach((item, i) => {
     const text = String(i + 1)
-    const others = [...inTheWay.filter((o) => !('id' in o) || o.id !== item.id), ...kept, ...labels, ...numbers, floor]
+    const others = [...inTheWay.filter((o) => o.id !== item.id), ...kept, ...labels, ...numbers, floor]
     numbers.push({ id: item.id, says: item.text, ...numberSpot(item, text, others) })
   })
   return { names: kept, labels, numbers }

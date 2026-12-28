@@ -154,6 +154,14 @@ describe('what locates Utility Points, sinks and cooktops on an Elevation', () =
   })
 })
 
+it('keeps the widths clear of heights that are bunched at the top of the Wall', () => {
+  const plan = setCeilingHeight(room, 'k', 97 * INCH)
+  const panels = [84, 90, 91, 92, 93, 94, 95, 96].map((top, i) => ({ id: `p${i}`, name: 'Panel', kind: 'tall-end-panel' as const, left: i * 12, right: (i + 1) * 12, bottom: 0, top: top * INCH }))
+  const { above, heights } = elevationLettering({ ...elevationDrawing(plan, elevations(plan)[0]), endPanels: panels })
+  expect(heights.figures).toHaveLength(9)
+  apart([...above.figures, ...heights.figures])
+})
+
 it('letters every Elevation of a room without the dimensions running into the drawing', () => {
   for (const e of elevations(room)) {
     const { above, below, total, heights, extent } = elevationLettering(elevationDrawing(room, e))
