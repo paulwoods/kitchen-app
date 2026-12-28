@@ -133,8 +133,8 @@ export const ExistingHelp = () => (
       <li>To finish, click the last point again, double-click it, or press <kbd>Enter</kbd>. To go all the way round, such as over an island of Tall Cabinets, click the first point again. <kbd>Esc</kbd> cancels.</li>
     </ol>
     <p>
-      As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That is the length to cut: each line counts by its longest edge. A 3" deep crown round a 90" front with a 12" side at each end is
-      96" + 15" + 15", so 126". Nothing is added for saw cuts or mistakes. <b>“A molding can't fold back on itself.”</b> means that point would turn the line back over the one before, so click another.
+      As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That is the length to cut: each line counts by the board it takes, from the furthest tip of its miters at one end to the furthest at the other. A 3" deep crown round a 90" front with a 12" side at each end is
+      96" + 15" + 15", so 126". A line between an outside and an inside corner takes more board than either of its edges: with that crown, a 94" line takes 97". Nothing is added for saw cuts or mistakes. <b>“A molding can't fold back on itself.”</b> means that point would turn the line back over the one before, so click another.
       <b>“A molding can't fold back on itself: close it from another point.”</b> means the line back to the first point would do that. <b>“A riser molding needs at least two points.”</b>, or the same of a crown, means you
       pressed <kbd>Enter</kbd> too soon.
     </p>

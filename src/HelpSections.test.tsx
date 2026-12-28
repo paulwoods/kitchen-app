@@ -75,7 +75,7 @@ it('explains how to look round the 3D Model, and what it goes by', () => {
 })
 
 it('explains moldings and stock lengths', () => {
-  for (const words of ['Total length, with miters', 'Flip side', 'Line 1', 'fold back on itself']) expect(text('existing')).toContain(words)
+  for (const words of ['Total length, with miters', 'Flip side', 'Line 1', 'fold back on itself', 'a 94" line takes 97"']) expect(text('existing')).toContain(words)
   expect(text('cabinets')).toContain('126" · 2 × 96"')
 })
 

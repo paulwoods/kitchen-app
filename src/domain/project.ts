@@ -641,13 +641,15 @@ export function moldingOutline(m: Cabinet): Point[] {
   return [...ring(moldingRun(m, 0)), ...ring(moldingRun(m, 1)).reverse()]
 }
 
-// Each line of a molding: its `length` along the Cabinets, and its `cut` length, that of its longest edge, miters included. A
-// `slanted` one can be 1/16" off, its ends being rounded to the plan's.
+// Each line of a molding: its `length` along the Cabinets, and its `cut` length, that of the board it takes, from the furthest tip
+// of its miters at one end to the furthest at the other. A `slanted` one can be 1/16" off, its ends being rounded to the plan's.
 export function moldingLines(m: Cabinet): { length: number; cut: number; slanted: boolean }[] {
   const [on, other] = [0, 1].map((part) => pathLines(moldingRun(m, part), m.closed))
   return pathLines(m.path!, m.closed).map(([a, b], i) => {
     const length = distance(a, b)
-    return { length: Math.round(length), cut: Math.round(Math.max(length, dot(unit(on[i]), shiftBetween(...other[i])))), slanted: a.x !== b.x && a.y !== b.y }
+    // How far along the line its other side starts, and ends, from where it starts.
+    const [start, end] = other[i].map((p) => dot(unit(on[i]), shiftBetween(on[i][0], p)))
+    return { length: Math.round(length), cut: Math.round(Math.max(length, end) - Math.min(0, start)), slanted: a.x !== b.x && a.y !== b.y }
   })
 }
 

@@ -90,7 +90,7 @@ describe('the starting height of a molding', () => {
 })
 
 describe('the cut lengths of a molding', () => {
-  it('are the longest edges, miters included', () => {
+  it('are the lengths of board they take, miters included', () => {
     const plan = draw(row, 'm', 'crown-molding', AROUND)
     expect(lengths(plan)).toEqual([12, 90, 12])
     expect(cuts(plan)).toEqual([15, 96, 15])
@@ -111,6 +111,25 @@ describe('the cut lengths of a molding', () => {
     const outside = cuts(loop)[0] === 46 ? loop : flipMolding(loop, 'm')
     expect(cuts(outside)).toEqual([46, 26, 46, 26])
     expect(cuts(flipMolding(outside, 'm'))).toEqual([40, 20, 40, 20])
+  })
+
+  it('span both miters of a line between an outside and an inside corner, whichever end is which', () => {
+    const plan = draw(empty, 'm', 'crown-molding', [[0, 100], [20, 100], [20, 60], [50, 60]])
+    expect(cuts(plan)).toEqual([23, 43, 30])
+    expect(cuts(flipMolding(plan, 'm'))).toEqual([20, 43, 33])
+    expect(cuts(setBoxSize(draw(empty, 'm', 'riser-molding', [[0, 100], [20, 100], [20, 60], [50, 60]]), 'm', { depth: INCH }))[1]).toBe(41)
+  })
+
+  it('span both miters at corners that are not right angles', () => {
+    const plan = draw(empty, 'm', 'crown-molding', [[0, 0], [30, 30], [70, 30], [100, 60]])
+    // Each turns 45°, so its miter is 3" × tan 22.5°, or 1.243": 1 1/4" to the sixteenth.
+    for (const p of [plan, flipMolding(plan, 'm')]) expect(cuts(p)[1]).toBe(41.25)
+  })
+
+  it('span both miters in a closed loop with both kinds of corner', () => {
+    const inside = draw(empty, 'm', 'crown-molding', [[0, 0], [100, 0], [100, 20], [60, 20], [60, 40], [0, 40]], true)
+    expect(cuts(inside)).toEqual([100, 20, 43, 23, 60, 40])
+    expect(cuts(flipMolding(inside, 'm'))).toEqual([106, 26, 43, 23, 66, 46])
   })
 })
 
@@ -284,6 +303,13 @@ describe('buying moldings', () => {
     expect(taken(100, 90, 60)).toBe(3) // 4" is left over from the first, cut from the 36" left of the last
     expect(taken(38, 38, 29, 29, 29, 29)).toBe(2) // longest first would take 3
     expect(pieces(setStockLength(doc, 'l', 'add:c', 48 * INCH), 'c')).toBe(3) // 96 is joined, 15 and 15 share
+  })
+
+  it('counts the whole board of a line between an outside and an inside corner', () => {
+    const d = editPlan(doc, 'proposed', () => draw(empty, 'c', 'crown-molding', [[0, 100], [45, 100], [45, 6], [93, 6]]))
+    expect(cuts(d.proposedPlan!, 'c')).toEqual([48, 97, 48])
+    expect(cabinetRows(d).map((r) => r.width / INCH)).toEqual([193])
+    expect(pieces(d, 'c')).toBe(3)
   })
 
   it('takes no more for a line that is over by the rounding of its points', () => {

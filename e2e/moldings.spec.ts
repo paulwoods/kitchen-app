@@ -72,6 +72,25 @@ test('a crown is drawn around a corner, a point of it dragged, and its total is 
   await expect(tr.locator('.stock')).toContainText('118" · 2 ×')
 })
 
+test('a line between an outside and an inside corner counts by its whole board in the panel, on Cabinets and in the Packet', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    p.cabinetLines = [{ id: 'hh', company: 'Acme', style: 'Shaker', codes: { 'add:crown': 'CM8' }, prices: {}, notSupplied: [] }]
+    p.cabinetLineId = 'hh'
+    // Lines of 45", 94" and 48", its room side outside the first corner and inside the second.
+    p.proposedPlan.cabinets.push({ id: 'crown', kind: 'crown-molding', angle: 0, width: 1344, depth: 48, height: 48, elevation: 1344, position: { x: 1000, y: 1700 }, path: [{ x: 0, y: 0 }, { x: 720, y: 0 }, { x: 720, y: -1504 }, { x: 1488, y: -1504 }], roomSide: 1 })
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await press(page, 1744, 1000)
+  await expect(field(page, 'Line 2')).toHaveValue('94"')
+  await expect(total(page)).toContainText(/ 193"$/)
+  await openScreen(page, 'Cabinets')
+  const tr = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Crown molding', exact: true }) })
+  await expect(tr.locator('.size').first()).toHaveText('193"')
+  await expect(tr.locator('.stock')).toContainText('193" · 3 ×')
+  await openScreen(page, 'Project Packet')
+  await expect(page.locator('.packet .cabinet-lines').getByRole('row', { name: /Crown molding/ })).toContainText('193" · 3 × 96"')
+})
+
 test('Backspace takes back a point, Esc cancels, the last point again or the first finishes, and one Undo takes it all back', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => p.existingPlan.cabinets.push(...row))
   await page.goto(projectPath(projectId, 'existing'))
