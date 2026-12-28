@@ -73,7 +73,10 @@ type PlanContentsProps = {
 export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
-  const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
+  // From the lowest off the floor to the highest, so a click on a stack takes the highest; the sort keeps the order of equals.
+  const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].sort((a, b) => a.elevation - b.elevation)
+  const selectedBox = boxes.find((b) => b.id === selected)
+  const selectedCountertop = plan.countertops.find((a) => a.id === selected)
   const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
@@ -122,24 +125,20 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       })}
       {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
-          <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
-            <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
-            {/* its front, drawn heavier; a Faucet is too small for one to mean anything */}
-            {b.kind !== 'faucet' && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
-          </g>
+          <BoxOutline b={b} />
         </g>
       ))}
       {/* over the boxes they stand between, and too thin for lettering or a heavier front, or to press without a wider `grip` */}
       {boxes.filter((b) => isEndPanel(b.kind)).map((b) => (
-        <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
-          <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
-          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
+          <BoxOutline b={b} />
+          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
         </g>
       ))}
       {/* over the Cabinets they lie on. A crown's grip reaches out from the fronts and a riser's back from them, so neither covers the other */}
-      {plan.cabinets.filter((b) => isMolding(b.kind)).map((b) => (
+      {boxes.filter((b): b is Cabinet => isMolding(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
-          <polygon points={moldingOutline(b).map((q) => `${q.x},${q.y}`).join(' ')} />
+          <BoxOutline b={b} />
           {grab && <MoldingGrip m={b} upp={upp} />}
         </g>
       ))}
@@ -150,6 +149,13 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       {plan.spaces.filter((a) => changeClass(a.id)).map((a) => (
         <AreaShape key={a.id} points={a.points} kind="space" className={`outline ${changeClass(a.id)}`} selected={a.id === selected} />
       ))}
+      {/* the selected one's outline again, over whatever is stacked with it */}
+      {(selectedBox || selectedCountertop) && (
+        <g className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}`}>
+          {selectedBox && <BoxOutline b={selectedBox} />}
+          {selectedCountertop && <polygon points={selectedCountertop.points.map((q) => `${q.x},${q.y}`).join(' ')} />}
+        </g>
+      )}
       {children}
       {plan.utilityPoints.map((u) => (
         <g
@@ -173,6 +179,17 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
         <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
       ))}
     </>
+  )
+}
+
+// A Cabinet, Appliance or Fixture's outline, with its front drawn heavier; an End Panel is too thin for one, and a Faucet too small for it to mean anything.
+function BoxOutline({ b }: { b: Box }) {
+  if (isMolding(b.kind)) return <polygon points={moldingOutline(b as Cabinet).map((q) => `${q.x},${q.y}`).join(' ')} />
+  return (
+    <g transform={`translate(${b.position.x} ${b.position.y}) rotate(${b.angle})`}>
+      <rect x={-b.width / 2} y={-b.depth / 2} width={b.width} height={b.depth} />
+      {b.kind !== 'faucet' && !isEndPanel(b.kind) && <line x1={-b.width / 2} y1={b.depth / 2} x2={b.width / 2} y2={b.depth / 2} className="front" />}
+    </g>
   )
 }
 

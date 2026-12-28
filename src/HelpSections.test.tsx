@@ -53,6 +53,11 @@ it("explains a Cabinet's Front, with every Front Layout and kind of row", () => 
   for (const words of ['Front Layout', 'Usual', 'Add row', 'Remove row', 'takes what is left', ...Object.values(FRONT_LAYOUTS).map((l) => l.label), ...Object.values(ROW_KINDS)]) expect(text('existing')).toContain(words)
 })
 
+it('explains which of a stack a click selects', () => {
+  expect(text('existing')).toContain('the highest off the floor is in front, so a click selects that one')
+  for (const screen of ['existing', 'change-plan']) expect(text(screen)).toContain('in front of whatever is stacked with it')
+})
+
 it('explains how to read names and widths', () => {
   for (const words of ['Read the names and widths', 'Sink 33"', 'nearest the front', 'A Faucet always']) expect(text('existing')).toContain(words)
 })

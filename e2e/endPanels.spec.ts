@@ -15,10 +15,10 @@ const place = async (page: Page, name: string, x: number, y: number) => {
   await press(page, x, y)
   await expect(selected(page)).toHaveText(name)
 }
-// The middle of an End Panel on the screen.
-const middle = async (page: Page, i: number) => {
+// The middle of an End Panel on the screen: the only one, or the one of a kind.
+const middle = async (page: Page, kind = 'end-panel') => {
   await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
-  const { x, y, width, height } = (await panels(page).nth(i).locator('rect').boundingBox())!
+  const { x, y, width, height } = (await page.locator(`.workspace > svg g.${kind} rect`).boundingBox())!
   return { x: x + width / 2, y: y + height / 2 }
 }
 
@@ -51,17 +51,17 @@ test('an End Panel between other boxes can be pressed a few pixels off, and drag
   await press(page, 1700, 1800)
   await expect(field(page, 'Width')).toHaveCount(0)
   for (const off of [-5, 5]) {
-    const at = await middle(page, 0)
+    const at = await middle(page)
     await page.mouse.click(at.x + off, at.y)
     await expect(selected(page)).toHaveText('Base end panel')
     await press(page, 1700, 1800)
   }
-  const from = await middle(page, 0)
+  const from = await middle(page)
   await page.mouse.move(from.x + 3, from.y)
   await page.mouse.down()
   await page.mouse.move(from.x + 63, from.y, { steps: 5 })
   await page.mouse.up()
-  expect((await middle(page, 0)).x - from.x).toBeGreaterThan(40)
+  expect((await middle(page)).x - from.x).toBeGreaterThan(40)
 })
 
 for (const theme of ['light', 'dark'] as const)
@@ -71,7 +71,7 @@ for (const theme of ['light', 'dark'] as const)
     for (const [i, name] of PANELS.entries()) await place(page, name, 2000 + 200 * i, 1500)
     await press(page, 1700, 1800)
     await page.mouse.move(0, 0)
-    const [first, last] = [await middle(page, 0), await middle(page, 3)]
+    const [first, last] = [await middle(page, 'base-end-panel'), await middle(page, 'refrigerator-end-panel')]
     await expect(page).toHaveScreenshot({ clip: { x: first.x - 40, y: first.y - 70, width: last.x - first.x + 80, height: 140 } })
   })
 

@@ -189,3 +189,14 @@ it('draws the lettering over every item, faded for a ghost', () => {
   expect(html).toMatch(/class="lettering relocate">Range</)
   expect(html).toMatch(/class="lettering">Island</)
 })
+
+it('draws the boxes from the lowest off the floor to the highest, with End Panels and moldings over them', () => {
+  const at = { x: 0, y: 0 }
+  // Placed from the highest down; the range and dishwasher, both on the floor, keep the order they were placed in.
+  const kinds = ['crown-molding', 'wall-end-panel', 'base-end-panel', 'hood', 'wall-cabinet', 'sink', 'range', 'dishwasher', 'base-cabinet'] as const
+  const project = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => kinds.reduce((p, kind) => placeElement(p, kind, kind, at), plan))
+  const html = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />)
+  expect([...html.matchAll(/<g class="box ([^"]+)"/g)].map((m) => m[1].split(' ').at(-1))).toEqual([
+    'base-cabinet', 'range', 'dishwasher', 'sink', 'wall-cabinet', 'hood', 'base-end-panel', 'wall-end-panel', 'crown-molding',
+  ])
+})

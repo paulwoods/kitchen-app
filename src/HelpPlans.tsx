@@ -172,6 +172,10 @@ export const ExistingHelp = () => (
     <h3 id="edit-element">Select, move and change a Plan Element</h3>
     <ul>
       <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
+      <li>
+        Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select one
+        that is lower, click a part of it that sticks out. The outline of what you selected shows in front of whatever is stacked with it.
+      </li>
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
       <li>
@@ -492,7 +496,7 @@ export const ChangePlanHelp = () => (
     <h3>Find a Change</h3>
     <ul>
       <li>Click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
-      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan.</li>
+      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture or Countertop's outline shows in front of whatever is stacked with it.</li>
     </ul>
 
     <h3>Move around and print</h3>
