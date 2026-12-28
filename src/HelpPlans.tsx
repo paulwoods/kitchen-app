@@ -1,7 +1,7 @@
 import { Note, To } from './helpParts.tsx'
 import { Legend } from './PlanDrawing.tsx'
 
-// Help for the three plans and the 3D Model. What they share is explained once, under the Existing Plan.
+// Help for the three plans, the Elevations and the 3D Model. What they share is explained once, under the Existing Plan.
 
 export const ExistingHelp = () => (
   <>
@@ -42,6 +42,7 @@ export const ExistingHelp = () => (
         after its length, such as <b>96" · 42" high</b>. Clear it to run the Wall to the ceiling again.
       </li>
       <li><b>Load-bearing</b>: tick this if the Wall holds up the building. Such a Wall is drawn in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
+      <li><b>Elevations</b>: links to a drawing of each side of the Wall that faces a room, such as <b>Kitchen A</b>. See <To screen="elevations" />.</li>
     </ul>
     <Note>Changing one Wall's length or angle does not move the Walls next to it. Drag them, or correct them in turn, until the corners meet.</Note>
 
@@ -315,7 +316,7 @@ export const ExistingHelp = () => (
 
     <h3 id="front">Set a Cabinet's Front</h3>
     <p>
-      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="3d-model" /> does. Until you set one, a Cabinet has the usual Front for its kind
+      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="elevations" /> and the <To screen="3d-model" /> do. Until you set one, a Cabinet has the usual Front for its kind
       and width, with a false front under a sink or cooktop. Base, Wall and Tall Cabinets and Islands have one; End Panels and moldings don't.
     </p>
     <ol>
@@ -531,6 +532,49 @@ export const ChangePlanHelp = () => (
       The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
       plan to scale</a>.
     </p>
+  </>
+)
+
+export const ElevationsHelp = () => (
+  <>
+    <p>
+      An Elevation shows one side of one Wall as you stand in the room facing it, with its doors, windows and other Openings, and its Cabinets, at their true place, width and height off the floor. It is worked out from a
+      plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
+    </p>
+
+    <h3>Choose an Elevation</h3>
+    <ul>
+      <li>Choose the Existing or the Proposed Plan in <b>Plan</b>. It opens on the Proposed Plan.</li>
+      <li>Choose from the <b>Elevation</b> list, which is grouped by Space.</li>
+      <li>Or click a side of a Wall on the small plan, the key plan, beside the drawing (below it on a phone). It has a letter at each side you can choose, and the Wall you are looking at is highlighted.</li>
+      <li>Or click a Wall on the Existing or Proposed Plan with <b>Select</b> on, and follow a link beside <b>Elevations</b> in its panel.</li>
+    </ul>
+    <p>The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side of the Wall is gone since, the page says so and shows another.</p>
+
+    <h3>Which Elevations there are</h3>
+    <ul>
+      <li>They are lettered clockwise within each Space, from the one nearest the top of the plan: <b>Kitchen A</b>, <b>Kitchen B</b> and so on. The letters can change when you add, move or delete Walls.</li>
+      <li>With no Spaces drawn, they are <b>Elevation A</b>, <b>Elevation B</b> and so on, for the sides facing the room. Once you draw a Space, a side that faces none has no Elevation.</li>
+      <li>A Wall that meets another partway along splits that side of it into two Elevations.</li>
+      <li>A side less than 12" wide has none, unless something is on it.</li>
+    </ul>
+    <Note>
+      An Elevation is usually narrower than its Wall's <b>Length</b> on the plan. That length runs down the middle of the Wall, from corner to corner. An Elevation runs between the faces of the Walls at either end, as a tape measure does: a 12' Wall between two
+      Walls 4 1/2" thick is 11' 7 1/2" wide.
+    </Note>
+
+    <h3>Read the drawing</h3>
+    <ul>
+      <li>Each Cabinet has its name or Cabinet Code, and its <a href="#front">Front</a>, as you set it or else the usual one for its kind and width. The line near the floor is its toe kick.</li>
+      <li>The dashed V on a Cabinet door points to the side its hinges are on.</li>
+      <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
+      <li>Only Cabinets against the Wall show. An Island, or a Cabinet standing free, doesn't. Nor, for now, do End Panels, moldings, Appliances, Fixtures, Countertops or Utility Points.</li>
+    </ul>
+    <p>
+      The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a
+      guess, and is not saved. Type the Ceiling Height of the Space on the plan to put it right.
+    </p>
+    <p>On a phone the drawing can be wider than the screen: swipe it sideways to see the rest. Press <b>Print</b> for the Elevation on screen, on one page on its side. It is not to scale.</p>
   </>
 )
 

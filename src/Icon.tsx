@@ -6,6 +6,7 @@ const ICONS = {
   existing: 'M4 4h16v16H4zM4 13h6M13 4v7',
   proposed: 'M4 4h16v16H4zM12 8.5v7M8.5 12h7',
   'change-plan': 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+  elevations: 'M3 4h18v16H3zM3 9h7V4M14 9h7M10 20v-7H3M17.5 13v7M10 13h11',
   '3d-model': 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   tasks: 'M4 4h16v16H4zM8 12l3 3 5-6',
   subcontractors: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6.5 6.5 0 0 1 3.5 5.5',

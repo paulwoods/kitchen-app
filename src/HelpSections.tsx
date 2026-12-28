@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
-import { ChangePlanHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
+import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
 
 // What the Help page says, apart from the page itself, so a test can read it. A Screen with no section here is a type error.
@@ -10,6 +10,7 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   existing: ExistingHelp,
   proposed: ProposedHelp,
   'change-plan': ChangePlanHelp,
+  elevations: ElevationsHelp,
   '3d-model': ModelHelp,
   cabinets: CabinetsHelp,
   tasks: TasksHelp,

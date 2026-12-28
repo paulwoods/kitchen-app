@@ -104,11 +104,11 @@ const floor = (id: string, points: Point[], color: string): Solid => ({ id, of: 
 
 const USUAL_CEILING = 8 * FOOT
 
-// Places along a Wall, a foot apart, just off one of its faces: what it borders there.
+// Places along a Wall, or part of it, a foot apart, just off one of its faces: what it borders there.
 const REACH = 6 * INCH
-function alongFace(w: Wall, side: 1 | -1): Point[] {
-  const count = Math.max(1, Math.round(w.length / FOOT))
-  return Array.from({ length: count }, (_, i) => wallPoint(w, ((i + 0.5) * w.length) / count, side * (w.thickness / 2 + REACH)))
+export function alongFace(w: Wall, side: 1 | -1, [from, to]: Span = [0, w.length]): Point[] {
+  const count = Math.max(1, Math.round((to - from) / FOOT))
+  return Array.from({ length: count }, (_, i) => wallPoint(w, from + ((i + 0.5) * (to - from)) / count, side * (w.thickness / 2 + REACH)))
 }
 
 // How high each Wall is drawn, by its id: its own height, or the Ceiling Height of the Space it borders (the taller of
@@ -225,7 +225,7 @@ export function hiddenWalls(plan: Plan): (camera: Point3) => Set<string> {
 
 // The sides of a Wall with a room on them: where a Space is, or, with none drawn there, where it faces other Walls. One
 // with neither is clear of every room, unless the plan has no Space at all: then the room is where its middle is.
-function roomSides(plan: Plan, w: Wall): (1 | -1)[] {
+export function roomSides(plan: Plan, w: Wall): (1 | -1)[] {
   const sides = [1, -1] as const
   const spaces = sides.filter((side) => alongFace(w, side).some((p) => spaceAt(plan, p)))
   if (spaces.length) return spaces

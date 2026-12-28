@@ -1,10 +1,12 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
+import { elevationPath, Link } from './router.ts'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
+import { elevationsOf } from './domain/elevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
@@ -218,6 +220,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
   const wall = plan.walls.find((w) => w.id === picked)
+  const wallElevations = wall && screen !== 'change-plan' ? elevationsOf(plan, wall.id) : []
   const opening = plan.openings.find((o) => o.id === picked)
   const box = boxes.find((b) => b.id === picked)
   const cabinet = plan.cabinets.find((c) => c.id === picked)
@@ -871,6 +874,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                     {j.refused && <span className="hint"> {j.refused}</span>}
                   </p>
                 ))}
+              {screen !== 'change-plan' && wallElevations.length > 0 && (
+                <p>
+                  Elevations:{' '}
+                  {wallElevations.map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<Link href={elevationPath(project.id, screen, e.id)}>{e.name}</Link></Fragment>)}
+                </p>
+              )}
               {elementActions('Wall')}
             </>
           ) : opening ? (

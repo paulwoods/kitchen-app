@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { openMenu, openScreen, projectPath, test } from './fixtures'
 
-const TITLES = ['Overview', 'Existing Plan', 'Proposed Plan', 'Change Plan', '3D Model', 'Tasks', 'Subcontractors', 'Permits', 'Cabinets', 'Purchases', 'Budget', 'Project Packet']
+const TITLES = ['Overview', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Elevations', '3D Model', 'Tasks', 'Subcontractors', 'Permits', 'Cabinets', 'Purchases', 'Budget', 'Project Packet']
 const screens = (page: Page) => page.getByRole('navigation', { name: 'Screens' })
 const sidebar = (page: Page) => page.locator('.sidebar')
 const menu = (page: Page) => page.getByRole('button', { name: 'Menu' })
@@ -12,7 +12,7 @@ test('every screen is reached from the sidebar, in order, with the current one m
   await page.goto(projectPath(projectId, 'existing'))
   await openMenu(page)
   await expect(screens(page).getByRole('link')).toHaveText(['Projects', ...TITLES])
-  for (const [group, links] of Object.entries({ Plans: TITLES.slice(1, 5), Work: TITLES.slice(5, 8), Money: TITLES.slice(8, 11) }))
+  for (const [group, links] of Object.entries({ Plans: TITLES.slice(1, 6), Work: TITLES.slice(6, 9), Money: TITLES.slice(9, 12) }))
     await expect(page.getByRole('list', { name: group }).getByRole('link')).toHaveText(links)
   if (isPhone(page)) await page.keyboard.press('Escape')
   for (const title of TITLES) {
@@ -120,7 +120,7 @@ test('no page scrolls sideways at any width', async ({ page, projectId }) => {
   test.skip(isPhone(page), 'it sets its own widths')
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const path of ['/', '/help', ...['overview', 'existing', 'change-plan', '3d-model', 'tasks', 'budget'].map((s) => projectPath(projectId, s))]) {
+    for (const path of ['/', '/help', ...['overview', 'existing', 'change-plan', 'elevations', '3d-model', 'tasks', 'budget'].map((s) => projectPath(projectId, s))]) {
       await page.goto(path)
       await expect(page.locator('h1')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}`).toBeLessThanOrEqual(width)

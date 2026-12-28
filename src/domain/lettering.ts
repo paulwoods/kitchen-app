@@ -3,7 +3,7 @@ import { boxCorner, boxName, CORNERS, frame, isEndPanel, isMolding, unframe, typ
 
 // The names and widths written on a plan's Cabinets, Appliances and Fixtures: what each says and where it goes.
 
-const SIZE = 60 // the lettering's font size: `.lettering` in index.css
+export const SIZE = 60 // the lettering's font size: `.lettering` in index.css
 const AREA_SIZE = 106 // a Space's or Flooring's: `.area-label`
 const LINE = 1.2 // a line's height, in ems
 const ROW = SIZE * LINE
@@ -19,7 +19,7 @@ const WIDTHS = new Map(
   }).flatMap(([width, chars]) => [...chars].map((c) => [c, Number(width) / 100] as const)),
 )
 const WORD_SPACING = 0.08 // index.css adds this to every space
-const textWidth = (text: string, size: number) => [...text].reduce((sum, c) => sum + (WIDTHS.get(c) ?? 1) + (c === ' ' ? WORD_SPACING : 0), 0) * size
+export const textWidth = (text: string, size: number) => [...text].reduce((sum, c) => sum + (WIDTHS.get(c) ?? 1) + (c === ' ' ? WORD_SPACING : 0), 0) * size
 
 // A rectangle about its middle, turned: a box's footprint, or the room a line of text takes.
 type Rect = Pick<Box, 'position' | 'angle' | 'width' | 'depth'>

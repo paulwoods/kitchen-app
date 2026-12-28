@@ -70,6 +70,11 @@ it('explains where the Change Plan puts the names of ghosts', () => {
   for (const words of ['name is faded', 'B27, W2430 24" and a faded B24 24"']) expect(text('change-plan')).toContain(words)
 })
 
+it('explains Elevations: how to choose one, their letters, and why one is narrower than its Wall', () => {
+  for (const words of ['key plan', 'grouped by Space', 'lettered clockwise', 'Kitchen A', 'Elevation A', 'splits that side', 'less than 12" wide', "11' 7 1/2\" wide", 'dashed V', 'Ceiling Height not measured']) expect(text('elevations').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
+  expect(text('existing')).toContain('links to a drawing of each side of the Wall')
+})
+
 it('explains how to look round the 3D Model, and what it goes by', () => {
   for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', 'one page on its side', 'click it again to close it', 'A pair of doors opens one door at a time', 'its name and size', 'open doors included', 'Lights', 'Hide walls', 'not water, drains or gas', 'a pair of doors over its freezer drawer', 'Moldings follow their whole line']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
 })

@@ -1,17 +1,18 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
+import type { PlanName } from './domain/project.ts'
 
 // ponytail: hand-rolled router; every route is `/`, `/help` or `/projects/:id/:screen`. Switch to a library if that stops holding.
 // The screens in the sidebar's order, under its headings.
 export const SCREEN_GROUPS = [
   { title: 'Overview', screens: ['overview'] },
-  { title: 'Plans', screens: ['existing', 'proposed', 'change-plan', '3d-model'] },
+  { title: 'Plans', screens: ['existing', 'proposed', 'change-plan', 'elevations', '3d-model'] },
   { title: 'Work', screens: ['tasks', 'subcontractors', 'permits'] },
   { title: 'Money', screens: ['cabinets', 'purchases', 'budget'] },
   { title: 'Project Packet', screens: ['packet'] },
 ] as const
 export type Screen = (typeof SCREEN_GROUPS)[number]['screens'][number]
 export const SCREENS = SCREEN_GROUPS.flatMap<Screen>((g) => g.screens)
-export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', '3d-model': '3D Model', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
+export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', elevations: 'Elevations', '3d-model': '3D Model', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
 
 export type Route =
   | { name: 'list' }
@@ -21,6 +22,10 @@ export type Route =
 
 export const projectPath = (projectId: string, screen: Screen = 'overview') =>
   `/projects/${encodeURIComponent(projectId)}/${screen}`
+
+// An Elevation of a plan, by its id, or the first if none is given.
+export const elevationPath = (projectId: string, plan: PlanName, id?: string) =>
+  `${projectPath(projectId, 'elevations')}?${new URLSearchParams({ plan, ...(id && { elevation: id }) })}`
 
 export function parseRoute(path: string): Route {
   if (path === '/') return { name: 'list' }
