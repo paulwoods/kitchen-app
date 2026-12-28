@@ -338,6 +338,59 @@ test('a click goes past a hidden Wall and hidden Appliances to what is seen', as
   expect(await picture(page)).not.toBe(before)
 })
 
+test('Hide walls hides every Wall and what is on it from any side, until unticked', async ({ page, projectId, request }) => {
+  await still(page)
+  // Two Cabinets as high as the Walls stand outside the room, so the model is as big without it. The Walls have heights, or a line saying they don't would shrink the picture.
+  const room = (walls: boolean) => stand(request, projectId, {
+    behind: { kind: 'base-cabinet', x: 60, y: -30, w: 24, d: 24, h: 96 }, before: { kind: 'base-cabinet', x: 100, y: 150, w: 24, d: 24, h: 96 }, fridge: { kind: 'fridge', x: -30, y: 60, w: 30, d: 30, h: 70 }, dishwasher: { kind: 'dishwasher', x: 150, y: 60, w: 24, d: 24, h: 34 },
+  }, (p) => {
+    if (!walls) return
+    const corners = [[0, 0], [120, 0], [120, 120], [0, 120]].map(([x, y]) => ({ x: x * 16, y: y * 16 }))
+    corners.forEach((start, i) => p.walls.push({ id: `w${i}`, start, length: 1920, angle: i * 90, thickness: 72, height: 1536, loadBearing: false }))
+    p.openings.push({ id: 'door', kind: 'door', wallId: 'w0', doorType: 'swing', hinge: 'start', side: 1, offset: 44 * 16, width: 32 * 16, height: 80 * 16, sillHeight: 0 })
+    ;(p as unknown as { utilityPoints: object[] }).utilityPoints.push({ id: 'outlet', kind: 'outlet', position: { x: 20 * 16, y: 48 }, height: 768 })
+  })
+  const round = async () => {
+    const seen: string[] = []
+    for (const facing of ['0', '90', '180', '270']) {
+      await type(page, 'Facing', facing)
+      seen.push(await picture(page))
+    }
+    return seen
+  }
+  await room(false)
+  await openModel(page, projectId)
+  const start = await views(page)
+  const bare = await round()
+
+  await room(true)
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(start)
+  const hide = box(page, 'Hide walls')
+  await expect(hide).not.toBeChecked()
+  const usual = await round()
+  usual.forEach((seen, i) => expect(seen).not.toBe(bare[i]))
+  await type(page, 'Facing', '0')
+  await hide.check()
+  expect(await round()).toEqual(bare)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(hide).toBeChecked()
+  expect(await picture(page)).toBe(bare[0])
+  await hide.uncheck()
+  expect(await round()).toEqual(usual)
+
+  // A click goes past the hidden door to the Cabinet behind it.
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  const place = await (await level(page))(0, 40 - 48, -75)
+  await page.mouse.click(...place)
+  await expect(line(page)).toHaveText('Door: 32" wide, 80" high')
+  await hide.check()
+  await page.mouse.click(...place)
+  await expect(line(page)).toHaveText('Base: 24" wide, 24" deep, 96" high')
+  await page.reload() // leaving forgets it
+  await expect(hide).not.toBeChecked()
+})
+
 test('a tap opens a door on a phone', async ({ page, projectId, request }) => {
   await still(page)
   await stand(request, projectId, { cabinet: { kind: 'wall-cabinet', x: 0, w: 24, d: 12, h: 30, up: 54 } })
@@ -433,6 +486,6 @@ test('it prints as it is on screen, on one landscape page', async ({ page, proje
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('header h1')).toBeVisible()
-  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), box(page, 'Lights'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' })]) await expect(hidden).toBeHidden()
+  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), box(page, 'Lights'), box(page, 'Hide walls'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' })]) await expect(hidden).toBeHidden()
   await expect(page).toHaveScreenshot()
 })

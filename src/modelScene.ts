@@ -39,7 +39,7 @@ export type ModelScene = {
   // Turns the camera as typed, leaving the rest; says where that put it.
   turn: (change: Partial<View>) => View
   reset: () => void
-  show: (what: 'appliances' | 'lights', shown: boolean) => void
+  show: (what: 'appliances' | 'lights' | 'walls', shown: boolean) => void
   dispose: () => void
 }
 
@@ -239,15 +239,15 @@ function mover(group: Group, m: Move) {
   }
 }
 
-// The meshes: those of each Wall in a group of its own, as are the Appliances and the lights, to hide and show together, and within
-// those each door and drawer, to move. `pieces` tells what each mesh is of.
+// The meshes: those of each Wall in a group of its own, as are all the Walls, the Appliances and the lights, to hide and show
+// together, and within those each door and drawer, to move. `pieces` tells what each mesh is of.
 function build(solids: Solid[]) {
   const scene = new Scene()
   const walls = new Map<string, Group>()
-  const apart = { appliances: new Group(), lights: new Group() }
+  const apart = { appliances: new Group(), lights: new Group(), walls: new Group() }
   const pieces = new Map<Mesh, Solid>()
   const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
-  scene.add(apart.appliances, apart.lights, new AmbientLight('#ffffff', 1.7))
+  scene.add(apart.appliances, apart.lights, apart.walls, new AmbientLight('#ffffff', 1.7))
   for (const [x, y, z, strength] of [[-0.5, 1, 0.9, 1.5], [0.7, 0.5, -1, 0.9]]) { // so that no two sides of a box look alike
     const sun = new DirectionalLight('#ffffff', strength)
     sun.position.set(x, y, z)
@@ -300,7 +300,7 @@ function build(solids: Solid[]) {
     if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others stand out already
     if (s.wallId && !walls.has(s.wallId)) {
       walls.set(s.wallId, new Group())
-      scene.add(walls.get(s.wallId)!)
+      apart.walls.add(walls.get(s.wallId)!)
     }
     const group = s.wallId ? walls.get(s.wallId)! : s.of === 'appliance' ? apart.appliances : s.of === 'light' ? apart.lights : scene
     if (s.opens && !doors.has(s.opens.id)) {

@@ -18,6 +18,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   const [picked, setPicked] = useState<string>()
   const [appliances, setAppliances] = useState(true)
   const [lights, setLights] = useState(true)
+  const [hideWalls, setHideWalls] = useState(false)
   const empty = !modelSolids(plan).length
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   }, [plan, empty])
   useEffect(() => scene.current?.show('appliances', appliances), [appliances, status])
   useEffect(() => scene.current?.show('lights', lights), [lights, status])
+  useEffect(() => scene.current?.show('walls', !hideWalls), [hideWalls, status])
 
   // Turns the camera as typed. What can't be used, or changes nothing, is refused, so the box shows where the camera is.
   const turn = (change: Partial<View> | null) => {
@@ -66,6 +68,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
             }} /></label>
             <label><input type="checkbox" checked={appliances} onChange={(e) => setAppliances(e.target.checked)} /> Appliances</label>
             <label><input type="checkbox" checked={lights} onChange={(e) => setLights(e.target.checked)} /> Lights</label>
+            <label><input type="checkbox" checked={hideWalls} onChange={(e) => setHideWalls(e.target.checked)} /> Hide walls</label>
           </div>
         )}
         {status === 'shown' && note && <p className="hint">{note}. Measure it on the {toPlan}.</p>}

@@ -555,6 +555,10 @@ export const ModelHelp = () => (
       A Wall between you and the room hides, with its doors and windows and any outlets, switches and registers on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows.
       Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
     </p>
+    <p>
+      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any outlets, switches and registers on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
+      <b>Reset view</b> leaves all three boxes as they are, and they go back to how they were when you leave this page.
+    </p>
 
     <h3>Open doors and drawers</h3>
     <ul>
