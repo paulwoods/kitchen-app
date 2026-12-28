@@ -552,12 +552,12 @@ export const ModelHelp = () => (
       0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
     </p>
     <p>
-      A Wall between you and the room hides, with its doors and windows and any outlets, switches and registers on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows.
+      A Wall between you and the room hides, with its doors and windows and any outlets, switches and registers on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
       Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
     </p>
     <p>
       Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any outlets, switches and registers on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
-      <b>Reset view</b> leaves all three boxes as they are, and they go back to how they were when you leave this page.
+      <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
     </p>
 
     <h3>Open doors and drawers</h3>
