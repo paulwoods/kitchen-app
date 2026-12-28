@@ -75,10 +75,11 @@ type PlanContentsProps = {
 export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, holds, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
-  // From the lowest off the floor to the highest, so a click on a stack takes the highest (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
+  // From the lowest off the floor to the highest, so a click on a stack takes the highest, unless one lower is selected and `holds` it (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].sort((a, b) => a.elevation - b.elevation)
   const selectedBox = boxes.find((b) => b.id === selected)
   const selectedCountertop = plan.countertops.find((a) => a.id === selected)
+  const held = holds ? selectedBox : undefined
   const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
@@ -153,9 +154,10 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       ))}
       {/* the selected one's outline again, over whatever is stacked with it */}
       {(selectedBox || selectedCountertop) && (
-        <g onPointerDown={holds && selectedBox ? grab?.(selectedBox.id) : undefined} className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}${holds && selectedBox ? ' holds' : ''}`}>
+        <g onPointerDown={held && grab?.(held.id)} className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}${held ? ' holds' : ''}`}>
           {selectedBox && <BoxOutline b={selectedBox} />}
-          {holds && selectedBox && isEndPanel(selectedBox.kind) && <EndPanelGrip b={selectedBox} upp={upp} />}
+          {held && isEndPanel(held.kind) && <EndPanelGrip b={held} upp={upp} />}
+          {held && isMolding(held.kind) && <MoldingGrip m={held as Cabinet} upp={upp} />}
           {selectedCountertop && <polygon points={selectedCountertop.points.map((q) => `${q.x},${q.y}`).join(' ')} />}
         </g>
       )}

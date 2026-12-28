@@ -145,8 +145,9 @@ type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc?: ProjectDocument } // `doc`: the Project with the element where it has been dragged to
-// Where the plan was clicked to select `id`, whose center was then `center`: what is stacked there is listed.
-type Spot = { id: string; at: Point; center: Point }
+// Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
+// the next render, as the press may first save what was typed in the panel, which can move it.
+type Spot = { id: string; at: Point; center?: Point }
 type Props = { project: ProjectDocument; screen: PlanScreen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
@@ -212,9 +213,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const utilityPoint = plan.utilityPoints.find((u) => u.id === picked)
   const stackable = box ?? countertop
   // The clicked spot, unless the selected element was selected some other way, or has since moved or been resized off it.
+  if (spot && !spot.center && spot.id === stackable?.id) setSpot({ ...spot, center: centerOf(plan, spot.id) })
   const here = (e: Box | Countertop) => {
     const center = centerOf(plan, e.id)
-    const clicked = spot?.id === e.id && spot.center.x === center.x && spot.center.y === center.y && stackedAt(plan, spot.at).includes(e)
+    const was = spot?.center ?? center
+    const clicked = spot?.id === e.id && was.x === center.x && was.y === center.y && stackedAt(plan, spot.at).includes(e)
     return clicked ? spot.at : center
   }
   const stackedHere = stackable ? stackedAt(plan, here(stackable)) : []
@@ -397,7 +400,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const selectAt = (id: string, at: Point) => {
     setSelected(id)
-    setSpot({ id, at, center: centerOf(plan, id) })
+    setSpot({ id, at })
   }
 
   // In Select mode, pressing an element selects it and starts dragging it.

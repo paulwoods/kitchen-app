@@ -3,7 +3,7 @@ import { planToClient, projectPath, saveProjectWithEveryColour, test } from './f
 
 // What becomes of a value typed in the side panel when the next press is on the plan.
 const cabinet = (page: Page, i: number) => page.locator('.workspace svg g.box.cabinets').nth(i)
-const PRESS = { force: true } // a selected Cabinet's outline, over it, takes the press for it, which Playwright would otherwise wait out
+const PRESS = { force: true } // once a Cabinet is selected, its outline over it takes the press for it, which Playwright would otherwise wait out
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' })
 

@@ -212,7 +212,7 @@ export const ExistingHelp = () => (
 
     <h3 id="stacked-here">Pick from a stack</h3>
     <p>
-      Where you click a spot with more than one Cabinet, Appliance, Fixture or Countertop, the panel starts with a <b>Stacked here</b> list of them, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
+      When you click a Cabinet, Appliance, Fixture or Countertop where others are stacked, its panel starts with a <b>Stacked here</b> list of them all, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
       off the floor, and a Cabinet Code comes last. What is selected is marked.
     </p>
     <ol>
@@ -222,7 +222,7 @@ export const ExistingHelp = () => (
     </ol>
     <p>
       To click something else that lies over the selected Cabinet, Appliance or Fixture, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a click inside it selects what is there.
-      Walls, Openings, Flooring, Spaces and Utility Points are never in the list. If you chose the Plan Element from the Changes list, or have moved it, the list shows what is at its center.
+      Walls, Openings, Flooring, Spaces and Utility Points are never in the list. The list goes by the spot you clicked. If you selected the Plan Element without clicking it, as when you place it or choose it from the Changes list, or have moved it since, the list goes by its center.
     </p>
 
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>

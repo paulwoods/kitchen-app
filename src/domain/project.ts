@@ -1363,7 +1363,7 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
 }
 
-// The point a Plan Element is centered on; for a Countertop whose middle is off it, as an L-shaped one's can be, that of a Cabinet it covers.
+// The center of a Cabinet, Appliance, Fixture or Countertop; for a Countertop whose middle is off it, as an L-shaped one's can be, that of a Cabinet it covers.
 export function centerOf(plan: Plan, id: string): Point {
   const points = referencePoints(plan, id).reverse()
   const top = plan.countertops.find((t) => t.id === id)
@@ -1395,7 +1395,7 @@ export function stackedAt(plan: Plan, p: Point): (Box | Countertop)[] {
   const countertops = plan.countertops.filter((t) => inside(t.points, p) || nearEdge(t.points))
   const level = (e: Box | Countertop) =>
     'kind' in e ? e.elevation : Math.max(0, ...boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && b.elevation < e.height).map((b) => b.elevation))
-  // Of those at one height, a Countertop first, then the one drawn in front.
+  // Of those at one height, a Countertop first, then the last in the plan's lists.
   return [...boxes, ...countertops].reverse().sort((a, b) => level(b) - level(a))
 }
 

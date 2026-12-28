@@ -115,6 +115,29 @@ test('each of three stacked Cabinets is picked from the list, which stays as it 
   expect(await places('wall-cabinet')).toEqual([there, there])
 })
 
+test('the lower of two moldings is held by its grip, and a press that first saves a typed size still lists its own spot', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    onlyTheStack(p)
+    const [low, middle] = p.existingPlan.cabinets
+    const riser = (name: string, elevation: number) => ({ ...low, id: name, name, code: undefined, kind: 'riser-molding', width: 960, depth: 12, height: 48, elevation, position: { x: SPOT.x, y: SPOT.y + 640 } })
+    p.existingPlan.cabinets = [riser('Under', 1344), riser('Over', 1500), { ...low, wall: { wallId: 'wall', along: 960, side: 1 } }, { ...middle, width: 160, depth: 192, position: { x: SPOT.x - 160, y: SPOT.y - 96 } }]
+    p.existingPlan.walls = [{ id: 'wall', start: { x: SPOT.x - 960, y: SPOT.y - 228 }, length: 1920, angle: 0, thickness: 72, loadBearing: false }]
+  })
+  await page.goto(projectPath(projectId, 'existing'))
+  const grip = [SPOT.x, SPOT.y + 640 - 40] as const // behind the strip
+  await press(page, ...grip)
+  await expect(selected(page)).toHaveText('Over')
+  await rows(page).nth(1).click()
+  await press(page, ...grip)
+  await expect(selected(page)).toHaveText('Under')
+
+  await press(page, SPOT.x + 100, SPOT.y) // clear of the Wall Cabinet
+  await expect(selected(page)).toHaveText('Low')
+  await page.locator('aside').getByLabel('Depth', { exact: true }).fill('20') // its back stays on the Wall, so its center moves
+  await press(page, SPOT.x - 160, SPOT.y - 100)
+  await expect(rows(page)).toHaveText(['Middle · 10" wide · 54" up', STACK[2]])
+})
+
 test('under one Countertop, a click lists only what is at that spot, and a Utility Point over a selected Cabinet can be clicked', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     onlyTheStack(p)
