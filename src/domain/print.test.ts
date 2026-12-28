@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FOOT } from './length.ts'
 import { createProject, drawFlooring, drawSpace, drawWall, placeElement } from './project.ts'
-import { openingView, printLayout } from './print.ts'
+import { fittedView, printLayout } from './print.ts'
 
 // A rectangle of Walls, w by h feet, from the origin.
 const room = (w: number, h: number) => {
@@ -56,28 +56,28 @@ describe('printLayout', () => {
   })
 })
 
-describe('openingView', () => {
+describe('fittedView', () => {
   const empty = createProject('p', 'k').existingPlan
 
   it('frames a plan of any size, wherever it is drawn, with 2 feet to spare', () => {
-    expect(openingView(room(60, 40))).toEqual({ x: -2 * FOOT, y: -2 * FOOT, w: 64 * FOOT, h: 44 * FOOT })
+    expect(fittedView(room(60, 40))).toEqual({ x: -2 * FOOT, y: -2 * FOOT, w: 64 * FOOT, h: 44 * FOOT })
     const aside = drawSpace(empty, 's', [{ x: 40 * FOOT, y: 30 * FOOT }, { x: 60 * FOOT, y: 30 * FOOT }, { x: 60 * FOOT, y: 42 * FOOT }], 'Pantry')
-    expect(openingView(aside)).toEqual({ x: 38 * FOOT, y: 28 * FOOT, w: 24 * FOOT, h: 16 * FOOT })
+    expect(fittedView(aside)).toEqual({ x: 38 * FOOT, y: 28 * FOOT, w: 24 * FOOT, h: 16 * FOOT })
   })
 
   it('leaves the 2 feet round a label that runs past what it names', () => {
     const sliver = [{ x: 0, y: 0 }, { x: FOOT, y: 0 }, { x: FOOT, y: 20 * FOOT }, { x: 0, y: 20 * FOOT }]
-    const { x, w } = openingView(drawFlooring(empty, 'f', sliver, 'Wide reclaimed white oak planks, oiled and waxed by hand'))
+    const { x, w } = fittedView(drawFlooring(empty, 'f', sliver, 'Wide reclaimed white oak planks, oiled and waxed by hand'))
     expect(w).toBeGreaterThan(20 * FOOT)
     expect(x + w / 2).toBeCloseTo(FOOT / 2) // the label is centred on the sliver
   })
 
   it('centers a small plan in 15 by 10 feet', () => {
     const wall = drawWall(empty, 'w', { x: 40 * FOOT, y: 30 * FOOT }, { x: 43 * FOOT, y: 30 * FOOT })
-    expect(openingView(wall)).toEqual({ x: 34 * FOOT, y: 25 * FOOT, w: 15 * FOOT, h: 10 * FOOT })
+    expect(fittedView(wall)).toEqual({ x: 34 * FOOT, y: 25 * FOOT, w: 15 * FOOT, h: 10 * FOOT })
   })
 
   it('opens an empty plan on the 30 by 20 foot sheet', () => {
-    expect(openingView(empty)).toEqual({ x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT })
+    expect(fittedView(empty)).toEqual({ x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT })
   })
 })

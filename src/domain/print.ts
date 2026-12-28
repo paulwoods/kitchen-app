@@ -50,20 +50,20 @@ function extent(plan: Plan, marks?: Map<string, string>) {
   return { points, text: lettering(plan, marks).flatMap(corners) }
 }
 
-const OPENING_MARGIN = 2 * FOOT
-const MIN_OPENING = { w: 15 * FOOT, h: 10 * FOOT }
+const FIT_MARGIN = 2 * FOOT
+const MIN_FIT = { w: 15 * FOOT, h: 10 * FOOT }
 // The part of a plan its screen opens on, and Reset view goes back to: all of it, labels too, centered with a margin.
-export function openingView(plan: Plan, marks?: Map<string, string>): typeof HOME_VIEW {
+export function fittedView(plan: Plan, marks?: Map<string, string>): typeof HOME_VIEW {
   const { points, text } = extent(plan, marks)
   if (!points.length) return HOME_VIEW
   const span = (values: number[], least: number) => {
     const [from, to] = [Math.min(...values), Math.max(...values)]
-    const size = Math.max(to - from + 2 * OPENING_MARGIN, least)
+    const size = Math.max(to - from + 2 * FIT_MARGIN, least)
     return [(from + to - size) / 2, size]
   }
   const all = [...points, ...text, ...areaLabels(plan).flatMap(corners)]
-  const [x, w] = span(all.map((p) => p.x), MIN_OPENING.w)
-  const [y, h] = span(all.map((p) => p.y), MIN_OPENING.h)
+  const [x, w] = span(all.map((p) => p.x), MIN_FIT.w)
+  const [y, h] = span(all.map((p) => p.y), MIN_FIT.h)
   return { x, y, w, h }
 }
 

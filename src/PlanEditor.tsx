@@ -5,7 +5,7 @@ import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine }
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
-import { openingView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
+import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   BOXES,
   DEFAULT_WALL_THICKNESS,
@@ -81,7 +81,7 @@ import {
 // Zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
 const MAX_VIEW = 300 * FOOT
-type View = ReturnType<typeof openingView>
+type View = ReturnType<typeof fittedView>
 type ClientPoint = { clientX: number; clientY: number }
 type Pan = { clientX: number; clientY: number; view: View; scale: number }
 
@@ -149,7 +149,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Fitted to the plan only as the screen opens and on Reset view: no edit moves it.
   const fitted = () => {
     const { plan, marks } = drawnPlan(project, screen)
-    return openingView(plan, marks)
+    return fittedView(plan, marks)
   }
   const [view, setView] = useState(fitted)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
