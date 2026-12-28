@@ -58,6 +58,10 @@ it('explains which of a stack a click selects', () => {
   for (const screen of ['existing', 'change-plan']) expect(text(screen)).toContain('in front of whatever is stacked with it')
 })
 
+it('explains how to pick from a stack', () => {
+  for (const words of ['Pick from a stack', 'Stacked here', 'Wall Cabinet · 30" wide · 54" up', 'click an empty part of the plan first']) expect(text('existing')).toContain(words)
+})
+
 it('explains how to read names and widths', () => {
   for (const words of ['Read the names and widths', 'Sink 33"', 'nearest the front', 'A Faucet always']) expect(text('existing')).toContain(words)
 })

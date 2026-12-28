@@ -12,6 +12,7 @@ import {
   DEFAULT_WALL_THICKNESS,
   OPENINGS,
   boxName,
+  centerOf,
   cabinetCodeHint,
   isCasework,
   isMolding,
@@ -51,6 +52,8 @@ import {
   flipDoor,
   setDoorType,
   slideBlockedBy,
+  spotOn,
+  stackedAt,
   DOOR_TYPES,
   type DoorType,
   setOverhang,
@@ -74,6 +77,7 @@ import {
   tooTallForWall,
   type Box,
   type Cabinet,
+  type Countertop,
   type ElementKind,
   type OpeningKind,
   type Point,
@@ -117,6 +121,16 @@ function servedName(plan: Plan, b: Box) {
   return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : boxName(b)
 }
 
+// A kind in full where it stands alone: "Wall Cabinet", not "Wall".
+const fullKindLabel = (k: ElementKind) => `${kindLabel(k)}${k in BOXES && BOXES[k as Box['kind']].group === 'cabinets' && k !== 'island' && isCasework(k as Cabinet['kind']) ? ' Cabinet' : ''}`
+
+// What a row of the Stacked here list says, such as `Wall Cabinet · 30" wide · 54" up · W3030`.
+function stackedRow(plan: Plan, e: Box | Countertop) {
+  if (!('kind' in e)) return 'Countertop'
+  const name = e.name ?? (BOXES[e.kind].group === 'cabinets' ? fullKindLabel(e.kind) : servedName(plan, e))
+  return [name, `${formatLength(e.width)} wide`, `${formatLength(e.elevation)} up`, ...('code' in e && e.code ? [e.code] : [])].join(' · ')
+}
+
 // Areas are drawn corner by corner, or a Countertop by dragging out a rectangle; Flooring and Spaces take their material or name before they are finished.
 const AREA_TOOLS = { countertop: 'Countertop', flooring: 'Flooring', space: 'Space' } as const
 type AreaTool = keyof typeof AREA_TOOLS
@@ -131,6 +145,8 @@ type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one"
 type Drag = { id: string; grab: Point; doc?: ProjectDocument } // `doc`: the Project with the element where it has been dragged to
+// Where the plan was clicked to select `id`, whose center was then `center`: what is stacked there is listed.
+type Spot = { id: string; at: Point; center: Point }
 type Props = { project: ProjectDocument; screen: PlanScreen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
@@ -139,6 +155,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [start, setStart] = useState<Point | null>(null)
   const [cursor, setCursor] = useState<Point | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const [spot, setSpot] = useState<Spot | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [unsaved, setUnsaved] = useState<string[]>([]) // why what was typed in the panel was not saved, until the next press on the plan
@@ -193,6 +210,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const flooring = plan.flooring.find((f) => f.id === picked)
   const space = plan.spaces.find((s) => s.id === picked)
   const utilityPoint = plan.utilityPoints.find((u) => u.id === picked)
+  const stackable = box ?? countertop
+  // The clicked spot, unless the selected element was selected some other way, or has since moved or been resized off it.
+  const here = (e: Box | Countertop) => {
+    const center = centerOf(plan, e.id)
+    const clicked = spot?.id === e.id && spot.center.x === center.x && spot.center.y === center.y && stackedAt(plan, spot.at).includes(e)
+    return clicked ? spot.at : center
+  }
+  const stackedHere = stackable ? stackedAt(plan, here(stackable)) : []
   const duplicable = box ?? opening ?? utilityPoint
   const served = servedElements(plan)
   // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
@@ -225,7 +250,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (!duplicable) return
     const id = newId()
     const next = edit(duplicateElement, duplicable.id, id)
-    if (next === project) return setNotice(`No room beside this ${kindLabel(duplicable.kind)}${cabinet && cabinet.kind !== 'island' && isCasework(cabinet.kind) ? ' Cabinet' : ''}.`)
+    if (next === project) return setNotice(`No room beside this ${fullKindLabel(duplicable.kind)}.`)
     record(next)
     setNotice(null)
     setSelected(id)
@@ -370,6 +395,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   }
 
+  const selectAt = (id: string, at: Point) => {
+    setSelected(id)
+    setSpot({ id, at, center: centerOf(plan, id) })
+  }
+
   // In Select mode, pressing an element selects it and starts dragging it.
   const grab = (id: string) => (e: PointerEvent<SVGGElement>) => {
     if (mode !== 'select' || e.button !== 0) return
@@ -379,7 +409,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setNotice(null)
     setUnsaved([])
     leaveField()
-    setSelected(id)
+    selectAt(id, spotOn(plan, id, toSvg(e)))
     setDrag({ id, grab: toPlan(e) })
   }
 
@@ -664,7 +694,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           }}
           className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
-          <PlanContents drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab}>
+          <PlanContents drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
@@ -704,6 +734,20 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </p>
           )}
           {unsaved.map((message) => <p key={message} role="status" className="notice">{message}</p>)}
+          {stackable && stackedHere.length > 1 && stackedHere.includes(stackable) && (
+            <section className="stacked" aria-labelledby="stacked-here">
+              <p id="stacked-here">Stacked here</p>
+              <ul>
+                {stackedHere.map((e) => (
+                  <li key={e.id}>
+                    <button aria-current={e === stackable || undefined} onClick={() => (setNotice(null), selectAt(e.id, here(stackable)))}>
+                      {stackedRow(plan, e)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {wall ? (
             <>
               <h2>Wall</h2>
@@ -874,7 +918,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               project={shown}
               ghosts={readOnly}
               active={readOnly ? selected?.split(WAS)[0] : undefined}
-              onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSelected(id))}
+              onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSpot(null), setSelected(id))}
               restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
             />
           )}

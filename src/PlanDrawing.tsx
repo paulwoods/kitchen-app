@@ -59,7 +59,8 @@ const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixel
 // Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
-// selected, the Utility Points `linked` to it, what pressing a Plan Element does, and `children`, drawn under the Utility Points.
+// selected, the Utility Points `linked` to it, what pressing a Plan Element does, whether the selected Cabinet, Appliance or
+// Fixture `holds` a press where it lies, even behind another, and `children`, drawn under the Utility Points.
 type PlanContentsProps = {
   drawing: DrawnPlan
   sheet: typeof HOME_VIEW
@@ -68,9 +69,10 @@ type PlanContentsProps = {
   selected?: string | null
   linked?: UtilityPoint[]
   grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
+  holds?: boolean
   children?: ReactNode
 }
-export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, children }: PlanContentsProps) {
+export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, holds, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   // From the lowest off the floor to the highest, so a click on a stack takes the highest (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
@@ -132,7 +134,7 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       {boxes.filter((b) => isEndPanel(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
           <BoxOutline b={b} />
-          {grab && <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} transform={placing(b)} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />}
+          {grab && <EndPanelGrip b={b} upp={upp} />}
         </g>
       ))}
       {/* over the Cabinets they lie on. A crown's grip reaches out from the fronts and a riser's back from them, so neither covers the other */}
@@ -151,8 +153,9 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       ))}
       {/* the selected one's outline again, over whatever is stacked with it */}
       {(selectedBox || selectedCountertop) && (
-        <g className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}`}>
+        <g onPointerDown={holds && selectedBox ? grab?.(selectedBox.id) : undefined} className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}${holds && selectedBox ? ' holds' : ''}`}>
           {selectedBox && <BoxOutline b={selectedBox} />}
+          {holds && selectedBox && isEndPanel(selectedBox.kind) && <EndPanelGrip b={selectedBox} upp={upp} />}
           {selectedCountertop && <polygon points={selectedCountertop.points.map((q) => `${q.x},${q.y}`).join(' ')} />}
         </g>
       )}
@@ -194,6 +197,10 @@ function BoxOutline({ b }: { b: Box }) {
     </g>
   )
 }
+
+const EndPanelGrip = ({ b, upp }: { b: Box; upp: number }) => (
+  <path d={`M 0 ${-b.depth / 2} V ${b.depth / 2}`} transform={placing(b)} strokeWidth={Math.max(b.width, GRIP * upp)} className="grip" />
+)
 
 const MOLDING_REACH = 6 * 16 // a molding's grip is never wider than 6", so the shallowest Cabinet under it can still be pressed, however far out the view is zoomed
 function MoldingGrip({ m, upp }: { m: Cabinet; upp: number }) {

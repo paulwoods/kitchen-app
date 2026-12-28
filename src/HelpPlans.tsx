@@ -173,8 +173,8 @@ export const ExistingHelp = () => (
     <ul>
       <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
       <li>
-        Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select one
-        that is lower, click a part of it that sticks out. The outline of what you selected shows in front of whatever is stacked with it.
+        Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select
+        another, use <a href="#stacked-here">Stacked here</a>. The outline of what you selected shows in front of whatever is stacked with it.
       </li>
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
@@ -209,6 +209,21 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Space</th><td><b>Name</b>, which can't be blank, and <b>Ceiling height</b>. Leave that blank until you have measured it.</td></tr>
       </tbody>
     </table>
+
+    <h3 id="stacked-here">Pick from a stack</h3>
+    <p>
+      Where you click a spot with more than one Cabinet, Appliance, Fixture or Countertop, the panel starts with a <b>Stacked here</b> list of them, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
+      off the floor, and a Cabinet Code comes last. What is selected is marked.
+    </p>
+    <ol>
+      <li>Click the stack. For a range under a hood, click the hood.</li>
+      <li>Click a row of the list to select that one. The list stays, so you can go on to another.</li>
+      <li>Drag it on the plan to move it, or double-click it to duplicate it. It stays selected even where something else is in front, and what is in front stays where it is.</li>
+    </ol>
+    <p>
+      To click something else that lies over the selected Cabinet, Appliance or Fixture, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a click inside it selects what is there.
+      Walls, Openings, Flooring, Spaces and Utility Points are never in the list. If you chose the Plan Element from the Changes list, or have moved it, the list shows what is at its center.
+    </p>
 
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
     <p>

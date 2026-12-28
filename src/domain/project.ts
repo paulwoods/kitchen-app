@@ -1363,6 +1363,42 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
 }
 
+// The point a Plan Element is centered on; for a Countertop whose middle is off it, as an L-shaped one's can be, that of a Cabinet it covers.
+export function centerOf(plan: Plan, id: string): Point {
+  const points = referencePoints(plan, id).reverse()
+  const top = plan.countertops.find((t) => t.id === id)
+  return (top && points.find((p) => inside(top.points, p))) ?? points[0]
+}
+
+const footprint = (b: Box) => (isMolding(b.kind) ? moldingOutline(b as Cabinet) : CORNERS.map((c) => boxCorner(b, c)))
+
+// Where a press on a Plan Element at p lies on it: a Cabinet, Appliance or Fixture takes one a little outside it too, its
+// outline and a thin one's grip being wider. A shade within its edges, as those of one it touches can be a rounding over them.
+export function spotOn(plan: Plan, id: string, p: Point): Point {
+  const b = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
+  if (!b || (isMolding(b.kind) && inside(footprint(b), p))) return p
+  const { along, across } = frame(b.position, b.angle, p)
+  const within = (v: number, size: number) => { const most = Math.max(0, size / 2 - 2); return clamp(v, -most, most) }
+  return unframe(b.position, b.angle, within(along, b.width), within(across, b.depth))
+}
+
+const OUTLINE = 12 // how far a selected Countertop's outline reaches past its edge: half of that in index.css
+
+// The Cabinets, Appliances, Fixtures and Countertops at p, from highest to lowest; a Countertop comes just above what it lies on.
+export function stackedAt(plan: Plan, p: Point): (Box | Countertop)[] {
+  const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => inside(footprint(b), p))
+  const nearEdge = (points: Point[]) => points.some((a, i) => {
+    const b = points[(i + 1) % points.length]
+    const { along, across } = frame(a, (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, p)
+    return Math.hypot(along - clamp(along, 0, distance(a, b)), across) <= OUTLINE
+  })
+  const countertops = plan.countertops.filter((t) => inside(t.points, p) || nearEdge(t.points))
+  const level = (e: Box | Countertop) =>
+    'kind' in e ? e.elevation : Math.max(0, ...boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && b.elevation < e.height).map((b) => b.elevation))
+  // Of those at one height, a Countertop first, then the one drawn in front.
+  return [...boxes, ...countertops].reverse().sort((a, b) => level(b) - level(a))
+}
+
 // The Space a point is in; where Spaces overlap, the smallest (a Pantry drawn inside the Kitchen) wins.
 export function spaceAt(plan: Plan, p: Point): Space | undefined {
   const holding = plan.spaces.filter((s) => inside(s.points, p))

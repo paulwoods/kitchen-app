@@ -3,6 +3,7 @@ import { planToClient, projectPath, saveProjectWithEveryColour, test } from './f
 
 // What becomes of a value typed in the side panel when the next press is on the plan.
 const cabinet = (page: Page, i: number) => page.locator('.workspace svg g.box.cabinets').nth(i)
+const PRESS = { force: true } // a selected Cabinet's outline, over it, takes the press for it, which Playwright would otherwise wait out
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' })
 
@@ -20,25 +21,25 @@ for (const screen of ['existing', 'proposed'])
   test(`a value typed in the panel is saved when another Cabinet is pressed on the ${screen} plan`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, screen))
     for (const [label, typed, saved] of [['Width', '20', '20"'], ['Finish', 'oak', 'oak']]) {
-      await cabinet(page, 0).click()
+      await cabinet(page, 0).click(PRESS)
       const before = await field(page, label).inputValue()
       await field(page, label).fill(typed)
-      await cabinet(page, 1).click()
+      await cabinet(page, 1).click(PRESS)
       await expect(field(page, label)).toHaveValue(before) // the other Cabinet's, which was never typed in
-      await cabinet(page, 0).click()
+      await cabinet(page, 0).click(PRESS)
       await expect(field(page, label)).toHaveValue(saved)
       await undo(page).click()
       await expect(undo(page)).toBeDisabled() // the value was the only step
-      await cabinet(page, 0).click()
+      await cabinet(page, 0).click(PRESS)
       await expect(field(page, label)).toHaveValue(before)
     }
   })
 
 test('a value typed in the panel is kept when the same Cabinet is pressed', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await field(page, 'Width').fill('20')
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(field(page, 'Width')).toHaveValue('20"')
   await undo(page).click()
   await expect(undo(page)).toBeDisabled()
@@ -47,16 +48,16 @@ test('a value typed in the panel is kept when the same Cabinet is pressed', asyn
 for (const [which, i] of [['the same', 0], ['another', 1]] as const)
   test(`a value typed in the panel and a drag of ${which} Cabinet are both kept, an Undo step each`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, 'existing'))
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await field(page, 'Finish').fill('oak')
     const from = await place(page, i)
     await drag(page, i)
     expect(await place(page, i)).not.toBe(from)
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await expect(field(page, 'Finish')).toHaveValue('oak')
     await undo(page).click()
     expect(await place(page, i)).toBe(from)
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await expect(field(page, 'Finish')).toHaveValue('oak')
     await undo(page).click()
     await expect(undo(page)).toBeDisabled()
@@ -64,7 +65,7 @@ for (const [which, i] of [['the same', 0], ['another', 1]] as const)
 
 const unsaved = (page: Page) => page.getByRole('status').filter({ hasText: 'not changed' })
 const WAYS: [name: string, go: (page: Page) => Promise<void>][] = [
-  ['another Cabinet is pressed', (page) => cabinet(page, 1).click()],
+  ['another Cabinet is pressed', (page) => cabinet(page, 1).click(PRESS)],
   ['empty plan is pressed', (page) => page.locator('.workspace svg').first().click({ position: { x: 5, y: 5 } })],
   ['a tool is picked', (page) => page.getByRole('button', { name: 'Draw Walls' }).click()],
   ['a Change is clicked', (page) => page.locator('aside button.pick', { hasText: 'Hood' }).first().click()],
@@ -72,7 +73,7 @@ const WAYS: [name: string, go: (page: Page) => Promise<void>][] = [
 for (const [name, go] of WAYS)
   test(`a value that can't be saved is named when ${name}, until the next press on the plan`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, 'proposed'))
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await field(page, 'Width').fill('abc')
     await go(page)
     await expect(unsaved(page)).toHaveText('Width not changed: “abc” can\'t be used here.')
@@ -92,7 +93,7 @@ test('a length the plan refuses is named in the same words', async ({ page, proj
   await pressWindow()
   const before = await field(page, 'Width').inputValue()
   await field(page, 'Width').fill('900')
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(unsaved(page)).toHaveText('Width not changed: “900” can\'t be used here.')
   await pressWindow()
   await expect(unsaved(page)).toHaveCount(0)
@@ -101,9 +102,9 @@ test('a length the plan refuses is named in the same words', async ({ page, proj
 
 test("a value that can't be saved stays, in red and with no message, while its panel is open", async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   const before = await field(page, 'Width').inputValue()
-  for (const leave of [() => page.keyboard.press('Tab'), () => page.keyboard.press('Enter'), () => cabinet(page, 0).click()]) {
+  for (const leave of [() => page.keyboard.press('Tab'), () => page.keyboard.press('Enter'), () => cabinet(page, 0).click(PRESS)]) {
     await field(page, 'Width').fill('abc')
     await leave()
     await expect(field(page, 'Width')).toHaveAttribute('aria-invalid', 'true')
@@ -112,14 +113,14 @@ test("a value that can't be saved stays, in red and with no message, while its p
   }
   // Typed back as it was, there is nothing left to say.
   await field(page, 'Width').fill(before)
-  await cabinet(page, 1).click()
+  await cabinet(page, 1).click(PRESS)
   await expect(page.locator('aside h2')).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
 })
 
 test('no message follows deleting the Cabinet whose field held the value', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await field(page, 'Width').fill('abc')
   await page.locator('aside').getByRole('button', { name: 'Delete' }).click()
   await expect(undo(page)).toBeEnabled()
@@ -142,9 +143,9 @@ for (const [name, go] of WAYS.filter(([name]) => name !== 'empty plan is pressed
 
 test('the message about one Cabinet stays when another is deleted', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await field(page, 'Width').fill('abc')
-  await cabinet(page, 1).click()
+  await cabinet(page, 1).click(PRESS)
   await page.locator('aside').getByRole('button', { name: 'Delete' }).click()
   await expect(undo(page)).toBeEnabled()
   await expect(unsaved(page)).toHaveCount(1)
@@ -152,19 +153,19 @@ test('the message about one Cabinet stays when another is deleted', async ({ pag
 
 test('the same value typed another way adds no Undo step', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await field(page, 'Width').fill('24')
-  await cabinet(page, 1).click()
+  await cabinet(page, 1).click(PRESS)
   await expect(undo(page)).toBeDisabled()
   await expect(page.getByRole('status')).toHaveCount(0)
 })
 
 test('double-clicking a Cabinet after typing in its panel saves the value and duplicates it', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   const count = await page.locator('.workspace svg g.box.cabinets').count()
   await field(page, 'Finish').fill('oak')
-  await cabinet(page, 0).dblclick()
+  await cabinet(page, 0).dblclick(PRESS)
   await expect(page.locator('.workspace svg g.box.cabinets')).toHaveCount(count + 1)
   await expect(field(page, 'Finish')).toHaveValue('oak') // the copy's
 })
@@ -172,7 +173,7 @@ test('double-clicking a Cabinet after typing in its panel saves the value and du
 for (const [typed, message] of [['3', []], ['wide', ['Overhang not changed: “wide” can\'t be used here.']]] as const)
   test(`an Overhang of ${typed}, being typed when a Countertop is dragged out by touch, is ${message.length ? 'named' : 'saved'}`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, 'existing'))
-    const tool = page.getByRole('button', { name: 'Countertop', exact: true })
+    const tool = page.getByRole('banner').getByRole('button', { name: 'Countertop', exact: true })
     await tool.click()
     await field(page, 'Overhang').fill(typed)
     await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
@@ -192,7 +193,7 @@ const notes = (page: Page) => page.locator('aside').getByRole('textbox', { name:
 for (const screen of ['existing', 'proposed'])
   test(`a Cabinet's Notes take several lines and are saved on leaving the field on the ${screen} plan`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, screen))
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     const changes = await page.locator('aside .changes li').count()
     await notes(page).click()
     await page.keyboard.type('  soft-close hinges')
@@ -204,15 +205,15 @@ for (const screen of ['existing', 'proposed'])
     await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
     await saved
     await page.reload()
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
     await expect(page.locator('aside .changes li')).toHaveCount(changes)
 
     await notes(page).fill('push to open')
-    await cabinet(page, 1).click()
+    await cabinet(page, 1).click(PRESS)
     await expect(notes(page)).toHaveValue('')
     await undo(page).click()
-    await cabinet(page, 0).click()
+    await cabinet(page, 0).click(PRESS)
     await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
 
     await page.locator('aside').getByRole('button', { name: /^Duplicate/ }).click()
@@ -222,18 +223,18 @@ for (const screen of ['existing', 'proposed'])
 
 test('a replacement Cabinet starts with no Notes, and the original keeps its own on the Existing Plan', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
   await notes(page).fill('soft-close hinges')
   await page.keyboard.press('Tab')
   await saved
   await page.goto(projectPath(projectId, 'proposed'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(notes(page)).toHaveValue('soft-close hinges') // carried there
   await page.locator('aside').getByRole('button', { name: /^Replace/ }).click()
   await expect(notes(page)).toHaveValue('')
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(notes(page)).toHaveValue('soft-close hinges')
 })
 
@@ -250,20 +251,20 @@ const side = (page: Page, which: 'left' | 'right') => page.locator('aside').getB
 test("a Cabinet's Finished Sides are ticked in its panel, carried to the Proposed Plan, and a Modify when changed there", async ({ page, projectId }) => {
   const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(side(page, 'left')).not.toBeChecked()
   await expect(side(page, 'right')).not.toBeChecked()
   let done = saved()
   await side(page, 'left').check()
   await done
   await page.reload()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(side(page, 'left')).toBeChecked()
   await expect(side(page, 'right')).not.toBeChecked()
 
   await page.goto(projectPath(projectId, 'proposed'))
   const differences = page.locator('aside .changes .differences li', { hasText: 'finished' })
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(side(page, 'left')).toBeChecked() // carried there
   await expect(differences).toHaveCount(0)
   await side(page, 'left').uncheck()
@@ -271,7 +272,7 @@ test("a Cabinet's Finished Sides are ticked in its panel, carried to the Propose
   await expect(differences).toHaveText(['finished left side: yes → no', 'finished right side: no → yes'])
   await undo(page).click()
   await expect(differences).toHaveText(['finished left side: yes → no'])
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(side(page, 'right')).not.toBeChecked()
   await side(page, 'left').check()
   await expect(differences).toHaveCount(0)
@@ -288,18 +289,18 @@ test("a Cabinet's Front is set in its panel, carried to the Proposed Plan, and a
   const button = (name: string | RegExp) => page.locator('aside').getByRole('button', { name })
   const differences = page.locator('aside .changes .differences li', { hasText: 'front' })
   await page.goto(projectPath(projectId, 'existing'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(choice('Front Layout')).toHaveValue('')
   const usual = await choice('Front Layout').locator('option').first().textContent()
   const done = saved()
   await choice('Front Layout').selectOption('4 drawers')
   await done
   await page.reload()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(choice('Front Layout')).toHaveValue('drawers-4')
 
   await page.goto(projectPath(projectId, 'proposed'))
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(choice('Front Layout')).toHaveValue('drawers-4') // carried there
   await expect(differences).toHaveCount(0)
   await choice('Front Layout').selectOption('3 drawers')
@@ -320,20 +321,20 @@ test("a Cabinet's Front is set in its panel, carried to the Proposed Plan, and a
   await button('Add row').click()
   await expect(choice('Row 3')).toHaveValue('door')
   await undo(page).click()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(choice('Row 3')).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await expect(choice('Row 3')).toHaveValue('door')
 
   await button(/^Duplicate/).click()
   await expect(choice('Row 3 hinges')).toHaveValue('right') // the copy's
   await undo(page).click()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await button(/^Replace/).click()
   await expect(choice('Row 3 hinges')).toHaveValue('right')
   await undo(page).click()
-  await cabinet(page, 0).click()
+  await cabinet(page, 0).click(PRESS)
   await choice('Front Layout').selectOption(usual!)
   await expect(choice('Front Layout')).toHaveValue('')
   await choice('Front Layout').selectOption('Full-height doors')

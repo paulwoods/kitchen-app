@@ -152,7 +152,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .front-rows p { margin: 0 0 8px; color: var(--ink-soft); }
 .wall.load-bearing:where(:not(.selected)) { stroke: var(--plan-load-bearing); } /* :where, so a Change Kind still wins */
 .short-wall { stroke: var(--sheet); stroke-opacity: 0.7; fill: none; pointer-events: none; }
-.select .wall, .select .opening, .select .box { cursor: move; }
+.select .wall, .select .opening, .select .box, .select .holds { cursor: move; }
 .opening .gap { stroke: var(--sheet); }
 .opening .mark { stroke: var(--plan-stroke); fill: none; }
 .opening .pocket-slot { stroke: var(--sheet); fill: none; pointer-events: none; }
@@ -169,7 +169,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .wall-end-panel rect { fill-opacity: 0.4; stroke-dasharray: 32 20; }
 .molding polygon { stroke-width: 8; stroke: var(--plan-cabinet); fill: var(--plan-cabinet); }
 .crown-molding polygon { fill: var(--plan-cabinet-fill); }
-.box .grip { fill: none; stroke: none; pointer-events: stroke; }
+:is(.box, .selected-outline) .grip { fill: none; stroke: none; pointer-events: stroke; }
 .appliances rect { fill: var(--plan-appliance-fill); }
 .appliances :is(rect, .front) { stroke: var(--plan-appliance); }
 .fixtures rect { fill: var(--plan-fixture-fill); }
@@ -188,6 +188,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
 /* The selected Cabinet, Appliance, Fixture or Countertop outlined again over what is stacked with it. Its kind's class dashes it if that kind is dashed. */
 .selected-outline { pointer-events: none; }
+.selected-outline.holds :is(rect, polygon, .front) { pointer-events: all; }
 .selected-outline :is(rect, polygon, .front) { fill: none; stroke: var(--select); stroke-width: 16; }
 .selected-outline .front, .selected-outline.countertop polygon { stroke-width: 24; }
 .area-label { font-size: 106px; text-anchor: middle; fill: var(--plan-area-label); } /* measured in lettering.ts too */
@@ -214,6 +215,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .select .utility { cursor: move; }
 .link { stroke: var(--select); stroke-dasharray: 6 4; pointer-events: none; }
 .workspace aside select { font: inherit; padding: 4px 6px; }
+.stacked { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.stacked p { margin: 0 0 4px; font-weight: 600; }
+.stacked ul { margin: 0; padding: 0; list-style: none; }
+.stacked button { width: 100%; margin-bottom: 2px; padding: 4px 8px; text-align: left; font-size: 13px; }
+.stacked [aria-current] { border-color: var(--select); box-shadow: inset 3px 0 var(--select); font-weight: 600; }
 .changes { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 4px; }
 .changes h3 { font-size: 0.9em; margin: 8px 0 4px; }
 .changes ul { margin: 0; padding-left: 0; list-style: none; }
@@ -530,7 +536,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .filters input[type='search'] { max-width: none; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .cards a { display: inline-flex; align-items: center; min-height: var(--control-h); }
-  .palette button, .changes :is(.restore, .pick) { min-height: var(--control-h); }
+  .palette button, .stacked button, .changes :is(.restore, .pick) { min-height: var(--control-h); }
   :is(.picks, .permit fieldset, .workspace aside) label:has([type='checkbox']) { min-height: var(--control-h); }
 }
 
