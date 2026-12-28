@@ -392,7 +392,7 @@ export const wallPoint = (w: Wall, along: number, across = 0): Point => unframe(
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 // The stretch of a Wall clear of the Walls meeting its ends (ends within 1/16" touch): from `start` to `end` along it.
-function clearSpan(plan: Plan, w: Wall) {
+export function clearSpan(plan: Plan, w: Wall) {
   const meeting = (p: Point) =>
     plan.walls.find((o) => o.id !== w.id && [o.start, wallEnd(o)].some((q) => touches(q, p)))
   const atStart = meeting(w.start)

@@ -1,6 +1,7 @@
 import {
   AmbientLight,
   BoxGeometry,
+  BufferGeometry,
   DirectionalLight,
   DoubleSide,
   EdgesGeometry,
@@ -10,6 +11,7 @@ import {
   LineSegments,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   PerspectiveCamera,
   Raycaster,
@@ -20,11 +22,12 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
-  type BufferGeometry,
+  type Material,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FOOT, INCH } from './domain/length.ts'
-import { START, bounds, fitAway, hiddenWalls, modelSolids, type Move, type Solid, type Turn } from './domain/model.ts'
+import { START, bounds, fitAway, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
 
 // Turns the solids of src/domain/model.ts into meshes and shows them. The only file that uses three.js: import it only when
@@ -36,7 +39,7 @@ export type ModelScene = {
   // Turns the camera as typed, leaving the rest; says where that put it.
   turn: (change: Partial<View>) => View
   reset: () => void
-  showAppliances: (shown: boolean) => void
+  show: (what: 'appliances' | 'lights', shown: boolean) => void
   dispose: () => void
 }
 
@@ -58,7 +61,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const renderer = new WebGLRenderer({ canvas, context }) // see-through, so the page's own background shows
 
   const solids = modelSolids(plan)
-  const { scene, walls, appliances, pieces, doors, free } = build(solids)
+  const { scene, walls, apart, pieces, doors, free } = build(solids)
   const hidden = hiddenWalls(plan)
   const { target, points } = bounds(solids)
   const camera = new PerspectiveCamera(FOV, 1, INCH, 3 * FURTHEST)
@@ -190,8 +193,8 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       return view()
     },
     reset,
-    showAppliances: (shown) => {
-      appliances.visible = shown
+    show: (what, shown) => {
+      apart[what].visible = shown
       render()
     },
     dispose: () => {
@@ -211,6 +214,20 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
 
 const outline = ({ x, y }: { x: number; y: number }) => new Vector2(x, -y) // stood up by turning it back about x, below
 
+const CREASE = 30 // degrees: a gentler bend than this is drawn as a curve
+
+// Outlines joined up, each to the next, and closed at both ends.
+function lofted(outlines: Point3[][]) {
+  const sides = outlines.slice(1).flatMap((to, i) => to.flatMap((d, j) => {
+    const from = outlines[i]
+    const k = (j + 1) % to.length
+    return [from[j], from[k], to[k], from[j], to[k], d]
+  }))
+  const end = (points: Point3[]) => points.slice(2).flatMap((p, i) => [points[0], points[i + 1], p])
+  const geometry = new BufferGeometry().setFromPoints([...sides, ...end(outlines[0]).reverse(), ...end(outlines.at(-1)!)].map((p) => new Vector3(p.x, p.up, p.y)))
+  return toCreasedNormals(geometry, MathUtils.degToRad(CREASE))
+}
+
 // Places a door's or drawer's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
 function mover(group: Group, m: Move) {
   if (m.kind === 'slide') return (part: number) => void group.position.set(m.by.x * part, 0, m.by.y * part)
@@ -222,15 +239,15 @@ function mover(group: Group, m: Move) {
   }
 }
 
-// The meshes: those of each Wall in a group of its own, as are the Appliances, to hide and show together, and within
+// The meshes: those of each Wall in a group of its own, as are the Appliances and the lights, to hide and show together, and within
 // those each door and drawer, to move. `pieces` tells what each mesh is of.
 function build(solids: Solid[]) {
   const scene = new Scene()
   const walls = new Map<string, Group>()
-  const appliances = new Group()
+  const apart = { appliances: new Group(), lights: new Group() }
   const pieces = new Map<Mesh, Solid>()
   const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
-  scene.add(appliances, new AmbientLight('#ffffff', 1.7))
+  scene.add(apart.appliances, apart.lights, new AmbientLight('#ffffff', 1.7))
   for (const [x, y, z, strength] of [[-0.5, 1, 0.9, 1.5], [0.7, 0.5, -1, 0.9]]) { // so that no two sides of a box look alike
     const sun = new DirectionalLight('#ffffff', strength)
     sun.position.set(x, y, z)
@@ -242,12 +259,13 @@ function build(solids: Solid[]) {
   const line = new LineBasicMaterial({ color: '#222233', transparent: true, opacity: 0.3 })
   const made: { dispose: () => void }[] = [box, boxEdges, line]
   const own = <T extends { dispose: () => void }>(x: T) => (made.push(x), x)
-  const materials = new Map<string, MeshLambertMaterial>()
-  const material = ({ color, glass, of }: Solid) => {
-    const key = `${color}${glass ?? ''}${of === 'floor'}`
+  const materials = new Map<string, Material>()
+  const material = ({ color, glass, lit, of, shape }: Solid) => {
+    const loft = shape.kind === 'loft' // its outlines may go round either way
+    const key = `${color}${glass ?? ''}${lit ?? ''}${of === 'floor'}${loft}`
     if (!materials.has(key)) {
       // Floors all lie at 0, so they are painted in order, each over the last, and everything else over them.
-      const m = new MeshLambertMaterial({ color, ...(glass && { transparent: true, opacity: 0.45, depthWrite: false, side: DoubleSide }), ...(of === 'floor' && { depthWrite: false }) })
+      const m = lit ? new MeshBasicMaterial({ color, side: DoubleSide }) : new MeshLambertMaterial({ color, ...(loft && { side: DoubleSide }), ...(glass && { transparent: true, opacity: 0.45, depthWrite: false, side: DoubleSide }), ...(of === 'floor' && { depthWrite: false }) })
       materials.set(key, own(m))
     }
     return materials.get(key)!
@@ -265,6 +283,10 @@ function build(solids: Solid[]) {
       mesh.rotation.y = -MathUtils.degToRad(shape.angle)
       mesh.scale.copy(new Vector3(...[shape.along, shape.up, shape.across].map(([from, to]) => to - from)))
       edges = boxEdges
+    } else if (shape.kind === 'loft') {
+      const geometry = own(lofted(shape.outlines))
+      mesh = new Mesh(geometry, material(s))
+      edges = own(new EdgesGeometry(geometry, CREASE))
     } else {
       const area = new Shape(shape.points.map(outline))
       const [from, to] = shape.up
@@ -280,7 +302,7 @@ function build(solids: Solid[]) {
       walls.set(s.wallId, new Group())
       scene.add(walls.get(s.wallId)!)
     }
-    const group = s.wallId ? walls.get(s.wallId)! : s.of === 'appliance' ? appliances : scene
+    const group = s.wallId ? walls.get(s.wallId)! : s.of === 'appliance' ? apart.appliances : s.of === 'light' ? apart.lights : scene
     if (s.opens && !doors.has(s.opens.id)) {
       const door = new Group()
       doors.set(s.opens.id, { group: door, place: mover(door, s.opens), at: 0, to: 0 })
@@ -289,5 +311,5 @@ function build(solids: Solid[]) {
     ;(s.opens ? doors.get(s.opens.id)!.group : group).add(mesh)
     pieces.set(mesh, s)
   })
-  return { scene, walls, appliances, pieces, doors, free: () => made.forEach((x) => x.dispose()) }
+  return { scene, walls, apart, pieces, doors, free: () => made.forEach((x) => x.dispose()) }
 }

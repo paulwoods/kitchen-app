@@ -3,7 +3,7 @@ import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import { bounds, ceilingNote, fitAway, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
-import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
+import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setReturn, setUtilityPoint, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -182,7 +182,7 @@ describe('Cabinets', () => {
 describe('where things stand', () => {
   const countertop = (points: Point[]): Plan => ({ ...empty, countertops: [{ id: 't', points, height: 36 * INCH }] })
   const noPulls = (solids: Solid[]) => solids.filter((s) => s.part !== 'pull')
-  const kinds: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'riser-molding', 'range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet']
+  const kinds: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'riser-molding', 'crown-molding', 'range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet']
 
   it.each(kinds)('fills just the room a %s has on the plan, at any size', (kind) => {
     const usual = place(empty, 'b', kind, 100, 100)
@@ -253,9 +253,143 @@ describe('where things stand', () => {
     expect(of(countertop(rectangle(0, 0, 50, 25)), 't')[0].color).toBe(STANDARD.countertop)
   })
 
-  it('leaves out Utility Points, and has nothing to draw for an empty plan', () => {
+  it('has nothing to draw for an empty plan', () => {
     expect(modelSolids(empty)).toEqual([])
-    expect(modelSolids(place(empty, 'u', 'outlet', 0, 0))).toEqual([])
+  })
+})
+
+describe('Utility Points', () => {
+  const measured = setCeilingHeight(room, 'kitchen', 108 * INCH)
+  const high = (p: Plan, height: number) => setUtilityPoint(p, 'u', { height: height * INCH })
+
+  it('leaves out water, drain and gas', () => {
+    for (const kind of ['water-supply', 'drain', 'gas'] as const) expect(of(place(room, 'u', kind, 60, 3), 'u'), kind).toEqual([])
+  })
+
+  it('puts an outlet or switch on the nearest Wall, at its height, and hides it with that Wall', () => {
+    for (const [kind, up] of [['outlet', 44], ['switch', 48]] as const) {
+      const plate = of(place(room, 'u', kind, 60, 8), 'u')
+      expect(takesUp(plate), kind).toEqual([[58.625, 61.375], [2.25, 2.5], [up - 2.25, up + 2.25]])
+      expect(plate.every((s) => s.wallId === 'north'), kind).toBe(true)
+    }
+    expect(takesUp(of(place(room, 'u', 'outlet', 232, 60), 'u'))[0]).toEqual([237.5, 237.75])
+  })
+
+  it('faces it into the room even when its point is on the far side of the Wall', () => {
+    for (const p of [room, shell]) for (const y of [-3, -1, 0, 1]) expect(takesUp(of(place(p, 'u', 'outlet', 60, y), 'u'))[1], `${y}"`).toEqual([2.25, 2.5])
+    expect(takesUp(of(place(room, 'u', 'outlet', 60, -30), 'u'))[1]).toEqual([-2.5, -2.25]) // but one well outside is on the outside
+  })
+
+  it('puts it on the side its point is on where a Wall has a room on both', () => {
+    const p = drawWall(room, 'middle', at(120, 0), at(120, 120))
+    expect(takesUp(of(place(p, 'u', 'outlet', 123, 60), 'u'))[0]).toEqual([122.25, 122.5])
+    expect(takesUp(of(place(p, 'u', 'outlet', 117, 60), 'u'))[0]).toEqual([117.5, 117.75])
+  })
+
+  it('keeps it out of the Wall round the corner', () => {
+    expect(takesUp(of(place(room, 'u', 'outlet', 1, 1), 'u')).slice(0, 2).some(([from]) => from >= 2.25)).toBe(true)
+    const [x, y] = takesUp(of(place(room, 'u', 'outlet', 1, 1), 'u'))
+    expect(Math.min(x[0], y[0])).toBeGreaterThanOrEqual(2.25)
+  })
+
+  it('puts it on the back of an Island nearer than any Wall, but on no back against a Wall or another Cabinet', () => {
+    const island = place(room, 'i', 'island', 120, 60) // 48" by 36", its back at 42" down the page
+    const plate = of(place(island, 'u', 'outlet', 120, 45), 'u')
+    expect(takesUp(plate).slice(0, 2)).toEqual([[118.625, 121.375], [41.75, 42]])
+    expect(plate.some((s) => s.wallId)).toBe(false)
+    const against = place(room, 'b', 'base-cabinet', 60, 14)
+    expect(of(place(against, 'u', 'outlet', 60, 5), 'u')[0].wallId).toBe('north')
+    const pair = setBoxSize(place(setBoxSize(place(empty, 'a', 'base-cabinet', 0, 0), 'a', { angle: 180 }), 'b', 'base-cabinet', 0, 24), 'b', { angle: 0 }) // back to back at y = 12"
+    const lone = place(drawWall(pair, 'w', at(-100, 60), at(100, 60)), 'u', 'outlet', 0, 13)
+    expect(of(lone, 'u')[0].wallId).toBe('w')
+  })
+
+  it('stands where its point is with nothing to be on', () => {
+    expect(takesUp(of(place(empty, 'u', 'outlet', 0, 0), 'u'))[2]).toEqual([41.75, 46.25])
+  })
+
+  it('hangs a light at its height, or from the ceiling if that is no higher', () => {
+    const top = (p: Plan) => takesUp(of(p, 'u'))[2][1]
+    const light = place(measured, 'u', 'light', 60, 60)
+    expect(top(light)).toBe(96)
+    expect(top(high(light, 108))).toBe(108)
+    expect(top(high(light, 130))).toBe(108)
+    expect(top(high(place(room, 'u', 'light', 60, 60), 130))).toBe(96) // where the Walls are drawn to
+    expect(takesUp(of(light, 'u')).slice(0, 2)).toEqual([[56, 64], [56, 64]])
+    expect(of(light, 'u').some((s) => s.lit)).toBe(true)
+    expect(of(light, 'u').every((s) => s.of === 'light' && !s.wallId)).toBe(true)
+  })
+
+  it('lays an HVAC register in the floor or ceiling, or on the nearest Wall between them', () => {
+    const register = place(measured, 'u', 'hvac-register', 60, 20)
+    expect(takesUp(of(register, 'u'))).toEqual([[55, 65], [18, 22], [0, 0.25]])
+    expect(takesUp(of(high(register, 108), 'u'))).toEqual([[55, 65], [18, 22], [107.75, 108]])
+    expect(takesUp(of(high(register, 12), 'u'))).toEqual([[55, 65], [2.25, 2.5], [10, 14]])
+    expect(of(high(register, 12), 'u')[0].wallId).toBe('north')
+    expect(of(register, 'u')[0].wallId).toBeUndefined()
+    expect(takesUp(of(place(measured, 'u', 'hvac-register', 60, 1), 'u'))[1]).toEqual([2.25, 6.25]) // clear of the Wall
+    for (const [x, y] of [[238, 60], [270, 40]]) expect(takesUp(of(place(measured, 'u', 'hvac-register', x, y), 'u'))[0][1], `${x}"`).toBe(x === 238 ? 237.75 : 272)
+    const past = place(drawWall(empty, 'w', at(0, 0), at(50, 0)), 'u', 'hvac-register', 70, 20)
+    expect(takesUp(of(past, 'u'))[0]).toEqual([65, 75])
+  })
+})
+
+describe('Moldings', () => {
+  const molding = (kind: 'riser-molding' | 'crown-molding') => setBoxSize(place(empty, 'm', kind, 0, 0), 'm', { width: 60 * INCH })
+  const spans = (p: Plan) => takesUp(of(p, 'm')).slice(0, 2)
+
+  it('shows a Return on each end that has one, and none on the other', () => {
+    const [riser, crown] = [molding('riser-molding'), molding('crown-molding')]
+    expect(spans(riser)).toEqual([[-30, 30], [-0.375, 0.375]])
+    expect(spans(crown)).toEqual([[-30, 30], [-1.5, 1.5]])
+    expect(spans(setReturn(riser, 'm', 'returnLeft', 12 * INCH))).toEqual([[-30, 30], [-11.625, 0.375]])
+    expect(spans(setReturn(crown, 'm', 'returnLeft', 12 * INCH))).toEqual([[-33, 30], [-13.5, 1.5]]) // outside the Cabinets
+    expect(spans(setReturn(crown, 'm', 'returnRight', 12 * INCH))).toEqual([[-30, 33], [-13.5, 1.5]])
+  })
+
+  it('has a crown lean out into the room from the Cabinets up, along its Returns too', () => {
+    const points = of(setReturn(molding('crown-molding'), 'm', 'returnLeft', 12 * INCH), 'm').flatMap(solidPoints)
+    const reach = (up: number) => points.filter((q) => Math.abs(q.up - up * INCH) < 0.01)
+    const front = (up: number) => Math.max(...reach(up).map((q) => q.y)) / INCH
+    const left = (up: number) => Math.min(...reach(up).map((q) => q.x)) / INCH
+    expect([front(84), front(87)]).toEqual([-1, 1.5])
+    expect([left(84), left(87)]).toEqual([-30.5, -33])
+  })
+})
+
+describe('Appliances and Fixtures', () => {
+  const kinds = ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet'] as const
+
+  it.each(kinds)('takes the color of a %s from its Finish', (kind) => {
+    const p = place(empty, 'b', kind, 0, 0)
+    expect(of(p, 'b').map((s) => s.color)).toContain(STANDARD.appliance)
+    const colors = of(setBoxFinish(p, 'b', 'Brass'), 'b').map((s) => s.color)
+    expect(colors).toContain(lookColor('brass', ''))
+    expect(colors).not.toContain(STANDARD.appliance)
+  })
+
+  it('has details that stand out on a black one', () => {
+    const details = (p: Plan) => of(p, 'b').filter((s) => s.part === 'panel').map((s) => s.color)
+    const range = place(empty, 'b', 'range', 0, 0)
+    expect(details(range).length).toBeGreaterThan(0)
+    expect(details(setBoxFinish(range, 'b', 'Black'))).not.toEqual(details(range))
+  })
+
+  it('looks different for each kind, all at one size', () => {
+    const looks = kinds.map((kind) => JSON.stringify(of(setBoxSize(place(empty, 'b', kind, 0, 0), 'b', { width: 480, depth: 384, height: 480, elevation: 0 }), 'b').map(({ shape, color }) => [shape, color])))
+    expect(new Set(looks).size).toBe(kinds.length)
+  })
+
+  it('tapers a hood from its canopy to its chimney, and brings a faucet up and over to its spout', () => {
+    // How far a piece reaches at a height, in inches: along x and down the page.
+    const hood = of(setBoxSize(place(empty, 'b', 'hood', 0, 0), 'b', { elevation: 0 }), 'b')
+    const width = (points: { x: number }[]) => (Math.max(...points.map((q) => q.x)) - Math.min(...points.map((q) => q.x))) / INCH
+    expect(width(hood.flatMap(solidPoints).filter((q) => q.up === 0))).toBeCloseTo(30)
+    expect(width(hood.flatMap(solidPoints).filter((q) => q.up === 18 * INCH))).toBeLessThan(15)
+    const faucet = of(setBoxSize(place(empty, 'b', 'faucet', 0, 0), 'b', { depth: 8 * INCH, elevation: 0 }), 'b').flatMap(solidPoints)
+    const over = faucet.filter((q) => q.up > 4 * INCH && q.up < 9 * INCH)
+    expect(over.some((q) => q.y > 2 * INCH)).toBe(true) // the spout, hanging clear of the base
+    expect(faucet.some((q) => q.y > 2 * INCH && q.up > 1.5 * INCH && q.up < 4 * INCH)).toBe(false)
   })
 })
 
@@ -353,7 +487,11 @@ describe('what opens', () => {
   })
 
   it('opens the doors of a fridge and a microwave, and nothing of the other Appliances and Fixtures', () => {
-    expect(leaves(box('fridge')).map((l) => l[0].opens!.kind)).toEqual(['swing', 'slide'])
+    expect(leaves(box('fridge', { width: 29 * INCH })).map((l) => l[0].opens!.kind)).toEqual(['swing', 'slide'])
+    const french = leaves(box('fridge', { width: 30 * INCH }))
+    expect(french.map((l) => l[0].opens!.kind)).toEqual(['swing', 'swing', 'slide'])
+    expect(open(noPulls(french[0]))[0][1]).toBeLessThan(-14)
+    expect(open(noPulls(french[1]))[0][0]).toBeGreaterThan(14)
     const [door] = leaves(box('microwave'))
     expect(open(noPulls(door))[0][1]).toBeLessThan(-14) // hung on the left, away from its controls
     for (const kind of ['cooktop', 'hood', 'sink', 'faucet', 'base-end-panel', 'crown-molding'] as const) expect(leaves(box(kind)), kind).toEqual([])
@@ -388,6 +526,7 @@ it('tells the name and size of whatever is clicked', () => {
   p = setBoxCode(p, 'c', 'B24')
   expect(itemLine(p, 'c')).toMatch(/^B24: /)
   expect(itemLine(setBoxName(p, 'c', 'Plates'), 'c')).toMatch(/^Plates: /)
+  expect(itemLine(place(p, 'u', 'light', 60, 60), 'u')).toBe('Light: 96" off the floor')
   expect(itemLine(p, 'gone')).toBeUndefined()
 })
 

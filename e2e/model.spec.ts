@@ -192,7 +192,8 @@ test('a click opens each kind of door and drawer, another closes it, and it tell
     [46, 68, 'Microwave: 30" wide, 24" deep, 17" high', true],
     [78, 15, 'Dishwasher: 24" wide, 24" deep, 34" high', true],
     [105, 40, 'Wall oven: 30" wide, 24" deep, 50" high', true],
-    [138, 50, 'Fridge: 36" wide, 24" deep, 70" high', true],
+    [130, 50, 'Fridge: 36" wide, 24" deep, 70" high', true], // each of its French doors
+    [146, 50, 'Fridge: 36" wide, 24" deep, 70" high', true],
     [138, 10, 'Fridge: 36" wide, 24" deep, 70" high', true],
   ] as const) {
     const before = await picture(page)
@@ -223,6 +224,64 @@ test('a click opens each kind of door and drawer, another closes it, and it tell
   const { x, y } = (await canvas(page).boundingBox())!
   await page.mouse.click(x + 5, y + 5) // past everything
   await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
+})
+
+// A Wall 300" long with one of every Appliance and Fixture, a Molding, an End Panel, and Utility Points in front of it.
+const showroom = (request: APIRequestContext, id: string) => editProject(request, id, ({ proposedPlan: p }) => {
+  for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0
+  p.walls.push({ id: 'w', start: { x: 0, y: 0 }, length: 4800, angle: 0, thickness: 72, loadBearing: false })
+  const against = (id: string, kind: string, x: number, w: number, d: number, h: number, up = 0, more = {}) => ({ id, kind, position: { x: x * 16, y: 36 + d * 8 }, angle: 0, width: w * 16, depth: d * 16, height: h * 16, elevation: up * 16, ...more })
+  p.cabinets.push(
+    against('upper', 'wall-cabinet', 60, 40, 12, 30, 54), against('crown', 'crown-molding', 60, 40, 3, 3, 84, { position: { x: 960, y: 252 }, returnRight: 192 }),
+    against('base', 'base-cabinet', 60, 40, 24, 34.5), against('panel', 'base-end-panel', 80.5, 0.75, 24, 34.5), against('under', 'base-cabinet', 170, 30, 24, 34.5),
+  )
+  p.appliances.push(
+    against('range', 'range', 100, 30, 26, 36, 0, { finish: 'Black' }), against('hood', 'hood', 100, 30, 20, 18, 60), against('dishwasher', 'dishwasher', 130, 24, 24, 34), against('microwave', 'microwave', 130, 24, 15, 17, 60),
+    against('cooktop', 'cooktop', 170, 30, 21, 4, 34.5), against('oven', 'wall-oven', 205, 30, 24, 50, 20), against('fridge', 'fridge', 240, 36, 30, 70), against('narrow', 'fridge', 275, 28, 28, 66),
+  )
+  p.fixtures.push(against('sink', 'sink', 60, 33, 22, 9, 27), against('faucet', 'faucet', 60, 2, 8, 14, 36, { finish: 'Brass' }))
+  for (const [kind, x, y, height] of [['outlet', 30, 4, 44], ['switch', 20, 4, 48], ['hvac-register', 20, 30, 0], ['light', 60, 26, 96], ['light', 150, 26, 96], ['drain', 60, 4, 18], ['gas', 100, 40, 6]] as const)
+    p.utilityPoints.push({ id: `${kind}${x}`, kind, position: { x: x * 16, y: y * 16 }, height: height * 16 })
+})
+
+test('it shows every Appliance and Fixture, Moldings, outlets, switches, registers and lights, which can be hidden', async ({ page, projectId, request }) => {
+  await showroom(request, projectId)
+  await openModel(page, projectId)
+  await type(page, 'Down', '20')
+  await expect(canvas(page)).toHaveScreenshot('model-details.png')
+  const lit = await picture(page)
+  await box(page, 'Lights').uncheck()
+  const dark = await picture(page)
+  expect(dark).not.toBe(lit)
+  await box(page, 'Lights').check()
+  expect(await picture(page)).toBe(lit)
+  await editProject(request, projectId, ({ proposedPlan: p }) => { p.utilityPoints = p.utilityPoints.filter((u: { kind: string }) => u.kind !== 'light') })
+  await openModel(page, projectId)
+  await type(page, 'Down', '20')
+  expect(await picture(page)).toBe(dark) // only they went, and the rest is no darker
+})
+
+test('outlets, switches and registers on a hidden Wall hide with it, and one clicked tells its height', async ({ page, projectId, request }) => {
+  const room = (points: object[]) => stand(request, projectId, {}, (p) => {
+    const corners = [[0, 0], [120, 0], [120, 120], [0, 120]].map(([x, y]) => ({ x: x * 16, y: y * 16 }))
+    corners.forEach((start, i) => p.walls.push({ id: `w${i}`, start, length: 1920, angle: i * 90, thickness: 72, loadBearing: false }))
+    ;(p as unknown as { utilityPoints: object[] }).utilityPoints.push(...points)
+  })
+  const points = [['outlet', 60, 48], ['switch', 40, 48], ['hvac-register', 80, 48]].map(([kind, x, height]) => ({ id: kind, kind, position: { x: Number(x) * 16, y: 48 }, height: Number(height) * 16 })) // on the top Wall
+  await room(points)
+  await openModel(page, projectId)
+  const seen = await picture(page)
+  const at = await level(page)
+  await page.mouse.click(...(await at(0, 0, -57.5)))
+  await expect(line(page)).toHaveText('Outlet: 48" off the floor')
+  await type(page, 'Facing', '180')
+  const behind = await picture(page)
+  await room([])
+  await openModel(page, projectId)
+  expect(await picture(page)).not.toBe(seen)
+  await level(page)
+  await type(page, 'Facing', '180')
+  expect(await picture(page)).toBe(behind)
 })
 
 test('it opens every Door Type, and none by a drag', async ({ page, projectId, request }) => {
@@ -374,6 +433,6 @@ test('it prints as it is on screen, on one landscape page', async ({ page, proje
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('header h1')).toBeVisible()
-  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' })]) await expect(hidden).toBeHidden()
+  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), box(page, 'Lights'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' })]) await expect(hidden).toBeHidden()
   await expect(page).toHaveScreenshot()
 })

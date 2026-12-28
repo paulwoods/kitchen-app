@@ -507,7 +507,7 @@ export const ModelHelp = () => (
   <>
     <p>
       The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. It is only to look at: to alter anything, edit
-      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is. Utility Points are not shown.
+      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is.
     </p>
     <h3>Look around</h3>
     <ul>
@@ -521,8 +521,8 @@ export const ModelHelp = () => (
       0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
     </p>
     <p>
-      A Wall between you and the room hides, with its doors and windows, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows.
-      Untick <b>Appliances</b> to see the kitchen without them.
+      A Wall between you and the room hides, with its doors and windows and any outlets, switches and registers on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows.
+      Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
     </p>
 
     <h3>Open doors and drawers</h3>
@@ -530,7 +530,7 @@ export const ModelHelp = () => (
       <li>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</li>
       <li>Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
       <li>The doors in your Walls open the way the plan draws them. A Saloon door opens to one side only, and a Pocket door leaves its edge showing, so that you can click it to close it.</li>
-      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. Click past everything to clear it.</li>
+      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light or register it shows the height. Click past everything to clear it.</li>
     </ul>
     <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
 
@@ -542,6 +542,14 @@ export const ModelHelp = () => (
     <p>
       Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
       granite: “Painted navy blue” is navy. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
+    </p>
+
+    <p>
+      Of the Utility Points you see outlets, switches, lights and HVAC registers, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
+      height you gave it. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor; higher up it is on the nearest Wall.
+    </p>
+    <p>
+      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings show their returns.
     </p>
 
     <h3>Print it</h3>

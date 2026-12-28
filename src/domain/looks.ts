@@ -33,3 +33,6 @@ export function lookColor(text: string | undefined, standard: string): string {
   const order = /\b(paint|lacquer|enamel)/i.test(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]
   return order.reduce<string | undefined>((found, looks) => found ?? find(looks, text), undefined) ?? standard
 }
+
+// Whether a color, as "#rrggbb", is too dark for dark details to show on.
+export const isDark = (color: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3 < 96
