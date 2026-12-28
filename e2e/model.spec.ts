@@ -248,8 +248,13 @@ test('it opens every Door Type, and none by a drag', async ({ page, projectId, r
   expect(await picture(page)).toBe(first)
   for (const place of places) {
     const before = await picture(page)
-    await page.mouse.click(...place)
+    // A hand that shakes a little still clicks, and doesn't turn the model.
+    await page.mouse.move(...place)
+    await page.mouse.down()
+    await page.mouse.move(place[0] + 3, place[1])
+    await page.mouse.up()
     await expect(line(page)).toHaveText('Door: 32" wide, 80" high')
+    expect((await views(page))[0]).toBe('0')
     expect(await picture(page)).not.toBe(before)
   }
   await page.getByRole('button', { name: 'Reset view' }).click()

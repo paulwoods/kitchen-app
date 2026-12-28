@@ -44,7 +44,7 @@ const FOV = 45
 const NEAREST = FOOT
 const FURTHEST = 1000 * FOOT
 const CLICK_SLOP = 4 // a press that moves no further than this many screen pixels is still a click
-const OPENING = 350 // how long a door or drawer takes, in milliseconds
+const OPEN_MS = 350 // how long a door or drawer takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
 // `onPick` of the id of each item clicked, or of none.
@@ -126,7 +126,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   let frame = 0
   let then = 0
   const move = (now: number) => {
-    const step = (now - then) / OPENING
+    const step = (now - then) / OPEN_MS
     then = now
     let moving = false
     for (const d of doors.values()) {
@@ -151,14 +151,18 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     }
   }
   // A press that turns, moves or zooms the model is no click, even one that ends where it began.
-  let press: { x: number; y: number; fitted: boolean } | undefined
-  const onDown = (e: PointerEvent) => (press = e.isPrimary ? { x: e.clientX, y: e.clientY, fitted } : undefined)
+  let press: { x: number; y: number; fitted: boolean; from: Vector3; target: Vector3 } | undefined
+  const onDown = (e: PointerEvent) => (press = e.isPrimary ? { x: e.clientX, y: e.clientY, fitted, from: camera.position.clone(), target: controls.target.clone() } : undefined)
   const onMove = (e: PointerEvent) => {
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP) press = undefined
   }
   const onClick = (e: MouseEvent) => {
     if (!press) return
+    // The controls turn the model by however little the pointer moved.
     fitted = press.fitted
+    camera.position.copy(press.from)
+    controls.target.copy(press.target)
+    controls.update()
     press = undefined
     const solid = pick(e)
     onPick(solid?.id)

@@ -278,7 +278,7 @@ function parts(b: Box, of: Solid['of'], standard: string) {
   const gap = Math.min(2, w / 32, h / 32) // round each front
   const place = (along: number) => unframe(b.position, b.angle, along - w / 2, d / 2) // along its front
   let count = 0
-  const opening = (move: Move, pieces: Solid[]) => {
+  const moving = (move: Move, pieces: Solid[]) => {
     const opens = { id: `${b.id}/${count++}`, ...move }
     return pieces.map((s) => ({ ...s, opens }))
   }
@@ -329,10 +329,10 @@ function parts(b: Box, of: Solid['of'], standard: string) {
       }
     },
     // A door hung at one end of its place on the front. A little past square, or from straight in front it would be only an edge.
-    hinged: (side: 'left' | 'right', [l, r]: Span, pieces: Solid[]) => opening(side === 'left' ? { kind: 'swing', at: place(l), by: 105 } : { kind: 'swing', at: place(r), by: -105 }, pieces),
+    hinged: (side: 'left' | 'right', [l, r]: Span, pieces: Solid[]) => moving(side === 'left' ? { kind: 'swing', at: place(l), by: 105 } : { kind: 'swing', at: place(r), by: -105 }, pieces),
     // A door hung at its bottom edge.
-    dropped: (bottom: number, pieces: Solid[]) => opening({ kind: 'drop', at: { ...place(0), up: b.elevation + bottom }, angle: b.angle, by: 90 }, pieces),
-    drawer: (pieces: Solid[]) => opening({ kind: 'slide', by: unframe({ x: 0, y: 0 }, b.angle, 0, 0.75 * d) }, pieces),
+    dropped: (bottom: number, pieces: Solid[]) => moving({ kind: 'drop', at: { ...place(0), up: b.elevation + bottom }, angle: b.angle, by: 90 }, pieces),
+    drawer: (pieces: Solid[]) => moving({ kind: 'slide', by: unframe({ x: 0, y: 0 }, b.angle, 0, 0.75 * d) }, pieces),
     // A rack in an oven or dishwasher: bars from back to front, on one at each end.
     rack: ({ along: [l, r], out: [back, out] }: { along: Span; out: Span }, up: number) => {
       const t = Math.min(INCH / 4, w / 64, d / 64, h / 64)
