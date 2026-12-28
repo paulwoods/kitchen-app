@@ -14,7 +14,7 @@ export const ExistingHelp = () => (
     <ul>
       <li>Turn the mouse wheel to zoom in or out, around the pointer.</li>
       <li>Drag an empty part of the plan to move it. While a drawing tool is on, drag with the middle mouse button instead.</li>
-      <li>Press <b>Reset view</b> to go back to the view you started with.</li>
+      <li>Press <b>Reset view</b> to center the plan and fit it to the screen.</li>
     </ul>
     <p>Zooming needs a wheel or a trackpad. On a touch screen you can move the plan, but not zoom it.</p>
 

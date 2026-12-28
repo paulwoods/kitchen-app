@@ -40,7 +40,7 @@ const readable = (angle: number) => (angle > 90 && angle < 270 ? (angle + 180) %
 export const areaMiddle = (points: Point[]): Point => ({ x: points.reduce((s, q) => s + q.x, 0) / points.length, y: points.reduce((s, q) => s + q.y, 0) / points.length })
 export const ceilingText = ({ ceilingHeight }: Space) => (ceilingHeight === undefined ? undefined : `Ceiling ${formatLength(ceilingHeight)}`)
 // The room those labels take, as AreaShape draws them; 6% over, as a Space's is bolder.
-function areaLabels(plan: Plan): (Rect & { id: string })[] {
+export function areaLabels(plan: Plan): (Rect & { id: string })[] {
   const line = ({ id, points }: { id: string; points: Point[] }, text: string, down = 0) => {
     const { x, y } = areaMiddle(points)
     return { id, position: { x, y: y + down * AREA_SIZE }, angle: 0, width: textWidth(text, AREA_SIZE) * 1.06, depth: AREA_SIZE * LINE }

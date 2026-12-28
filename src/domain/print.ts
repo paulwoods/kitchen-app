@@ -1,6 +1,6 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
-import { corners, lettering } from './lettering.ts'
+import { areaLabels, corners, lettering } from './lettering.ts'
 import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
@@ -15,7 +15,7 @@ const SCALES = [
 const PAGES = { landscape: { w: 10, h: 6 }, portrait: { w: 7.5, h: 8.5 } }
 type Orientation = keyof typeof PAGES
 const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside its Walls
-// The 30' x 20' sheet the plan editor opens on, and an empty plan prints.
+// The 30' x 20' sheet an empty plan opens on, and prints.
 export const HOME_VIEW = { x: 0, y: 0, w: 30 * FOOT, h: 20 * FOOT }
 
 // The corners a door swings or slides out to, along its Opening and across its Wall. (A Barn door on its Wall's face is
@@ -26,10 +26,9 @@ function doorReach({ doorType, hinge, side, width }: Door): [along: number, acro
   return out.flatMap((across) => [[0, across], [width, across]] as [number, number][])
 }
 
-// The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
-// the page turns: landscape, unless portrait prints the plan at a larger scale.
-// `marks` are the Change Plan's, which its lettering depends on.
-export function printLayout(plan: Plan, marks?: Map<string, string>) {
+// How far a plan reaches: the points of what is drawn on it, and the corners of its lettering. `marks` are the Change
+// Plan's, which its lettering depends on.
+function extent(plan: Plan, marks?: Map<string, string>) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
   // a door swings out of one). A molding is too long for that: it goes by its outline.
   const boxes = [...plan.cabinets.filter((c) => !isMolding(c.kind)), ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
@@ -48,10 +47,33 @@ export function printLayout(plan: Plan, marks?: Map<string, string>) {
     ...plan.cabinets.filter((c) => isMolding(c.kind)).flatMap(moldingOutline),
     ...doors,
   ]
+  return { points, text: lettering(plan, marks).flatMap(corners) }
+}
+
+const OPENING_MARGIN = 2 * FOOT
+const MIN_OPENING = { w: 15 * FOOT, h: 10 * FOOT }
+// The part of a plan its screen opens on, and Reset view goes back to: all of it, labels too, centered with a margin.
+export function openingView(plan: Plan, marks?: Map<string, string>): typeof HOME_VIEW {
+  const { points, text } = extent(plan, marks)
+  if (!points.length) return HOME_VIEW
+  const span = (values: number[], least: number) => {
+    const [from, to] = [Math.min(...values), Math.max(...values)]
+    const size = Math.max(to - from + 2 * OPENING_MARGIN, least)
+    return [(from + to - size) / 2, size]
+  }
+  const all = [...points, ...text, ...areaLabels(plan).flatMap(corners)]
+  const [x, w] = span(all.map((p) => p.x), MIN_OPENING.w)
+  const [y, h] = span(all.map((p) => p.y), MIN_OPENING.h)
+  return { x, y, w, h }
+}
+
+// The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
+// the page turns: landscape, unless portrait prints the plan at a larger scale.
+export function printLayout(plan: Plan, marks?: Map<string, string>) {
+  const { points, text } = extent(plan, marks)
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   // Names may run into the margin, but not off the paper.
-  const text = lettering(plan, marks).flatMap(corners)
   const textXs = text.map((p) => p.x)
   const textYs = text.map((p) => p.y)
   // ponytail: a plan too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.

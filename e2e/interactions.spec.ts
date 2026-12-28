@@ -1128,3 +1128,54 @@ test('a Utility Point is detached from what it serves, and Undo links it again',
   await page.mouse.click(at.x, at.y)
   await expect(serves).toHaveValue(fridge)
 })
+
+const FOOT = 192
+// Walls 100' right of the sheet an empty plan opens on: 40' by 25' on the Existing Plan, of which the Proposed Plan keeps the
+// 20' one along the top left. The Change Plan shows the others as removed.
+const farWall = (id: string, x: number, y: number, length: number, angle: number) => ({ id, start: { x: x * FOOT, y: y * FOOT }, length: length * FOOT, angle, thickness: 72, loadBearing: false })
+const saveFarWalls = (request: Parameters<typeof editProject>[0], id: string) =>
+  editProject(request, id, (p) => {
+    const kept = farWall('kept', 100, 10, 20, 0)
+    for (const plan of [p.existingPlan, p.proposedPlan]) for (const list of Object.keys(plan)) if (Array.isArray(plan[list])) plan[list] = []
+    p.existingPlan.walls = [kept, farWall('top', 120, 10, 20, 0), farWall('side', 140, 10, 25, 90)]
+    p.proposedPlan.walls = [kept]
+  })
+
+for (const [screen, left, right, top, bottom] of [['existing', 100, 140, 10, 35], ['proposed', 100, 120, 10, 10], ['change-plan', 100, 140, 10, 35]] as const)
+  test(`the ${screen} screen opens with its whole plan centered, wherever it is drawn`, async ({ page, projectId, request }) => {
+    await saveFarWalls(request, projectId)
+    await page.goto(projectPath(projectId, screen))
+    await expect(page.locator('.workspace > svg .wall').first()).toBeAttached()
+    const from = await planToClient(page, (left - 2) * FOOT, (top - 2) * FOOT)
+    const to = await planToClient(page, (right + 2) * FOOT, (bottom + 2) * FOOT)
+    const svg = (await page.locator('.workspace > svg').boundingBox())!
+    expect(Math.abs((from.x + to.x) / 2 - (svg.x + svg.width / 2))).toBeLessThan(2)
+    expect(Math.abs((from.y + to.y) / 2 - (svg.y + svg.height / 2))).toBeLessThan(2)
+    // whole, margin and all, and as large as that allows
+    const [across, down] = [(to.x - from.x) / svg.width, (to.y - from.y) / svg.height]
+    expect(Math.max(across, down)).toBeLessThan(1.01)
+    expect(Math.max(across, down)).toBeGreaterThan(0.98)
+    // the grid covers the whole of it
+    const grid = (await page.locator('.workspace > svg > rect').first().boundingBox())!
+    expect(grid.x).toBeLessThan(svg.x + 2)
+    expect(grid.y).toBeLessThan(svg.y + 2)
+    expect(grid.x + grid.width).toBeGreaterThan(svg.x + svg.width - 2)
+    expect(grid.y + grid.height).toBeGreaterThan(svg.y + svg.height - 2)
+  })
+
+test('an edit leaves the view where it is, and Reset view then fits the plan with it', async ({ page, projectId, request }) => {
+  await saveFarWalls(request, projectId)
+  await page.goto(projectPath(projectId, 'existing'))
+  const plan = page.locator('.workspace > svg')
+  const opened = `${98 * FOOT} ${8 * FOOT} ${44 * FOOT} ${29 * FOOT}`
+  await expect(plan).toHaveAttribute('viewBox', opened)
+  const at = await planToClient(page, 140 * FOOT, 22 * FOOT)
+  await page.mouse.click(at.x, at.y)
+  const length = page.locator('aside label', { hasText: 'Length' }).locator('input')
+  await length.fill("35'")
+  await length.press('Enter')
+  await expect(plan.locator('.wall').last()).toHaveAttribute('y2', String(45 * FOOT))
+  await expect(plan).toHaveAttribute('viewBox', opened)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(plan).toHaveAttribute('viewBox', `${98 * FOOT} ${8 * FOOT} ${44 * FOOT} ${39 * FOOT}`)
+})

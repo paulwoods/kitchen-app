@@ -5,7 +5,7 @@ import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine }
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
-import { HOME_VIEW, paperUnitsPerPixel, printLayout } from './domain/print.ts'
+import { openingView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   BOXES,
   DEFAULT_WALL_THICKNESS,
@@ -78,10 +78,10 @@ import {
   type ProjectDocument,
 } from './domain/project.ts'
 
-// The view opens on HOME_VIEW; zoom is held between these widths of plan.
+// Zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
 const MAX_VIEW = 300 * FOOT
-type View = typeof HOME_VIEW
+type View = ReturnType<typeof openingView>
 type ClientPoint = { clientX: number; clientY: number }
 type Pan = { clientX: number; clientY: number; view: View; scale: number }
 
@@ -146,7 +146,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
   const presses = useRef<(string | null)[]>([]) // what the last two presses grabbed, if anything
   const [areaText, setAreaText] = useState('')
-  const [view, setView] = useState(HOME_VIEW)
+  // Fitted to the plan only as the screen opens and on Reset view: no edit moves it.
+  const fitted = () => {
+    const { plan, marks } = drawnPlan(project, screen)
+    return openingView(plan, marks)
+  }
+  const [view, setView] = useState(fitted)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
   // Reads the element, not the click: the toggle event also fires when React first renders a group open.
   const toggleGroup = (group: string, open: boolean) => {
@@ -210,7 +215,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
   const upp = layout ? paperUnitsPerPixel(layout) : Math.max(view.w / size.w, view.h / size.h)
-  const sheet = layout ? shownView : { ...view, w: size.w * upp, h: size.h * upp } // what the grid covers
+  // What the grid covers: the whole svg, in which the view is centered.
+  const [w, h] = [size.w * upp, size.h * upp]
+  const sheet = layout ? shownView : { x: view.x - (w - view.w) / 2, y: view.y - (h - view.h) / 2, w, h }
 
   const duplicateSelected = () => {
     if (!duplicable) return
@@ -556,7 +563,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {name}
           </button>
         ))}
-        <button onClick={() => setView(HOME_VIEW)} title="Wheel zooms; middle-drag pans">
+        <button onClick={() => setView(fitted())} title="Wheel zooms; middle-drag pans">
           Reset view
         </button>
         {!readOnly && buttons}
@@ -591,7 +598,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           ref={svgRef}
           viewBox={`${shownView.x} ${shownView.y} ${shownView.w} ${shownView.h}`}
           style={paper ? { width: `${paper.w}in`, height: `${paper.h}in` } : undefined}
-          preserveAspectRatio="xMinYMin meet"
           onClick={onClick}
           onDoubleClick={onDoubleClick}
           onPointerDown={onPointerDown}
