@@ -336,6 +336,8 @@ test("a Cabinet's Front is set in its panel, carried to the Proposed Plan, and a
   await cabinet(page, 0).click()
   await choice('Front Layout').selectOption(usual!)
   await expect(choice('Front Layout')).toHaveValue('')
+  await choice('Front Layout').selectOption('Full-height doors')
+  await expect(choice('Front Layout')).toHaveValue('doors')
   await choice('Front Layout').selectOption('4 drawers')
   await expect(differences).toHaveCount(0)
 })

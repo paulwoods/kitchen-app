@@ -295,8 +295,8 @@ export const ExistingHelp = () => (
       <li><b>Add row</b> splits the last row in two. <b>Remove row</b> gives a row's height to the last one.</li>
     </ol>
     <p>
-      A height that leaves no room for the last row is outlined in red and not saved, and <b>Add row</b> is greyed out when there is no room for one. If you make the Cabinet too short for its rows, they all shrink to fit. To go back, choose <b>Usual</b> under <b>Front Layout</b>;
-      choosing the layout that is the usual one does the same.
+      A height that leaves no room for the last row is outlined in red and not saved, and <b>Add row</b> is greyed out when there is no room for one. If you make the Cabinet too short for its rows, they all shrink to fit. To go back, choose <b>Usual</b> under <b>Front Layout</b>.
+      The usual Front follows the Cabinet's size and a sink or cooktop over it; one you set stays as you set it.
     </p>
     <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”, and changing it after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet. A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</Note>
 

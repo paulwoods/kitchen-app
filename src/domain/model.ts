@@ -303,7 +303,7 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   const rows = frontRows(plan, c).map((row) => {
     const up: Span = [Math.max(top - row.height, kick), top]
     top -= row.height
-    return { ...row, up, open: row.kind === 'shelf' || !!row.glass }
+    return { ...row, up, seeInto: row.kind === 'shelf' || !!row.glass }
   }).filter(({ up }) => up[1] - up[0] >= INCH / 2) // or nothing of it shows above the toe kick
   const fronts = rows.flatMap((row) => {
     const { up } = row
@@ -323,7 +323,7 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   const hollow = () => {
     const t = Math.min(BOARD, w / 4, body[1] / 4, (h - kick) / 4)
     const inner: Span = [t, w - t]
-    const closed = rows.filter((r) => !r.open)
+    const closed = rows.filter((r) => !r.seeInto)
     return [
       p.box([0, t], body, [kick, h]), p.box([w - t, w], body, [kick, h]), p.box(inner, [0, t], [kick, h]),
       p.box(inner, [t, body[1]], [kick, kick + t]), ...(overSink ? [] : [p.box(inner, [t, body[1]], [h - t, h])]),
@@ -331,7 +331,7 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
       ...closed.map(({ up }) => p.box(inner, [body[1] - t, body[1]], up)),
     ]
   }
-  const carcass = rows.some((r) => r.open) ? hollow() : overSink ? p.openTop(body, [kick, h], BOARD) : [p.box([0, w], body, [kick, h])]
+  const carcass = rows.some((r) => r.seeInto) ? hollow() : overSink ? p.openTop(body, [kick, h], BOARD) : [p.box([0, w], body, [kick, h])]
   return [
     ...carcass, // open at the top under a sink, so the basin shows
     ...(kick ? [p.box([0, w], [0, d - face - Math.min(3 * INCH, d / 4)], [0, kick], { part: 'toe-kick', color: COLORS.toeKick })] : []),

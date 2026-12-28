@@ -56,7 +56,7 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
 // `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
-// `front` is its Front once one is set that isn't the usual one; absent, it has the usual one.
+// `front` is its Front once one is set; until then it is absent, and has the usual one.
 // `returnLeft` and `returnRight` are how far a molding's Returns run back from the fronts of the Cabinets; absent for none.
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; returnLeft?: number; returnRight?: number }
 export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }

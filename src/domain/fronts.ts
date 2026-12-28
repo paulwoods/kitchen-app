@@ -22,10 +22,10 @@ export const toeKick = (c: Cabinet) => (c.kind !== 'wall-cabinet' && c.elevation
 
 const doorKind = (c: Cabinet) => (c.width > SINGLE_DOOR ? 'doors' : 'door')
 
-// The upper of two rows of doors: split where a Tall Cabinet's usually are, or else in the middle.
-function upperDoors(c: Cabinet): number {
+// How high a Tall Cabinet's upper doors usually are; undefined if it doesn't reach past the split both ways.
+function tallUpper(c: Cabinet): number | undefined {
   const upper = topOfBox(c) - TALL_SPLIT
-  return c.kind === 'tall-cabinet' && upper > 0 && upper < c.height ? upper : Math.floor(c.height / 2)
+  return c.kind === 'tall-cabinet' && upper > 0 && upper < c.height ? upper : undefined
 }
 
 // A 6" drawer over others that show as much as each other, to the quarter inch.
@@ -40,7 +40,7 @@ export const FRONT_LAYOUTS = {
   'drawers-3': { label: '3 drawers', rows: (c) => drawers(c, 3) },
   'drawers-4': { label: '4 drawers', rows: (c) => drawers(c, 4) },
   'false-doors': { label: 'False front over doors', rows: (c) => [{ kind: 'false', height: DRAWER }, { kind: doorKind(c) }] },
-  'upper-lower': { label: 'Upper and lower doors', rows: (c) => [{ kind: doorKind(c), height: upperDoors(c) }, { kind: doorKind(c) }] },
+  'upper-lower': { label: 'Upper and lower doors', rows: (c) => [{ kind: doorKind(c), height: tallUpper(c) ?? Math.floor(c.height / 2) }, { kind: doorKind(c) }] },
   glass: { label: 'Glass doors', rows: (c) => [{ kind: doorKind(c), glass: true }] },
   shelves: {
     label: 'Open shelves',
@@ -65,7 +65,7 @@ const sameRows = (a: StoredRow[], b: StoredRow[]) => JSON.stringify(stored(a)) =
 // The Front of a Cabinet until one is set: the usual one for its kind and width, and for a sink or cooktop over it.
 function usualRows(plan: Plan, c: Cabinet): StoredRow[] {
   if (c.kind === 'wall-cabinet') return FRONT_LAYOUTS.doors.rows(c)
-  if (c.kind === 'tall-cabinet') return FRONT_LAYOUTS[topOfBox(c) > TALL_SPLIT && c.elevation < TALL_SPLIT ? 'upper-lower' : 'doors'].rows(c)
+  if (c.kind === 'tall-cabinet') return FRONT_LAYOUTS[tallUpper(c) ? 'upper-lower' : 'doors'].rows(c)
   const layout = FRONT_LAYOUTS[isUnder(plan, c, ['sink', 'cooktop']) ? 'false-doors' : 'drawer-doors'].rows(c)
   return c.height > DRAWER ? layout : [layout[0]]
 }
@@ -88,14 +88,15 @@ const lowestLast = (c: Cabinet, count: number) => Math.min(toeKick(c) + LEAST, c
 export const frontLayout = (plan: Plan, c: Cabinet) => layoutOf(c, frontRows(plan, c))
 const layoutOf = (c: Cabinet, rows: StoredRow[]) => (Object.keys(FRONT_LAYOUTS) as FrontLayout[]).find((k) => sameRows(FRONT_LAYOUTS[k].rows(c), rows))
 
-// Sets a Cabinet's Front; `undefined` for the usual one, and rows that come to the usual one are not kept either.
+// Sets a Cabinet's Front; `undefined` for the usual one. One set to what the usual one is now is kept as set, so a sink put
+// over the Cabinet later doesn't alter it.
 function setFront(plan: Plan, id: string, change: (rows: FrontRow[], c: Cabinet) => StoredRow[] | undefined): Plan {
   const c = plan.cabinets.find((c) => c.id === id)
   if (!c || !isCasework(c.kind)) return plan
   const before = frontRows(plan, c)
   const rows = change(before, c)
   if (rows === before) return plan
-  const front = rows && !sameRows(rows, usualRows(plan, c)) ? stored(rows) : undefined
+  const front = rows && stored(rows)
   return { ...plan, cabinets: plan.cabinets.map((o) => (o === c ? { ...c, front } : o)) }
 }
 
@@ -134,9 +135,16 @@ export function frontWords(plan: Plan, c: Cabinet, byRow = false): string {
   return layout ? FRONT_LAYOUTS[layout].label.toLowerCase() : stored(rows).map(rowWords).join(', ')
 }
 
-// What a Front changed from and to on a kept Cabinet, in words; undefined if it is what it was. One never set was the usual one.
+// A Cabinet's Front as set, if that isn't what it would be anyway: what tells whether work done or ordered for it still fits.
+export function setFrontOf(plan: Plan, c: Cabinet): StoredRow[] | undefined {
+  const rows = frontRows(plan, c)
+  return c.front && !sameRows(rows, usualRows(plan, c)) ? stored(rows) : undefined
+}
+
+// What a Front changed from and to on a kept Cabinet, in words; undefined if it is what it was: as on the Existing Plan, or
+// for one never set there, as it would still be on the Proposed Plan.
 export function frontDifference(before: Plan, was: Cabinet, after: Plan, now: Cabinet): { before: string; after: string } | undefined {
-  if (sameRows(was.front ?? usualRows(before, was), now.front ?? usualRows(after, now))) return undefined
+  if (sameRows(frontRows(before, was), frontRows(after, now)) || (!was.front && !setFrontOf(after, now))) return undefined
   const words = (byRow?: boolean) => ({ before: frontWords(before, was, byRow), after: frontWords(after, now, byRow) })
   const short = words()
   return short.before === short.after ? words(true) : short

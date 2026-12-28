@@ -3,7 +3,7 @@ import { affectedPurchases, affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
 import { addFrontRow, frontLayout, frontRows, removeFrontRow, setFrontLayout, setFrontRow, type FrontLayout } from './fronts.ts'
 import { INCH } from './length.ts'
-import { createProject, drawWall, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
+import { createProject, drawWall, deleteElement, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase } from './purchases.ts'
 import { editTask, tasks } from './tasks.ts'
@@ -69,10 +69,14 @@ describe("a Cabinet's Front", () => {
     }
   })
 
-  it('is not stored while it is the usual one, whichever way it gets there', () => {
-    expect(cabinet(pick('drawer-doors')(plan)).front).toBeUndefined()
-    expect(cabinet(pick(undefined)(pick('drawers-3')(plan))).front).toBeUndefined()
-    expect(cabinet(setFrontRow(setFrontRow(plan, 'c', 0, { kind: 'false' }), 'c', 0, { kind: 'drawer' })).front).toBeUndefined()
+  it('is stored once set, and stays as set when a sink goes over it, until set back to the usual one', () => {
+    expect(cabinet(plan)).not.toHaveProperty('front')
+    const over = (p: Plan) => placeElement(p, 's', 'sink', cabinet(p).position)
+    expect(rows(over(pick('drawer-doors')(plan)))[0][0]).toBe('drawer')
+    expect(rows(deleteElement(pick('false-doors')(over(plan)), 's'))[0][0]).toBe('false')
+    expect(rows(over(pick(undefined)(pick('drawer-doors')(plan))))[0][0]).toBe('false')
+    const three = pick('drawers-3')(plan)
+    expect(cabinet(pick(undefined)(three)).front).toBeUndefined()
   })
 
   it('is for Cabinets that have one', () => {
@@ -111,6 +115,15 @@ describe("a change to a kept Cabinet's Front", () => {
     }
   })
 
+  it('is none when set to what it shows under a new sink, or a row of a shortened Cabinet is set back', () => {
+    const over = editPlan(existing, 'proposed', (p) => placeElement(p, 's', 'sink', cabinet(p).position))
+    expect(changes(editPlan(over, 'proposed', pick('false-doors'))).map((c) => c.id)).toEqual(['add:s'])
+    const short = editPlan(editPlan(existing, 'existing', pick('drawers-4')), 'existing', (p) => setBoxSize(p, 'c', { height: 20 * INCH }))
+    const retyped = editPlan(short, 'proposed', (p) => setFrontRow(p, 'c', 3, { kind: 'door' }))
+    expect(told(retyped)).toHaveLength(1)
+    expect(changes(editPlan(retyped, 'proposed', (p) => setFrontRow(p, 'c', 3, { kind: 'drawer' })))).toEqual([])
+  })
+
   it('is carried from the Existing Plan unless it was changed on the Proposed Plan', () => {
     const drafted = editPlan(existing, 'proposed', (p) => setBoxFinish(p, 'c', 'oak'))
     expect(told(editPlan(drafted, 'existing', pick('drawers-3'))).map((d) => d.property)).toEqual(['finish'])
@@ -125,8 +138,10 @@ describe("a change to a kept Cabinet's Front", () => {
     const changed = editPlan(done, 'proposed', pick('drawers-3', 'n'))
     expect([...affectedPurchases(changed)]).toEqual(['add:n'])
     expect(affectedTasks(changed).size).toBe(tasks(done).length)
-    const back = editPlan(changed, 'proposed', pick(undefined, 'n'))
-    expect([...affectedPurchases(back), ...affectedTasks(back)]).toEqual([])
+    for (const layout of [undefined, 'drawer-doors'] as const) { // the usual one, chosen either way
+      const back = editPlan(changed, 'proposed', pick(layout, 'n'))
+      expect([...affectedPurchases(back), ...affectedTasks(back)]).toEqual([])
+    }
   })
 })
 

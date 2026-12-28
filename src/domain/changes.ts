@@ -1,5 +1,5 @@
-import { frontDifference } from './fronts.ts'
-import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { frontDifference, setFrontOf } from './fronts.ts'
+import { asUsed, DOOR_DEFAULTS, DOOR_TYPES, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -221,9 +221,12 @@ export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename or a note alters nothing done or ordered (a new Cabinet Code does: it may be another Cabinet); nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
-  const asBuilt = (e?: { id: string; name?: string; kind?: string }) =>
-    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, ...(e.kind === 'door' && doorBuilt(e as Door)) }
-  const now = (c: Change) =>
-    c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(find(c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc), c.elementId))
+  // A Front is left out while it is the usual one.
+  const asBuilt = (plan: Plan, e?: { id: string; name?: string; kind?: string }) =>
+    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
+  const now = (c: Change) => {
+    const plan = c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc)
+    return c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(plan, find(plan, c.elementId))
+  }
   return new Map(changes(doc).map((c) => [c.id, JSON.stringify([c.kind, now(c)])]))
 }
