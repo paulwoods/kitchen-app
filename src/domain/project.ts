@@ -548,7 +548,7 @@ function offBox(b: Box, p: Point) {
   return Math.hypot(Math.max(0, Math.abs(along) - b.width / 2), Math.max(0, Math.abs(across) - b.depth / 2))
 }
 
-const topOfBox = (b: Box) => b.elevation + b.height
+export const topOfBox = (b: Box) => b.elevation + b.height
 const MAKES_ROW: CabinetKind[] = ['wall-cabinet', 'tall-cabinet']
 const JOINS_ROW: CabinetKind[] = [...MAKES_ROW, 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel']
 const JOINT = 1.5 // how far apart two boxes that touch can be, both being placed to the nearest 1/16" of the screen's axes
@@ -1027,7 +1027,7 @@ export function slideBlockedBy(plan: Plan, id: string): { by: 'wall' | OpeningKi
 }
 
 // Shoelace area; positive when the corners run clockwise on screen.
-const signedArea = (pts: Point[]) => pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]; return sum + p.x * q.y - q.x * p.y }, 0) / 2
+export const signedArea = (pts: Point[]) => pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]; return sum + p.x * q.y - q.x * p.y }, 0) / 2
 
 // The corners of an area, each rounded, or null when they don't enclose one.
 function area(points: Point[], round = snapPoint): Point[] | null {
@@ -1036,7 +1036,7 @@ function area(points: Point[], round = snapPoint): Point[] | null {
 }
 
 // Ray casting; a point exactly on an edge may fall either way.
-function inside(pts: Point[], p: Point): boolean {
+export function inside(pts: Point[], p: Point): boolean {
   let hit = false
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const a = pts[i]
@@ -1361,11 +1361,17 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
 }
 
-// The Space a Plan Element is in; where Spaces overlap, the smallest (a Pantry drawn inside the Kitchen) wins.
+// The Space a point is in; where Spaces overlap, the smallest (a Pantry drawn inside the Kitchen) wins.
+export function spaceAt(plan: Plan, p: Point): Space | undefined {
+  const holding = plan.spaces.filter((s) => inside(s.points, p))
+  return holding.length ? holding.reduce((a, b) => (Math.abs(signedArea(b.points)) < Math.abs(signedArea(a.points)) ? b : a)) : undefined
+}
+
+// The Space a Plan Element is in.
 export function spaceOf(plan: Plan, id: string): Space | undefined {
   for (const p of referencePoints(plan, id)) {
-    const holding = plan.spaces.filter((s) => inside(s.points, p))
-    if (holding.length) return holding.reduce((a, b) => (Math.abs(signedArea(b.points)) < Math.abs(signedArea(a.points)) ? b : a))
+    const space = spaceAt(plan, p)
+    if (space) return space
   }
   return undefined
 }

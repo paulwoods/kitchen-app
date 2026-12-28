@@ -56,6 +56,10 @@ it('explains where the Change Plan puts the names of ghosts', () => {
   for (const words of ['name is faded', 'B27, W2430 24" and a faded B24 24"']) expect(text('change-plan')).toContain(words)
 })
 
+it('explains how to look round the 3D Model, and what it goes by', () => {
+  for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', 'one page on its side']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
+})
+
 it('explains moldings, their returns and stock lengths', () => {
   for (const words of ['Left return', 'Right return', 'Fit to cabinets', 'Nothing to change: it already fits its Cabinets']) expect(text('existing')).toContain(words)
   expect(text('cabinets')).toContain('2 × 96"')

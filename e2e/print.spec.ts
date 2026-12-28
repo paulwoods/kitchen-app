@@ -65,12 +65,13 @@ test("a Subcontractor's Tasks print as a sheet", async ({ page, projectId }) => 
   await expectSameFromDark(page)
 })
 
-for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']) {
+for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']) {
   test(`${screen || 'projects list'} prints from dark mode as from light`, async ({ page, projectId, request }) => {
     await saveProjectWithEveryColour(request, projectId)
     if (screen === 'overview') await stopClock(page)
     await page.goto(screen ? projectPath(projectId, screen) : '/')
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 })
+    if (screen === '3d-model') await expect(page.locator('.model canvas')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await page.emulateMedia({ media: 'print' })
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))

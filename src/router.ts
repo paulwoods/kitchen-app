@@ -4,14 +4,14 @@ import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type Mo
 // The screens in the sidebar's order, under its headings.
 export const SCREEN_GROUPS = [
   { title: 'Overview', screens: ['overview'] },
-  { title: 'Plans', screens: ['existing', 'proposed', 'change-plan'] },
+  { title: 'Plans', screens: ['existing', 'proposed', 'change-plan', '3d-model'] },
   { title: 'Work', screens: ['tasks', 'subcontractors', 'permits'] },
   { title: 'Money', screens: ['cabinets', 'purchases', 'budget'] },
   { title: 'Project Packet', screens: ['packet'] },
 ] as const
 export type Screen = (typeof SCREEN_GROUPS)[number]['screens'][number]
 export const SCREENS = SCREEN_GROUPS.flatMap<Screen>((g) => g.screens)
-export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
+export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', '3d-model': '3D Model', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', purchases: 'Purchases', permits: 'Permits', budget: 'Budget', packet: 'Project Packet' }
 
 export type Route =
   | { name: 'list' }

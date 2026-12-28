@@ -1,7 +1,7 @@
 import { Note, To } from './helpParts.tsx'
 import { Legend } from './PlanDrawing.tsx'
 
-// Help for the three plans. What they share is explained once, under the Existing Plan.
+// Help for the three plans and the 3D Model. What they share is explained once, under the Existing Plan.
 
 export const ExistingHelp = () => (
   <>
@@ -482,5 +482,42 @@ export const ChangePlanHelp = () => (
       The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
       plan to scale</a>.
     </p>
+  </>
+)
+
+export const ModelHelp = () => (
+  <>
+    <p>
+      The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. It is only to look at: to alter anything, edit
+      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is. Utility Points are not shown.
+    </p>
+    <h3>Look around</h3>
+    <ul>
+      <li><b>Turn it</b>: drag. On a phone, drag with one finger.</li>
+      <li><b>Zoom</b>: turn the wheel. On a phone, spread two fingers or bring them together.</li>
+      <li><b>Move it</b>: drag with the right mouse button. On a phone, drag with two fingers.</li>
+      <li><b>Reset view</b> goes back to where you started, with the whole model in view.</li>
+    </ul>
+    <p>
+      The boxes above the model show where you are looking from, and you can type in them. <b>Facing</b> is the direction you look: 0 is toward the top of the plan, and 90 toward its right. <b>Down</b> is how steeply:
+      0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
+    </p>
+    <p>
+      A Wall between you and the room hides, with its doors and windows, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows.
+      Untick <b>Appliances</b> to see the kitchen without them.
+    </p>
+
+    <h3>What it goes by</h3>
+    <p>
+      A Wall is as high as its own height, or else the Ceiling Height of the Space beside it. If none is measured, a line above the model says how high the Walls are drawn, such as <b>“Ceiling Height not measured: Walls
+      drawn 8' high”</b>. Type the Ceiling Height of the Space on the <To screen="proposed" /> to put it right.
+    </p>
+    <p>
+      Each Cabinet has the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
+      granite: “Painted navy blue” is navy. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
+    </p>
+
+    <h3>Print it</h3>
+    <p>Press <b>Print</b>. You get the model just as you have it on screen, on white, on one page on its side. It is not to scale.</p>
   </>
 )

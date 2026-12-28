@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { test, projectPath, saveProjectWithEveryColour, stopClock } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
-for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
+for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
   test(`${screen || 'projects list'} screen`, async ({ page, projectId }) => {
     if (screen === 'overview') await stopClock(page)
     if (screen === '') {
@@ -15,6 +15,7 @@ for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'ca
       await page.goto('/')
     } else await page.goto(projectPath(projectId, screen))
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 })
+    if (screen === '3d-model') await expect(page.locator('.model canvas')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await expect(page).toHaveScreenshot()
   })

@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest'
+import { FOOT, INCH } from './length.ts'
+import { lookColor, STANDARD } from './looks.ts'
+import { ceilingNote, fitAway, frontRows, hiddenWalls, modelSolids, reach, solidPoints, wallHeights, type Solid } from './model.ts'
+import { createProject, drawFlooring, drawSpace, drawWall, flipDoor, placeElement, setBoxFinish, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setWallHeight, type BoxKind, type Plan, type Point } from './project.ts'
+
+const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
+const empty = createProject('p', 'k').existingPlan
+const rectangle = (x: number, y: number, w: number, h: number) => [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)]
+// A 20' by 10' room, its Walls named as on a map, with no Space yet.
+const walls = [['north', 0, 0, 240, 0], ['east', 240, 0, 240, 120], ['south', 240, 120, 0, 120], ['west', 0, 120, 0, 0]] as const
+const shell = walls.reduce<Plan>((p, [id, x, y, x2, y2]) => drawWall(p, id, at(x, y), at(x2, y2)), empty)
+const room = drawSpace(shell, 'kitchen', rectangle(0, 0, 240, 120), 'Kitchen')
+const place = (p: Plan, id: string, kind: Parameters<typeof placeElement>[2], x: number, y: number) => placeElement(p, id, kind, at(x, y))
+const of = (p: Plan, id: string) => modelSolids(p).filter((s) => s.id === id)
+// The room a Plan Element takes up, in inches: from and to along x, down the page and off the floor.
+const takesUp = (solids: Solid[]) => {
+  const points = solids.flatMap(solidPoints)
+  return (['x', 'y', 'up'] as const).map((k) => [Math.min(...points.map((q) => q[k])), Math.max(...points.map((q) => q[k]))].map((v) => Math.round((v / INCH) * 1000) / 1000))
+}
+
+describe('how high Walls are drawn', () => {
+  const high = (p: Plan, id: string) => wallHeights(p).heights.get(id)! / INCH
+  const both = drawSpace(drawWall(room, 'middle', at(120, 0), at(120, 120)), 'x', rectangle(300, 0, 20, 20), 'Shed')
+  const split = drawSpace(drawSpace({ ...both, spaces: [] }, 'a', rectangle(0, 0, 120, 120), 'Kitchen'), 'b', rectangle(120, 0, 120, 120), 'Dining')
+
+  it('is its own height, or else the Ceiling Height of the Space it borders', () => {
+    const p = setWallHeight(setCeilingHeight(room, 'kitchen', 108 * INCH), 'south', 42 * INCH)
+    expect(high(p, 'south')).toBe(42)
+    expect(high(p, 'north')).toBe(108)
+    expect(ceilingNote(p)).toBeUndefined()
+  })
+
+  it('is the taller of the two Spaces it stands between', () => {
+    const p = setCeilingHeight(setCeilingHeight(split, 'a', 96 * INCH), 'b', 120 * INCH)
+    expect([high(p, 'west'), high(p, 'middle'), high(p, 'east')]).toEqual([96, 120, 120])
+    expect(high(p, 'north')).toBe(120) // along both
+  })
+
+  it('is the tallest on the plan if it borders no Space, or one not measured', () => {
+    const p = drawWall(setCeilingHeight(split, 'a', 100 * INCH), 'far', at(500, 500), at(600, 500))
+    expect(high(p, 'far')).toBe(100)
+    expect(high(p, 'east')).toBe(100)
+    expect(ceilingNote(p)).toBeUndefined()
+  })
+
+  it("is 8' with no Ceiling Height measured, or up to the tallest item, and a note says so", () => {
+    expect(high(room, 'north')).toBe(96)
+    expect(ceilingNote(room)).toBe("Ceiling Height not measured: Walls drawn 8' high")
+    const tall = (height: number) => setBoxSize(place(room, 't', 'tall-cabinet', 60, 20), 't', { height: height * INCH })
+    expect(high(tall(108), 'north')).toBe(108)
+    expect(ceilingNote(tall(108))).toBe("Ceiling Height not measured: Walls drawn 9' high")
+    expect(ceilingNote(tall(100))).toBe('Ceiling Height not measured: Walls drawn 100" high')
+  })
+
+  it('has no note when nothing had to be guessed', () => {
+    expect(ceilingNote(empty)).toBeUndefined()
+    expect(ceilingNote(setWallHeight(drawWall(empty, 'w', at(0, 0), at(50, 0)), 'w', 42 * INCH))).toBeUndefined()
+  })
+})
+
+describe('Walls and Openings', () => {
+  // Whether the Wall `id` is solid at a place `along` it and `up` off the floor, in inches.
+  const solidAt = (p: Plan, id: string, along: number, up: number) =>
+    of(p, id).some(({ shape: s }) => s.kind === 'box' && s.along[0] < along * INCH && along * INCH < s.along[1] && s.up[0] < up * INCH && up * INCH < s.up[1])
+
+  it('stands a Wall on its line, as thick as it is, its ends meeting the Walls they touch', () => {
+    expect(takesUp(of(room, 'north'))).toEqual([[-2.25, 242.25], [-2.25, 2.25], [0, 96]])
+  })
+
+  it('cuts an Opening through its Wall at its offset, sill height and size', () => {
+    const p = place(place(room, 'win', 'window', 60, 0), 'gap', 'cased-opening', 180, 0) // 36" wide each: 42" to 78", and 162" to 198"
+    for (const [along, up, solid] of [[41, 60, true], [43, 60, false], [77, 60, false], [79, 60, true], [60, 35, true], [60, 37, false], [60, 83, false], [60, 85, true], [161, 5, true], [163, 5, false], [180, 79, false], [180, 81, true]] as const)
+      expect(solidAt(p, 'north', along, up), `${along}" along, ${up}" up`).toBe(solid)
+  })
+
+  it('cuts one as high as its Wall right through, and leaves a cased opening empty', () => {
+    const p = setOpeningSize(place(room, 'gap', 'cased-opening', 180, 0), 'gap', { height: 200 * INCH })
+    expect(solidAt(p, 'north', 180, 95)).toBe(false)
+    expect(of(p, 'gap')).toEqual([])
+  })
+
+  it('puts glass in a window', () => {
+    const win = of(place(room, 'win', 'window', 60, 0), 'win')
+    expect(win.some((s) => s.glass)).toBe(true)
+    expect(takesUp(win)).toEqual([[42, 78], [-2.25, 2.25], [36, 84]])
+    expect(win.every((s) => s.wallId === 'north')).toBe(true) // hidden with it
+  })
+
+  it('shuts a door in its Opening, a Barn door on the face it hangs on, with a pair of leaves where its Door Type has two', () => {
+    const door = place(room, 'd', 'door', 60, 0) // 32" wide: 44" to 76"
+    const leaves = (p: Plan) => of(p, 'd').filter((s) => s.part === 'leaf')
+    expect(takesUp(leaves(door))).toEqual([[44, 76], [-0.875, 0.875], [0, 80]])
+    for (const [type, count] of [['swing', 1], ['double-swing', 2], ['saloon', 2], ['pocket', 1], ['barn', 1]] as const) expect(leaves(setDoorType(door, 'd', type)), type).toHaveLength(count)
+    const barn = setDoorType(door, 'd', 'barn')
+    expect(takesUp(leaves(barn))[1][0]).toBeGreaterThanOrEqual(2.25)
+    expect(takesUp(leaves(flipDoor(barn, 'd', 'side')))[1][1]).toBeLessThanOrEqual(-2.25)
+  })
+})
+
+describe('which Walls hide', () => {
+  const hidden = (p: Plan, x: number, y: number) => [...hiddenWalls(p)(at(x, y))].sort()
+
+  for (const [name, p] of [['with a Space', room], ['with no Space drawn', shell]] as const)
+    it(`hides those between the camera and the room, ${name}, and none from inside it`, () => {
+      expect(hidden(p, 120, 400)).toEqual(['south'])
+      expect(hidden(p, 120, -400)).toEqual(['north'])
+      expect(hidden(p, 500, 400)).toEqual(['east', 'south'])
+      expect(hidden(p, 120, 60)).toEqual([])
+      expect(hidden(p, 230, 110)).toEqual([])
+    })
+
+  it('hides a Wall between two rooms only when it is seen face on', () => {
+    const p = drawWall(room, 'middle', at(120, 0), at(120, 120))
+    expect(hidden(p, 130, 400)).toEqual(['south'])
+    expect(hidden(p, 500, 60)).toEqual(['east', 'middle'])
+    expect(hidden(p, 60, 60)).toEqual([])
+  })
+
+  it('goes by the side the Space is on where a room is L-shaped', () => {
+    const corners = [at(0, 0), at(240, 0), at(240, 100), at(100, 100), at(100, 240), at(0, 240)]
+    const p = corners.reduce((p, from, i) => drawWall(p, `w${i}`, from, corners[(i + 1) % 6]), empty)
+    // From the notch: the two Walls there, and none of the four beyond the room.
+    for (const q of [p, drawSpace(p, 's', corners, 'Kitchen')]) expect(hidden(q, 220, 220)).toEqual(['w2', 'w3'])
+  })
+
+  it('keeps a Wall that stands clear of every room', () => {
+    const p = drawWall(room, 'stub', at(-100, 60), at(-10, 60))
+    expect(hidden(p, 120, 400)).toEqual(['south'])
+    expect(hidden(p, 120, -400)).toEqual(['north'])
+  })
+
+  it('hides a lone Wall from behind its Cabinets', () => {
+    const p = place(drawWall(empty, 'w', at(0, 0), at(100, 0)), 'b', 'base-cabinet', 50, 10)
+    expect(hidden(p, 50, -300)).toEqual(['w'])
+    expect(hidden(p, 50, 300)).toEqual([])
+  })
+})
+
+describe('Cabinets', () => {
+  const one = (kind: BoxKind, width: number) => setBoxSize(place(empty, 'c', kind, 100, 100), 'c', { width: width * INCH })
+  const rows = (p: Plan) => frontRows(p, p.cabinets.find((c) => c.id === 'c')!).map((r) => [r.kind, r.height / INCH])
+
+  it('has the usual Front for its kind and width', () => {
+    expect(rows(one('base-cabinet', 24))).toEqual([['drawer', 6], ['door', 28.5]])
+    expect(rows(one('base-cabinet', 25))).toEqual([['drawer', 6], ['doors', 28.5]])
+    expect(rows(one('island', 48))).toEqual([['drawer', 6], ['doors', 28.5]])
+    expect(rows(one('wall-cabinet', 24))).toEqual([['door', 30]])
+    expect(rows(one('wall-cabinet', 30))).toEqual([['doors', 30]])
+    expect(rows(one('tall-cabinet', 24))).toEqual([['door', 30], ['door', 54]])
+    expect(rows(setBoxSize(one('tall-cabinet', 24), 'c', { elevation: 4 * INCH }))).toEqual([['door', 34], ['door', 50]])
+    expect(rows(setBoxSize(one('tall-cabinet', 24), 'c', { height: 50 * INCH }))).toEqual([['door', 50]])
+    expect(rows(setBoxSize(one('base-cabinet', 24), 'c', { height: 6 * INCH }))).toEqual([['drawer', 6]])
+    for (const kind of ['base-end-panel', 'crown-molding'] as const) expect(rows(one(kind, 24))).toEqual([])
+  })
+
+  it('has a false front under a sink or cooktop, though not beside one', () => {
+    for (const kind of ['sink', 'cooktop'] as const) {
+      const p = place(one('base-cabinet', 36), 's', kind, 100, 100)
+      expect(rows(p)).toEqual([['false', 6], ['doors', 28.5]])
+      expect(rows(setBoxSize(p, 'c', { angle: 90 }))[0][0]).toBe('false')
+    }
+    expect(rows(place(one('base-cabinet', 36), 's', 'sink', 134, 100))[0]).toEqual(['drawer', 6]) // 1/2" over its edge
+    expect(rows(place(one('wall-cabinet', 36), 's', 'sink', 100, 100))).toEqual([['doors', 30]])
+  })
+
+  it('has a toe kick only when it stands on the floor', () => {
+    const toe = (p: Plan) => of(p, 'c').filter((s) => s.part === 'toe-kick').length
+    for (const kind of ['base-cabinet', 'tall-cabinet', 'island'] as const) expect(toe(one(kind, 24)), kind).toBe(1)
+    expect(toe(one('wall-cabinet', 24))).toBe(0)
+    expect(toe(setBoxSize(one('base-cabinet', 24), 'c', { elevation: 10 * INCH }))).toBe(0)
+  })
+})
+
+describe('where things stand', () => {
+  const countertop = (points: Point[]): Plan => ({ ...empty, countertops: [{ id: 't', points, height: 36 * INCH }] })
+  const noPulls = (solids: Solid[]) => solids.filter((s) => s.part !== 'pull')
+  const kinds: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'riser-molding', 'range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood', 'sink', 'faucet']
+
+  it.each(kinds)('fills just the room a %s has on the plan, at any size', (kind) => {
+    const usual = place(empty, 'b', kind, 100, 100)
+    for (const size of [{ width: 20, depth: 10, height: 40, elevation: 7 }, { width: 3, depth: 2, height: 1, elevation: 0 }, { width: 90, depth: 60, height: 8, elevation: 0 }]) {
+      const p = setBoxSize(usual, 'b', Object.fromEntries(Object.entries(size).map(([k, v]) => [k, v * INCH])))
+      expect(takesUp(noPulls(of(p, 'b')))).toEqual([[100 - size.width / 2, 100 + size.width / 2], [100 - size.depth / 2, 100 + size.depth / 2], [size.elevation, size.elevation + size.height]])
+      for (const { shape: s } of of(p, 'b')) if (s.kind === 'box') for (const [from, to] of [s.along, s.across, s.up]) expect(to).toBeGreaterThan(from)
+    }
+  })
+
+  it('turns with its angle, its front facing the way it does on the plan', () => {
+    // Which way the pulls are from the middle: a front faces down the page at 0°, and turns clockwise.
+    for (const [angle, x, y] of [[0, 0, 1], [90, -1, 0], [180, 0, -1], [270, 1, 0]] as const) {
+      const p = setBoxSize(place(empty, 'c', 'base-cabinet', 0, 0), 'c', { angle, width: 30 * INCH })
+      const [[x1, x2], [y1, y2]] = takesUp(of(p, 'c').filter((s) => s.part === 'pull'))
+      expect([Math.sign(Math.round((x1 + x2) / 12)), Math.sign(Math.round((y1 + y2) / 12))], `${angle}°`).toEqual([x, y])
+    }
+  })
+
+  it('hinges a single door on the left, as you stand facing it, so its pull is on the right', () => {
+    const p = setBoxSize(place(empty, 'c', 'wall-cabinet', 0, 0), 'c', { width: 18 * INCH })
+    expect(takesUp(of(p, 'c').filter((s) => s.part === 'pull'))[0][0]).toBeGreaterThan(4)
+  })
+
+  it('lays a Countertop with its top at its height, open over a sink, whether inside it or out past its edge', () => {
+    const top = countertop(rectangle(0, 0, 100, 25))
+    const covers = (p: Plan, x: number, y: number) => of(p, 't').some(({ shape: s }) => s.kind === 'prism' && holds(s.points, at(x, y)))
+    expect(takesUp(of(top, 't'))).toEqual([[0, 100], [0, 25], [34.5, 36]])
+    expect(covers(top, 50.3, 12.1)).toBe(true)
+    for (const y of [12, 18]) { // 33" by 22": inside the edges, and 4" past the front one
+      const p = place(top, 's', 'sink', 50, y)
+      expect(covers(p, 50.3, y + 0.1)).toBe(false)
+      for (const [x, y] of [[30.3, 12.1], [70.3, 12.1], [50.3, 0.5]]) expect(covers(p, x, y)).toBe(true)
+    }
+    expect(covers(place(top, 's', 'cooktop', 50, 12), 50.3, 12.1)).toBe(true)
+  })
+
+  it('lays the floor of a Space, and its Flooring over it', () => {
+    const p = drawFlooring(room, 'f', rectangle(0, 0, 120, 120), 'Walnut')
+    const floors = modelSolids(p).filter((s) => s.of === 'floor')
+    expect(floors.map((s) => [s.id, s.color])).toEqual([['kitchen', STANDARD.floor], ['f', lookColor('walnut', '')]])
+  })
+
+  it('takes its color from its Finish, and the standard one without', () => {
+    const colors = (p: Plan) => of(p, 'c').map((s) => s.color)
+    const c = place(empty, 'c', 'base-cabinet', 0, 0)
+    expect(colors(c)).toContain(STANDARD.cabinet)
+    expect(colors(setBoxFinish(c, 'c', 'Painted navy blue'))).toContain(lookColor('navy', ''))
+    expect(colors(setBoxFinish(c, 'c', 'Painted navy blue'))).not.toContain(STANDARD.cabinet)
+    expect(colors(place(empty, 'c', 'fridge', 0, 0))).toContain(STANDARD.appliance)
+    expect(of(countertop(rectangle(0, 0, 50, 25)), 't')[0].color).toBe(STANDARD.countertop)
+  })
+
+  it('leaves out Utility Points, and has nothing to draw for an empty plan', () => {
+    expect(modelSolids(empty)).toEqual([])
+    expect(modelSolids(place(empty, 'u', 'outlet', 0, 0))).toEqual([])
+  })
+})
+
+it('fits the whole model in view: its corners are inside the edges, and one is near them', () => {
+  const solids = modelSolids(place(room, 'f', 'fridge', 200, 60))
+  for (const aspect of [0.5, 1, 2]) for (const [facing, down] of [[0, 35], [120, 0], [45, 90]]) {
+    const { target, points } = reach(solids)
+    const away = fitAway(points, target, { facing, down, aspect, fov: 45 })
+    expect(away).toBeGreaterThan(10 * FOOT)
+    // Seen from the camera by its own axes, worked out apart from fitAway.
+    const [f, d] = [(facing * Math.PI) / 180, (down * Math.PI) / 180]
+    const look = [Math.sin(f) * Math.cos(d), -Math.cos(f) * Math.cos(d), -Math.sin(d)]
+    const right = [Math.cos(f), Math.sin(f), 0]
+    const above = [Math.sin(f) * Math.sin(d), -Math.cos(f) * Math.sin(d), Math.cos(d)]
+    const dot = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + v * b[i], 0)
+    const edge = Math.max(...points.map((q) => {
+      const v = [q.x - target.x, q.y - target.y, q.up - target.up]
+      const deep = away + dot(v, look)
+      return Math.max(Math.abs(dot(v, right)) / deep / aspect, Math.abs(dot(v, above)) / deep) / Math.tan(Math.PI / 8)
+    }))
+    expect(edge).toBeLessThan(1)
+    expect(edge).toBeGreaterThan(0.85)
+  }
+})
+
+function holds(points: { x: number; y: number }[], p: { x: number; y: number }) {
+  return points.reduce((hit, a, i) => {
+    const b = points.at(i - 1)!
+    return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !hit : hit
+  }, false)
+}
