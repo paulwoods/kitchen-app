@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, stopClock, test } from './fixtures'
+import { editProject, LANDSCAPE, openScreen, pdfPages, planToClient, PORTRAIT, projectPath, stopClock, test } from './fixtures'
 
 const SOUTH = 'a46959a9-f059-493a-895c-2ed76978e848' // the Wall with the Cabinets on it, on both plans
 const MIDDLE = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
@@ -136,6 +136,61 @@ test('an Elevation that is gone gives way to another, and a plan with none says 
   await expect(drawing(page)).toHaveCount(0)
   await page.locator('.elevations').getByRole('link', { name: 'Proposed Plan' }).click()
   await expect(page).toHaveURL(projectPath(projectId, 'proposed'))
+})
+
+// Every length on paper against the scale line: the Wall's face and what is on it, at `inchesPerFoot`, on one page.
+async function expectToScale(page: Page, label: string, inchesPerFoot: number, turned: number[]) {
+  await page.emulateMedia({ media: 'print' })
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.scale')).toHaveText(`Scale ${label} when printed at 100% (actual size). Dimensions are in inches.`)
+  const off = await drawing(page).evaluate((svg, inches) => Math.max(...[...svg.querySelectorAll('rect')].map((r) => {
+    const { a, d } = r.getScreenCTM()! // CSS pixels, 96 to an inch of paper, for each 1/16"
+    return Math.max(...[a, d].map((each) => Math.abs(each * 16 * 12 - inches * 96)))
+  })), inchesPerFoot)
+  expect(off).toBeLessThan(0.01)
+  // Nothing written over anything else, or off the page's own part of the paper.
+  const boxes = await page.evaluate(() => ['.scale', '.unmeasured', '.elevation', '.key-plan', '.elevation-list'].flatMap((s) => {
+    const r = document.querySelector(s)?.getBoundingClientRect()
+    return r ? [{ s, left: r.left, right: r.right, top: r.top, bottom: r.bottom }] : []
+  }))
+  const over = (a: (typeof boxes)[number], b: (typeof boxes)[number]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+  expect(boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => over(a, b)).map((b) => `${a.s} / ${b.s}`))).toEqual([])
+  expect(await pdfPages(page)).toEqual([turned])
+}
+
+test('an Elevation prints to scale on one page, with its names, date, key plan and note', async ({ page, projectId }) => {
+  await stopClock(page)
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=${SOUTH}.r0`)
+  await expect(title(page)).toHaveText('Kitchen D')
+  await expect(page.locator('.scale')).toBeHidden() // only on paper
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({ width: 960, height: 720 }) // 10in by 7.5in, inside the margins
+  await expectToScale(page, `1/4" = 1'-0"`, 0.25, LANDSCAPE)
+  await expect(title(page)).toBeVisible()
+  for (const text of ['test 1', 'Proposed Plan, February 5, 2027']) await expect(page.getByText(text, { exact: true })).toBeVisible()
+  await expect(page.locator('.unmeasured')).toContainText("Ceiling Height not measured: Walls drawn 8' high.")
+  await expect(page.locator('.unmeasured')).toBeVisible()
+  await expect(page.getByText('Measure it on')).toBeHidden()
+  await expect(keyPlan(page)).toBeVisible()
+  await expect(page.locator('.filters')).toBeHidden()
+  await expect(page).toHaveScreenshot()
+})
+
+test('a tall, narrow Elevation prints upright, with its numbered list on the same page', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    const wall = (id: string, x: number, y: number, length: number, angle: number) => ({ id, start: { x: 10000 + x * 16, y: y * 16 }, length: length * 16, angle, thickness: 64, loadBearing: false })
+    p.walls.push(wall('n', 0, 0, 124, 0), wall('e', 124, 0, 124, 90), wall('s', 124, 124, 124, 180), wall('w', 0, 124, 124, 270)) // 120" between its faces
+    p.spaces.push({ id: 'shaft', name: 'Shaft', ceilingHeight: 156 * 16, points: [[0, 0], [124, 0], [124, 124], [0, 124]].map(([x, y]) => ({ x: 10000 + x * 16, y: y * 16 })) })
+    for (let i = 0; i < 12; i++) p.utilityPoints.push({ id: `u${i}`, kind: 'water-supply', position: { x: 10000 + (30 + 4 * i) * 16, y: 3 * 16 }, height: 20 * 16 })
+  })
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=n.r0`)
+  await expect(title(page)).toHaveText('Shaft A')
+  await expect(page.locator('.elevation-list li')).toHaveCount(12)
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({ width: 720, height: 960 })
+  await expectToScale(page, `1/2" = 1'-0"`, 0.5, PORTRAIT)
+  await expect(page.locator('.elevation-list')).toBeVisible()
+  await expect(page.locator('.unmeasured')).toHaveCount(0)
 })
 
 test('an Elevation in dark mode', async ({ page, projectId }) => {

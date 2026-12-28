@@ -142,6 +142,8 @@ const attached = <B extends Plan['cabinets'][number] | Plan['appliances'][number
   boxes.filter((b) => b.wall?.wallId === w.id && b.wall.side === side && overlaps([b.wall.along - b.width / 2, b.wall.along + b.width / 2], part))
 const hasSomething = (plan: Plan, w: Wall, side: 1 | -1, part: Span) =>
   openingsOn(plan, w, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length + utilitiesBy(plan, w, side, part).length > 0
+// Whether an Elevation has a Cabinet, Appliance, Opening or Utility Point on it: what only stands in its corner is on another.
+export const hasSomethingOn = (plan: Plan, { wallId, side, from, to }: Elevation) => hasSomething(plan, plan.walls.find((w) => w.id === wallId)!, side, [from, to])
 
 // How far along a Wall a place is, and how far off the face of one side of it.
 function fromFace(w: Wall, side: 1 | -1, p: Point): { along: number; off: number } {

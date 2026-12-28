@@ -595,7 +595,17 @@ export const ElevationsHelp = () => (
       The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a
       guess, and is not saved, so the top of the Wall says <b>“not measured”</b> in place of a figure. Type the Ceiling Height of the Space on the plan to put it right.
     </p>
-    <p>On a phone the drawing can be wider than the screen: swipe it sideways to see the rest. Press <b>Print</b> for the Elevation on screen, on one page on its side. It is not to scale.</p>
+    <p>On a phone the drawing can be wider than the screen: swipe it sideways to see the rest.</p>
+
+    <h3 id="print-elevation">Print an Elevation to scale</h3>
+    <ol>
+      <li>Choose the plan and the Elevation. Only the one on screen is printed.</li>
+      <li>Press <b>Print</b>. In your browser's print window, choose Letter paper and print at 100% (actual size).</li>
+    </ol>
+    <p>
+      It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper with a ruler. The Project's
+      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Proposed Plan's Elevations, a page each.
+    </p>
   </>
 )
 

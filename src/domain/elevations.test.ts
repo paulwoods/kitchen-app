@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { elevationDrawing, elevations, elevationsOf, type Elevation } from './elevations.ts'
+import { elevationDrawing, elevations, elevationsOf, hasSomethingOn, type Elevation } from './elevations.ts'
 import { setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { createProject, drawMolding, drawSpace, drawWall, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
@@ -325,6 +325,17 @@ describe('the corners of an Elevation', () => {
     expect(drawn(p, 'Kitchen D').corners.map((c) => c.id)).toEqual(['fridge'])
     expect(drawn(p, 'Kitchen A').corners.map((c) => c.id)).toEqual(['panel'])
   })
+})
+
+it('has something on it with a Cabinet, Appliance, Opening or Utility Point, but not with what only stands in its corner', () => {
+  const on = (p: Plan) => elevations(p).filter((e) => hasSomethingOn(p, e)).map((e) => e.name)
+  expect(on(room)).toEqual([])
+  for (const [kind, y] of [['base-cabinet', 14], ['fridge', 17], ['window', 0], ['outlet', 3]] as const) expect(on(place(room, 'x', kind, 72, y)), kind).toEqual(['Kitchen A'])
+  const cornered = place(split, 'fridge', 'fridge', 77, 21) // on the partition, by the north Wall
+  expect(drawn(cornered, 'Kitchen D').corners).toHaveLength(1)
+  expect(on(cornered)).toHaveLength(1)
+  expect(on(cornered)).not.toContain('Kitchen D')
+  expect(on(place(split, 'x', 'window', 100, 0))).toEqual(['Kitchen D']) // the partition's far side of the north Wall
 })
 
 describe('the Front of a Cabinet on an Elevation', () => {

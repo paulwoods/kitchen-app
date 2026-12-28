@@ -1,21 +1,44 @@
 import type { ReactNode } from 'react'
-import { elevationDrawing, type DrawnCabinet, type DrawnRow, type Elevation } from './domain/elevations.ts'
+import { elevationDrawing, elevations, type DrawnCabinet, type DrawnRow, type Elevation } from './domain/elevations.ts'
 import { elevationLettering, MARK, type Area, type DimensionLine } from './domain/elevationLettering.ts'
 import { INCH } from './domain/length.ts'
 import { SIZE } from './domain/lettering.ts'
-import { BOXES, frame, isCasework, UTILITIES, wallPoint, wallEnd, type Plan } from './domain/project.ts'
-import { UtilityMark } from './PlanDrawing.tsx'
-import { Link } from './router.ts'
+import { elevationLayout } from './domain/print.ts'
+import { BOXES, frame, isCasework, proposedPlan, UTILITIES, wallPoint, wallEnd, type Plan, type PlanName, type ProjectDocument } from './domain/project.ts'
+import { ScaleLine, UtilityMark } from './PlanDrawing.tsx'
+import { elevationPath, Link, projectPath, SCREEN_TITLES } from './router.ts'
 
 const LEAST_SCALE = 1 / 6 // screen pixels to a plan unit, so that names stay readable: a window too narrow for it scrolls the drawing
 const FLOOR = 6 * INCH // how far the floor's line runs on past the Wall
 const TICK = 1.5 * INCH // half the length of a tick on a line of dimensions
 
-// One Elevation as a line drawing with its dimensions, its floor at the bottom, and what its numbers stand for below: nothing on it can be selected.
-export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: Elevation }) {
+// An Elevation as a page of its own: its name, plan, date and scale, the drawing, and the key plan, whose letters open the
+// others. The Elevations screen shows one, and the Project Packet those with something on them.
+export function ElevationSheet({ project, which, elevation, today }: { project: ProjectDocument; which: PlanName; elevation: Elevation; today: Date }) {
+  const plan = which === 'existing' ? project.existingPlan : proposedPlan(project)
   const drawing = elevationDrawing(plan, elevation)
+  const lettering = elevationLettering(drawing)
+  const layout = elevationLayout(lettering)
+  return (
+    <section id={`elevation-${elevation.id}`} className={`elevation-page ${layout.orientation}`}>
+      <h2>{elevation.name}</h2>
+      <p>{SCREEN_TITLES[which]}, {today.toLocaleDateString('en-US', { dateStyle: 'long' })}</p>
+      <ScaleLine layout={layout} />
+      {drawing.note && <p className="hint unmeasured">{drawing.note}.<span className="hint"> Measure it on the <Link href={projectPath(project.id, which)}>{SCREEN_TITLES[which]}</Link>.</span></p>}
+      <div className="elevation-sheet">
+        <ElevationDrawing elevation={elevation} drawing={drawing} lettering={lettering} layout={layout} />
+        <KeyPlan plan={plan} all={elevations(plan)} shown={elevation} hrefOf={(e) => elevationPath(project.id, which, e.id)} />
+      </div>
+    </section>
+  )
+}
+
+// One Elevation as a line drawing with its dimensions, its floor at the bottom, and what its numbers stand for below: nothing
+// on it can be selected. Its width and height are those on paper, which on screen index.css overrides to fit the page's width.
+type Drawn = { elevation: Elevation; drawing: ReturnType<typeof elevationDrawing>; lettering: ReturnType<typeof elevationLettering>; layout: ReturnType<typeof elevationLayout> }
+function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper } }: Drawn) {
   const { width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
-  const { names, labels, numbers, above, below, total, heights, reach, extent } = elevationLettering(drawing)
+  const { names, labels, numbers, above, below, total, heights, reach } = lettering
   const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, bottom: u.height - MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
   const shows = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))]
     .sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
@@ -25,7 +48,7 @@ export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: E
       <div className="elevation-view">
         <svg
           role="img" aria-label={`${elevation.name}: ${shows.length ? shows.join(', ') : 'nothing on it'}`} className="elevation"
-          viewBox={`${extent.left} ${-extent.top} ${extent.right - extent.left} ${extent.top - extent.bottom}`} style={{ minWidth: (extent.right - extent.left) * LEAST_SCALE }}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} width={`${paper.w}in`} height={`${paper.h}in`} style={{ minWidth: view.w * LEAST_SCALE }}
         >
           <rect x={0} y={-height} width={width} height={height} className="wall-face" />
           {openings.map((o) => (
@@ -142,7 +165,7 @@ const HIT = 18 * INCH // how far into the room a side can be pressed, at least, 
 const ROOM = 24 * INCH // round the Walls
 
 // The plan's Walls, small, with the one shown highlighted and a letter on each side that has an Elevation: each opens its own.
-export function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: Elevation[]; shown: Elevation; hrefOf: (e: Elevation) => string }) {
+function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: Elevation[]; shown: Elevation; hrefOf: (e: Elevation) => string }) {
   const points = plan.walls.flatMap((w) => [w.start, wallEnd(w)])
   const [x, y] = [Math.min(...points.map((p) => p.x)) - ROOM, Math.min(...points.map((p) => p.y)) - ROOM]
   const [w, h] = [Math.max(...points.map((p) => p.x)) + ROOM - x, Math.max(...points.map((p) => p.y)) + ROOM - y]

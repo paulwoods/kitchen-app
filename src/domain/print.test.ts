@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FOOT } from './length.ts'
 import { createProject, drawFlooring, drawSpace, drawWall, placeElement } from './project.ts'
-import { fittedView, printLayout } from './print.ts'
+import { elevationLayout, fittedView, printLayout } from './print.ts'
 
 // A rectangle of Walls, w by h feet, from the origin.
 const room = (w: number, h: number) => {
@@ -53,6 +53,30 @@ describe('printLayout', () => {
 
   it('stays landscape when both ways print at the same scale', () => {
     expect(printLayout(room(20, 12)).orientation).toBe('landscape')
+  })
+})
+
+// What is written on an Elevation `w` by `h` feet over all, with these lines in its list.
+const written = (w: number, h: number, list: string[] = []) => ({ extent: { left: -FOOT, right: (w - 1) * FOOT, bottom: -FOOT, top: (h - 1) * FOOT }, numbers: list.map((says) => ({ says })) })
+
+describe('elevationLayout', () => {
+  it('prints all of an Elevation, dimensions too, at the largest scale that fits, on the page turned the way that allows it', () => {
+    expect(elevationLayout(written(18, 11))).toEqual({
+      view: { x: -FOOT, y: -10 * FOOT, w: 18 * FOOT, h: 11 * FOOT }, // y runs down from the floor
+      scale: { label: `1/2" = 1'-0"`, inchesPerFoot: 0.5 },
+      orientation: 'landscape',
+      paper: { w: 9, h: 5.5 },
+    })
+    expect(elevationLayout(written(14, 15))).toMatchObject({ orientation: 'portrait', paper: { w: 7, h: 7.5 } })
+    expect(elevationLayout(written(22, 11))).toMatchObject({ orientation: 'landscape', scale: { label: `1/4" = 1'-0"` } })
+  })
+
+  it('leaves room below for the list, by how many lines it takes', () => {
+    const short = Array.from({ length: 4 }, () => 'Outlet 42" from left, 44" up')
+    const long = short.map((says) => `${'A sink with a very long name '.repeat(5)}${says}`)
+    expect(elevationLayout(written(18, 11, short)).scale.inchesPerFoot).toBe(0.5)
+    expect(elevationLayout(written(18, 11, long)).scale.inchesPerFoot).toBe(0.25)
+    expect(elevationLayout(written(14, 11, long))).toMatchObject({ orientation: 'portrait', scale: { inchesPerFoot: 0.5 } })
   })
 })
 

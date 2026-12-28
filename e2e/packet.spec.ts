@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, LONG_ITEM, openScreen, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
+import { editProject, LANDSCAPE, LONG_ITEM, openScreen, pdfPages, PORTRAIT, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
 const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
 const LISTS = ['cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
@@ -109,20 +109,39 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   await expect(figure(page, 'Tasks done')).toHaveText('0 of 0')
   await expect(figure(page, 'Budget expected')).toHaveText('$0.00')
   await expect(page.locator('.packet .plan-drawing')).toHaveCount(3)
+  await expect(page.locator('.packet .elevation')).toHaveCount(0) // with no Walls
+  await expect(page.locator('.packet nav')).not.toContainText('Nothing on')
+  await expect(page.getByRole('navigation', { name: 'Contents' }).getByRole('link')).toHaveText(SECTIONS.filter((s) => !s.startsWith('Kitchen')))
+})
+
+test('the packet has each Proposed Elevation with something on it, a page each after the plans, and names the others', async ({ page, projectId, request }) => {
+  await page.goto(projectPath(projectId, 'packet'))
+  const [contents, sheets] = [page.getByRole('navigation', { name: 'Contents' }), page.locator('.packet .elevation-page')]
+  await expect(sheets.locator('h2')).toHaveText(['Kitchen A', 'Kitchen D', 'Kitchen F'])
+  await expect(contents.locator('p')).toHaveText('Nothing on Kitchen B, Kitchen C, Kitchen E') // E has only the end of D's run, in its corner
+  await contents.getByRole('link', { name: 'Kitchen D' }).click()
+  await expect(sheets.nth(1).getByRole('heading')).toBeInViewport()
+  await expect(sheets.nth(1)).toContainText('Proposed Plan, March 4, 2027')
+  await expect(sheets.nth(1).locator('.key-plan [aria-current]')).toHaveAccessibleName('Kitchen D')
+
+  await page.emulateMedia({ media: 'print' })
+  for (const sheet of await sheets.all()) await expect(sheet.locator('.scale')).toBeVisible()
+  // The cover, three plans, three Elevations, then the Changes.
+  expect((await pdfPages(page)).slice(0, 8)).toEqual([PORTRAIT, ...Array(6).fill(LANDSCAPE), PORTRAIT])
+
+  // An outlet on each of the others leaves none out, and nothing to say so.
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    for (const [i, [x, y]] of [[5200, 1500], [5200, 2900], [1454, 3000]].entries()) p.utilityPoints.push({ id: `outlet ${i}`, kind: 'outlet', position: { x, y }, height: 18 * 16 })
+  })
+  await page.reload()
+  await expect(sheets.locator('h2')).toHaveText(['Kitchen A', 'Kitchen B', 'Kitchen C', 'Kitchen D', 'Kitchen E', 'Kitchen F'])
+  await expect(contents.locator('p')).toHaveCount(0)
 })
 
 // A Proposed Plan with a 59 foot Wall down the page, so that it and the Change Plan print portrait, as tall as a plan can
 // be, and the Existing Plan landscape.
 const tallProposal = (p: { proposedPlan: { walls: object[] } }) =>
   p.proposedPlan.walls.push({ id: 'tall', start: { x: 1408, y: 352 }, length: 59 * 192, angle: 90, thickness: 72, loadBearing: false })
-
-// Letter pages, in points, as the PDF lists them.
-const PORTRAIT = [612, 792]
-const LANDSCAPE = [792, 612]
-async function pdfPages(page: Page) {
-  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
-  return [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/g)].map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))])
-}
 
 test('in print the cover and each plan take a page, turned and scaled as the plan printed alone', async ({ page, projectId, request }) => {
   await editProject(request, projectId, tallProposal)
@@ -148,11 +167,11 @@ test('in print the cover and each plan take a page, turned and scaled as the pla
   expect(packet).toEqual(alone)
   await expect(page.locator('header')).toBeHidden()
   await expect(page.locator('.packet .cover h2')).toBeVisible()
-  // The cover, the plans, then the Changes and the lists, all portrait but the Purchases.
+  // The cover, the plans and the Elevations, then the Changes and the lists, all portrait but the three Elevations and the Purchases.
   const pages = await pdfPages(page)
   expect(pages.slice(0, 4)).toEqual([PORTRAIT, LANDSCAPE, PORTRAIT, PORTRAIT])
-  expect(pages.length).toBeGreaterThanOrEqual(4 + 1 + LISTS.length)
-  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual([LANDSCAPE])
+  expect(pages.length).toBeGreaterThanOrEqual(4 + 3 + 1 + LISTS.length)
+  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual(Array(4).fill(LANDSCAPE))
   await expect(page).toHaveScreenshot()
 })
 
@@ -317,6 +336,8 @@ test("on screen, a table too wide for the page scrolls within itself", async ({ 
   const table = await page.locator('#tasks .table-scroll').evaluate((e) => e.scrollWidth > e.clientWidth)
   expect(table).toBe(page.viewportSize()!.width < 700)
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 6000 }) // so no list runs off the end of the page
+  // Without the Elevations before them: a part of a pixel down the page, a list's picture can be a pixel higher.
+  await page.addStyleTag({ content: '.elevation-page, .packet nav :is(li:has([href^="#elevation-"]), p) { display: none }' })
   for (const id of LISTS) await expect(page.locator(`#${id}`)).toHaveScreenshot()
 })
 

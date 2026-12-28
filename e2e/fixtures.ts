@@ -96,7 +96,7 @@ export async function saveBusyProject(request: APIRequestContext, id: string) {
       [FRIDGE]: { status: 'ordered', item: LONG_ITEM, supplier: 'Appliance Barn', price: 189999, ordered: '2027-01-20', leadTime: 30, quoteId: p.quotes[0].id, orderedFor: 'as it was' },
       'add:gone': { status: 'delivered', item: 'Farm sink', expected: '2027-01-05', delivered: '2027-01-04' },
     }
-    for (const kind of ['outlet', 'gas']) p.proposedPlan.utilityPoints.push({ id: `new-${kind}`, kind, position: { x: 1600, y: 1400 } })
+    for (const kind of ['outlet', 'gas']) p.proposedPlan.utilityPoints.push({ id: `new-${kind}`, kind, position: { x: 1600, y: 1400 }, height: 18 * 16 })
     p.permitDecisions['add:new-outlet'] = 'dismissed'
     Object.assign(p.permits[0], { number: 'B-17', applied: '2027-01-03', issued: '2027-01-10', expires: '2028-01-10', fee: 25050, changeIds: [WALL, 'add:gone'] })
     p.taskOverrides[`permit:${p.permits[0].id}/rough-in`] = { name: 'Building rough-in inspection', trade: 'building authority', phase: 'inspection', start: '2027-01-15' }
@@ -117,6 +117,14 @@ export async function saveBusyProject(request: APIRequestContext, id: string) {
 // The day on which the busy Project has things overdue and things coming up. The Overview goes by today's date, so a test
 // that shows it stops the clock here first.
 export const stopClock = (page: Page) => page.clock.setFixedTime(new Date('2027-02-05T12:00:00'))
+
+// Letter pages, in points, as the PDF lists them.
+export const PORTRAIT = [612, 792]
+export const LANDSCAPE = [792, 612]
+export async function pdfPages(page: Page) {
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
+  return [...pdf.matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/g)].map((m) => [Math.round(Number(m[1])), Math.round(Number(m[2]))])
+}
 
 // Deletes a Project a test made. The page may still be saving it, which makes the version just read stale (409), so this
 // tries again until it is gone, and fails the test if it never is.

@@ -118,7 +118,7 @@ function StartHelp() {
       <h3>Printing</h3>
       <p>
         Every Project screen has a <b>Print</b> button. It prints the page without its buttons, always in light colours, and a list <a href="#filters">as you have filtered it</a>. Choose “Save as PDF” in your browser's print window to keep
-        a copy instead. Plans print to scale: see <a href="#print-plan">printing a plan to scale</a>.
+        a copy instead. Plans and Elevations print to scale: see <a href="#print-plan">printing a plan</a> and <a href="#print-elevation">printing an Elevation</a>.
       </p>
 
       <h3>Light and dark</h3>
@@ -210,14 +210,18 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Changes, and every list from Cabinets to Budget.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan, the Changes, and every list from Cabinets to Budget.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
+      <p>
+        Each side of a Wall on the Proposed Plan with a Cabinet, Appliance, Opening or Utility Point on it has its <a href="#elevations">Elevation</a> here, a page each. A line under the Contents names those with nothing on them, such as <b>“Nothing on Kitchen B,
+        Kitchen C”</b>. Press a letter on an Elevation's key plan to open that one on the <To screen="elevations" /> page.
+      </p>
       <h3>Print it or save it</h3>
       <ol>
         <li>Press <b>Print</b>.</li>
         <li>Choose your printer, or “Save as PDF”.</li>
-        <li>Print at 100% (actual size), so the plans come out to scale.</li>
+        <li>Print at 100% (actual size), so the plans and Elevations come out to scale.</li>
       </ol>
       <Note>It holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, <a href="#print-tasks">print their Tasks</a>.</Note>
     </>

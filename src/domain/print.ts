@@ -1,6 +1,7 @@
 import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
-import { areaLabels, corners, lettering } from './lettering.ts'
+import type { Area } from './elevationLettering.ts'
+import { areaLabels, corners, lettering, textWidth } from './lettering.ts'
 import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
@@ -10,8 +11,8 @@ const SCALES = [
   { label: `1/8" = 1'-0"`, inchesPerFoot: 0.125 },
   { label: `1/16" = 1'-0"`, inchesPerFoot: 0.0625 },
 ]
-// ponytail: Letter less 1/2" margins, the drawing's share of it (the title, scale line and legend take about 1.3" above
-// it); take the paper size from the user if A4 or tabloid matter.
+// ponytail: Letter less 1/2" margins, the drawing's share of it (the title, scale line and legend, or an Elevation's key
+// plan, take about 1.3" above it); take the paper size from the user if A4 or tabloid matter.
 const PAGES = { landscape: { w: 10, h: 6 }, portrait: { w: 7.5, h: 8.5 } }
 type Orientation = keyof typeof PAGES
 const MARGIN = 0.5 // inches of paper round the plan, for the dimensions outside its Walls
@@ -76,16 +77,38 @@ export function printLayout(plan: Plan, marks?: Map<string, string>) {
   // Names may run into the margin, but not off the paper.
   const textXs = text.map((p) => p.x)
   const textYs = text.map((p) => p.y)
-  // ponytail: a plan too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.
-  const layouts = SCALES.flatMap((scale) => (['landscape', 'portrait'] as const).map((orientation: Orientation) => {
+  return largest((scale) => {
     const m = (MARGIN / scale.inchesPerFoot) * FOOT
     const x = Math.min(Math.min(...xs) - m, ...textXs)
     const y = Math.min(Math.min(...ys) - m, ...textYs)
-    const view = points.length ? { x, y, w: Math.max(Math.max(...xs) + m, ...textXs) - x, h: Math.max(Math.max(...ys) + m, ...textYs) - y } : HOME_VIEW
+    return points.length ? { x, y, w: Math.max(Math.max(...xs) + m, ...textXs) - x, h: Math.max(Math.max(...ys) + m, ...textYs) - y } : HOME_VIEW
+  })
+}
+
+// The largest scale at which what is to be drawn fits the page, whichever way that turns it. `below` is what else has to
+// fit under the drawing, in inches.
+function largest(viewAt: (scale: (typeof SCALES)[number]) => typeof HOME_VIEW, below: (orientation: Orientation) => number = () => 0) {
+  // ponytail: a drawing too big for 1/16" still prints at it and overflows the page; add smaller scales if one ever does.
+  const layouts = SCALES.flatMap((scale) => (['landscape', 'portrait'] as const).map((orientation: Orientation) => {
+    const view = viewAt(scale)
     return { view, scale, orientation, paper: { w: (view.w / FOOT) * scale.inchesPerFoot, h: (view.h / FOOT) * scale.inchesPerFoot } }
   }))
-  const fits = (l: (typeof layouts)[number]) => l.paper.w <= PAGES[l.orientation].w && l.paper.h <= PAGES[l.orientation].h
+  const fits = (l: (typeof layouts)[number]) => l.paper.w <= PAGES[l.orientation].w && l.paper.h + below(l.orientation) <= PAGES[l.orientation].h
   return layouts.find(fits) ?? layouts.findLast((l) => l.orientation === 'landscape')!
+}
+
+// An Elevation's list as it prints: `.elevation-list` in index.css, in inches.
+const LIST = { margin: 8 / 96, indent: 28 / 96, size: 11 / 96, row: 16 / 96 }
+// The scale an Elevation prints at with all that is written on it, its size on paper, and which way the page turns, as for a plan.
+export function elevationLayout({ extent, numbers }: { extent: Area; numbers: { says: string }[] }) {
+  const view = { x: extent.left, y: -extent.top, w: extent.right - extent.left, h: extent.top - extent.bottom }
+  return largest(() => view, (orientation) => {
+    if (!numbers.length) return 0
+    const column = PAGES[orientation].w / 2 - LIST.indent
+    const lines = numbers.map((n) => Math.ceil((textWidth(n.says, LIST.size) * 1.1) / column)) // a little over, as lines break between words
+    // In two columns, neither splitting an entry.
+    return LIST.margin + LIST.row * (Math.ceil(lines.reduce((a, b) => a + b, 0) / 2) + Math.max(...lines) - 1)
+  })
 }
 
 const CSS_PX_PER_INCH = 96

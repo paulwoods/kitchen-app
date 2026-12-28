@@ -1,5 +1,7 @@
-import { ElevationDrawing, KeyPlan } from './ElevationDrawing.tsx'
+import { ElevationSheet } from './ElevationDrawing.tsx'
+import { elevationLettering } from './domain/elevationLettering.ts'
 import { elevationDrawing, elevations, type Elevation } from './domain/elevations.ts'
+import { elevationLayout } from './domain/print.ts'
 import { proposedPlan, type PlanName, type ProjectDocument } from './domain/project.ts'
 import { elevationPath, Link, navigate, projectPath, SCREEN_TITLES, useSearch } from './router.ts'
 import { ScreenHeader, useToday } from './useScreen.tsx'
@@ -18,14 +20,13 @@ export function ElevationScreen({ project }: { project: ProjectDocument }) {
   const shown: Elevation | undefined = found ?? all.find((e) => wanted?.startsWith(`${e.wallId}.`)) ?? all[0]
   const today = useToday()
   const toPlan = <Link href={projectPath(project.id, which)}>{SCREEN_TITLES[which]}</Link>
-  const note = shown && elevationDrawing(plan, shown).note
   const spaces = [...new Set(all.map((e) => e.spaceId))]
   const options = (some: Elevation[]) => some.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)
 
   return (
     <div className="editor">
       <ScreenHeader project={project} screen="elevations" printTitle="The Elevation you see" />
-      <style>{'@page { size: letter landscape }'}</style>
+      {shown && <style>{`@page { size: letter ${elevationLayout(elevationLettering(elevationDrawing(plan, shown))).orientation} }`}</style>}
       <main className="elevations">
         <div className="filters">
           <label>
@@ -52,13 +53,7 @@ export function ElevationScreen({ project }: { project: ProjectDocument }) {
         {!shown ? <p>There are no Elevations to show yet: draw the Walls of your kitchen on the {toPlan} first.</p> : (
           <>
             {wanted && !found && <p role="status">The Elevation you asked for is not on the {SCREEN_TITLES[which]}. This is {shown.name}.</p>}
-            <h2>{shown.name}</h2>
-            <p>{SCREEN_TITLES[which]}, {today.toLocaleDateString('en-US', { dateStyle: 'long' })}</p>
-            {note && <p className="hint">{note}. Measure it on the {toPlan}.</p>}
-            <div className="elevation-sheet">
-              <ElevationDrawing plan={plan} elevation={shown} />
-              <KeyPlan plan={plan} all={all} shown={shown} hrefOf={(e) => elevationPath(project.id, which, e.id)} />
-            </div>
+            <ElevationSheet project={project} which={which} elevation={shown} today={today} />
           </>
         )}
       </main>

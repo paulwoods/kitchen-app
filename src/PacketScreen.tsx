@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
+import { elevations, hasSomethingOn } from './domain/elevations.ts'
 import { printLayout } from './domain/print.ts'
-import type { ProjectDocument } from './domain/project.ts'
+import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
+import { ElevationSheet } from './ElevationDrawing.tsx'
 import { BudgetList, CabinetList, PermitList, PurchaseList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
@@ -15,7 +17,6 @@ const LISTS = [
   { id: 'budget', List: BudgetList },
 ] as const
 const titles = (screens: Screen[]) => screens.map((id) => ({ id, title: SCREEN_TITLES[id] }))
-const CONTENTS = [...titles(PLANS), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
 
 // The Project Packet: the whole Project as it stands, only to read, on screen or printed.
 export function PacketScreen({ project }: { project: ProjectDocument }) {
@@ -26,6 +27,10 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const today = useToday()
   const all = tasks(project)
   const { total } = budget(project)
+  const plan = proposedPlan(project)
+  const drawn = elevations(plan)
+  const [shown, bare] = [drawn.filter((e) => hasSomethingOn(plan, e)), drawn.filter((e) => !hasSomethingOn(plan, e))]
+  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
   const figures = [
     ['Changes', changes(project).length],
     ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
@@ -49,11 +54,13 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
           <nav aria-label="Contents">
             <h3>Contents</h3>
             <ol>
-              {CONTENTS.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
+              {contents.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
             </ol>
+            {bare.length > 0 && <p>Nothing on {bare.map((e) => e.name).join(', ')}</p>}
           </nav>
         </section>
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
+        {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} today={today} />)}
         <div id="changes"><ChangeList project={project} /></div>
         {LISTS.map(({ id, List }) => <List key={id} project={project} />)}
       </main>

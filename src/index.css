@@ -462,11 +462,12 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 
 /* An Elevation: a line drawing in the plans' colours, beside a small plan that shows which Wall it is of. */
 .elevations { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
-.elevations h2 { font-size: 16px; margin: 8px 0 0; }
-.elevations p { margin: 2px 0 8px; }
+.elevation-page h2 { font-size: 16px; margin: 8px 0 0; }
+:is(.elevations, .elevation-page) p { margin: 2px 0 8px; }
 .elevation-sheet { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
 .elevation-view { overflow-x: auto; }
-.elevation { display: block; width: 100%; max-height: 70vh; background: var(--sheet); }
+.elevation { display: block; background: var(--sheet); }
+@media screen { .elevation { width: 100%; height: auto; max-height: 70vh; } }
 .elevation :is(rect, path) { fill: none; stroke: var(--plan-stroke); stroke-width: 8; }
 .elevation .cabinet > rect { fill: var(--plan-cabinet-fill); }
 .elevation .cabinet :is(rect, path) { stroke: var(--plan-cabinet); }
@@ -502,7 +503,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .packet nav a { display: inline-block; padding: 4px 0; }
 .packet .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; }
 .packet .changes { border: 0; margin: 0; padding: 0; }
-@media screen { .packet .scale { display: none; } }
+@media screen and (min-width: 701px) { .packet .elevation-sheet { grid-template-columns: minmax(0, 1fr) 180px; } } /* so that the usual Wall needs no scrolling */
+@media screen { :is(.packet, .elevations) .scale { display: none; } }
 .packet .list-page h3 { font-size: 16px; margin: 20px 0 4px; }
 .packet .permit h4 { font-size: 14px; margin: 6px 0; }
 .packet .permit .table-scroll { margin-bottom: 8px; }
@@ -578,7 +580,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
    turns the page); other pages print whichever way the print dialog says. */
 .scale { margin: 0 0 8px; }
 @page { margin: 0.5in; }
-/* The Project Packet's plans, each turned its own way; a change of page name starts a new page. */
+/* The Project Packet's plans and Elevations, each turned its own way; a change of page name starts a new page. */
 @page landscape { size: letter landscape; }
 @page portrait { size: letter portrait; }
 @media print {
@@ -617,11 +619,19 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .workspace aside > :not(.changes) { display: none; }
   .tasks { overflow: visible; padding: 0; }
   .elevations { overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; }
-  .elevation-sheet { grid-template-columns: minmax(0, 1fr) 2in; }
+  .elevations [role='status'] { display: none; }
+  /* An Elevation's drawing has the page's whole width, for the largest scale: its key plan goes beside its name. print.ts goes by these sizes. */
+  .elevation-page { display: grid; grid-template: auto auto auto 1fr auto / minmax(0, 1fr) 2.4in; column-gap: 0.2in; }
+  .elevation-page > :is(h2, p) { grid-column: 1; margin: 0 0 4px; }
+  .elevation-page > p { font-size: 12px; }
+  .elevation-sheet { display: contents; }
+  .elevation-page .key-plan { grid-area: 1 / 2 / span 4; height: 1.2in; }
+  .elevation-sheet > :not(.key-plan) { grid-area: 5 / 1 / auto / span 2; margin-top: 4px; }
+  .elevation-page .unmeasured { display: block !important; } /* but not how to put it right */
   .elevation-view { overflow: visible; }
-  .elevation { min-width: 0 !important; max-height: 6in; }
-  .elevation-view:has(+ .elevation-list) .elevation { max-height: 5in; } /* so its list fits on the page too */
-  .elevation-list { columns: 2; font-size: 11px; margin-bottom: 0; }
+  .elevation { min-width: 0 !important; }
+  .elevation-list { columns: 2; column-gap: 28px; font-size: 11px; line-height: 16px; margin-bottom: 0; }
+  .elevation-list li { break-inside: avoid; }
   .model { display: block; padding: 0; background: none; border: 0; box-shadow: none; }
   .model-view { height: 6.5in; margin-top: 8px; } /* with the Project's name above, a letter page on its side */
   .model-view canvas { background: none; object-fit: contain; }
@@ -638,7 +648,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .help :is(li, tr, .help-note) { break-inside: avoid; }
   .help-note { background: none; border-left: 2px solid var(--rule); border-radius: 0; }
   .packet > * { max-width: none; margin: 0; }
-  .packet :is(.plan-page, .list-page) { break-before: page; }
+  .packet :is(.plan-page, .elevation-page, .list-page) { break-before: page; }
   .cabinet-lines input:not([type='checkbox']) { min-width: 0 !important; } /* narrower than on screen, to fit the paper */
   /* Small and tight, so that two Cabinet Lines beside a readable Notes column still fit a letter page. */
   .cabinet-lines.quiet { font-size: 11px; }
@@ -658,7 +668,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet .quotes td { min-width: 0; } /* however many Quotes there are, side by side on the page */
   .packet :is(td, th[scope="row"]) { overflow-wrap: anywhere; }
   .packet :is(h3, h4, tr:has(.group)) { break-after: avoid; }
-  .packet .plan-page h2 { font-size: 16px; line-height: 1.1; margin: 0; } /* as tall as the title of a plan printed alone, so as much fits */
+  .packet :is(.plan-page, .elevation-page) h2 { font-size: 16px; line-height: 1.1; margin: 0; } /* as tall as the title of a plan printed alone, so as much fits */
   .packet .landscape { page: landscape; }
   .packet .portrait { page: portrait; }
 }
