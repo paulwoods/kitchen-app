@@ -1,90 +1,117 @@
 import type { ReactNode } from 'react'
 import { elevationDrawing, type DrawnCabinet, type DrawnRow, type Elevation } from './domain/elevations.ts'
+import { elevationLettering, MARK, type Area, type DimensionLine } from './domain/elevationLettering.ts'
 import { INCH } from './domain/length.ts'
-import { SIZE, textWidth } from './domain/lettering.ts'
+import { SIZE } from './domain/lettering.ts'
 import { BOXES, frame, isCasework, UTILITIES, wallPoint, wallEnd, type Plan } from './domain/project.ts'
 import { UtilityMark } from './PlanDrawing.tsx'
 import { Link } from './router.ts'
 
-const MARGIN = 6 * INCH // of floor and air round the Wall
 const LEAST_SCALE = 1 / 6 // screen pixels to a plan unit, so that names stay readable: a window too narrow for it scrolls the drawing
-const MARK = 3 * INCH // the radius of a Utility Point's mark: smaller than on a plan, as more of them stand close together
+const FLOOR = 6 * INCH // how far the floor's line runs on past the Wall
+const TICK = 1.5 * INCH // half the length of a tick on a line of dimensions
 
-// One Elevation as a line drawing, its floor at the bottom: nothing on it can be selected.
+// One Elevation as a line drawing with its dimensions, its floor at the bottom, and what its numbers stand for below: nothing on it can be selected.
 export function ElevationDrawing({ plan, elevation }: { plan: Plan; elevation: Elevation }) {
-  const { width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = elevationDrawing(plan, elevation)
-  const items = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings]
-  const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, right: u.at + MARK, bottom: u.height - MARK, top: u.height + MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
-  const all: Area[] = [...items, ...corners, ...marks]
-  const [left, right] = [Math.min(0, ...all.map((i) => i.left)) - MARGIN, Math.max(width, ...all.map((i) => i.right)) + MARGIN]
-  const [low, high] = [Math.min(0, ...all.map((i) => i.bottom)) - MARGIN, Math.max(height, ...all.map((i) => i.top)) + MARGIN]
-  const shows = [...items, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))].sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
+  const drawing = elevationDrawing(plan, elevation)
+  const { width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
+  const { names, labels, numbers, above, below, total, heights, reach, extent } = elevationLettering(drawing)
+  const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, bottom: u.height - MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
+  const shows = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))]
+    .sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
+  const nameOf = (item: { id: string }) => names.filter((n) => n.id === item.id).map((n) => <Lettering key="name" of={n} turned={n.turned} scale={n.scale}>{n.text}</Lettering>)
   return (
-    <div className="elevation-view">
-      <svg
-        role="img" aria-label={`${elevation.name}: ${shows.length ? shows.join(', ') : 'nothing on it'}`} className="elevation"
-        viewBox={`${left} ${-high} ${right - left} ${high - low}`} style={{ minWidth: (right - left) * LEAST_SCALE }}
-      >
-        <rect x={0} y={-height} width={width} height={height} className="wall-face" />
-        {openings.map((o) => (
-          <g key={o.id} className={`opening ${o.kind}`}>
-            <Outline of={o} />
-            {o.kind === 'window' && <Outline of={{ left: o.left + INCH * 2, right: o.right - INCH * 2, bottom: o.bottom + INCH * 2, top: o.top - INCH * 2 }} />}
-            {o.leaves === 2 && <path d={`M ${(o.left + o.right) / 2} ${-o.bottom} V ${-o.top}`} />}
-            <Name of={o} room={o}>{o.name}</Name>
+    <div>
+      <div className="elevation-view">
+        <svg
+          role="img" aria-label={`${elevation.name}: ${shows.length ? shows.join(', ') : 'nothing on it'}`} className="elevation"
+          viewBox={`${extent.left} ${-extent.top} ${extent.right - extent.left} ${extent.top - extent.bottom}`} style={{ minWidth: (extent.right - extent.left) * LEAST_SCALE }}
+        >
+          <rect x={0} y={-height} width={width} height={height} className="wall-face" />
+          {openings.map((o) => (
+            <g key={o.id} className={`opening ${o.kind}`}>
+              <Outline of={o} />
+              {o.kind === 'window' && <Outline of={{ left: o.left + INCH * 2, right: o.right - INCH * 2, bottom: o.bottom + INCH * 2, top: o.top - INCH * 2 }} />}
+              {o.leaves === 2 && <path d={`M ${(o.left + o.right) / 2} ${-o.bottom} V ${-o.top}`} />}
+              {nameOf(o)}
+            </g>
+          ))}
+          {corners.map((c) => <g key={c.id} className="corner"><Outline of={c} /></g>)}
+          {cabinets.map((c) => <CabinetFront key={c.id} c={c}>{nameOf(c)}</CabinetFront>)}
+          {endPanels.map((c) => <g key={c.id} className="cabinet end-panel"><Outline of={c} /></g>)}
+          {appliances.map((a) => <g key={a.id} className="appliance"><Outline of={a} />{nameOf(a)}</g>)}
+          {countertops.map((t, i) => <g key={`${t.id}${i}`} className="countertop"><Outline of={t} /></g>)}
+          {inCounter.map((b) => <g key={b.id} className={b.kind === 'cooktop' ? 'appliance' : 'fixture'}><Outline of={b} />{nameOf(b)}</g>)}
+          {moldings.map((m) => <g key={m.id} className="cabinet"><Outline of={m} /></g>)}
+          <path d={`M ${reach.left - FLOOR / 2} 0 H ${reach.right + FLOOR / 2}`} className="floor-line" />
+          {marks.map((u) => (
+            <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`}>
+              <title>{u.name}</title>
+              <UtilityMark kind={u.kind} x={u.at} y={-u.height} r={MARK} />
+            </g>
+          ))}
+          {labels.map((l) => (
+            <g key={l.id} className="locates">
+              {l.lines.map((text, i) => {
+                const each = (l.top - l.bottom) / l.lines.length
+                return <Lettering key={i} of={{ ...l, top: l.top - i * each, bottom: l.top - (i + 1) * each }}>{i ? text : `${text} `}</Lettering>
+              })}
+            </g>
+          ))}
+          {numbers.map((n) => <g key={n.id} className="locates number"><Lettering of={n}>{n.text}</Lettering></g>)}
+          <Widths line={above} name="above" />
+          <Widths line={below} name="below" />
+          <Widths line={total} name="total" />
+          <g className="dimensions heights">
+            <path d={`M ${heights.at} 0 V ${-Math.max(...heights.ticks)}`} />
+            <path d={`M ${heights.at - TICK} 0 H ${heights.at + TICK}`} />
+            {heights.figures.map((f) => (
+              <g key={f.text}>
+                <path d={`M ${heights.at + TICK} ${-f.of} H ${heights.at} L ${f.right + TICK / 2} ${-(f.bottom + f.top) / 2}`} />
+                <Lettering of={f}>{f.text}</Lettering>
+              </g>
+            ))}
           </g>
-        ))}
-        {corners.map((c) => <g key={c.id} className="corner"><Outline of={c} /></g>)}
-        {cabinets.map((c) => <CabinetFront key={c.id} c={c} over={[...appliances, ...countertops, ...inCounter, ...marks]} />)}
-        {endPanels.map((c) => <g key={c.id} className="cabinet end-panel"><Outline of={c} /></g>)}
-        {appliances.map((a) => (
-          <g key={a.id} className="appliance">
-            <Outline of={a} />
-            <Name of={a} room={clearest(a, [a], [...inCounter, ...marks])}>{a.name}</Name>
-          </g>
-        ))}
-        {countertops.map((t, i) => <g key={`${t.id}${i}`} className="countertop"><Outline of={t} /></g>)}
-        {inCounter.map((b) => (
-          <g key={b.id} className={b.kind === 'cooktop' ? 'appliance' : 'fixture'}>
-            <Outline of={b} />
-            {b.kind === 'faucet'
-              ? <text x={(b.left + b.right) / 2} y={-b.top - SIZE / 3} className="lettering">{b.name}</text> // too narrow to have its name in it
-              : <Name of={b} room={b}>{b.name}</Name>}
-          </g>
-        ))}
-        {moldings.map((m) => <g key={m.id} className="cabinet"><Outline of={m} /></g>)}
-        <path d={`M ${left} 0 H ${right}`} className="floor-line" />
-        {marks.map((u) => (
-          <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`}>
-            <title>{u.name}</title>
-            <UtilityMark kind={u.kind} x={u.at} y={-u.height} r={MARK} />
-          </g>
-        ))}
-      </svg>
+        </svg>
+      </div>
+      {numbers.length > 0 && <ol className="elevation-list" aria-label="Numbers on the drawing">{numbers.map((n) => <li key={n.id}>{n.says}</li>)}</ol>}
     </div>
   )
 }
 
-type Area = { left: number; right: number; bottom: number; top: number }
+// A row of widths: a tick at each break, and a line out to a figure that had to move off its own.
+const Widths = ({ line: { at, ticks, figures }, name }: { line: DimensionLine; name: string }) => ticks.length > 0 && (
+  <g className={`dimensions ${name}`}>
+    <path d={`M ${ticks[0]} ${-at} H ${ticks.at(-1)}`} />
+    {ticks.map((t) => <path key={t} d={`M ${t} ${-at - TICK} V ${-at + TICK}`} />)}
+    {figures.map((f) => {
+      const near = f.bottom > at ? f.bottom : f.top
+      return (
+        <g key={f.of}>
+          {Math.abs(near - at) > SIZE && <path d={`M ${f.of} ${-at} L ${(f.left + f.right) / 2} ${-near}`} />}
+          <Lettering of={f}>{f.text}</Lettering>
+        </g>
+      )
+    })}
+  </g>
+)
+
 const Outline = ({ of: { left, right, bottom, top } }: { of: Area }) => <rect x={left} y={-top} width={Math.max(0, right - left)} height={Math.max(0, top - bottom)} />
 
-// The tallest stretch of any of the `rows` of something that is clear of what is drawn `over` it: where its name goes. With
-// none high enough for a name, the tallest row.
-function clearest(of: Area, rows: Pick<Area, 'bottom' | 'top'>[], over: Area[]): Area {
-  const high = (a: Pick<Area, 'bottom' | 'top'>) => a.top - a.bottom
-  const tallest = (areas: typeof rows) => areas.reduce<Area>((a, b) => (high(b) > high(a) ? { ...of, bottom: b.bottom, top: b.top } : a), { ...of, top: of.bottom })
-  const cover = over.filter((o) => o.left < of.right && o.right > of.left)
-  const clear = tallest(cover.reduce((parts, o) => parts.flatMap((p) => (o.top <= p.bottom || o.bottom >= p.top ? [p] : [{ ...p, top: Math.min(p.top, o.bottom) }, { ...p, bottom: Math.max(p.bottom, o.top) }])), rows))
-  return high(clear) >= SIZE ? clear : tallest(rows)
-}
+// A line of lettering in the middle of the room it has.
+const Lettering = ({ of, turned, scale = 1, children }: { of: Area; turned?: boolean; scale?: number; children: string }) => (
+  <text transform={`translate(${(of.left + of.right) / 2} ${-(of.top + of.bottom) / 2})${turned ? ' rotate(-90)' : ''} scale(${scale})`} dominantBaseline="central" className="lettering">
+    {children}
+  </text>
+)
 
-function CabinetFront({ c, over }: { c: DrawnCabinet; over: Area[] }) {
+function CabinetFront({ c, children }: { c: DrawnCabinet; children: ReactNode }) {
   return (
     <g className="cabinet">
       <Outline of={c} />
       {c.kick > 0 && <path d={`M ${c.left} ${-(c.bottom + c.kick)} H ${c.right}`} />}
       {c.rows.map((r, i) => <Row key={i} r={r} c={c} />)}
-      <Name of={c} room={clearest(c, c.rows.length ? c.rows : [c], over)}>{c.name}</Name>
+      {children}
     </g>
   )
 }
@@ -108,19 +135,6 @@ function Row({ r, c }: { r: DrawnRow; c: Area }) {
         )
       })}
     </g>
-  )
-}
-
-// A name in the middle of a part of what it names: level if it fits across, else upright, and smaller if neither way has room.
-function Name({ of, room, children }: { of: Area; room: Area; children: string }) {
-  const long = textWidth(children, SIZE) * 1.1
-  const [across, up] = [of.right - of.left, room.top - room.bottom]
-  const turned = long > across && up > across
-  const scale = Math.min(1, (turned ? up : across) / long, (turned ? across : up) / SIZE)
-  return (
-    <text transform={`translate(${(of.left + of.right) / 2} ${-(room.top + room.bottom) / 2})${turned ? ' rotate(-90)' : ''} scale(${scale})`} dominantBaseline="central" className="lettering">
-      {children}
-    </text>
   )
 }
 

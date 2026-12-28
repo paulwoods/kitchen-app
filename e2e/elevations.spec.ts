@@ -86,6 +86,34 @@ test('an Elevation shows what is over its Cabinets, dashes what they hide, and o
   await expect(drawing(page).locator('.corner')).toHaveCount(1)
 })
 
+test('an Elevation has its widths, heights, and where its Utility Points are, in a list where they crowd', async ({ page, projectId, request }) => {
+  const row = (name: string) => drawing(page).locator(`.dimensions.${name} text`)
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=${SOUTH}.r0`)
+  await expect(row('above')).toHaveText(['43 3/4"', '24"', '30"', '48"', '24"', '6"', '30"', '29 3/4"'])
+  await expect(row('below')).toHaveText(['43 3/4"', '24"', '30"', '24"', '24"', '24"', '38"', '24"', '3 3/4"'])
+  await expect(row('total')).toHaveText(['235 1/2"'])
+  await expect(row('heights')).toHaveText(['20"', '34"', '54"', '66"', '70"', '83"', '84"', 'not measured'])
+  await expect(page.locator('.elevation-list')).toHaveCount(0)
+
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    p.spaces[0].ceilingHeight = 100 * 16
+    const u = (id: string, kind: 'outlet' | 'drain' | 'water-supply', x: number, height: number) => ({ id, kind, position: { x, y: 3210 }, height: height * 16 })
+    p.utilityPoints.push(u('outlet', 'outlet', 4400, 44), u('drain', 'drain', 3072, 18), u('hot', 'water-supply', 2976, 20), u('cold', 'water-supply', 3168, 20))
+  })
+  await page.reload()
+  await expect(row('heights').last()).toHaveText('100"')
+  await expect(drawing(page).locator('.locates:not(.number)')).toHaveText([/^Outlet \d+( \d+\/\d+)?" from left, 44" up$/])
+  await expect(drawing(page).locator('.number')).toHaveText(['1', '2', '3'])
+  await expect(page.locator('.elevation-list li')).toHaveText([/^Water supply .* 20" up$/, /^Drain .* 18" up$/, /^Water supply .* 20" up$/])
+  // Nothing written on it runs into anything else written on it, as the browser draws it.
+  const clashes = await drawing(page).evaluate((svg) => {
+    const all = [...svg.querySelectorAll('text')].map((t) => ({ says: t.textContent, box: t.getBoundingClientRect() }))
+    const inside = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > (a.height + b.height) / 8 // a line's box is higher than its letters
+    return all.flatMap((a, i) => all.slice(i + 1).filter((b) => inside(a.box, b.box)).map((b) => `${a.says} / ${b.says}`))
+  })
+  expect(clashes).toEqual([])
+})
+
 test('the height comes from the Ceiling Height, and a note says when none is measured', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'elevations'))
   await expect(page.getByText("Ceiling Height not measured: Walls drawn 8' high")).toBeVisible()

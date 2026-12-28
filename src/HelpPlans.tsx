@@ -578,9 +578,22 @@ export const ElevationsHelp = () => (
       </li>
       <li>A Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
     </ul>
+
+    <h3>Read the dimensions</h3>
+    <ul>
+      <li>Two rows of widths run from one end of the Wall to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
+      <li>Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom. A row with nothing in it is left out.</li>
+      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings and Countertops.</li>
+      <li>
+        Up the left side are heights off the floor, each written once: the top of a Countertop, the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods, the tops of Tall Cabinets, other Appliances, moldings, doors and windows, window sills, and the top of
+        the Wall. End Panels count with the Cabinets they are for.
+      </li>
+      <li>Each Utility Point, sink and cooktop says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or cooktop is its bottom.</li>
+      <li>Where those would run into each other, as a drain and two water supplies under a sink do, each has a number on the drawing instead, and the list below says where each number is.</li>
+    </ul>
     <p>
       The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a
-      guess, and is not saved. Type the Ceiling Height of the Space on the plan to put it right.
+      guess, and is not saved, so the top of the Wall says <b>“not measured”</b> in place of a figure. Type the Ceiling Height of the Space on the plan to put it right.
     </p>
     <p>On a phone the drawing can be wider than the screen: swipe it sideways to see the rest. Press <b>Print</b> for the Elevation on screen, on one page on its side. It is not to scale.</p>
   </>

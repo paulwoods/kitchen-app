@@ -479,6 +479,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .elevation .behind circle { stroke-dasharray: 32 20; }
 .elevation .opening rect { fill: var(--sheet); }
 .elevation .floor-line { stroke-width: 24; }
+.elevation .dimensions path { stroke: var(--plan-dim); stroke-width: 4; }
+.elevation .number text { font-weight: 700; }
+.elevation-list { margin: 8px 0; padding-left: 28px; }
+.elevation-list li::marker { font-weight: 700; }
 .key-plan { display: block; width: 100%; max-height: 320px; background: var(--sheet); border: 1px solid var(--rule); }
 .key-plan text { text-anchor: middle; fill: var(--plan-label); font-weight: 600; pointer-events: none; }
 .key-plan polygon { fill: transparent; }
@@ -616,6 +620,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .elevation-sheet { grid-template-columns: minmax(0, 1fr) 2in; }
   .elevation-view { overflow: visible; }
   .elevation { min-width: 0 !important; max-height: 6in; }
+  .elevation-view:has(+ .elevation-list) .elevation { max-height: 5in; } /* so its list fits on the page too */
+  .elevation-list { columns: 2; font-size: 11px; margin-bottom: 0; }
   .model { display: block; padding: 0; background: none; border: 0; box-shadow: none; }
   .model-view { height: 6.5in; margin-top: 8px; } /* with the Project's name above, a letter page on its side */
   .model-view canvas { background: none; object-fit: contain; }

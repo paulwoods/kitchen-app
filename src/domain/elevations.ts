@@ -180,14 +180,14 @@ function reaches(w: Wall, side: 1 | -1, points: Point[], depth: number, least: n
 // Where something is on an Elevation: from its left end, and off the floor.
 type Placed = { id: string; name: string; left: number; right: number; bottom: number; top: number }
 export type DrawnRow = Pick<FrontRow, 'kind' | 'glass'> & { bottom: number; top: number; doors: { hinge: 'left' | 'right'; left: number; right: number }[] }
-export type DrawnCabinet = Placed & { kick: number; rows: DrawnRow[] } // kick: how high its toe kick is, if it has any
+export type DrawnCabinet = Placed & { kind: BoxKind; kick: number; rows: DrawnRow[] } // kick: how high its toe kick is, if it has any
 export type ElevationDrawing = {
   width: number
   height: number
   note?: string
   openings: (Placed & { kind: OpeningKind; leaves: number })[]
   cabinets: DrawnCabinet[] // boxes of casework, the nearer after the farther
-  endPanels: Placed[]
+  endPanels: (Placed & { kind: BoxKind })[]
   appliances: Placed[]
   inCounter: (Placed & { kind: BoxKind })[] // sinks, faucets and cooktops
   countertops: Placed[] // one that goes round something has a part on either side of it
@@ -288,9 +288,9 @@ export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevati
           : []
         return { ...row, doors }
       }).filter((r) => r.top - r.bottom >= INCH / 2) // or nothing of it shows above the toe kick
-      return { id: c.id, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
+      return { id: c.id, kind: c.kind, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
     }),
-    endPanels: hung.filter((c) => isEndPanel(c.kind)).map(placed),
+    endPanels: hung.filter((c) => isEndPanel(c.kind)).map((c) => ({ ...placed(c), kind: c.kind })),
     appliances: appliances.map(placed),
     inCounter: [...inCounter].map((b) => ({ ...placed(b), kind: b.kind })),
     countertops, moldings, corners: corners.map(placed), utilityPoints,
