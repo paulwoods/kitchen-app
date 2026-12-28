@@ -45,3 +45,4 @@ Stop:
 - Default rule: printed and downloaded output (PDF, PNG, print) follows the on-screen settings (font size, legend, label toggles) unless I say otherwise.
 - Record settled terminology in the glossary file.
 - If a session may end mid-design, write the decisions so far into the issue or a notes file.
+- When done grilling, default to writing the design up as GitHub issues. Don't build it, or offer to, unless I ask.
