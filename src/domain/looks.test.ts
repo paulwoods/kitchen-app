@@ -34,6 +34,16 @@ describe('the color of a Finish or material', () => {
     expect(look('White quartz')).toBe(look('white'))
   })
 
+  it('is light wood for "Natural", unless a more specific word is there', () => {
+    for (const words of ['Natural', 'natural', 'NATURAL', 'Natural finish']) expect(look(words)).toBe('#d6b88c')
+    expect(look('Natural oak')).toBe(look('oak'))
+    expect(look('Natural walnut')).toBe(look('walnut'))
+    expect(look('Natural white')).toBe(look('white'))
+    expect(look('Natural stone, granite')).toBe(look('granite'))
+    expect(look('Natural stone')).toBe('standard')
+    expect(look('Naturally')).toBe('standard')
+  })
+
   it('is the standard one when blank or unknown, and for a word that only holds another', () => {
     for (const words of [undefined, '', '  ', 'Haven Harbor', 'blackberry', 'soaked']) expect(look(words)).toBe('standard')
     expect(lookColor(undefined, STANDARD.cabinet)).toBe(STANDARD.cabinet)

@@ -735,7 +735,7 @@ export const ModelHelp = () => (
     </p>
     <p>
       Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
-      granite: “Painted navy blue” is navy. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
+      granite: “Painted navy blue” is navy, and “Natural” with no other known word is light wood. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
     </p>
 
     <p>

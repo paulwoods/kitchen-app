@@ -24,6 +24,8 @@ const METALS_AND_STONE: Looks = [
   ['quartz', '#e6e3dc'], ['quartzite', '#d9d3c8'], ['marble', '#eeeef0'], ['granite', '#85807b'], ['soapstone', '#4f5657'], ['slate', '#5b6168'], ['travertine|limestone', '#d5c6aa'],
   ['concrete', '#a8a7a3'], ['terracotta', '#b8694a'], ['tile|porcelain|ceramic', '#d8d5cf'],
 ]
+// Looked for after all of the others, whatever the order of those, so that any of them wins.
+const NATURAL: Looks = [['natural(?! stone)', '#d6b88c']] // light wood, a little paler than oak
 
 const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(`\\b(${words})\\b`, 'i').test(text))?.[1]
 
@@ -31,7 +33,7 @@ const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(
 export function lookColor(text: string | undefined, standard: string): string {
   if (!text) return standard
   const order = /\b(paint|lacquer|enamel)/i.test(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]
-  return order.reduce<string | undefined>((found, looks) => found ?? find(looks, text), undefined) ?? standard
+  return [...order, NATURAL].reduce<string | undefined>((found, looks) => found ?? find(looks, text), undefined) ?? standard
 }
 
 // Whether a color, as "#rrggbb", is too dark for dark details to show on.

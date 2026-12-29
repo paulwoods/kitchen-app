@@ -87,7 +87,7 @@ it('explains Elevations: how to choose one, their letters, their dimensions, and
 })
 
 it('explains how to look round the 3D Model, and what it goes by', () => {
-  for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', 'one page on its side', 'click it again to close it', 'A pair of doors opens one door at a time', 'its name and size', 'open doors included', 'Lights', 'Hide walls', 'not water, drains or gas', 'a pair of doors over its freezer drawer', 'Moldings follow their whole line']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
+  for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', '“Natural” with no other known word is light wood', 'one page on its side', 'click it again to close it', 'A pair of doors opens one door at a time', 'its name and size', 'open doors included', 'Lights', 'Hide walls', 'not water, drains or gas', 'a pair of doors over its freezer drawer', 'Moldings follow their whole line']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
 })
 
 it('explains moldings and stock lengths', () => {
