@@ -102,7 +102,7 @@ describe('End Panels', () => {
 
     const line = setSku(addCabinetLine(doc, { id: 'l', company: 'Acme', style: 'Oak' }), 'l', 'add:base-end-panel', 'BEP')
     expect(setLinePrice(line, 'l', 'add:base-end-panel', { list: 5000 }).cabinetLines![0].prices).toEqual({ BEP: { list: 5000 } })
-    const back = importProject(exportProject(doc))
+    const back = importProject(exportProject(doc)).project
     expect(back.proposedPlan!.cabinets).toEqual(doc.proposedPlan!.cabinets)
     expect(changes(back)).toEqual(changes(doc))
   })
@@ -191,7 +191,7 @@ describe('An End Panel at the end of a run', () => {
 
   it('is still there after an export and import, and a Correction elsewhere', () => {
     const doc = editPlan(editPlan(createProject('p', 'k'), 'existing', () => outside(161)), 'proposed', (p) => setBoxSize(p, 'a', { height: 80 * INCH }))
-    expect(importProject(exportProject(doc))).toMatchObject({ existingPlan: { cabinets: doc.existingPlan.cabinets }, proposedPlan: { cabinets: doc.proposedPlan!.cabinets } })
+    expect(importProject(exportProject(doc)).project).toMatchObject({ existingPlan: { cabinets: doc.existingPlan.cabinets }, proposedPlan: { cabinets: doc.proposedPlan!.cabinets } })
     const corrected = editPlan(doc, 'existing', (p) => placeElement(p, 'new', 'base-cabinet', at(80, 20)))
     expect(ends(corrected.proposedPlan!, 'e')).toEqual([160, 160.75])
   })

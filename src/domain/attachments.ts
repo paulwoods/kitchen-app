@@ -1,8 +1,9 @@
 // A photo or PDF kept with something in the Project, but not in its Project document (ADR-0006). `record` names what it is
-// attached to (see `attachmentRecords`), `type` is its media type and `added` the moment it was added, in ISO form.
-export type Attachment = { id: string; record: string; name: string; type: string; added: string }
+// attached to (see `attachmentRecords`), `type` is its media type, `added` the moment it was added, in ISO form, and `size` its bytes.
+export type Attachment = { id: string; record: string; name: string; type: string; added: string; size: number }
 
 export const ATTACHMENT_LIMIT = 10_000_000 // bytes
+export const megabytes = (bytes: number) => `${(Math.ceil(bytes / 100_000) / 10).toFixed(1)} MB`
 export const PDF = 'application/pdf'
 
 // The media type of a file by its own first bytes, whatever it says it is; `undefined` for one that isn't accepted.

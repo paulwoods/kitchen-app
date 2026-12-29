@@ -94,6 +94,6 @@ describe("a Cabinet's Notes", () => {
 
   it('survive an export and import', () => {
     const noted = editPlan(existing, 'proposed', note('soft-close hinges\nfiller strip'))
-    expect(importProject(exportProject(noted))).toEqual(noted)
+    expect(importProject(exportProject(noted)).project).toEqual(noted)
   })
 })

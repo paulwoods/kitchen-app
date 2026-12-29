@@ -430,14 +430,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .attachments { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .attachments::backdrop { background: var(--backdrop); }
 .attachments > div { padding: 12px 16px 16px; }
-.attachments h2 { font-size: 16px; margin: 0; }
+.attachments h2 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
 .attachments p { margin: 4px 0; overflow-wrap: anywhere; }
 .attachments ul { margin: 12px 0; padding: 0; list-style: none; }
 .attachments li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
 .attachments li:hover input { border-color: var(--rule); }
 .attachments li small { padding: 0 7px; color: var(--ink-soft); }
 .attachments .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.attachments .choices > button { margin-left: auto; }
+.attachments .choices > button:last-child { margin-left: auto; }
 @media not (pointer: coarse) { .import.camera { display: none; } } /* a phone or tablet has one */
 @media (max-width: 700px) { .attachments .deletes { grid-column: 2; } }
 .thumbnail { display: flex; align-items: center; justify-content: center; width: 64px; height: 48px; border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow: hidden; background: var(--pad); font-weight: 700; text-decoration: none; }
@@ -502,6 +502,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .import:hover { background: var(--surface-hover); border-color: var(--ink-soft); }
 .import:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .import input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.import:has(:disabled) { color: var(--ink-muted); pointer-events: none; }
 .table-scroll { overflow-x: auto; }
 /* A Project's name is a link to it, and a field in the link's place while it is renamed. */
 .project-table th[scope='row'], .project-table th[scope='row'] input { font-weight: 600; font-variant-numeric: normal; }

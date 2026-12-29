@@ -154,7 +154,7 @@ describe('a set Front', () => {
 
   it('survives an export and import, and a damaged one is refused', () => {
     const doc = { ...existing, existingPlan: set }
-    expect(importProject(exportProject(doc))).toEqual(doc)
+    expect(importProject(exportProject(doc)).project).toEqual(doc)
     for (const front of [[], 'doors', [{ kind: 'flap' }], [{ kind: 'drawer' }, { kind: 'door' }], [{ kind: 'drawer', height: -1 }, { kind: 'door' }], [{ kind: 'door', hinge: 'up' }], [{ kind: 'door', height: 96 }]])
       expect(() => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), front }] } })), JSON.stringify(front)).toThrow('damaged')
   })

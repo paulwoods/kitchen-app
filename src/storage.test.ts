@@ -77,6 +77,19 @@ describe('the save queue', () => {
     expect(calls[4].body).not.toHaveProperty('copyOf')
   })
 
+  it('counts the id of a Project as taken until its delete reaches the server', async () => {
+    expect(storage.isTaken('p1')).toBe(false)
+    storage.saveProject(p)
+    expect(storage.isTaken('p1')).toBe(true)
+    calls[0].answer(json(200, { version: 1 }))
+    await settle()
+    storage.deleteProject('p1')
+    expect(storage.isTaken('p1')).toBe(true)
+    calls[1].answer(new Response(null, { status: 204 }))
+    await settle()
+    expect(storage.isTaken('p1')).toBe(false)
+  })
+
   it('has nothing wait for a first save that is refused', async () => {
     const saved = vi.fn()
     storage.saveProject(p)

@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { deleteProject, editProject, openScreen, projectPath, saveBusyProject, test } from './fixtures'
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF')
@@ -299,22 +300,128 @@ test('a duplicated Project has copies of its own, even if the first is deleted a
   await deleteProject(request, second)
 })
 
-test('an export says that the Attachments are not in it, and only if there are any', async ({ page, projectId, request }) => {
+const projectRow = (page: Page, name: string) => page.locator('tr', { has: page.getByRole('link', { name, exact: true }) })
+const exportDialog = (page: Page) => page.getByRole('dialog', { name: /^Export / })
+const importFile = (page: Page, name: string, text: string) => page.getByLabel('Import JSON…').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
+// What pressing a button downloads, as text.
+async function downloaded(page: Page, press: () => Promise<void>) {
+  const [download] = await Promise.all([page.waitForEvent('download'), press()])
+  return readFileSync(await download.path(), 'utf-8')
+}
+// The Attachments of a Project as they should come back: all but their ids, with their bytes.
+const contents = async (request: APIRequestContext, project: string) =>
+  Promise.all((await list(request, project)).map(async ({ id, ...rest }) => ({ ...rest, bytes: createHash('sha256').update(await (await request.get(api(project, id))).body()).digest('hex') })))
+const projectsNamed = async (request: APIRequestContext, name: string): Promise<Record<string, unknown>[]> =>
+  (await (await request.get('/api/projects')).json()).map((r: { project: { name: string } }) => r.project).filter((p: { name: string }) => p.name === name)
+
+test('an export asks whether to include the Attachments, and only if there are any', async ({ page, projectId, request }) => {
   const name = `Exported ${projectId}`
   await editProject(request, projectId, (p) => { p.name = name })
+  const [saved] = await projectsNamed(request, name)
   await page.goto('/')
-  const press = async () => {
-    const download = page.waitForEvent('download')
-    const listed = page.waitForResponse('**/attachments')
-    await page.locator('tr', { hasText: name }).getByRole('button', { name: 'Export' }).click()
-    await Promise.all([download, listed])
-  }
-  await press()
-  await expect(page.locator('.notice')).toHaveCount(0)
+  const press = () => projectRow(page, name).getByRole('button', { name: 'Export' }).click()
+  expect(JSON.parse(await downloaded(page, press))).toEqual(saved)
+  await expect(exportDialog(page)).toHaveCount(0)
+
   await attach(request, projectId, 'permit:x', 'one.pdf')
-  await attach(request, projectId, 'permit:x', 'two.pdf')
+  await attach(request, projectId, 'permit:x', 'two.pdf', Buffer.concat([PDF, Buffer.alloc(3_000_000)]))
   await press()
-  await expect(page.locator('.notice')).toHaveText(`${name} was exported without its 2 Attachments: the file holds the Project only.`)
+  await expect(exportDialog(page)).toContainText('It has 2 Attachments, 3.1 MB in all. Include them in the file?')
+  await exportDialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(exportDialog(page)).toHaveCount(0)
+  await press()
+  expect(JSON.parse(await downloaded(page, () => exportDialog(page).getByRole('button', { name: 'Leave them out' }).click()))).toEqual(saved)
+  await expect(exportDialog(page)).toHaveCount(0)
+  await expect(page.locator('.notice')).toHaveCount(0)
+})
+
+test('a Project exported with over 5 MB of Attachments, deleted and imported has them all again, and a second import has its own', async ({ page, projectId, request }) => {
+  const name = `Moved ${projectId}`
+  const permit = await permitId(request, projectId)
+  await editProject(request, projectId, (p) => { p.name = name })
+  await attach(request, projectId, `permit:${permit}`, 'plans é & more.pdf', Buffer.concat([PDF, randomBytes(4_000_000)]))
+  await attach(request, projectId, 'permit:gone', 'old.pdf', Buffer.concat([PDF, randomBytes(4_000_000)]))
+  await page.goto('/')
+  const photoId = await attach(request, projectId, `permit:${permit}`, 'wall.jpg', await photo(page, 300, 200))
+  expect((await request.patch(api(projectId, photoId), { data: { name: 'Wall before close-up' } })).ok()).toBe(true)
+  const before = await contents(request, projectId)
+  const [saved] = await projectsNamed(request, name)
+
+  await projectRow(page, name).getByRole('button', { name: 'Export' }).click()
+  const file = await downloaded(page, () => exportDialog(page).getByRole('button', { name: 'Include Attachments' }).click())
+  await expect(exportDialog(page)).toHaveCount(0)
+  await projectRow(page, name).getByRole('button', { name: 'Delete' }).click()
+  await projectRow(page, name).getByRole('button', { name: 'Delete for good' }).click()
+  await expect.poll(() => projectsNamed(request, name)).toEqual([])
+  expect(await list(request, projectId)).toEqual([])
+
+  await importFile(page, 'moved.json', file)
+  await expect(page.locator('.notice')).toContainText(`Importing ${name}: adding Attachment`)
+  await expect(page.locator('.notice')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(await projectsNamed(request, name)).toEqual([saved]) // the same id, and no Attachment data
+  expect(await contents(request, projectId)).toEqual(before)
+
+  await importFile(page, 'moved.json', file)
+  await expect(projectRow(page, name)).toHaveCount(2)
+  await expect(page.locator('.notice')).toHaveCount(0)
+  const second = (await projectsNamed(request, name)).find((p) => p.id !== projectId)!.id as string
+  expect(await contents(request, second)).toEqual(before)
+  await request.delete(api(second, (await list(request, second))[0].id))
+  expect(await contents(request, projectId)).toEqual(before)
+  await deleteProject(request, second)
+
+  await page.goto(projectPath(projectId, 'permits'))
+  await expect(clip(page, 'Building Permit')).toHaveText('2')
+})
+
+test('an import names the Attachments it could not add, and keeps the Project and the others', async ({ page, projectId, request, errors }) => {
+  const name = `Partly ${projectId}`
+  await editProject(request, projectId, (p) => { p.name = name })
+  const [project] = await projectsNamed(request, name)
+  const one = (name: string, bytes: string) => ({ record: 'permit:x', name, type: 'application/pdf', added: '2026-05-06T07:08:09.123Z', bytes })
+  const attachments = [
+    one('torn.pdf', '%%%'), { name: 'half.pdf' }, one('logo.svg', Buffer.from('<svg/>').toString('base64')),
+    one('huge.pdf', Buffer.concat([PDF, Buffer.alloc(10_000_000)]).toString('base64')), one('good.pdf', PDF.toString('base64')),
+  ]
+  await page.goto('/')
+  await importFile(page, 'partly.json', JSON.stringify({ project, attachments }))
+  await expect(page.getByRole('alert')).toHaveText(
+    `${name} was imported without these 4 Attachments: half.pdf (it is damaged), torn.pdf (it is damaged), logo.svg (it is not a photo or PDF the app can keep), huge.pdf (it is over the limit of 10 MB).`,
+  )
+  const copy = (await projectsNamed(request, name)).find((p) => p.id !== projectId)!.id as string
+  expect((await list(request, copy)).map((a) => [a.name, a.added])).toEqual([['good.pdf', '2026-05-06T07:08:09.123Z']])
+  await deleteProject(request, copy)
+  expect(errors.splice(0)).toEqual([expect.stringContaining('415'), expect.stringContaining('413')])
+  expect((await request.put(`${api(projectId, randomUUID())}?record=permit:x&name=x.pdf&added=someday`, { data: PDF, headers: { 'Content-Type': 'application/pdf' } })).status()).toBe(400)
+})
+
+test('a Project too large to export with its Attachments, or with one that cannot be read, can still be exported without them', async ({ page, projectId, request, errors }) => {
+  const name = `Large ${projectId}`
+  await editProject(request, projectId, (p) => { p.name = name })
+  await attach(request, projectId, 'permit:x', 'one.pdf')
+  await page.goto('/')
+  await page.route('**/attachments', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ json: (await response.json()).map((a: Row) => ({ ...a, size: 400_000_000 })) })
+  })
+  const row = projectRow(page, name)
+  await row.getByRole('button', { name: 'Export' }).click()
+  await exportDialog(page).getByRole('button', { name: 'Include Attachments' }).click()
+  await expect(exportDialog(page).getByRole('alert')).toHaveText('With its Attachments, this Project is too large for one file. You can still export it without them.')
+  expect(JSON.parse(await downloaded(page, () => exportDialog(page).getByRole('button', { name: 'Leave them out' }).click())).name).toBe(name)
+
+  await page.unroute('**/attachments')
+  await page.route('**/attachments/*', (route) => route.abort())
+  await row.getByRole('button', { name: 'Export' }).click()
+  await exportDialog(page).getByRole('button', { name: 'Include Attachments' }).click()
+  await expect(exportDialog(page).getByRole('alert')).toHaveText('The Attachments could not be read from the server. Try again, or export without them.')
+  await exportDialog(page).getByRole('button', { name: 'Cancel' }).click()
+
+  await page.route('**/attachments', (route) => route.abort())
+  expect(JSON.parse(await downloaded(page, () => row.getByRole('button', { name: 'Export' }).click())).name).toBe(name)
+  await expect(page.locator('.notice')).toHaveText(`${name} was exported. If it has Attachments, they aren't in the file.`)
+  expect(errors.splice(0)).toHaveLength(2)
 })
 
 test('the Project Packet lists the Attachments, without the files', async ({ page, projectId, request }) => {

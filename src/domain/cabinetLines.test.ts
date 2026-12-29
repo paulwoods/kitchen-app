@@ -84,10 +84,10 @@ describe('the link of a SKU', () => {
     expect(setSkuLink(linked, 'hh', 'add:u1', typed)).toBe(linked))
 
   it('survives a Project file, whose other addresses are never links', () => {
-    expect(link(importProject(exportProject(linked)))).toBe(PAGE)
+    expect(link(importProject(exportProject(linked)).project)).toBe(PAGE)
     for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,hi', 'rta.example/w', '', 7, null, {}]) {
       const file = JSON.stringify({ ...linked, cabinetLines: [{ ...line(linked), links: { 'HH-W3030': bad } }] })
-      expect(link(importProject(file)), String(bad)).toBeUndefined()
+      expect(link(importProject(file).project), String(bad)).toBeUndefined()
     }
   })
 
@@ -140,7 +140,7 @@ describe('the Cabinet Lines of a Project', () => {
 
   it('survive a Project file and a duplicate, and a damaged list is refused', () => {
     const chosen = chooseCabinetLine(doc, 'hh')
-    expect(importProject(exportProject(chosen))).toEqual(chosen)
+    expect(importProject(exportProject(chosen)).project).toEqual(chosen)
     expect(chosenLine(duplicateProject(chosen, 'p2', 'copy'))).toEqual(line(chosen))
     expect(() => importProject(JSON.stringify({ ...chosen, cabinetLines: {} }))).toThrow('damaged')
   })
@@ -235,7 +235,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
 
     it('are not there for one ordered before links were kept, which gets no warning', () => {
       const old = editPurchase(d, 'add:u1', { status: 'ordered' })
-      const later = importProject(exportProject(setSkuLink(old, 'hh', 'add:u1', PAGE)))
+      const later = importProject(exportProject(setSkuLink(old, 'hh', 'add:u1', PAGE))).project
       expect(link(later)).toBeUndefined()
       expect(bought(later)).toEqual(HH)
       expect(affectedPurchases(later).size).toBe(0)
@@ -246,7 +246,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
       const details = ordered.purchaseDetails!['add:u1']
       for (const bad of ['javascript:alert(1)', 'data:text/html,hi', 'rta.example/w', 7, null, {}])
         for (const tampered of [{ ...details, orderedFrom: { ...details.orderedFrom, link: bad } }, { ...details, orderedFrom: undefined, link: bad }])
-          expect(link(importProject(JSON.stringify({ ...ordered, purchaseDetails: { 'add:u1': tampered } }))), String(bad)).toBeUndefined()
+          expect(link(importProject(JSON.stringify({ ...ordered, purchaseDetails: { 'add:u1': tampered } })).project), String(bad)).toBeUndefined()
     })
   })
 

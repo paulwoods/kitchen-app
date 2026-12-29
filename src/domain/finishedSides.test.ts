@@ -65,6 +65,6 @@ describe("a Cabinet's Finished Sides", () => {
 
   it('survive an export and import', () => {
     const ticked = editPlan(existing, 'proposed', tick('left'))
-    expect(importProject(exportProject(ticked))).toEqual(ticked)
+    expect(importProject(exportProject(ticked)).project).toEqual(ticked)
   })
 })

@@ -2,14 +2,16 @@ import { createElement, useEffect, useRef, useState, useSyncExternalStore, type 
 import type { PlanScreen } from './domain/changes.ts'
 import { createProject, duplicateProject, renameProject, type ProjectDocument } from './domain/project.ts'
 import { newId } from './id.ts'
-import { exportProject, importProject } from './domain/projectFile.ts'
-import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
-import { fetchAttachments } from './attachmentStore.ts'
+import type { Attachment } from './domain/attachments.ts'
+import { exportProject, importProject, type FileAttachment } from './domain/projectFile.ts'
+import { deleteProject, isTaken, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
+import { fetchAttachments, importAttachments } from './attachmentStore.ts'
 import { AttachmentScreen } from './AttachmentScreen.tsx'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
 import { ComparisonScreen } from './ComparisonScreen.tsx'
 import { ElevationScreen } from './ElevationScreen.tsx'
+import { ExportDialog } from './ExportDialog.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { ModelScreen } from './ModelScreen.tsx'
 import { OverviewScreen } from './OverviewScreen.tsx'
@@ -42,7 +44,10 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
-  const [exported, setExported] = useState<string | null>(null) // what the last export left out
+  const [exported, setExported] = useState<string | null>(null) // what the last export may have left out
+  const [exporting, setExporting] = useState<{ project: ProjectDocument; attachments: Attachment[] } | null>(null) // being asked about
+  const [importing, setImporting] = useState<string | null>(null) // how far an Import is
+  const [importError, setImportError] = useState<string | null>(null)
   const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -58,7 +63,7 @@ export default function App() {
       })
   }, [])
 
-  useEffect(() => () => setRenaming(null), [route.name]) // leaving the list ends a rename
+  useEffect(() => () => { setRenaming(null); setExporting(null) }, [route.name]) // leaving the list ends a rename, and an export
 
   const redirectTo = route.name === 'redirect' ? route.to : null
   useEffect(() => {
@@ -97,35 +102,50 @@ export default function App() {
     deleteProject(id)
   }
 
-  // Downloads a Project document as a JSON file named after it, then says so if that leaves out Attachments.
-  const download = async (p: ProjectDocument) => {
+  // Downloads a Project as a JSON file named after it. Throws if that is too large for the browser to build.
+  const download = (p: ProjectDocument, attachments?: FileAttachment[]) => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([exportProject(p)], { type: 'application/json' }))
+    a.href = URL.createObjectURL(new Blob([exportProject(p, attachments)], { type: 'application/json' }))
     a.download = `${p.name.replace(/[^\w -]+/g, '_')}.json`
     a.click()
     URL.revokeObjectURL(a.href)
+  }
+
+  // Exports a Project, asking first whether to include its Attachments if it has any. With the server out of reach there is
+  // no telling, so it goes without them and says so.
+  const startExport = async (p: ProjectDocument) => {
     setExported(null)
     try {
-      const { length } = await fetchAttachments(p.id)
-      if (length) setExported(`${p.name} was exported without its ${length === 1 ? 'Attachment' : `${length} Attachments`}: the file holds the Project only.`)
+      if (saveTrouble()?.reload === false) throw new Error('retrying') // it would wait until a new Project is saved
+      const attachments = await fetchAttachments(p.id)
+      if (attachments.length) return setExporting({ project: p, attachments })
     } catch {
       setExported(`${p.name} was exported. If it has Attachments, they aren't in the file.`)
     }
+    download(p)
   }
 
-  // An imported Project is added alongside the others, never over one: it takes a new id if its own is taken.
+  // An imported Project is added alongside the others, never over one: it takes a new id if its own is taken. Its
+  // Attachments are added once it is saved.
   const upload = async (file: File) => {
+    setImportError(null)
+    setImporting(`Importing ${file.name}…`)
     try {
-      const p = importProject(await file.text())
-      save(projects?.some((q) => q.id === p.id) ? { ...p, id: newId() } : p)
+      const { project, attachments, damaged } = importProject(await file.text())
+      const p = isTaken(project.id) ? { ...project, id: newId() } : project
+      save(p)
+      const missing = damaged.map((name) => `${name} (it is damaged)`)
+      if (attachments.length) missing.push(...await importAttachments(p.id, attachments, (n) => setImporting(`Importing ${p.name}: adding Attachment ${n} of ${attachments.length}. Keep this page open until they are all added.`)))
+      if (missing.length) setImportError(`${p.name} was imported without ${missing.length === 1 ? 'this Attachment' : `these ${missing.length} Attachments`}: ${missing.join(', ')}.`)
     } catch (e) {
-      setStorageError(`Could not import ${file.name}: ${e instanceof Error ? e.message : e}`)
+      setImportError(`Could not import ${file.name}: ${e instanceof Error ? e.message : e}`)
     }
+    setImporting(null)
   }
 
-  const banner = (storageError || trouble) && (
+  const banner = (importError || storageError || trouble) && (
     <p role="alert" className="error">
-      {trouble?.message ?? storageError} {trouble?.reload && <button onClick={() => location.reload()}>Reload</button>}
+      {trouble?.message ?? importError ?? storageError} {trouble?.reload && <button onClick={() => location.reload()}>Reload</button>}
     </p>
   )
 
@@ -184,7 +204,7 @@ export default function App() {
       </form>
       <label className="import">
         Import JSON…
-        <input type="file" accept="application/json,.json" onChange={(e) => {
+        <input type="file" accept="application/json,.json" disabled={!!importing} onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = '' // so the same file can be chosen again
           if (file) upload(file)
@@ -197,7 +217,9 @@ export default function App() {
     <Shell>
       {banner}
       <Page title={APP} actions={actions}>
+        {importing && <p role="status" className="notice">{importing}</p>}
         {exported && <p role="status" className="notice">{exported}</p>}
+        {exporting && <ExportDialog {...exporting} onDownload={(files) => download(exporting.project, files)} onClose={() => setExporting(null)} />}
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
             <p className="hint">Delete asks once more before it removes a Project.</p>
@@ -251,7 +273,7 @@ export default function App() {
                         <>
                           <button ref={renaming === p.id ? renameButton : undefined} onClick={() => setRenaming(p.id)}>Rename</button>{' '}
                           <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`), p.id)}>Duplicate</button>{' '}
-                          <button onClick={() => download(p)}>Export</button>{' '}
+                          <button disabled={!!importing} onClick={() => startExport(p)}>Export</button>{' '}
                           <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
                         </>
                       )}

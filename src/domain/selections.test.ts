@@ -194,7 +194,7 @@ describe('a Selection whose Change is gone', () => {
 
 describe('in a saved Project', () => {
   it('Selections survive a file and a duplicate, and a Project without them still loads', () => {
-    expect(importProject(exportProject(chosen))).toEqual(chosen)
+    expect(importProject(exportProject(chosen)).project).toEqual(chosen)
     expect(duplicateProject(chosen, 'p2', 'Copy').selections).toEqual(chosen.selections)
     expect(checkProject(start)).not.toHaveProperty('selections')
   })

@@ -144,8 +144,8 @@ describe('the Unit Prices', () => {
   })
 
   it('survive a Project file, which is refused if they are damaged; one without them still opens', () => {
-    expect(importProject(exportProject(quartz))).toEqual(quartz)
-    expect(importProject(exportProject(empty))).not.toHaveProperty('unitPrices')
+    expect(importProject(exportProject(quartz)).project).toEqual(quartz)
+    expect(importProject(exportProject(empty)).project).not.toHaveProperty('unitPrices')
     for (const unitPrices of [[], 65, { 'countertop:quartz': '65' }, { 'countertop:quartz': -1 }]) expect(() => importProject(JSON.stringify({ ...quartz, unitPrices }))).toThrow('damaged')
   })
 })

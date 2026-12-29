@@ -1,4 +1,4 @@
-import { ATTACHMENT_LIMIT, PDF, acceptedType } from './domain/attachments.ts'
+import { ATTACHMENT_LIMIT, PDF, acceptedType, megabytes } from './domain/attachments.ts'
 
 const LONGEST = 2560 // pixels
 
@@ -15,7 +15,7 @@ export class Refusal extends Error {}
 export async function toUpload(file: File): Promise<Blob> {
   const type = acceptedType(new Uint8Array(await file.slice(0, 1024).arrayBuffer()))
   const upload = type === PDF ? file : await toJpeg(file)
-  if (upload.size > ATTACHMENT_LIMIT) throw new Refusal(`it is ${(Math.ceil(upload.size / 100_000) / 10).toFixed(1)} MB, and the limit is 10 MB`)
+  if (upload.size > ATTACHMENT_LIMIT) throw new Refusal(`it is ${megabytes(upload.size)}, and the limit is 10 MB`)
   return upload
 }
 

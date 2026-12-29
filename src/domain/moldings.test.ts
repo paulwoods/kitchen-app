@@ -221,7 +221,7 @@ describe('a molding saved with Returns', () => {
   const saved = (existing: Cabinet[], proposed?: Cabinet[]): ProjectDocument => ({ ...createProject('p', 'k'), existingPlan: { ...empty, cabinets: existing }, ...(proposed && { proposedPlan: { ...empty, cabinets: proposed } }) })
 
   it('becomes a path in the same place, a line for the run and one for each Return', () => {
-    const { existingPlan: p } = importProject(JSON.stringify(saved([old('c', 'crown-molding'), old('r', 'riser-molding')])))
+    const { existingPlan: p } = importProject(JSON.stringify(saved([old('c', 'crown-molding'), old('r', 'riser-molding')]))).project
     expect(path(p, 'c')).toEqual([[25, 6.5], [25, 18.5], [115, 18.5], [115, 12.5]])
     expect(outline(p, 'c')).toEqual([[25, 6.5], [25, 18.5], [115, 18.5], [115, 12.5], [118, 12.5], [118, 21.5], [22, 21.5], [22, 6.5]])
     expect(path(p, 'r').map(([x]) => x)).toEqual([25, 25, 115, 115])
@@ -349,7 +349,7 @@ describe('buying moldings', () => {
   })
 
   it('opens Project files with moldings as they were saved, and flags one ordered and then reshaped', () => {
-    expect(importProject(exportProject(doc))).toEqual(doc)
+    expect(importProject(exportProject(doc)).project).toEqual(doc)
     const ordered = editTask(editPurchase(doc, 'add:c', { status: 'ordered' }), 'add:c/Install Crown molding', { status: 'done' })
     expect(affectedPurchases(ordered).size).toBe(0)
     expect(affectedPurchases(editPlan(ordered, 'proposed', (p) => setBoxFinish(p, 'c', 'white'))).size).toBe(1)

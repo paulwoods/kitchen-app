@@ -13,7 +13,7 @@ doc = { ...doc, contingency: 10 }
 
 describe('JSON export and import', () => {
   it('export then import yields an equal Project document', () => {
-    expect(importProject(exportProject(doc))).toEqual(doc)
+    expect(importProject(exportProject(doc)).project).toEqual(doc)
   })
 
   it('an invalid file is rejected with a clear error', () => {
@@ -25,9 +25,29 @@ describe('JSON export and import', () => {
     expect(() => importProject(JSON.stringify({ ...doc, permits: {} }))).toThrow('not a Kitchen Remodel Project')
   })
 
+  const receipt = { record: 'permit:pm', name: 'receipt.pdf', type: 'application/pdf', added: '2027-01-04T10:20:30.456Z', bytes: 'JVBERi0xLjQ=' }
+
+  it('a Project with Attachments comes back with them beside it, never in it', () => {
+    const wall = { ...receipt, record: 'task:manual:1', name: 'wall.jpg', type: 'image/jpeg' }
+    expect(importProject(exportProject(doc, [receipt, wall]))).toEqual({ project: doc, attachments: [receipt, wall], damaged: [] })
+  })
+
+  it('a file without Attachments is the Project document alone, and has none to add', () => {
+    expect(JSON.parse(exportProject(doc))).toEqual(doc)
+    expect(importProject(exportProject(doc))).toEqual({ project: doc, attachments: [], damaged: [] })
+  })
+
+  it('a damaged Attachment is named, and the Project and the others still come in', () => {
+    const file = (attachments: unknown) => JSON.stringify({ project: doc, attachments })
+    const bad = [{ ...receipt, bytes: undefined }, { ...receipt, added: 'some day' }, { ...receipt, record: '' }, { ...receipt, name: 7 }, { ...receipt, name: ' ' }, null]
+    expect(importProject(file([...bad, receipt]))).toEqual({ project: doc, attachments: [receipt], damaged: ['receipt.pdf', 'receipt.pdf', 'receipt.pdf', 'one with no name', 'one with no name', 'one with no name'] })
+    expect(importProject(file('gone'))).toEqual({ project: doc, attachments: [], damaged: ['one with no name'] })
+    expect(() => importProject(JSON.stringify({ project: { ...doc, name: '' }, attachments: [receipt] }))).toThrow('not a Kitchen Remodel Project')
+  })
+
   it('a file saved before newer Plan fields existed gets their defaults', () => {
     const old = { id: 'p2', name: 'Old', existingPlan: { walls: [{ id: 'w1', start: { x: 0, y: 0 }, length: 160, angle: 0, thickness: 72 }] } }
-    expect(importProject(JSON.stringify(old)).existingPlan).toEqual({ ...createProject('', '').existingPlan, walls: [{ ...old.existingPlan.walls[0], loadBearing: false }] })
+    expect(importProject(JSON.stringify(old)).project.existingPlan).toEqual({ ...createProject('', '').existingPlan, walls: [{ ...old.existingPlan.walls[0], loadBearing: false }] })
   })
 })
 
@@ -52,7 +72,7 @@ describe('checking a Project document', () => {
 
 it('keeps the Clearance Warnings accepted, in a file and a duplicate, and refuses damaged ones', () => {
   const accepted = { ...doc, acceptedClearances: { 'dishwasher-sink:dw,s': 640 } }
-  expect(importProject(exportProject(accepted))).toEqual(accepted)
+  expect(importProject(exportProject(accepted)).project).toEqual(accepted)
   expect(duplicateProject(accepted, 'p2', 'Copy').acceptedClearances).toEqual(accepted.acceptedClearances)
   expect(checkProject(doc)).not.toHaveProperty('acceptedClearances')
   for (const acceptedClearances of [[], { a: '40' }, { a: null }]) expect(() => checkProject({ ...doc, acceptedClearances })).toThrow('damaged')

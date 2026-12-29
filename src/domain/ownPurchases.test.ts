@@ -103,7 +103,7 @@ describe('deleting it', () => {
 describe('in a saved Project', () => {
   it('survives a file and a duplicate, and counts in a Comparison', () => {
     const doc = editPurchase(chosen, HARDWARE, { status: 'ordered' })
-    expect(purchases(importProject(exportProject(doc)))).toEqual(purchases(doc))
+    expect(purchases(importProject(exportProject(doc)).project)).toEqual(purchases(doc))
     expect(purchases(duplicateProject(doc, 'p2', 'Copy'))).toEqual(purchases(doc))
     expect(comparison(kitchen, doc)).toMatchObject({ difference: 35000, rows: [{ difference: 35000 }] })
   })

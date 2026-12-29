@@ -58,7 +58,7 @@ describe('which way a door swings', () => {
     expect(doorOf(edited)).toMatchObject({ width: 30 * IN, ...way })
     expect(doorOf(restoreElement(editPlan(flipped, 'proposed', (p) => deleteElement(p, 'd')), 'd').proposedPlan!)).toMatchObject(way)
     expect(doorOf(duplicateProject(flipped, 'q', 'Copy').existingPlan)).toMatchObject(way)
-    expect(importProject(exportProject(flipped))).toEqual(flipped)
+    expect(importProject(exportProject(flipped)).project).toEqual(flipped)
   })
 
   it('is undone and redone', () => {

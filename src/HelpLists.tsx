@@ -401,7 +401,7 @@ export const AttachmentsHelp = () => (
     <p>
       Deleting a Task, Permit, Quote, Purchase or Payment, or losing it by editing the plans, never deletes its Attachments. They move to the top of this screen, marked in words such as <b>“Its Permit is gone.”</b> If you undo the deletion, they are back on it.
     </p>
-    <Note>Attachments are not in the file you get from <b>Export</b> on the <a href="#projects">Project list</a>. Deleting a Project deletes its Attachments too.</Note>
+    <Note><b>Export</b> on the <a href="#projects">Project list</a> asks whether to put a Project's Attachments in its file. Deleting a Project deletes its Attachments too.</Note>
   </>
 )
 

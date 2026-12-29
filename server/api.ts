@@ -89,25 +89,26 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
 // The Attachments of a Project, or the one with an `id`.
 async function handleAttachments(req: IncomingMessage, res: ServerResponse, url: URL, project: string, id?: string): Promise<true> {
   if (!id && req.method === 'GET') {
-    const { rows } = await pool.query('SELECT id, record, name, type, added FROM attachments WHERE project_id = $1 ORDER BY added, id', [project])
+    const { rows } = await pool.query('SELECT id, record, name, type, added, octet_length(bytes) AS size FROM attachments WHERE project_id = $1 ORDER BY added, id', [project])
     return send(res, 200, rows)
   }
   if (id && req.method === 'GET') return sendAttachment(req, res, project, id)
   // The browser makes the id, so trying again an upload whose answer was lost doesn't add it twice.
   if (id && req.method === 'PUT') {
     const [record, name] = [url.searchParams.get('record'), url.searchParams.get('name')?.trim()]
+    const added = new Date(url.searchParams.get('added') ?? Date.now()) // an imported one keeps the date it had
     const bytes = await read(req, ATTACHMENT_LIMIT)
     if (!bytes) return send(res, 413, { error: 'it is over the limit of 10 MB' })
     const type = acceptedType(bytes)
     if (!type) return send(res, 415, { error: 'it is not a photo or PDF the app can keep' })
-    if (!record || !name) return send(res, 400, { error: 'bad request' })
+    if (!record || !name || Number.isNaN(added.getTime())) return send(res, 400, { error: 'bad request' })
     try {
-      await pool.query('INSERT INTO attachments (id, project_id, record, name, type, bytes) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING', [id, project, record, name, type, bytes])
+      await pool.query('INSERT INTO attachments (id, project_id, record, name, type, added, bytes) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING', [id, project, record, name, type, added, bytes])
     } catch (error) {
       if ((error as { code?: string }).code === '23503') return send(res, 404, { error: 'no such Project' })
       throw error
     }
-    const { rows } = await pool.query('SELECT id, record, name, type, added FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
+    const { rows } = await pool.query('SELECT id, record, name, type, added, octet_length(bytes) AS size FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
     return rows.length ? send(res, 200, rows[0]) : send(res, 409, { error: 'this id is taken' })
   }
   if (id && req.method === 'PATCH') {

@@ -30,9 +30,14 @@ const copying = new Map<string, string>()
 // What waits for a Project to be on the server.
 const waiting = new Map<string, (() => void)[]>()
 
-// Waits until a new Project is on the server, as until then it has no row for Attachments to belong to; or until saving stops for good.
-export const whenSaved = (id: string) =>
-  versions.has(id) || !pending.has(id) || trouble?.reload ? Promise.resolve() : new Promise<void>((done) => waiting.set(id, [...(waiting.get(id) ?? []), done]))
+// Waits until a new Project is on the server, as until then it has no row for Attachments to belong to; or until saving stops
+// for good. Whether it is there.
+export async function whenSaved(id: string): Promise<boolean> {
+  if (!versions.has(id) && pending.has(id) && !trouble?.reload) await new Promise<void>((done) => waiting.set(id, [...(waiting.get(id) ?? []), done]))
+  return versions.has(id)
+}
+// Whether this tab knows of a Project with this id, even one whose delete hasn't reached the server.
+export const isTaken = (id: string) => versions.has(id) || pending.has(id)
 
 // Stored Projects get the defaults for fields added since they were saved.
 export async function loadProjects(): Promise<ProjectDocument[]> {

@@ -1,20 +1,28 @@
+import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument } from './project.ts'
 
-// A Project document as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
+// A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
-// A Project document as a JSON file's text.
-export const exportProject = (p: ProjectDocument) => JSON.stringify(p, null, 2)
+// An Attachment as it is in the file, its bytes as base64 text. It has no id there: it gets a new one when it is added again.
+export type FileAttachment = Omit<Attachment, 'id' | 'size'> & { bytes: string }
 
-// The Project document in a JSON file's text; throws an Error to show the Owner-Builder if the file isn't one.
-export function importProject(text: string): ProjectDocument {
+// A Project's JSON file: its Project document alone, or with its Attachments beside it.
+export const exportProject = (project: ProjectDocument, attachments?: FileAttachment[]) => JSON.stringify(attachments ? { project, attachments } : project, null, 2)
+
+// What is in a JSON file's text, with the names of any Attachments in it that are `damaged`; throws an Error to show the
+// Owner-Builder if there is no Project in it.
+export function importProject(text: string): { project: ProjectDocument; attachments: FileAttachment[]; damaged: string[] } {
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch {
     throw new Error('This is not a JSON file.')
   }
-  return checkProject(data, 'This file is not a Kitchen Remodel Project, or it is damaged.')
+  const both = isObject(data) && isObject(data.project) // a Project document has no `project` of its own
+  const project = checkProject(both ? (data as Json).project : data, 'This file is not a Kitchen Remodel Project, or it is damaged.')
+  const all = both ? [(data as Json).attachments].flat() : []
+  return { project, attachments: all.filter(isFileAttachment), damaged: all.filter((a) => !isFileAttachment(a)).map((a) => (isObject(a) && isText(a.name) ? a.name : 'one with no name')) }
 }
 
 // The Project document itself, with defaults for fields added since it was saved, or throw `damaged`.
@@ -71,6 +79,8 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
 // door's, a Front's and a molding's path, which the drawing depends on); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+const isFileAttachment = (v: unknown): v is FileAttachment => isObject(v) && isText(v.record) && isText(v.name) && isText(v.added) && !Number.isNaN(Date.parse(v.added)) && typeof v.bytes === 'string'
 const isList = (v: unknown) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.id === 'string')
 const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
 const oneOf = (...all: unknown[]) => (v: unknown) => all.includes(v)

@@ -94,6 +94,10 @@ it('explains how to look round the 3D Model, and what it goes by', () => {
   for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', '“Natural” with no other known word is light wood', 'one page on its side', 'click it again to close it', 'A pair of doors opens one door at a time', 'its name and size', 'open doors included', 'Lights', 'Hide walls', 'not water, drains or gas', 'a pair of doors over its freezer drawer', 'Moldings follow their whole line']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
 })
 
+it('explains exporting a Project with its Attachments, and importing them', () => {
+  for (const words of ['Include Attachments', 'Leave them out', 'Import JSON…', 'was imported without this Attachment', 'this Project is too large for one file', "If it has Attachments, they aren't in the file"]) expect(text('projects').replace(/&#x27;/g, "'")).toContain(words)
+})
+
 it('explains moldings and stock lengths', () => {
   for (const words of ['Total length, with miters', 'Flip side', 'Line 1', 'fold back on itself', 'a 94" line takes 97"']) expect(text('existing')).toContain(words)
   expect(text('cabinets')).toContain('126" · 2 × 96"')

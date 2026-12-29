@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { Attachment } from './domain/attachments.ts'
+import type { FileAttachment } from './domain/projectFile.ts'
 import { newId } from './id.ts'
 import { Refusal, toUpload } from './photo.ts'
 import { whenSaved } from './storage.ts'
@@ -74,24 +75,78 @@ export function retryUpload(project: string, { id, record, file }: Upload) {
 }
 export const dismissUpload = (project: string, id: string) => set(project, { uploads: of(project).uploads.filter((u) => u.id !== id) })
 
+const why = (e: unknown) => (e instanceof Refusal ? e.message : 'the server could not be reached, or did not take it')
+
+// Adds an Attachment on the server and to the list here. One with no `added` is added now.
+async function put(project: string, id: string, about: { record: string; name: string; added?: string }, body: BodyInit) {
+  const response = await fetch(`${address(project, id)}?${new URLSearchParams(about)}`, { method: 'PUT', body })
+  if (response.status === 413 || response.status === 415) throw new Refusal((await response.json()).error)
+  if (!response.ok) throw new Error(`the server answered ${response.status}`)
+  const added: Attachment = await response.json()
+  edits++
+  const { list } = of(project)
+  if (list) set(project, { list: [...list.filter((a) => a.id !== id), added] })
+  else loadAttachments(project)
+}
+
 async function upload(project: string, { id, record, file }: Upload) {
   try {
     const body = await toUpload(file)
     await whenSaved(project)
-    const response = await fetch(`${address(project, id)}?${new URLSearchParams({ record, name: file.name.trim() || 'Untitled' })}`, { method: 'PUT', body })
-    if (response.status === 413 || response.status === 415) throw new Refusal((await response.json()).error)
-    if (!response.ok) throw new Error(`the server answered ${response.status}`)
-    const added: Attachment = await response.json()
-    edits++
-    const { list } = of(project)
-    if (list) set(project, { list: [...list.filter((a) => a.id !== id), added] })
-    else loadAttachments(project)
+    await put(project, id, { record, name: file.name.trim() || 'Untitled' }, body)
     dismissUpload(project, id)
   } catch (e) {
-    const error = { error: e instanceof Refusal ? e.message : 'the server could not be reached, or did not take it', retry: !(e instanceof Refusal) }
+    const error = { error: why(e), retry: !(e instanceof Refusal) }
     set(project, { uploads: of(project).uploads.map((u) => (u.id === id ? { ...u, ...error } : u)) })
   }
 }
+
+// Adds the Attachments of an imported file to its Project, once that is saved, and returns each it couldn't, with why.
+// `onStep` is told the number of each as it starts.
+export function importAttachments(project: string, files: FileAttachment[], onStep: (n: number) => void): Promise<string[]> {
+  const missing: string[] = []
+  files.forEach(({ record, name, added, bytes }, i) => {
+    queue = queue.then(async () => {
+      onStep(i + 1)
+      try {
+        // One on the server with its id is another, saved from elsewhere.
+        if (!(await whenSaved(project))) throw new Refusal('the Project was not saved')
+        await put(project, newId(), { record, name, added }, fromBase64(bytes))
+      } catch (e) {
+        missing.push(`${name} (${why(e)})`)
+      }
+    })
+  })
+  return queue.then(() => missing)
+}
+
+function fromBase64(text: string) {
+  try {
+    return Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
+  } catch {
+    throw new Refusal('it is damaged')
+  }
+}
+
+// The Attachments `all` of a Project with their bytes, for its export.
+export async function readAttachments(project: string, all: Attachment[], onStep: (n: number) => void, signal: AbortSignal): Promise<FileAttachment[]> {
+  const files: FileAttachment[] = []
+  for (const a of all) {
+    onStep(files.length + 1)
+    const response = await fetch(attachmentAddress(project, a), { signal })
+    if (!response.ok) throw new Error(`the server answered ${response.status}`)
+    files.push({ record: a.record, name: a.name, type: a.type, added: a.added, bytes: await toBase64(await response.blob()) })
+  }
+  return files
+}
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((done, fail) => {
+    const reader = new FileReader()
+    reader.onload = () => done((reader.result as string).split(',')[1] ?? '')
+    reader.onerror = () => fail(reader.error)
+    reader.readAsDataURL(blob)
+  })
 
 const rename = (project: string, id: string, from: string, to: string) =>
   set(project, { list: of(project).list?.map((a) => (a.id === id && a.name === from ? { ...a, name: to } : a)) })
