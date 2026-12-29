@@ -31,7 +31,7 @@ Putting a Plan Element removed from the Proposed Plan back as it stands on the E
 _Avoid_: Undelete, undo, revert
 
 **Duplicate**:
-A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated.
+A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated. A Project can be duplicated too: a separate Project holding everything the first one did, for trying another design. Nothing done to one afterwards reaches the other.
 _Avoid_: Copy (the Proposed Plan starts as one), clone
 
 **Stacked here**:
@@ -221,6 +221,10 @@ _Avoid_: Issue, alert, error
 **Budget**:
 The Project's expected cost (accepted Quotes, Purchase prices, quantity costs, Permit fees and Allowances, plus Contingency) set against its actual cost (Payments). It is derived, never typed in, and rolls up per Change.
 _Avoid_: Estimate, cost sheet
+
+**Comparison**:
+Two Projects' Budgets set side by side, with what each Plan Element's Changes cost in both and the difference. Usually a Project and its Duplicate. It is only to read, and is worked out from the two Projects.
+_Avoid_: Version, diff
 
 **Allowance**:
 A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives, or once the Change has a quantity cost, and counts again if that goes away.
