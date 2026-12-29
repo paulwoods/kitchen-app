@@ -23,8 +23,11 @@ function shortestLine(a: Box, b: Box): { length: number; middle: Point } {
   const crossing = clip(inA, [-a.width / 2, a.width / 2], [-a.depth / 2, a.depth / 2]).length > 0
   const least = Math.min(...lines.map((l) => l.length))
   const shortest = lines.filter((l) => l.length <= least + 0.5)
-  const mean = (axis: 'x' | 'y') => Math.round(shortest.reduce((sum, l) => sum + l.middle[axis], 0) / shortest.length) || 0 // || 0 turns -0 into 0
-  return { length: crossing ? 0 : Math.round(least), middle: { x: mean('x'), y: mean('y') } }
+  const mid = (axis: 'x' | 'y') => {
+    const all = shortest.map((l) => l.middle[axis])
+    return Math.round((Math.min(...all) + Math.max(...all)) / 2) || 0 // || 0 turns -0 into 0
+  }
+  return { length: crossing ? 0 : Math.round(least), middle: { x: mid('x'), y: mid('y') } }
 }
 
 // A dishwasher too far from the sink nearest it.

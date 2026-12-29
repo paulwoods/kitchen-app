@@ -3,7 +3,7 @@ import { editProject, openScreen, planToClient, projectPath, test } from './fixt
 
 const SAID = 'DW is 40" from Main sink, the nearest. The guideline is 36" at most.'
 const marker = (page: Page) => page.locator('.clearance[role=img]') // the legend has one too, without a role
-const panel = (page: Page) => page.locator('aside .too-tall')
+const panel = (page: Page) => page.locator('aside .clearance-note')
 // Where the test puts the two, clear of everything else: the dishwasher 24" by 24", the sink 33" by 22", 40" to its right.
 const DW = { x: 1000, y: -1000 }
 const SINK = { x: DW.x + (12 + 40 + 16.5) * 16, y: DW.y }

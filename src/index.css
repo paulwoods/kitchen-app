@@ -208,7 +208,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .space-of { margin: -4px 0 10px; color: var(--ink-soft); }
 .flips { display: flex; gap: 6px; margin: 0 0 10px; }
 .workspace aside .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.too-tall, .no-room { margin: 0 0 10px; color: var(--warn-fg); }
+.too-tall, .no-room, .clearance-note { margin: 0 0 10px; color: var(--warn-fg); }
 .workspace svg.panning { cursor: grabbing; }
 .utility circle { stroke-width: 8; fill: var(--plan-utility-fill); }
 .utility .mark { font-size: 96px; font-weight: 600; text-anchor: middle; pointer-events: none; }

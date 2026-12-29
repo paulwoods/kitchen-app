@@ -19,6 +19,7 @@ describe('a dishwasher too far from the sink', () => {
     expect(found((p) => withSink(p, 's', 30))).toEqual([])
     const [just] = found((p) => setBoxSize(withSink(p, 's', 36), 's', { width: 32 * IN - 2 }))
     expect(just.measurement).toBe(36 * IN + 1)
+    expect(found((p) => setBoxSize(withSink(p, 's', 36), 's', { width: 32 * IN + 2 }))).toEqual([])
   })
 
   it('is measured in a straight line, corner to corner or corner to side, whichever way the two are turned', () => {
@@ -27,6 +28,13 @@ describe('a dishwasher too far from the sink', () => {
     expect(found((p) => setBoxSize(withSink(p, 's', 40), 's', { angle: 90 }))[0].measurement).toBe(45 * IN)
     // A corner of a dishwasher turned askew is 12√2" from its middle.
     expect(found((p) => setBoxSize(withSink(p, 's', 56), 'dw', { angle: 45 }))[0]).toMatchObject({ measurement: 816, at: { y: 0 } })
+  })
+
+  it('is marked in the middle of where the two face each other, even when they line up at one end only', () => {
+    // The dishwasher spans 12" either side of 0; the sink, 22" deep, from 12" above to 10" below.
+    expect(found((p) => withSink(p, 's', 40, -1))[0].at).toEqual({ x: 32 * IN, y: -1 * IN })
+    const wide = (p: Plan) => setBoxSize(withSink(p, 's', 40, 3), 's', { depth: 30 * IN }) // from 12" above to 18" below
+    expect(found(wide)[0].at).toEqual({ x: 32 * IN, y: 0 })
   })
 
   it('is none for one that overlaps the sink, even with no corner of either in the other', () => {
