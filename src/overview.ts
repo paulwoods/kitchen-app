@@ -6,7 +6,7 @@ import { daysAfter } from './domain/dates.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, expectedDelivery, isOrdered, purchases } from './domain/purchases.ts'
-import { decideBy, isOffPlan, purchaseId, selectionName, selectionStatus, selections } from './domain/selections.ts'
+import { decideBy, isChangeGone, purchaseId, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import { writeFilters } from './filters.ts'
@@ -78,7 +78,7 @@ export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
       if (p.status === 'ordered' && due && due < today) return [line(true, due, p.name, 'Overdue: expected', 'purchases')]
       return soon(due) ? [line(false, due!, p.name, 'Expected', 'purchases')] : []
     }),
-    ...selections(doc).filter((s) => selectionStatus(s) === 'open' && !isOffPlan(doc, s) && !isOrdered(doc.purchaseDetails?.[purchaseId(s)] ?? {})).flatMap((s) => {
+    ...selections(doc).filter((s) => selectionStatus(s) === 'open' && !isChangeGone(doc, s) && !isOrdered(doc.purchaseDetails?.[purchaseId(s)] ?? {})).flatMap((s) => {
       const { date } = decideBy(doc, s)
       if (date && date < today) return [line(true, date, selectionName(doc, s), 'Overdue: decide by', 'selections')]
       return soon(date) ? [line(false, date!, selectionName(doc, s), 'Decide by', 'selections')] : []

@@ -8,7 +8,7 @@ import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
-import { chosenOption, decideBy, isOffPlan, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
+import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { INSPECTIONS, inspectionTaskId, lastingId, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
@@ -99,7 +99,7 @@ export const affectedPurchase = (p: Purchase) => `${whatHappened(p)} since it wa
 
 // What to note about a Selection: that its Change is gone, or why its Purchase differs from the chosen option.
 export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
-  if (isOffPlan(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
+  if (isChangeGone(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
   const typed = overriddenPrice(doc, s)
   const status = doc.purchaseDetails?.[purchaseId(s)]?.status ?? 'needed'
   return [
@@ -109,7 +109,7 @@ export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
 }
 // Its decide-by date, or what it is missing; blank once its Change is gone.
 export function decideByText(doc: ProjectDocument, s: Selection): string {
-  if (isOffPlan(doc, s)) return ''
+  if (isChangeGone(doc, s)) return ''
   const { needed, leadTime, date } = decideBy(doc, s)
   if (date) return date
   if (needed && leadTime !== undefined) return 'None: the longest Lead Time is too long'

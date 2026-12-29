@@ -14,8 +14,9 @@ export type Selection = { id: string; changeId?: string; name: string; allowance
 
 export const selections = (doc: ProjectDocument): Selection[] => doc.selections ?? []
 
-// The Selections tied to no Change, each with a Purchase of its own.
-export const ownSelections = (doc: ProjectDocument) => selections(doc).filter((s) => s.changeId === undefined)
+// Whether a Selection is tied to no Change, and so has a Purchase of its own.
+export const hasOwnPurchase = (s: Selection) => s.changeId === undefined
+export const ownSelections = (doc: ProjectDocument) => selections(doc).filter(hasOwnPurchase)
 // The id of the Purchase a Selection is for. One of its own can't be taken for a Change's, which starts with a Change Kind.
 const OWN = 'selection:'
 export const purchaseId = (s: Selection): string => s.changeId ?? `${OWN}${s.id}`
@@ -27,7 +28,7 @@ export const selectionStatus = (s: Selection): (typeof SELECTION_STATUSES)[numbe
 
 // The Change a Selection is for, unless it has none or that is gone from the plan.
 const selectionChange = (doc: ProjectDocument, s: Selection) => changes(doc).find((c) => c.id === s.changeId)
-export const isOffPlan = (doc: ProjectDocument, s: Selection) => s.changeId !== undefined && !selectionChange(doc, s)
+export const isChangeGone = (doc: ProjectDocument, s: Selection) => !hasOwnPurchase(s) && !selectionChange(doc, s)
 export function selectionName(doc: ProjectDocument, s: Selection): string {
   const c = selectionChange(doc, s)
   return c ? label(c.elementKind) : s.name
@@ -96,7 +97,7 @@ export function fromChosenOption(doc: ProjectDocument, id: string): FromLine | u
   const o = s && chosenOption(s)
   if (!o) return undefined
   const c = selectionChange(doc, s)
-  return s.changeId === undefined || (c && canSelect(c)) ? { item: o.name, supplier: o.maker, price: o.price, link: o.link, leadTime: o.leadTime } : undefined
+  return hasOwnPurchase(s) || (c && canSelect(c)) ? { item: o.name, supplier: o.maker, price: o.price, link: o.link, leadTime: o.leadTime } : undefined
 }
 
 // The price typed on the Purchase, if it counts in place of another from the chosen option.

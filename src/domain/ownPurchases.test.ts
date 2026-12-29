@@ -9,7 +9,7 @@ import { createProject, duplicateProject } from './project.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { addOption, addOwnSelection, chooseOption, decideBy, deleteSelection, editOption, selections, setNeededBy, setSelectionAllowance } from './selections.ts'
-import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
+import { acceptQuote, addQuote, addSubcontractor, withdrawQuote } from './subcontractors.ts'
 import { addTask, editTask } from './tasks.ts'
 
 // A Selection tied to no Change, with a Purchase of its own.
@@ -67,6 +67,7 @@ describe('its Allowance', () => {
     const covered = editPurchase(quoted(open), HARDWARE, { quoteId: 'q' })
     expect(budget(covered).total).toEqual(line(40000))
     expect(budget(acceptQuote(covered, 'q')).total).toEqual(line(50000, 50000))
+    expect(budget(withdrawQuote(acceptQuote(covered, 'q'), 'q')).total).toEqual(line(40000))
     expect(budget(acceptQuote(quoted(open), 'q')).total).toEqual(line(90000, 50000)) // a Quote that doesn't cover it
   })
 

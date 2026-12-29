@@ -3,7 +3,7 @@ import { DateInput, QuietInput } from './BlurInput.tsx'
 import { webAddress } from './domain/cabinetLines.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import {
-  addOption, addOwnSelection, addSelection, chooseOption, chosenOption, decideBy, deleteOption, deleteSelection, editOption, isOffPlan, purchasesToSelect, selectionName, selectionStatus, selections, setNeededBy, setSelectionAllowance, type Selection, type SelectionOption,
+  addOption, addOwnSelection, addSelection, chooseOption, chosenOption, decideBy, deleteOption, deleteSelection, editOption, hasOwnPurchase, isChangeGone, purchasesToSelect, selectionName, selectionStatus, selections, setNeededBy, setSelectionAllowance, type Selection, type SelectionOption,
 } from './domain/selections.ts'
 import { newId } from './id.ts'
 import { LinkField } from './LinkField.tsx'
@@ -56,7 +56,7 @@ export function SelectionScreen({ project, onChange }: ScreenProps) {
 function SelectionArticle({ doc, selection: s, run }: { doc: ProjectDocument; selection: Selection; run: (cmd: (d: ProjectDocument) => ProjectDocument) => void }) {
   const name = selectionName(doc, s)
   const status = selectionStatus(s)
-  const own = s.changeId === undefined
+  const own = hasOwnPurchase(s)
   const { needed } = decideBy(doc, s)
   const chosen = chosenOption(s)
   // An edit that is refused puts the field back as it was.
@@ -78,7 +78,7 @@ function SelectionArticle({ doc, selection: s, run }: { doc: ProjectDocument; se
             <td data-label="Status"><Badge status={status} /></td>
             <td data-label="Needed by">
               <DateInput label={`Date ${name} is needed by`} value={s.needed} onCommit={(date) => run((d) => setNeededBy(d, s.id, date))} />
-              {!s.needed && needed && !isOffPlan(doc, s) && <small>{needed}, from its Tasks</small>}
+              {!s.needed && needed && !isChangeGone(doc, s) && <small>{needed}, from its Tasks</small>}
             </td>
             <td data-label="Decide by">{decideByText(doc, s)}</td>
             {own && (

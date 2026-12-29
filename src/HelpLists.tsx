@@ -205,7 +205,7 @@ export const SelectionsHelp = () => (
     <p>
       A Link must be a web address. Once there is one, <b>Open</b> shows the page in a new tab, and <b>Edit</b> changes the address. If it can't be used, a message says “Type an http or https address.” When you print this page, the links are left out; in the <To screen="packet" /> the option's name is the link.
     </p>
-    <h3 id="off-plan">Add one for paint, hardware or lighting</h3>
+    <h3 id="off-plan">Add one for paint, hardware or light fittings</h3>
     <p>
       In the list at the foot of the page, choose <b>Something on no plan</b>, type a name such as “Cabinet hardware” and press <b>Add Selection</b>. It has one Purchase of its own on <To screen="purchases" />, for the whole lot, which is Needed from the start. Add and choose options as for any other.
     </p>

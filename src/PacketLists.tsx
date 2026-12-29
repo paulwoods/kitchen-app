@@ -9,7 +9,7 @@ import { permitSuggestions, permits } from './domain/permits.ts'
 import { formatLength } from './domain/length.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
-import { chosenOption, decideBy, isOffPlan, selectionName, selectionStatus, selections } from './domain/selections.ts'
+import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
@@ -157,7 +157,7 @@ export function SelectionList({ project }: { project: ProjectDocument }) {
         <article key={s.id} className="permit">
           <h3>{selectionName(project, s)}</h3>
           <Notes notes={selectionNotes(project, s)} />
-          <p><Badge status={selectionStatus(s)} />{s.allowance !== undefined && <> Allowance: {$(s.allowance)}.</>}{!isOffPlan(project, s) && <> Needed by: {decideBy(project, s).needed ?? 'no date'}. Decide by: {decideByText(project, s)}.</>}</p>
+          <p><Badge status={selectionStatus(s)} />{s.allowance !== undefined && <> Allowance: {$(s.allowance)}.</>}{!isChangeGone(project, s) && <> Needed by: {decideBy(project, s).needed ?? 'no date'}. Decide by: {decideByText(project, s)}.</>}</p>
           {!s.options.length ? <p>No options yet.</p> : (
             <Table columns={['Option', 'Maker', 'Price', 'Lead Time (days)', 'Notes']} money={['Price']}>
               <tbody>
