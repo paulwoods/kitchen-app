@@ -202,6 +202,14 @@ _Avoid_: Bid, estimate, proposal
 A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
 _Avoid_: Order, material, line item
 
+**Selection**:
+One decision about what to buy, such as "Faucet" or "Cabinet hardware", with the options the Owner-Builder is comparing and at most one of them chosen. It is for exactly one Purchase, and a Purchase has at most one: the Purchase of an added or replaced Plan Element, or else one of its own, for a finish that is on no plan, such as paint. Cabinets are compared by Cabinet Line instead. Choosing an option prices the Purchase and never touches a plan. A Selection whose Change is gone is kept, and marked as no longer on the plan, until the Owner-Builder deletes it.
+_Avoid_: Choice, pick, finish (what a Cabinet looks like, or a Phase)
+
+**Decide-by date**:
+The last day to choose an option of an open Selection and still have any of them arrive in time: the day it is needed less the longest Lead Time among its options. It is needed when the first Task that installs it is planned to start, or on the date the Owner-Builder gives instead. Without a day needed or a Lead Time there is none.
+_Avoid_: Deadline, due date, order-by date
+
 **Lead Time**:
 How long a Purchase takes to arrive once ordered.
 
@@ -227,7 +235,7 @@ Two Projects' Budgets set side by side, with what each Plan Element's Changes co
 _Avoid_: Version, diff
 
 **Allowance**:
-A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives, or once the Change has a quantity cost, and counts again if that goes away.
+A rough placeholder cost the Owner-Builder sets for a Change, or for a Selection that has a Purchase of its own, before any Quote or Purchase price exists. It is superseded once a real price arrives, or once the Change has a quantity cost, and counts again if that goes away.
 _Avoid_: Placeholder, guess
 
 **Unit Price**:
