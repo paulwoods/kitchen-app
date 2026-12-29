@@ -4,7 +4,7 @@ import type { ProjectDocument } from './project.ts'
 import { purchases } from './purchases.ts'
 import { quotes } from './subcontractors.ts'
 import { tasks } from './tasks.ts'
-import type { Quantity } from './unitPrices.ts'
+import type { QuantityCost } from './unitPrices.ts'
 
 // Money actually paid, in cents, on `date` (`YYYY-MM-DD`), against a Quote, a Purchase (by its Change id) or a Permit.
 export type Payment = { id: string; date: string; amount: number; payee: string; for: { quoteId: string } | { purchaseId: string } | { permitId: string } }
@@ -15,7 +15,7 @@ export type Payment = { id: string; date: string; amount: number; payee: string;
 export type CostLine = { expected: number; committed: number; actual: number; owed: number }
 // `unlinked` is money tied to no Change of the Project as it stands: a Quote for Tasks added by hand, a Permit covering
 // none, or one whose Change is gone. `quantities` are the quantity costs being counted, by Change id.
-export type Budget = { total: CostLine; byChange: Map<string, CostLine>; unlinked: CostLine; quantities: Map<string, Quantity> }
+export type Budget = { total: CostLine; byChange: Map<string, CostLine>; unlinked: CostLine; quantities: Map<string, QuantityCost> }
 
 export const payments = (doc: ProjectDocument): Payment[] => doc.payments ?? []
 
@@ -50,7 +50,7 @@ export function budget(doc: ProjectDocument): Budget {
   const quoted = new Set(accepted.flatMap((q) => quoteKeys(q.taskIds)))
   for (const q of accepted) add(q.price, quoteKeys(q.taskIds), ['base', 'committed'])
   const priced = new Set<string>()
-  const quantities = new Map<string, Quantity>()
+  const quantities = new Map<string, QuantityCost>()
   for (const p of purchases(doc)) {
     if (p.price === undefined && !p.quantity) continue
     priced.add(p.changeId)

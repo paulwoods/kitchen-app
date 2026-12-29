@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { budget, setAllowance, setContingency, type CostLine } from './budget.ts'
 import { exportProject, importProject } from './projectFile.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, editPlan, moveElement, placeElement, replaceElement, setCountertopMaterial, setFlooringMaterial, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { countertopCorner, createProject, deleteElement, drawCountertop, drawFlooring, editPlan, moveElement, placeElement, replaceElement, setCountertopMaterial, setFlooringMaterial, type Plan, type Point, type ProjectDocument } from './project.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
 import { setUnitPrice, squareFeet, unitPriceRows } from './unitPrices.ts'
@@ -32,6 +32,18 @@ describe('the area of an outline', () => {
 })
 
 describe('the quantity cost of a Purchase', () => {
+  it('is of an L-shaped Countertop as drawn, its Overhang included', () => {
+    const doc = proposed((p) => {
+      const run = [[12, 12, 0], [36, 12, 0], [60, 12, 0], [12, 36, 270], [12, 60, 270]] // along the top, and down the left facing right
+      const [base] = placeElement(p, 'c', 'base-cabinet', { x: 0, y: 0 }).cabinets
+      const under = { ...p, cabinets: run.map(([x, y, angle], i) => ({ ...base, id: `c${i}`, position: { x: x * 16, y: y * 16 }, angle })) }
+      const l = inches([0, 0], [72, 0], [72, 24], [24, 24], [24, 72], [0, 72]).map((at) => countertopCorner(under, at).point)
+      return setCountertopMaterial(drawCountertop(under, 't1', l), 't1', 'Quartz')
+    }, setUnitPrice(empty, 'countertop', 'Quartz', 6500))
+    // The Cabinets cover 20 sq ft; with 1 1/2" all round, 75 x 27 + 27 x 48 = 3321 sq in.
+    expect(quantity(doc, T1)).toMatchObject({ squareFeet: 23.1, cost: 150150 })
+  })
+
   it('is its area times the Unit Price of its material, to the cent, and is not a price', () => {
     expect(quantity(quartz, T1)).toEqual({ squareFeet: 42.5, unitPrice: 6500, cost: 276250 })
     expect(purchases(quartz).find((p) => p.changeId === T1)).not.toHaveProperty('price')
@@ -114,7 +126,7 @@ describe('the Unit Prices', () => {
   it('list one row per material being bought, and Countertops with none as such', () => {
     const doc = proposed((p) => counter(counter(p, 't2', box(0, 60, 120, 24), ' QUARTZ'), 't3', box(0, 120, 120, 24), ''), quartz)
     expect(unitPriceRows(doc)).toEqual([
-      { kind: 'countertop', material: 'Quartz', squareFeet: 62.5, price: 6500 },
+      { kind: 'countertop', material: 'Quartz', squareFeet: 62.5, unitPrice: 6500 },
       { kind: 'countertop', squareFeet: 20 },
     ])
   })

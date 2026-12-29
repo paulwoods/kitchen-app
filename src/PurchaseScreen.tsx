@@ -115,7 +115,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                     <td data-label="For">{titled(m.kind)}</td>
                     <td data-label="Total area" className="money">{area(m.squareFeet)}</td>
                     <td data-label={m.material && 'Unit Price ($ / sq ft)'} className="money">
-                      {m.material && <QuietInput label={`Unit Price of ${m.material} ${titled(m.kind)}`} type="number" min="0" step="0.01" value={dollarsTyped(m.price)} onCommit={(v) => setPrice(m, v)} />}
+                      {m.material && <QuietInput label={`Unit Price of ${m.material} ${titled(m.kind)}`} type="number" min="0" step="0.01" value={dollarsTyped(m.unitPrice)} onCommit={(v) => setPrice(m, v)} />}
                     </td>
                   </tr>
                 ))}

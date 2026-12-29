@@ -9,7 +9,7 @@ export type PricedKind = 'countertop' | 'flooring'
 // In cents per square foot, keyed `<kind>:<material>`. One whose material is out of use is kept for when it is back.
 export type UnitPrices = Record<string, number>
 // What an area comes to: `squareFeet` times `unitPrice` is `cost`, both in cents.
-export type Quantity = { squareFeet: number; unitPrice: number; cost: number }
+export type QuantityCost = { squareFeet: number; unitPrice: number; cost: number }
 
 // Materials are the same whatever their capitals and extra spaces.
 const materialKey = (material: string) => material.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -30,7 +30,7 @@ function areaBought(doc: ProjectDocument, c: Change): { kind: PricedKind; materi
 }
 
 // What a Change's area comes to, if it buys one whose material has a Unit Price.
-export function quantityOf(doc: ProjectDocument, c: Change): Quantity | undefined {
+export function quantityCostOf(doc: ProjectDocument, c: Change): QuantityCost | undefined {
   const area = areaBought(doc, c)
   const unitPrice = area && doc.unitPrices?.[priceKey(area.kind, area.material)]
   // In whole tenths of a square foot, so that the cost is of exactly the area shown.
@@ -39,15 +39,15 @@ export function quantityOf(doc: ProjectDocument, c: Change): Quantity | undefine
 
 // A material being bought, as first spelled, with the area of it in all and its Unit Price, if set. Those with no
 // material share a row without one.
-export type UnitPriceRow = { kind: PricedKind; material?: string; squareFeet: number; price?: number }
+export type UnitPriceRow = { kind: PricedKind; material?: string; squareFeet: number; unitPrice?: number }
 export function unitPriceRows(doc: ProjectDocument): UnitPriceRow[] {
   const rows = new Map<string, UnitPriceRow>()
   for (const c of changes(doc)) {
     const area = areaBought(doc, c)
     if (!area) continue
     const key = priceKey(area.kind, area.material)
-    const price = doc.unitPrices?.[key]
-    const row = rows.get(key) ?? { kind: area.kind, ...(area.material && { material: area.material }), squareFeet: 0, ...(price !== undefined && { price }) }
+    const unitPrice = doc.unitPrices?.[key]
+    const row = rows.get(key) ?? { kind: area.kind, ...(area.material && { material: area.material }), squareFeet: 0, ...(unitPrice !== undefined && { unitPrice }) }
     rows.set(key, { ...row, squareFeet: toTenth(row.squareFeet + area.squareFeet) })
   }
   return [...rows.values()]

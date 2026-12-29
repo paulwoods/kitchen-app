@@ -174,7 +174,7 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
           <h3>Unit Prices</h3>
           <Table columns={['Material', 'For', 'Total area', 'Unit Price (per sq ft)']} money={['Total area', 'Unit Price (per sq ft)']}>
             <tbody>
-              {materials.map((m) => <tr key={`${m.kind}:${m.material}`}><th scope="row">{m.material ?? NO_MATERIAL}</th><td>{titled(m.kind)}</td><td className="money">{area(m.squareFeet)}</td><td className="money">{$(m.price)}</td></tr>)}
+              {materials.map((m) => <tr key={`${m.kind}:${m.material}`}><th scope="row">{m.material ?? NO_MATERIAL}</th><td>{titled(m.kind)}</td><td className="money">{area(m.squareFeet)}</td><td className="money">{$(m.unitPrice)}</td></tr>)}
             </tbody>
           </Table>
         </>
