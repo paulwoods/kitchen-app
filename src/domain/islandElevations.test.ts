@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { elevations } from './elevations.ts'
 import { elevationLettering } from './elevationLettering.ts'
-import { allElevations, drawingOf, findElevation, islandElevations } from './islandElevations.ts'
+import { allElevations, drawingOf, findElevation, islandGroupElevations, sameElevation } from './islandElevations.ts'
 import { INCH } from './length.ts'
 import { createProject, drawMolding, drawSpace, drawWall, placeElement, type Plan } from './project.ts'
 
@@ -28,8 +28,8 @@ const point = (p: Plan, id: string, kind: Kind, x: number, y: number, height: nu
   return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.id === id ? { ...u, position: at(x, y), height: height * INCH } : u)) }
 }
 
-const names = (p: Plan) => islandElevations(p).map((e) => e.name)
-const drawn = (p: Plan, name: string) => drawingOf(p, islandElevations(p).find((e) => e.name === name)!)
+const names = (p: Plan) => islandGroupElevations(p).map((e) => e.name)
+const drawn = (p: Plan, name: string) => drawingOf(p, islandGroupElevations(p).find((e) => e.name === name)!)
 const inches = (p: Plan, name: string) => drawn(p, name).width / INCH
 const spots = (all: { id: string; left: number; right: number; bottom: number; top: number }[]) => Object.fromEntries(all.map((i) => [i.id, [i.left, i.right, i.bottom, i.top].map((v) => v / INCH)]))
 const ids = (all: { id: string }[]) => all.map((i) => i.id)
@@ -59,7 +59,7 @@ describe('which Island Groups there are, and their names', () => {
   it('numbers two in one Space, from the one nearest the top', () => {
     const two = put(put(room, 'low', 'island', 100, 180), 'high', 'island', 250, 80)
     expect(names(two)).toEqual([...four('Kitchen Island 1'), ...four('Kitchen Island 2')])
-    expect(islandElevations(two)[0].itemIds).toEqual(['high'])
+    expect(islandGroupElevations(two)[0].itemIds).toEqual(['high'])
   })
 
   it('names them "Island A" on with no Spaces drawn, with or without Walls', () => {
@@ -70,7 +70,7 @@ describe('which Island Groups there are, and their names', () => {
 
   it('makes one of Base Cabinets back to back with a dishwasher and an End Panel', () => {
     expect(names(back)).toEqual(four('Kitchen Island'))
-    expect(islandElevations(back)[0].itemIds.toSorted()).toEqual(['dw', 'n1', 'panel', 's1', 's2'])
+    expect(islandGroupElevations(back)[0].itemIds.toSorted()).toEqual(['dw', 'n1', 'panel', 's1', 's2'])
   })
 
   it('makes two of what stands apart, and one when one Countertop is over both', () => {
@@ -94,7 +94,7 @@ describe('which Island Groups there are, and their names', () => {
   })
 
   it('has a fridge beside a Cabinet in its group', () => {
-    expect(islandElevations(put(put(room, 'c', 'base-cabinet', 150, 120), 'f', 'fridge', 180, 120))[0].itemIds).toEqual(['c', 'f'])
+    expect(islandGroupElevations(put(put(room, 'c', 'base-cabinet', 150, 120), 'f', 'fridge', 180, 120))[0].itemIds).toEqual(['c', 'f'])
   })
 
   it('goes by the widest Cabinet of a group turned at an angle', () => {
@@ -118,6 +118,12 @@ describe('a peninsula', () => {
 
   it('has all four when what is attached covers only part of its end', () => {
     expect(names(peninsula(attach(room, 'w', 'base-cabinet', 192, 14), 26.25))).toHaveLength(4)
+  })
+
+  it('has all four when what stands against its end is lower', () => {
+    const tall = put(attach(room, 'w', 'base-cabinet', 180, 14), 't', 'tall-cabinet', 180, 38.25)
+    expect(names(tall)).toHaveLength(4)
+    expect(names(put(attach(room, 'w', 'dishwasher', 180, 14), 'b', 'base-cabinet', 180, 38.25))).toHaveLength(3) // 1/2" lower is as good as level
   })
 
   it('leaves the attached Cabinets out, with their part of a shared Countertop', () => {
@@ -183,6 +189,15 @@ describe('what a side shows', () => {
     expect(drawn(p, 'Kitchen Island C').width / INCH).toBe(48) // measured from what stands on the floor
   })
 
+  it('has no Molding that something nearer hides, and one that shows in part under what is nearer', () => {
+    const two = (high: number) => drawMolding(put(put(island, 'n', 'wall-cabinet', 180, 114, { angle: 180, height: 20 }), 's', 'wall-cabinet', 180, 126, { height: high }), 'crown', 'crown-molding', [at(195, 108), at(165, 108)])
+    const crown = (high: number, side: string) => drawn(two(high), `Kitchen Island ${side}`).moldings
+    expect(crown(40, 'C')).toEqual([])
+    expect(crown(40, 'A')).toHaveLength(1)
+    const [partly] = crown(21.5, 'C')
+    expect(partly.near).toBeLessThan(drawn(two(21.5), 'Kitchen Island C').cabinets.find((c) => c.id === 's')!.near!)
+  })
+
   it("counts what is over the Countertop's reach as over the group, and nothing further off", () => {
     const p = top(island, 't', 154, 100, 52, 60) // 22" past the south side
     const shown = (y: number) => ids(drawn(point(p, 'l', 'light', 180, y, 90), 'Kitchen Island A').utilityPoints)
@@ -206,12 +221,12 @@ describe('what a side shows', () => {
   })
 
   it('has no Wall face, note or Openings', () => {
-    expect(drawn(island, 'Kitchen Island A')).toMatchObject({ island: true, note: undefined, openings: [], corners: [] })
+    expect(drawn(island, 'Kitchen Island A')).toMatchObject({ islandGroup: true, note: undefined, openings: [], corners: [] })
   })
 })
 
 describe('the Utility Points of an Island Group', () => {
-  const on = (p: Plan, id: string) => islandElevations(p).flatMap((e) => drawingOf(p, e).utilityPoints.filter((u) => u.id === id).map((u) => [e.letter, u.behind]))
+  const on = (p: Plan, id: string) => islandGroupElevations(p).flatMap((e) => drawingOf(p, e).utilityPoints.filter((u) => u.id === id).map((u) => [e.letter, u.behind]))
 
   it('are on the nearest side within 6", and there only', () => {
     expect(on(point(island, 'o', 'outlet', 204, 120, 20), 'o')).toEqual([['B', false]])
@@ -230,7 +245,11 @@ describe('the Utility Points of an Island Group', () => {
     expect(on(point(p, 'o', 'outlet', 174, 4, 20), 'o')).toEqual([['A', false]]) // 1 3/4" from the end at the Wall, 6" from the west side
     // Its front turned to the Wall, so a drain inside is on whichever side it is nearer.
     const turned: Plan = { ...p, cabinets: p.cabinets.map((c) => ({ ...c, angle: 180 })) }
-    expect(on(point(turned, 'd', 'drain', 181, 50, 18), 'd')).toEqual([[islandElevations(p).find((e) => e.angle === 270)!.letter, true]])
+    expect(on(point(turned, 'd', 'drain', 181, 50, 18), 'd')).toEqual([[islandGroupElevations(p).find((e) => e.angle === 270)!.letter, true]])
+  })
+
+  it('leave out one in a Cabinet attached to a Wall', () => {
+    expect(on(point(peninsula(run, 26.25), 'd', 'drain', 180, 22, 18), 'd')).toEqual([])
   })
 
   it('leave out one in the Wall that a peninsula stands against', () => {
@@ -285,8 +304,16 @@ describe('all the Elevations of a plan', () => {
     expect(elevations(island)).toEqual(elevations(room))
   })
 
+  it('find the same side of a group on another plan, whichever of its Cabinets are left there', () => {
+    const chosen = islandGroupElevations(back).find((e) => e.name === 'Kitchen Island C')!
+    const fewer: Plan = { ...back, cabinets: back.cabinets.filter((c) => c.id !== 's1') }
+    expect(sameElevation(allElevations(fewer), chosen)?.name).toBe('Kitchen Island C')
+    expect(sameElevation(allElevations(room), chosen)).toBeUndefined()
+    expect(sameElevation(allElevations(room), elevations(room)[1])?.name).toBe('Kitchen B')
+  })
+
   it('keep a choice while the group still has the Cabinet and side it was made by', () => {
-    const chosen = islandElevations(island)[1]
+    const chosen = islandGroupElevations(island)[1]
     const more = put(island, 'c', 'base-cabinet', 216, 120)
     expect(findElevation(allElevations(more), chosen.id)).toMatchObject({ id: chosen.id, name: 'Kitchen Island B' })
     const merged: Plan = { ...more, cabinets: more.cabinets.toReversed() }

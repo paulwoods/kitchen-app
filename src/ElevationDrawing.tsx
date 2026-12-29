@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { DrawnCabinet, DrawnRow, Elevation, ElevationDrawing as Drawing } from './domain/elevations.ts'
 import { elevationLettering, MARK, type Area, type DimensionLine } from './domain/elevationLettering.ts'
-import { drawingOf, isOfIsland, type AnyElevation, type IslandElevation } from './domain/islandElevations.ts'
+import { drawingOf, isOfGroup, type AnyElevation, type GroupElevation } from './domain/islandElevations.ts'
 import { INCH } from './domain/length.ts'
 import { SIZE } from './domain/lettering.ts'
 import { elevationLayout } from './domain/print.ts'
@@ -38,7 +38,7 @@ export function ElevationSheet({ project, which, elevation, all, today }: { proj
 // on it can be selected. Its width and height are those on paper, which on screen index.css overrides to fit the page's width.
 type Drawn = { elevation: AnyElevation; drawing: Drawing; lettering: ReturnType<typeof elevationLettering>; layout: ReturnType<typeof elevationLayout> }
 function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper } }: Drawn) {
-  const { island, width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
+  const { islandGroup, width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
   const { names, labels, numbers, above, below, total, heights, reach } = lettering
   const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, bottom: u.height - MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
   const shows = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))]
@@ -49,6 +49,7 @@ function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper
     ...cabinets.map((c) => ({ near: c.near, drawn: <CabinetFront key={c.id} c={c}>{nameOf(c)}</CabinetFront> })),
     ...endPanels.map((c) => ({ near: c.near, drawn: <g key={c.id} className="cabinet end-panel"><Outline of={c} /></g> })),
     ...appliances.map((a) => ({ near: a.near, drawn: <g key={a.id} className="appliance"><Outline of={a} />{nameOf(a)}</g> })),
+    ...moldings.map((m) => ({ near: m.near, drawn: <g key={m.id} className="cabinet"><Outline of={m} /></g> })),
   ].sort((a, b) => (a.near ?? 0) - (b.near ?? 0))
   return (
     <div>
@@ -57,7 +58,7 @@ function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper
           role="img" aria-label={`${elevation.name}: ${shows.length ? shows.join(', ') : 'nothing on it'}`} className="elevation"
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} width={`${paper.w}in`} height={`${paper.h}in`} style={{ minWidth: view.w * LEAST_SCALE }}
         >
-          {!island && <rect x={0} y={-height} width={width} height={height} className="wall-face" />}
+          {!islandGroup && <rect x={0} y={-height} width={width} height={height} className="wall-face" />}
           {openings.map((o) => (
             <g key={o.id} className={`opening ${o.kind}`}>
               <Outline of={o} />
@@ -70,7 +71,6 @@ function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper
           {standing.map(({ drawn }) => drawn)}
           {countertops.map((t, i) => <g key={`${t.id}${i}`} className="countertop"><Outline of={t} /></g>)}
           {inCounter.map((b) => <g key={b.id} className={b.kind === 'cooktop' ? 'appliance' : 'fixture'}><Outline of={b} />{nameOf(b)}</g>)}
-          {moldings.map((m) => <g key={m.id} className="cabinet"><Outline of={m} /></g>)}
           <path d={`M ${reach.left - FLOOR / 2} 0 H ${reach.right + FLOOR / 2}`} className="floor-line" />
           {marks.map((u) => (
             <g key={u.id} className={`utility ${UTILITIES[u.kind].group}${u.behind ? ' behind' : ''}`}>
@@ -170,15 +170,15 @@ const HIT = 18 * INCH // how far into the room a side can be pressed, at least, 
 const ROOM = 24 * INCH // round the Walls
 
 // The corners of the ground an Island Group stands on, as a rectangle turned as it is.
-const footprint = (e: IslandElevation): Point[] =>
+const footprint = (e: GroupElevation): Point[] =>
   [[e.from, e.back], [e.to, e.back], [e.to, e.front], [e.from, e.front]].map(([along, across]) => unframe({ x: 0, y: 0 }, e.angle, along, across))
 
 // The plan's Walls and Island Groups, small, with the one shown highlighted and a letter on each side that has an Elevation:
 // each opens its own.
 function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]; shown: AnyElevation; hrefOf: (e: AnyElevation) => string }) {
-  const onWalls = all.filter((e): e is Elevation => !isOfIsland(e))
-  const ofIslands = all.filter(isOfIsland)
-  const points = [...plan.walls.flatMap((w) => [w.start, wallEnd(w)]), ...ofIslands.flatMap(footprint)]
+  const onWalls = all.filter((e): e is Elevation => !isOfGroup(e))
+  const ofGroups = all.filter(isOfGroup)
+  const points = [...plan.walls.flatMap((w) => [w.start, wallEnd(w)]), ...ofGroups.flatMap(footprint)]
   const [x, y] = [Math.min(...points.map((p) => p.x)) - ROOM, Math.min(...points.map((p) => p.y)) - ROOM]
   const [w, h] = [Math.max(...points.map((p) => p.x)) + ROOM - x, Math.max(...points.map((p) => p.y)) + ROOM - y]
   const walls = new Map(plan.walls.map((w) => [w.id, w]))
@@ -216,11 +216,11 @@ function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]
   })
   // A side of an Island Group can be pressed on its quarter of the group, and out from there as far as there is room before
   // what belongs to a Wall or another group: its letter is out there, or on the group where there is too little.
-  const islandAreas = ofIslands.map((e) => {
+  const groupAreas = ofGroups.map((e) => {
     const place = (along: number, across: number) => unframe({ x: 0, y: 0 }, e.angle, along, across)
     const middle = (e.from + e.to) / 2
     const most = size * 1.8
-    const others = [...areas.map((a) => a.area), ...ofIslands.filter((o) => o.itemIds[0] !== e.itemIds[0]).map(footprint), ...plan.walls.map((w) => [[0, -1], [w.length, -1], [w.length, 1], [0, 1]].map(([along, side]) => wallPoint(w, along, (side * w.thickness) / 2)))]
+    const others = [...areas.map((a) => a.area), ...ofGroups.filter((o) => o.groupId !== e.groupId).map(footprint), ...plan.walls.map((w) => [[0, -1], [w.length, -1], [w.length, 1], [0, 1]].map(([along, side]) => wallPoint(w, along, (side * w.thickness) / 2)))]
     const isClear = (out: number) => [-size / 2, 0, size / 2].every((along) => !others.some((o) => inside(o, place(middle + along, e.front + out))))
     let out = 0
     while (out < most && isClear(out + INCH)) out += INCH
@@ -230,7 +230,7 @@ function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]
     const area = [place(e.from, e.front), place(e.from + half, e.front - half), place(e.to - half, e.front - half), place(e.to, e.front), ...(isOut ? [place(e.to, e.front + out), place(e.from, e.front + out)] : [])]
     return { e: e as AnyElevation, at: place(middle, e.front + (isOut ? out / 2 : -half / 3)), area, letter }
   })
-  const isShown = (id: string) => isOfIsland(shown) && shown.itemIds.includes(id)
+  const isShown = (id: string) => isOfGroup(shown) && shown.itemIds.includes(id)
   return (
     <svg className="key-plan" viewBox={`${x} ${y} ${w} ${h}`} role="group" aria-label="Key plan">
       {[...plan.cabinets.filter((c) => isCasework(c.kind)), ...plan.appliances].map((b) => (
@@ -239,14 +239,14 @@ function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]
         </g>
       ))}
       {plan.walls.map((w) => wallLine(w.id, 'wall'))}
-      {!isOfIsland(shown) && wallLine(shown.wallId, 'wall selected')}
+      {!isOfGroup(shown) && wallLine(shown.wallId, 'wall selected')}
       {plan.openings.map((o) => {
         const w = walls.get(o.wallId)
         if (!w) return null
         const [a, b] = [wallPoint(w, o.offset), wallPoint(w, o.offset + o.width)]
         return <g key={o.id} className="opening"><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness / 2} className="gap" /></g>
       })}
-      {[...islandAreas, ...areas].map(({ e, at, area, letter }) => ( // a Wall's over an Island Group's
+      {[...groupAreas, ...areas].map(({ e, at, area, letter }) => ( // a Wall's over an Island Group's
         <Link key={e.id} href={hrefOf(e)} aria-label={e.name} aria-current={e.id === shown.id ? 'true' : undefined}>
           <title>{e.name}</title>
           <polygon points={area.map((p) => `${p.x},${p.y}`).join(' ')} />

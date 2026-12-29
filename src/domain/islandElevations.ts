@@ -1,30 +1,27 @@
-import { drawnCabinet, elevationDrawing, elevations, letters, type DrawnCabinet, type Elevation, type ElevationDrawing } from './elevations.ts'
+import { drawnCabinet, elevationDrawing, elevations, JOINT, letters, NEAR, spanOf, type DrawnCabinet, type Elevation, type ElevationDrawing } from './elevations.ts'
 import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
 import { COUNTERTOP, type Span } from './model.ts'
-import { boxCorner, boxName, cabinetsUnder, clip, CORNERS, frame, inside, isEndPanel, isMolding, moldingAlong, spaceAt, topOfBox, unframe, UTILITIES, wallPoint, type Appliance, type Box, type BoxKind, type Cabinet, type Countertop, type Plan, type Point, type UtilityPoint } from './project.ts'
+import { boxCorner, BOXES, boxName, cabinetsUnder, clip, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, spaceAt, topOfBox, unframe, UTILITIES, wallPoint, type Appliance, type Box, type Cabinet, type CabinetKind, type Countertop, type Plan, type Point, type UtilityPoint } from './project.ts'
 
 // The Elevations of Island Groups, worked out from a Plan: which there are, and what each shows. Those of Walls are in elevations.ts.
 
 // One side of one Island Group. `angle` is the way from its left end to its right as you face it: along that way, from the
 // plan's origin, its floor-standing items run `from` one place `to` another, and across it from their `back` to their `front`,
-// the nearest to you. `id` is by one Cabinet of the group and the way the side faces.
-export type IslandElevation = { id: string; itemIds: string[]; angle: number; from: number; to: number; back: number; front: number; spaceId?: string; space?: string; letter: string; name: string }
-export type AnyElevation = Elevation | IslandElevation
-export const isOfIsland = (e: AnyElevation): e is IslandElevation => 'itemIds' in e
+// the nearest to you. `groupId` is
+// that of its first Cabinet on the plan, and `id` that and the way the side faces.
+export type GroupElevation = { id: string; groupId: string; itemIds: string[]; angle: number; from: number; to: number; back: number; front: number; spaceId?: string; space?: string; letter: string; name: string }
+export type AnyElevation = Elevation | GroupElevation
+export const isOfGroup = (e: AnyElevation): e is GroupElevation => 'itemIds' in e
 
 type Standing = Cabinet | Appliance
 
-const JOINT = 1 // how far things that only touch can overlap, being placed to the nearest 1/16"
 const TOUCHING = 1.5 // how far apart touching sides can be: 1/16", and the rounding of what is turned
 const FILLER = 3 * INCH // how far off a side a Wall, or what is attached to one, can be and still cover it
-const NEAR = 6 * INCH // how far off a side a Utility Point still belongs to it
 const SLIVER = INCH // what shows this little past something nearer is hidden: a dishwasher is 1/2" lower than the Cabinet behind it
 const ORIGIN: Point = { x: 0, y: 0 }
 
-const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)]
-const CASEWORK: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island']
-const isCabinet = (b: Box): b is Cabinet => CASEWORK.includes(b.kind)
+const isCaseworkBox = (b: Box): b is Cabinet => BOXES[b.kind].group === 'cabinets' && isCasework(b.kind as CabinetKind)
 const outline = (b: Box) => CORNERS.map((c) => boxCorner(b, c))
 const holds = (b: Box, p: Point) => {
   const { along, across } = frame(b.position, b.angle, p)
@@ -42,20 +39,23 @@ const apart = (a: number, b: number) => Math.abs(((((a - b) % 360) + 540) % 360)
 
 // Every Elevation of a Plan: Space by Space, each one's Walls and then its Island Groups.
 export function allElevations(plan: Plan): AnyElevation[] {
-  const all = [...elevations(plan), ...islandElevations(plan)]
+  const all = [...elevations(plan), ...islandGroupElevations(plan)]
   return [undefined, ...plan.spaces.map((s) => s.id)].flatMap((id) => all.filter((e) => e.spaceId === id))
 }
 
 // The one with an id: of an Island Group, also by another of its Cabinets, as when two groups become one.
 export function findElevation(all: AnyElevation[], id: string | null | undefined): AnyElevation | undefined {
   const [itemId, side] = splitId(id ?? '')
-  return all.find((e) => e.id === id) ?? all.find((e) => isOfIsland(e) && e.itemIds.includes(itemId) && splitId(e.id)[1] === side)
+  return all.find((e) => e.id === id) ?? all.find((e) => isOfGroup(e) && e.itemIds.includes(itemId) && splitId(e.id)[1] === side)
 }
+// The same one on another plan: of an Island Group, by any of its items that is there.
+export const sameElevation = (all: AnyElevation[], e: AnyElevation): AnyElevation | undefined =>
+  [e.id, ...(isOfGroup(e) ? e.itemIds.map((id) => `${id}.${splitId(e.id)[1]}`) : [])].map((id) => findElevation(all, id)).find((o) => o)
 const splitId = (id: string) => [id.slice(0, id.lastIndexOf('.')), id.slice(id.lastIndexOf('.') + 1)]
 
-export function islandElevations(plan: Plan): IslandElevation[] {
+export function islandGroupElevations(plan: Plan): GroupElevation[] {
   const groups = islandGroups(plan).flatMap((items) => {
-    const cabinets = items.filter(isCabinet)
+    const cabinets = items.filter(isCaseworkBox)
     const widest = cabinets.reduce((a, b) => (b.width > a.width ? b : a))
     const turned = ((widest.angle % 90) + 90) % 90
     const square = 90 - turned < 1e-6 ? 0 : turned
@@ -64,7 +64,7 @@ export function islandElevations(plan: Plan): IslandElevation[] {
       const points = items.flatMap(outline).map(facing(angle))
       const [from, to] = spanOf(points.map((p) => p.x)).map(Math.round)
       const [back, front] = spanOf(points.map((p) => p.y)).map(Math.round)
-      return { id: `${cabinets[0].id}.i${i}`, itemIds: items.map((b) => b.id), angle, from, to, back, front }
+      return { id: `${cabinets[0].id}.i${i}`, groupId: cabinets[0].id, itemIds: items.map((b) => b.id), angle, from, to, back, front }
     })
     const [{ angle, from, to, back, front }] = all
     const center = unframe(ORIGIN, angle, (from + to) / 2, (back + front) / 2)
@@ -76,12 +76,12 @@ export function islandElevations(plan: Plan): IslandElevation[] {
   return groups.flatMap(({ space, sides }) => {
     const beside = groups.filter((g) => g.space === space)
     const number = beside.length > 1 ? ` ${beside.findIndex((g) => g.sides === sides) + 1}` : ''
-    return sides.map((e, i): IslandElevation => ({ ...e, spaceId: space?.id, space: space?.name, letter: letters(i), name: `${space ? `${space.name} ` : ''}Island${number} ${letters(i)}` }))
+    return sides.map((e, i): GroupElevation => ({ ...e, spaceId: space?.id, space: space?.name, letter: letters(i), name: `${space ? `${space.name} ` : ''}Island${number} ${letters(i)}` }))
   })
 }
 
 // Sides that go clockwise, from the one nearest the top of the plan on: the one on the left, of two level with each other.
-function fromTheTop<S extends Pick<IslandElevation, 'angle' | 'from' | 'to' | 'front'>>(sides: S[]): S[] {
+function fromTheTop<S extends Pick<GroupElevation, 'angle' | 'from' | 'to' | 'front'>>(sides: S[]): S[] {
   const middles = sides.map((e) => unframe(ORIGIN, e.angle, (e.from + e.to) / 2, e.front))
   const top = Math.min(...middles.map((p) => p.y))
   const left = Math.min(...middles.filter((p) => p.y <= top + INCH).map((p) => p.x))
@@ -105,7 +105,7 @@ function islandGroups(plan: Plan): Standing[][] {
     }
     groups.push(group)
   }
-  return groups.filter((g) => g.some(isCabinet))
+  return groups.filter((g) => g.some(isCaseworkBox))
 }
 
 // Whether two boxes touch along a side, or overlap: not only at a corner.
@@ -128,27 +128,28 @@ const slice = (points: Point[], x: number): number[] =>
     return (a.x - x) * (b.x - x) < 0 ? [a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y)] : []
   }).sort((a, b) => a - b)
 // The stretches between the places where any of these areas turns: in each of them they change evenly.
-const stretches = (areas: Point[][]): Span[] => {
+const evenParts = (areas: Point[][]): Span[] => {
   const cuts = [...new Set(areas.flat().map((p) => p.x))].sort((a, b) => a - b)
   return cuts.slice(1).map((to, i) => [cuts[i], to])
 }
 // The nearest of these areas at `x`; -Infinity if none is there.
 const nearestAt = (areas: Point[][], x: number) => Math.max(...areas.map((a) => slice(a, x).at(-1) ?? -Infinity))
 
-// Whether a side is behind Walls, or what is attached to them, from end to end.
+// Whether a side is behind Walls, or what is attached to them and as high, from end to end.
 function isCovered(plan: Plan, items: Standing[], angle: number): boolean {
   const see = facing(angle)
-  const mine = items.map((b) => outline(b).map(see))
+  const mine = items.map((b) => ({ points: outline(b).map(see), top: topOfBox(b) }))
   const others = [
-    ...plan.walls.map((w) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? -w.thickness / 2 : w.length + w.thickness / 2, (j * w.thickness) / 2))), // as drawn, half their thickness past their corners
-    ...[...plan.cabinets, ...plan.appliances].filter((b) => b.wall && !b.elevation && !isMolding(b.kind)).map(outline),
-  ].map((points) => points.map(see))
-  const open = stretches([...mine, ...others]).filter(([a, b]) => {
+    ...plan.walls.map((w) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? -w.thickness / 2 : w.length + w.thickness / 2, (j * w.thickness) / 2))).map((points) => ({ points, top: Infinity })), // as drawn, half their thickness past their corners
+    ...[...plan.cabinets, ...plan.appliances].filter((b) => b.wall && !b.elevation && !isMolding(b.kind)).map((b) => ({ points: outline(b), top: topOfBox(b) })),
+  ].map((o) => ({ ...o, points: o.points.map(see) }))
+  const open = evenParts([...mine, ...others].map((o) => o.points)).filter(([a, b]) => {
     const x = (a + b) / 2
-    const face = nearestAt(mine, x)
+    const face = nearestAt(mine.map((o) => o.points), x)
+    const top = Math.max(...mine.filter((o) => nearestAt([o.points], x) === face).map((o) => o.top))
     return face > -Infinity && !others.some((o) => {
-      const edges = slice(o, x)
-      return edges.length > 0 && edges.at(-1)! > face && edges[0] <= face + FILLER
+      const edges = slice(o.points, x)
+      return o.top >= top - SLIVER && edges.length > 0 && edges.at(-1)! > face && edges[0] <= face + FILLER
     })
   })
   return open.reduce((sum, [a, b]) => sum + b - a, 0) <= SLIVER
@@ -156,14 +157,14 @@ function isCovered(plan: Plan, items: Standing[], angle: number): boolean {
 
 // What each shows
 
-export const drawingOf = (plan: Plan, e: AnyElevation): ElevationDrawing => (isOfIsland(e) ? islandDrawing(plan, e) : elevationDrawing(plan, e))
+export const drawingOf = (plan: Plan, e: AnyElevation): ElevationDrawing => (isOfGroup(e) ? groupDrawing(plan, e) : elevationDrawing(plan, e))
 
 type Seen = { left: number; right: number; bottom: number; top: number; near: number }
 
-function islandDrawing(plan: Plan, e: IslandElevation): ElevationDrawing {
+function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
   const see = facing(e.angle)
   const items = [...plan.cabinets, ...plan.appliances].filter((b) => e.itemIds.includes(b.id))
-  const cabinets = items.filter(isCabinet)
+  const cabinets = items.filter(isCaseworkBox)
   const fromLeft = (x: number) => Math.round(x - e.from) + 0 // + 0 turns -0 into 0
   const across = ([a, b]: Span) => ({ left: fromLeft(a), right: fromLeft(b) })
   const seen = (b: Box): Seen => {
@@ -181,7 +182,7 @@ function islandDrawing(plan: Plan, e: IslandElevation): ElevationDrawing {
   const overhead = [...plan.cabinets, ...plan.appliances].filter((b) => !b.wall && b.elevation > 0 && !isMolding(b.kind) && b.kind !== 'cooktop' && isOver(b.position))
   const boxes = [...items, ...overhead].flatMap((b): (Seen & { b: Standing })[] => {
     // An Appliance set into a Cabinet is in its face, so shows on the side it faces only.
-    const host = isCabinet(b) || isEndPanel(b.kind) ? undefined : [...items, ...overhead].find((c) => isCabinet(c) && holds(c, b.position) && b.elevation < topOfBox(c) && c.elevation < topOfBox(b))
+    const host = isCaseworkBox(b) || isEndPanel(b.kind) ? undefined : [...items, ...overhead].find((c) => isCaseworkBox(c) && holds(c, b.position) && b.elevation < topOfBox(c) && c.elevation < topOfBox(b))
     if (!host) return [{ b, ...seen(b) }]
     return apart(b.angle, e.angle) < 45 ? [{ b, ...seen(b), near: Math.max(seen(b).near, seen(host).near) }] : []
   })
@@ -204,21 +205,22 @@ function islandDrawing(plan: Plan, e: IslandElevation): ElevationDrawing {
     if (!lines.length) return []
     const [start, end] = spanOf(lines.flat().map((p) => see(p).x))
     const [a, b] = spanOf(crowned.flatMap(outline).map((p) => see(p).x))
-    return [{ id: m.id, name: boxName(m), ...across([Math.max(start, a - NEAR), Math.min(end, b + NEAR)]), bottom: m.elevation, top: topOfBox(m) }]
+    const s = { ...across([Math.max(start, a - NEAR), Math.min(end, b + NEAR)]), bottom: m.elevation, top: topOfBox(m), near: Math.max(...lines.flat().map((p) => see(p).y)) }
+    return isHidden(s, boxes) ? [] : [{ ...s, id: m.id, name: boxName(m) }]
   })
 
-  const sides = islandElevations(plan).filter((o) => o.itemIds[0] === e.itemIds[0])
+  const sides = islandGroupElevations(plan).filter((o) => o.groupId === e.groupId)
   const utilityPoints = plan.utilityPoints.flatMap((u) => {
     const lit = u.kind === 'light' && isOver(u.position) && [...items.filter((b) => holds(b, u.position)).map(topOfBox), ...tops.filter(({ t }) => inside(t.points, u.position)).map(({ t }) => t.height)].every((top) => u.height >= top)
     const place = lit ? { angle: e.angle, behind: false } : sideOf(plan, items, sides, u)
     return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind }] : []
   })
 
-  const drawnCabinets = shown.filter((s) => isCabinet(s.b) || (isEndPanel(s.b.kind) && !isEdgeOn(s))).map((s): DrawnCabinet =>
-    isCabinet(s.b) && apart(s.b.angle, e.angle) < 0.1 ? { ...drawnCabinet(plan, s.b, s), near: s.near } : { ...placed(s), kick: 0, rows: [] })
-  const appliances = shown.filter((s) => !isCabinet(s.b) && !isEndPanel(s.b.kind)).map(placed)
+  const drawnCabinets = shown.filter((s) => isCaseworkBox(s.b) || (isEndPanel(s.b.kind) && !isEdgeOn(s))).map((s): DrawnCabinet =>
+    isCaseworkBox(s.b) && apart(s.b.angle, e.angle) < 0.1 ? { ...drawnCabinet(plan, s.b, s), near: s.near } : { ...placed(s), kick: 0, rows: [] })
+  const appliances = shown.filter((s) => !isCaseworkBox(s.b) && !isEndPanel(s.b.kind)).map(placed)
   return {
-    island: true,
+    islandGroup: true,
     width: e.to - e.from,
     height: Math.max(...[...boxes, ...countertops, ...inCounter, ...moldings].map((s) => s.top), ...utilityPoints.map((u) => u.height)),
     note: undefined,
@@ -230,6 +232,7 @@ function islandDrawing(plan: Plan, e: IslandElevation): ElevationDrawing {
 }
 
 // Whether something is behind what is nearer, but for a sliver of its height.
+// ponytail: a box turned at an angle hides as if all of it were as near as its nearest corner; cut its outline up if that ever shows.
 function isHidden(s: Seen, all: Seen[]): boolean {
   const nearer = all.filter((o) => o.near > s.near + JOINT && Math.min(o.right, s.right) - Math.max(o.left, s.left) > JOINT)
   const cuts = [...new Set([s.left, s.right, ...nearer.flatMap((o) => [o.left, o.right]).filter((x) => x > s.left && x < s.right)])].sort((a, b) => a - b)
@@ -248,7 +251,7 @@ function isHidden(s: Seen, all: Seen[]): boolean {
 
 // Whether a place is over a group's part of a Countertop, whose other part covers `others`, attached to a Wall: not past an
 // end or face of the group that one of them is beyond.
-function partOver(e: IslandElevation, others: Box[]): (p: Point) => boolean {
+function partOver(e: GroupElevation, others: Box[]): (p: Point) => boolean {
   const see = facing(e.angle)
   const beyond = others.map((b) => outline(b).map(see)).map((points) => ({ x: spanOf(points.map((p) => p.x)), y: spanOf(points.map((p) => p.y)) }))
   const shares = ([a, b]: Span, [c, d]: Span) => Math.min(b, d) - Math.max(a, c) > INCH
@@ -264,7 +267,7 @@ function partOver(e: IslandElevation, others: Box[]): (p: Point) => boolean {
 
 // Where a group's part of a Countertop shows along a side: in two where something as high stands in front of it, as a range
 // it goes round does.
-function countertopSpans(e: IslandElevation, t: Countertop, items: Standing[], others: Box[]): Span[] {
+function countertopSpans(e: GroupElevation, t: Countertop, items: Standing[], others: Box[]): Span[] {
   const see = facing(e.angle)
   const isPart = partOver(e, others)
   const shape = t.points.map(see)
@@ -273,7 +276,7 @@ function countertopSpans(e: IslandElevation, t: Countertop, items: Standing[], o
   const ends = [{ x: e.from, y: 0 }, { x: e.to, y: 0 }] // where a shared one can be cut
   // Of one that goes on over what is attached to a Wall, what reaches past the group there is only a strip along that.
   const least = others.length ? Math.min(...boxes.map((b) => { const [y0, y1] = spanOf(b.points.map((p) => p.y)); return y1 - y0 })) / 2 : 0
-  return stretches([shape, ...high, ends]).reduce<Span[]>((spans, [from, to]) => {
+  return evenParts([shape, ...high, ends]).reduce<Span[]>((spans, [from, to]) => {
     const x = (from + to) / 2
     const edges = slice(shape, x)
     if (!edges.length || !isPart(unframe(ORIGIN, e.angle, x, (e.back + e.front) / 2))) return spans
@@ -286,13 +289,14 @@ function countertopSpans(e: IslandElevation, t: Countertop, items: Standing[], o
 
 // The one side of a group that a Utility Point is on, if it is on any: the nearest within 6", or, further in, the one that the
 // front of what it is in faces, where it is `behind` that. A side with no Elevation gives it to the nearest that has.
-function sideOf(plan: Plan, items: Standing[], sides: IslandElevation[], { position }: UtilityPoint): { angle: number; behind: boolean } | undefined {
+function sideOf(plan: Plan, items: Standing[], sides: GroupElevation[], { position }: UtilityPoint): { angle: number; behind: boolean } | undefined {
   const holder = items.toReversed().find((b) => holds(b, position)) // an Appliance before the Cabinet it is in
   const inWall = plan.walls.some((w) => {
     const { along, across } = frame(w.start, w.angle, position)
     return Math.abs(across) <= w.thickness / 2 + INCH && along >= -w.thickness / 2 && along <= w.length + w.thickness / 2
   })
-  if (!holder && inWall) return undefined // it is that Wall's
+  const inAttached = [...plan.cabinets, ...plan.appliances].some((b) => b.wall && holds(b, position))
+  if (!holder && (inWall || inAttached)) return undefined // it is that Wall's
   const all = [0, 90, 180, 270].map((turn) => ({ angle: sides[0].angle + turn, off: offSide(items, sides[0].angle + turn, position) }))
   const nearest = (some: typeof all) => some.reduce((a, b) => (b.off < a.off ? b : a))
   const its = nearest(all).off <= NEAR ? nearest(all) : holder && all.reduce((a, b) => (apart(b.angle, holder.angle) < apart(a.angle, holder.angle) ? b : a))

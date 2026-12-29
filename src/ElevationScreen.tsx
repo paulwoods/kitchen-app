@@ -1,6 +1,6 @@
 import { ElevationSheet } from './ElevationDrawing.tsx'
 import { elevationLettering } from './domain/elevationLettering.ts'
-import { allElevations, drawingOf, findElevation, isOfIsland, type AnyElevation } from './domain/islandElevations.ts'
+import { allElevations, drawingOf, findElevation, isOfGroup, sameElevation, type AnyElevation } from './domain/islandElevations.ts'
 import { elevationLayout } from './domain/print.ts'
 import { proposedPlan, type PlanName, type ProjectDocument } from './domain/project.ts'
 import { elevationPath, Link, navigate, projectPath, SCREEN_TITLES, useSearch } from './router.ts'
@@ -17,7 +17,7 @@ export function ElevationScreen({ project }: { project: ProjectDocument }) {
   const all = allElevations(plan)
   const found = findElevation(all, wanted)
   // One that is gone gives way to another on its Wall or Island Group, if there is one.
-  const shown: AnyElevation | undefined = found ?? all.find((e) => (isOfIsland(e) ? e.itemIds : [e.wallId]).some((id) => wanted?.startsWith(`${id}.`))) ?? all[0]
+  const shown: AnyElevation | undefined = found ?? all.find((e) => (isOfGroup(e) ? e.itemIds : [e.wallId]).some((id) => wanted?.startsWith(`${id}.`))) ?? all[0]
   const today = useToday()
   const toPlan = <Link href={projectPath(project.id, which)}>{SCREEN_TITLES[which]}</Link>
   const spaces = [...new Set(all.map((e) => e.spaceId))]
@@ -33,7 +33,7 @@ export function ElevationScreen({ project }: { project: ProjectDocument }) {
             Plan
             <select value={which} onChange={(e) => {
               const name = e.target.value as PlanName
-              navigate(elevationPath(project.id, name, findElevation(allElevations(planOf(name)), shown?.id)?.id)) // the same one, if it is there too
+              navigate(elevationPath(project.id, name, (shown && sameElevation(allElevations(planOf(name)), shown))?.id)) // the same one, if it is there too
             }}>
               {(['existing', 'proposed'] as const).map((p) => <option key={p} value={p}>{SCREEN_TITLES[p]}</option>)}
             </select>

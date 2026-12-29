@@ -9,9 +9,9 @@ import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, 
 export type Elevation = { id: string; wallId: string; side: 1 | -1; from: number; to: number; spaceId?: string; space?: string; letter: string; name: string }
 
 const NARROWEST = 12 * INCH // a side narrower than this needs something on it to have an Elevation
-const JOINT = 1 // how far things that only touch can overlap, being placed to the nearest 1/16"
+export const JOINT = 1 // how far things that only touch can overlap, being placed to the nearest 1/16"
 const SHORT = 2 * INCH // how far off a Wall's face another can stop and still meet it
-const NEAR = 6 * INCH // how far off a Wall's face a Utility Point, or what stands in a corner, still belongs to it
+export const NEAR = 6 * INCH // how far off a Wall's face a Utility Point, or what stands in a corner, still belongs to it
 
 // Every Elevation of a Plan: Space by Space, and in each clockwise from the one nearest the top.
 export function elevations(plan: Plan): Elevation[] {
@@ -134,7 +134,7 @@ function outerCorner(others: Wall[], w: Wall, side: 1 | -1, end: number): number
   return Math.round(out * Math.max(out * end, ...corners.map((c) => out * c)))
 }
 
-const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)]
+export const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)]
 const overlaps = ([a, b]: Span, [c, d]: Span) => Math.min(b, d) - Math.max(a, c) > JOINT
 
 const openingsOn = (plan: Plan, w: Wall, part: Span) => plan.openings.filter((o) => o.wallId === w.id && overlaps([o.offset, o.offset + o.width], part))
@@ -188,7 +188,7 @@ type Placed = { id: string; name: string; left: number; right: number; bottom: n
 export type DrawnRow = Pick<FrontRow, 'kind' | 'glass'> & { bottom: number; top: number; doors: { hinge: 'left' | 'right'; left: number; right: number }[] }
 export type DrawnCabinet = Placed & { kind: BoxKind; kick: number; rows: DrawnRow[] } // kick: how high its toe kick is, if it has any
 export type ElevationDrawing = {
-  island?: true // of an Island Group: no Wall behind, its `width` is what stands on the floor's, and its `height` that of the highest thing on it
+  islandGroup?: true // of an Island Group: no Wall behind, its `width` is what stands on the floor's, and its `height` that of the highest thing on it
   width: number
   height: number
   note?: string

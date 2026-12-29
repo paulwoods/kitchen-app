@@ -57,8 +57,8 @@ function namesOn(d: ElevationDrawing, marks: Area[]): Name[] {
   const nearer = (a: Near) => boxes.filter((b) => isNearer(b, a))
   return [
     ...d.openings.map((o) => name(o, o)),
-    ...d.cabinets.map((c) => ({ c, over: nearer(c) })).map(({ c, over }) => name(beside(c, over), clearest(c, c.rows.length ? c.rows : [c], [...d.appliances, ...d.countertops, ...d.inCounter, ...marks, ...over]))),
-    ...d.appliances.map((a) => ({ a, over: nearer(a) })).map(({ a, over }) => name(beside(a, over), clearest(a, [a], [...d.inCounter, ...marks, ...over]))),
+    ...d.cabinets.map((c) => ({ c, over: nearer(c) })).map(({ c, over }) => name(widestClear(c, over), clearest(c, c.rows.length ? c.rows : [c], [...d.appliances, ...d.countertops, ...d.inCounter, ...marks, ...over]))),
+    ...d.appliances.map((a) => ({ a, over: nearer(a) })).map(({ a, over }) => name(widestClear(a, over), clearest(a, [a], [...d.inCounter, ...marks, ...over]))),
     ...d.inCounter.map((b) => (b.kind === 'faucet' ? { id: b.id, scale: 1, turned: false, ...line(b.name, middle(b).x, b.top + ROW / 2) } : name(b, b))), // a faucet is too narrow to have its name in it
   ]
 }
@@ -68,7 +68,7 @@ type Near = Area & { near?: number }
 const isNearer = (a: Near, b: Near) => (a.near ?? 0) > (b.near ?? 0) + JOINT
 
 // The widest part of something that nothing `over` it reaches into at any height, or all of it if there is none.
-function beside<A extends Area>(of: A, over: Area[]): A {
+function widestClear<A extends Area>(of: A, over: Area[]): A {
   const parts = over.filter((o) => o.bottom < of.top && o.top > of.bottom).reduce(
     (all, o) => all.flatMap((p) => (o.left >= p.right || o.right <= p.left ? [p] : [{ ...p, right: o.left }, { ...p, left: o.right }].filter((q) => q.right - q.left > JOINT))), [of])
   return parts.length ? parts.reduce((a, b) => (b.right - b.left > a.right - a.left ? b : a)) : of
@@ -101,7 +101,7 @@ function clearest(of: Area, rows: Pick<Area, 'bottom' | 'top'>[], over: Area[]):
 function locate(d: ElevationDrawing, marks: (Area & ElevationDrawing['utilityPoints'][number])[], names: Name[]) {
   const boxes = d.inCounter.filter((b) => b.kind !== 'faucet').map((b) => ({ ...b, at: middle(b).x, height: b.bottom, mark: false }))
   const items = [...marks.map((u) => ({ ...u, mark: true })), ...boxes]
-    .filter((i) => d.island || (i.at >= -JOINT && i.at <= d.width + JOINT)) // one past the end of a Wall is located on the next Elevation
+    .filter((i) => d.islandGroup || (i.at >= -JOINT && i.at <= d.width + JOINT)) // one past the end of a Wall is located on the next Elevation
     .map((i) => {
       const along = i.at < -JOINT ? `${formatLength(-i.at)} past the left end` : `${formatLength(Math.max(0, i.at))} from left`
       const lines = [i.name, `${along}, ${formatLength(i.height)} up`]
@@ -178,7 +178,7 @@ function widthRows(d: ElevationDrawing): { below: number[]; above: number[] } {
 
 // The whole width, and past either end of an Island Group how far its Countertop reaches.
 function wholeWidth(d: ElevationDrawing): number[] {
-  const tops = d.island ? d.countertops : []
+  const tops = d.islandGroup ? d.countertops : []
   const [left, right] = [Math.min(0, ...tops.map((t) => t.left)), Math.max(d.width, ...tops.map((t) => t.right))]
   return [...(left < -JOINT ? [left] : []), 0, d.width, ...(right > d.width + JOINT ? [right] : [])]
 }
@@ -205,7 +205,7 @@ function heightsOn(d: ElevationDrawing): { of: number; text: string }[] {
     ...d.appliances.flatMap(both),
     ...d.moldings.map((m) => m.top),
     ...d.openings.flatMap((o) => (o.kind === 'window' ? both(o) : [o.top])),
-    ...(d.note === undefined && !d.island ? [d.height] : []),
+    ...(d.note === undefined && !d.islandGroup ? [d.height] : []),
   ].filter((h) => h > 0) // what stands on the floor has only a top
   return [
     ...[...new Set(measured)].map((of) => ({ of, text: formatLength(of) })),
