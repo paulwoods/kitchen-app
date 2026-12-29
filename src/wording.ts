@@ -5,7 +5,7 @@ import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
 import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
-import { BOXES, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
+import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
@@ -27,14 +27,21 @@ export function servedName(plan: Plan, b: Box) {
 // A box's kind in full where it stands alone: "Wall Cabinet", not "Wall".
 export const boxKindLabel = (kind: Box['kind']) => `${BOXES[kind].label}${BOXES[kind].group === 'cabinets' && kind !== 'island' && isCasework(kind as Cabinet['kind']) ? ' Cabinet' : ''}`
 
-// What a Clearance Warning says: its rule, then the items, the distance between them and the guideline.
+// What a Clearance Warning says: its rule, then the items, the distance it measures and the guideline.
 const AISLE_BETWEEN = ['between fronts', 'between the counter edge of one and the front of the other', 'between counter edges']
-export function clearanceNote(plan: Plan, { rule, ids, measurement, counters }: ClearanceWarning): { name: string; text: string } {
+export function clearanceNote(plan: Plan, { rule, ids, measurement, counters, doors }: ClearanceWarning): { name: string; text: string } {
   const [one, other] = ids.map((id) => {
+    const opening = plan.openings.find((o) => o.id === id)
+    if (opening) return OPENINGS[opening.kind].label
     const cabinet = plan.cabinets.find((c) => c.id === id)
     return cabinet ? (cabinet.name ?? cabinet.code ?? boxKindLabel(cabinet.kind)) : servedName(plan, servedElements(plan).find((b) => b.id === id)!)
   })
   if (rule === 'work-aisle') return { name: 'Work aisle too narrow', text: `${one} and ${other} are ${formatLength(measurement)} apart ${AISLE_BETWEEN[counters ?? 0]}. The guideline is ${formatLength(GUIDELINES[rule])} at least.` }
+  if (rule === 'door-conflict') {
+    const hit = doors ? `${one} and ${other}, both open, overlap by ${formatLength(measurement)}.` : `${one}, open, reaches ${formatLength(measurement)} into ${other}.`
+    return { name: 'Door conflict', text: `${hit} The guideline is that an open door hits no Cabinet, Appliance or other door.` }
+  }
+  if (rule === 'range-window') return { name: 'Range or cooktop under a window', text: `${one} has ${formatLength(measurement)} of its width under ${other}. The guideline is that none of it is.` }
   return { name: 'Dishwasher too far from sink', text: `${one} is ${formatLength(measurement)} from ${other}, the nearest. The guideline is ${formatLength(GUIDELINES[rule])} at most.` }
 }
 // What it says once accepted, such as `Accepted: dishwasher too far from sink, 40"`.

@@ -130,3 +130,46 @@ test('a work aisle too narrow is marked, said in the panel of both items, and ca
   await expect(marker(page)).toHaveCount(1)
   await expect(panel(page)).toHaveText(AISLE)
 })
+
+test('a door that hits something, and a range under a window, are marked, said in the panel of both items, and can be accepted', async ({ page, request, projectId }) => {
+  const box = (id: string, kind: string, name: string, x: number, y: number, width: number, depth: number, height: number, more = {}) =>
+    ({ id, kind, name, position: { x, y }, angle: 0, width: width * 16, depth: depth * 16, height: height * 16, elevation: 0, ...more })
+  // Clear of everything else: a Wall with a window over half of a range, and a door that opens into a fridge.
+  const [X, Y] = [0, -2400]
+  const RANGE = { x: X + 78 * 16, y: Y + 15.25 * 16 }
+  const WINDOW = { x: X + 50 * 16, y: Y }
+  const FRIDGE = { x: X + 160 * 16, y: Y + 45 * 16 }
+  const HINGE = { x: X + 150 * 16, y: Y }
+  await editProject(request, projectId, (p) => {
+    p.proposedPlan.fixtures = []
+    p.proposedPlan.walls.push({ id: 'w', start: { x: X, y: Y }, length: 200 * 16, angle: 0, thickness: 72, loadBearing: false })
+    const opening = { wallId: 'w', kind: 'window', offset: 42 * 16, width: 36 * 16, height: 48 * 16, sillHeight: 36 * 16 }
+    p.proposedPlan.openings.push({ id: 'win', ...opening }, { ...opening, id: 'd', kind: 'door', offset: 144 * 16, width: 32 * 16, height: 80 * 16, sillHeight: 0, doorType: 'swing', hinge: 'start', side: 1 })
+    p.proposedPlan.appliances.push(box('r', 'range', 'Stove', RANGE.x, RANGE.y, 30, 26, 36, { wall: { wallId: 'w', along: 78 * 16, side: 1 } }), box('f', 'fridge', 'Icebox', FRIDGE.x, FRIDGE.y, 36, 30, 70))
+  })
+  const RULES = [
+    { name: 'Range or cooktop under a window', said: 'Stove has 15" of its width under Window. The guideline is that none of it is.', accepted: 'range or cooktop under a window, 15"', items: [RANGE, WINDOW] },
+    { name: 'Door conflict', said: 'Door, open, reaches 2" into Icebox. The guideline is that an open door hits no Cabinet, Appliance or other door.', accepted: 'door conflict, 2"', items: [FRIDGE, HINGE] },
+  ]
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(marker(page)).toHaveCount(2)
+  for (const { name, said, accepted, items } of RULES) {
+    for (const at of items) {
+      await page.evaluate(() => window.scrollTo(0, 0)) // the buttons are below the plan on a phone
+      const { x, y } = await planToClient(page, at.x, at.y)
+      await page.mouse.click(x, y)
+      await expect(panel(page)).toHaveText(`${name}: ${said}`)
+    }
+    const mark = page.getByRole('img', { name: `${name}: ${said}` })
+    await expect(mark).toBeVisible()
+    await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+    await expect(mark).toHaveCount(0)
+    await expect(page.locator('aside').getByText(`Accepted: ${accepted}`, { exact: true })).toBeVisible()
+    await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+    await expect(mark).toBeVisible()
+  }
+  // The door is still selected.
+  await page.locator('aside').getByRole('button', { name: 'Flip side' }).click()
+  await expect(marker(page)).toHaveCount(1)
+  await expect(panel(page)).toHaveCount(0)
+})

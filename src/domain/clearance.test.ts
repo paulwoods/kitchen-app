@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acceptClearance, acceptedClearances, clearanceWarnings } from './clearance.ts'
 import { changes, drawnPlan } from './changes.ts'
-import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setOverhang, type BoxKind, type BoxSize, type Plan, type Point } from './project.ts'
+import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, flipDoor, moveElement, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOverhang, type BoxKind, type BoxSize, type DoorType, type Plan, type Point } from './project.ts'
 
 const IN = 16
 // A 24" by 24" dishwasher centred on 0, 0 and a sink 32" wide: `gap` inches to the right of it, and as far down.
@@ -200,6 +200,187 @@ describe('a work aisle too narrow', () => {
     expect(clearanceWarnings(editPlan(accepted, 'proposed', both))).toEqual([])
     expect(clearanceWarnings(editPlan(accepted, 'proposed', (p) => moveElement(p, 'b', { x: 0, y: IN })))).toHaveLength(1)
     expect(clearanceWarnings(acceptClearance(accepted, 'work-aisle:a,b', false))).toHaveLength(1)
+  })
+})
+
+const conflicts = (...edits: ((p: Plan) => Plan)[]) => clearanceWarnings(project(...edits)).filter((w) => w.rule === 'door-conflict')
+
+describe('an open Appliance door that hits something', () => {
+  // The dishwasher's front is at 12" and its door reaches to 39". The range beside it faces left, its front at x = `front` and its side at 15".
+  const corner = (front: number) => [put('dw', 'dishwasher', 0, 0), put('r', 'range', front + 13, 30, 90)]
+
+  it('is a dishwasher that opens into a range at a right angle, measured by how far in, with a marker on it', () => {
+    expect(conflicts(...corner(10))).toEqual([{ id: 'door-conflict:dw,r', rule: 'door-conflict', ids: ['dw', 'r'], measurement: 2 * IN, at: { x: 11 * IN, y: 27 * IN } }])
+  })
+
+  it('reaches 27" for a dishwasher and 20" for a range or wall oven, whatever its height', () => {
+    for (const [kind, reach] of [['dishwasher', 27], ['range', 20], ['wall-oven', 20]] as const) {
+      const at = (gap: number, size: BoxSize = {}) => conflicts(put('a', kind, 0, 0, 0, { elevation: 0, ...size }), put('f', 'fridge', 0, BOXES[kind].depth / IN / 2 + gap + 15, 180)).map((w) => w.measurement)
+      expect(at(reach), kind).toEqual([])
+      expect(at(reach + 1), kind).toEqual([])
+      expect(at(reach - 1), kind).toEqual([IN])
+      expect(at(reach - 1, { height: 60 * IN }), kind).toEqual([IN])
+      // To the nearest a rounded place can tell: 1/8" is still touching.
+      const deeper = (by: number) => at(reach, { depth: BOXES[kind].depth + by * 2 })
+      expect([deeper(-3), deeper(2), deeper(3)], kind).toEqual([[], [], [3]])
+    }
+  })
+
+  it('is none for one that only touches a Cabinet, at its side or a corner, and none for a door that is not checked', () => {
+    expect(conflicts(put('dw', 'dishwasher', 0, 0), put('c', 'base-cabinet', 24, 24, 90))).toEqual([])
+    expect(conflicts(put('dw', 'dishwasher', 0, 0), put('c', 'base-cabinet', 24, 51))).toEqual([])
+    expect(conflicts(put('dw', 'dishwasher', 0, 0), put('c', 'base-cabinet', 23, 24, 90))).toHaveLength(1)
+    for (const kind of ['fridge', 'microwave', 'base-cabinet'] as const) expect(conflicts(put('a', kind, 0, 0), put('b', 'base-cabinet', 0, 30)), kind).toEqual([])
+  })
+
+  it('is one for two doors that meet, measured by how far into each other', () => {
+    // Fronts 44" apart, for doors of 27" each.
+    const facing = (gap: number) => conflicts(put('b', 'dishwasher', 0, 0), put('a', 'dishwasher', 0, 24 + gap, 180))
+    expect(facing(44)).toEqual([{ id: 'door-conflict:a,b', rule: 'door-conflict', ids: ['a', 'b'], measurement: 10 * IN, at: { x: 0, y: 34 * IN }, doors: true }])
+    expect(facing(54)).toEqual([])
+    expect(facing(53)).toHaveLength(1)
+    // Closer than one door, it is how far that reaches into the other Appliance.
+    expect(facing(20)).toMatchObject([{ measurement: 7 * IN }])
+    expect(facing(20)[0]).not.toHaveProperty('doors')
+  })
+
+  it('names the one whose door reaches further into the other first', () => {
+    const facing = (gap: number) => conflicts(put('a', 'range', 0, 0), put('b', 'dishwasher', 0, 13 + gap + 12, 180))
+    expect(facing(18)).toMatchObject([{ id: 'door-conflict:a,b', ids: ['b', 'a'], measurement: 9 * IN }])
+  })
+
+  it('is only with what is at its own height off the floor', () => {
+    const under = (elevation: number) => conflicts(put('dw', 'dishwasher', 0, 0), put('w', 'wall-cabinet', 0, 24, 0, { elevation })).length
+    expect(under(54 * IN)).toBe(0)
+    expect(under(34 * IN)).toBe(0)
+    expect(under(34 * IN - 1)).toBe(1)
+  })
+
+  it('is none with what the Appliance is built into, but is one with what stands in front of that', () => {
+    // Dropped on a Cabinet that faces the same way, an Appliance would land beside it.
+    const into = (id: string) => (p: Plan) => ({ ...p, appliances: p.appliances.map((a) => (a.id === id ? { ...a, position: { x: 0, y: 0 } } : a)) })
+    const built = [put('i', 'island', 0, 0), put('dw', 'dishwasher', 0, 0), into('dw')]
+    expect(conflicts(...built)).toEqual([])
+    expect(conflicts(...built, put('c', 'base-cabinet', 0, 45, 180)).map((w) => w.ids)).toEqual([['dw', 'c']])
+    expect(conflicts(put('t', 'tall-cabinet', 0, 0, 0, { width: 33 * IN, depth: 30 * IN }), put('o', 'wall-oven', 0, 0), into('o'))).toEqual([])
+  })
+
+  it('is measured for one turned askew', () => {
+    // The corner of a Cabinet turned 45° is 12√2" from its middle.
+    expect(conflicts(put('dw', 'dishwasher', 0, 0), put('c', 'base-cabinet', 0, 50, 45))).toMatchObject([{ measurement: Math.round((39 - 50 + 12 * Math.SQRT2) * IN) }])
+  })
+
+  it('is accepted until it measures otherwise', () => {
+    const doc = project(...corner(10))
+    const accepted = acceptClearance(doc, 'door-conflict:dw,r', true)
+    expect(clearanceWarnings(accepted)).toEqual([])
+    expect(acceptedClearances(accepted)).toHaveLength(1)
+    expect(clearanceWarnings(acceptClearance(accepted, 'door-conflict:dw,r', false))).toHaveLength(1)
+    expect(clearanceWarnings(editPlan(accepted, 'proposed', (p) => moveElement(p, 'r', { x: -IN, y: 0 })))).toMatchObject([{ measurement: 3 * IN }])
+  })
+})
+
+describe('a room door that hits something', () => {
+  // A 32" door 44" to 76" along the centreline of a Wall 4 1/2" thick, hinged at 44" and opening down the plan.
+  const room = (...edits: ((p: Plan) => Plan)[]) => [wall('w', { x: 0, y: 0 }, { x: 200, y: 0 }), (p: Plan) => placeElement(p, 'd', 'door', { x: 60 * IN, y: 0 }), ...edits]
+  const type = (doorType: DoorType) => (p: Plan) => setDoorType(p, 'd', doorType)
+  const flip = (which: 'hinge' | 'side') => (p: Plan) => flipDoor(p, 'd', which)
+  // A fridge across the Opening, 36" by 30", with its back this far from the Wall's centreline.
+  const fridge = (y: number, x = 60) => put('f', 'fridge', x, y + 15)
+
+  it('is a Swing door that opens into a fridge, until it is flipped to the other side of its Wall', () => {
+    const hit = room(fridge(30))
+    const [warning, ...rest] = conflicts(...hit)
+    expect(rest).toEqual([])
+    expect(warning).toMatchObject({ id: 'door-conflict:d,f', ids: ['d', 'f'], measurement: 2 * IN })
+    // In the fridge, by its back, near the open end of the leaf.
+    expect(warning.at.y).toBeGreaterThan(30 * IN)
+    expect(warning.at.y).toBeLessThan(32 * IN)
+    expect(conflicts(...hit, flip('side'))).toEqual([])
+  })
+
+  it('goes by the floor its leaf passes over, not by the square round that', () => {
+    // At 32" by 32" from its hinge there is no door: a corner there is √2 times as far off as the leaf is long.
+    const at = (x: number, y: number) => conflicts(...room(put('c', 'base-cabinet', 44 + x + 12, y + 12)))
+    expect(at(23, 23)).toEqual([])
+    expect(at(22, 22)).toMatchObject([{ measurement: Math.round((32 - 22 * Math.SQRT2) * IN) }])
+    expect(conflicts(...room(put('c', 'base-cabinet', 44 + 22 + 12, 22 + 12), flip('hinge')))[0].measurement).toBeGreaterThan(9 * IN)
+  })
+
+  it('covers what each Door Type does', () => {
+    // Items 14" and 30" out on the side it opens to, and 14" out on the other.
+    const hits = (doorType: DoorType) => [fridge(14), fridge(30), fridge(-14 - 30)].map((f) => conflicts(...room(f, type(doorType))).map((w) => w.measurement / IN)[0] ?? 0)
+    expect(hits('swing')).toEqual([18, 2, 0])
+    expect(hits('double-swing')).toEqual([2, 0, 0])
+    expect(hits('saloon')).toEqual([2, 0, 2])
+    expect(hits('pocket')).toEqual([0, 0, 0])
+    expect(hits('barn')).toEqual([0, 0, 0])
+  })
+
+  it('is measured at, just under and just over an overlap', () => {
+    const deeper = (by: number) => conflicts(...room(put('f', 'fridge', 60, 32 + 15, 0, { depth: 30 * IN + 2 * by }))).map((w) => w.measurement)
+    expect([deeper(-3), deeper(0), deeper(3)]).toEqual([[], [], [3]])
+  })
+
+  it('is with a door of an Appliance, or another room door, too, but not with what is over it', () => {
+    expect(conflicts(...room(put('dw', 'dishwasher', 60, 32 + 20 + 12, 180)))).toMatchObject([{ ids: ['d', 'dw'], doors: true }])
+    const second = (p: Plan) => placeElement(p, 'e', 'door', { x: 100 * IN, y: 0 })
+    expect(conflicts(...room(second))).toEqual([]) // 44" to 76", and 84" to 116"
+    const across = [wall('v', { x: 0, y: 50 }, { x: 200, y: 50 }), (p: Plan) => flipDoor(placeElement(p, 'e', 'door', { x: 60 * IN, y: 50 * IN }), 'e', 'side')]
+    expect(conflicts(...room(...across))).toMatchObject([{ id: 'door-conflict:d,e', doors: true }])
+    const over = (elevation: number) => conflicts(...room(put('w1', 'wall-cabinet', 60, 20, 0, { elevation }))).length
+    expect([over(80 * IN), over(79 * IN)]).toEqual([0, 1])
+  })
+
+  it('is none with what stands against the Wall beside it, or on its other side', () => {
+    const beside = (x: number) => conflicts(...room(put('c', 'base-cabinet', x, 14))).length
+    expect([beside(32), beside(88)]).toEqual([0, 0])
+    expect(conflicts(...room(put('c', 'base-cabinet', 60, -14)))).toEqual([])
+  })
+})
+
+describe('a range or cooktop under a window', () => {
+  // A 36" window, 42" to 78" along its Wall.
+  const lit = (...edits: ((p: Plan) => Plan)[]) => clearanceWarnings(project(wall('w', { x: 0, y: 0 }, { x: 200, y: 0 }), (p) => placeElement(p, 'win', 'window', { x: 60 * IN, y: 0 }), ...edits)).filter((w) => w.rule === 'range-window')
+
+  it('is a range with part of its width under one, with a marker there, and none for one beside it', () => {
+    // 30" wide, so 78" is its middle; it stands 2 1/4" to 28 1/4" from the centreline of the Wall.
+    expect(lit(put('r', 'range', 78, 14))).toEqual([{ id: 'range-window:r,win', rule: 'range-window', ids: ['r', 'win'], measurement: 15 * IN, at: { x: 70.5 * IN, y: 15.25 * IN } }])
+    expect(lit(put('r', 'range', 60, 14))[0].measurement).toBe(30 * IN)
+    expect(lit(put('r', 'range', 93, 14))).toEqual([])
+    expect(lit(put('r', 'range', 94, 14))).toEqual([])
+    const wider = (by: number) => lit(put('r', 'range', 93, 14, 0, { width: 30 * IN + 2 * by })).map((w) => w.measurement)
+    expect([wider(-3), wider(3)]).toEqual([[], [3]])
+  })
+
+  it('is the same on either side of the Wall, but not for what backs onto another, or stands free', () => {
+    expect(lit(put('r', 'range', 78, -14))).toMatchObject([{ measurement: 15 * IN, at: { x: 70.5 * IN, y: -15.25 * IN } }])
+    expect(lit(wall('v', { x: 0, y: 100 }, { x: 200, y: 100 }), put('r', 'range', 60, 90))).toEqual([])
+    expect(lit(put('r', 'range', 60, 60))).toEqual([])
+  })
+
+  it('goes by the Wall of the Cabinet a cooktop is in', () => {
+    const cooktop = put('t', 'cooktop', 78, 14)
+    expect(lit(put('c', 'base-cabinet', 78, 14, 0, { width: 36 * IN }), cooktop)).toMatchObject([{ id: 'range-window:t,win', measurement: 15 * IN }])
+    expect(lit(cooktop)).toEqual([]) // in nothing
+    expect(lit(put('c', 'wall-cabinet', 78, 8), cooktop)).toEqual([]) // only under one
+    expect(lit(put('i', 'island', 78, 22), cooktop)).toEqual([])
+    expect(lit(put('i', 'island', 78, 60), put('t', 'cooktop', 78, 60))).toEqual([])
+  })
+
+  it('is one for each window, and none for a door, or for another Appliance', () => {
+    const two = (p: Plan) => placeElement(p, 'win2', 'window', { x: 100 * IN, y: 0 })
+    expect(lit(two, put('r', 'range', 80, 14)).map((w) => [w.ids[1], w.measurement / IN])).toEqual([['win', 13], ['win2', 13]])
+    expect(lit(put('d', 'dishwasher', 60, 14))).toEqual([])
+    expect(lit((p) => placeElement(p, 'door', 'door', { x: 120 * IN, y: 0 }), put('r', 'range', 120, 14))).toEqual([])
+  })
+
+  it('is accepted until it measures otherwise', () => {
+    const doc = project(wall('w', { x: 0, y: 0 }, { x: 200, y: 0 }), (p) => placeElement(p, 'win', 'window', { x: 60 * IN, y: 0 }), put('r', 'range', 78, 14))
+    const accepted = acceptClearance(doc, 'range-window:r,win', true)
+    expect(clearanceWarnings(accepted)).toEqual([])
+    expect(clearanceWarnings(acceptClearance(accepted, 'range-window:r,win', false))).toHaveLength(1)
+    expect(clearanceWarnings(editPlan(accepted, 'proposed', (p) => moveElement(p, 'r', { x: IN, y: 0 })))).toHaveLength(1)
   })
 })
 

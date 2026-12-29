@@ -494,7 +494,7 @@ export const ProposedHelp = () => (
       it belongs in is removed too: restore that Wall, and the door or window comes back with it.
     </p>
 
-    <h3 id="clearance">When things are too far apart, or too close</h3>
+    <h3 id="clearance">When things are too far apart, too close or in each other's way</h3>
     <p>
       The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the items it is about, and its panel says what is wrong, such as <b>“Dishwasher
       too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
@@ -513,12 +513,27 @@ export const ProposedHelp = () => (
         Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor are checked, by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't. Things that touch, or have
         a Wall between them, have no aisle.
       </li>
-      <li>These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, or the two sides of an aisle further apart, and the warning goes.</li>
+      <li>
+        An open door should hit no Cabinet, Appliance or other door. A warning such as <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> says how far it reaches into the
+        other. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
+      </li>
+      <li>
+        The doors checked are those of a dishwasher, which reaches 27" out from its front, and of a range or wall oven, which reaches 20". Those are usual sizes, so check yours. A Swing, Double Swing or Saloon door in a Wall is checked over all the floor its leaves
+        pass over. Pocket and Barn doors, and the doors of Cabinets, fridges and microwaves, are not. Nor is an Appliance's door against a Cabinet it is built into.
+      </li>
+      <li>
+        A range or cooktop should have none of its width under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and the mark
+        is over that part. For a cooktop, it is the Wall behind the Base Cabinet it is in; one in an Island is never marked. The plan doesn't say whether a window opens, so every window counts.
+      </li>
+      <li>
+        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, an Appliance away from what its door hits, or a range out from under the window, and the warning goes. For a door in a
+        Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough.
+      </li>
       <li>
         If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
         that to bring the warning back.
       </li>
-      <li>You accept the distance as it is. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
+      <li>You accept the distance, reach or width as it is. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
       <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
     </ul>
 

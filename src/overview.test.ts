@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { addPayment } from './domain/budget.ts'
+import { clearanceWarnings } from './domain/clearance.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
 import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
+import { acceptedNote, clearanceNote } from './wording.ts'
 
 const IN = 16
 // The Proposed Plan removes a Wall and adds a fridge.
@@ -90,6 +92,22 @@ describe('each line of Needs attention', () => {
     expect(said(far([60]))).toEqual([])
     expect(said(far([69]))).toEqual([{ serious: false, name: 'Dishwasher too far from sink', text: 'Dishwasher is 40 1/2" from Sink, the nearest. The guideline is 36" at most.', screen: 'proposed', search: '' }])
     expect(said(far([200, 69]))[0].text).toBe('Dishwasher is 40 1/2" from Sink 2, the nearest. The guideline is 36" at most.')
+  })
+
+  it('says how far an open door reaches into something, or two into each other', () => {
+    const facing = (kind: ElementKind, y: number) => {
+      const doc = editPlan(decided, 'proposed', (p) => setBoxSize(placeElement(placeElement(p, 'a', 'dishwasher', { x: 0, y: 400 * IN }), 'b', kind, { x: 0, y: y * IN }), 'b', { angle: 180 }))
+      return attentionLines(doc).filter((l) => l.name === 'Door conflict').map((l) => l.text)
+    }
+    expect(facing('fridge', 450)).toEqual(['Dishwasher, open, reaches 4" into Fridge 2. The guideline is that an open door hits no Cabinet, Appliance or other door.'])
+    expect(facing('dishwasher', 468)).toEqual(['Dishwasher 1 and Dishwasher 2, both open, overlap by 10". The guideline is that an open door hits no Cabinet, Appliance or other door.'])
+  })
+
+  it('says how much of a range is under a window', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(placeElement(drawWall(p, 'w', { x: 0, y: 0 }, { x: 200 * IN, y: 0 }), 'win', 'window', { x: 60 * IN, y: 0 }), 'r', 'range', { x: 78 * IN, y: 14 * IN }))
+    const [warning] = clearanceWarnings(doc)
+    expect(clearanceNote(doc.existingPlan, warning)).toEqual({ name: 'Range or cooktop under a window', text: 'Range has 15" of its width under Window. The guideline is that none of it is.' })
+    expect(acceptedNote(doc.existingPlan, warning)).toBe('Accepted: range or cooktop under a window, 15"')
   })
 
   it('says how a work aisle too narrow was measured, naming a Cabinet by its name, code or kind', () => {

@@ -1,13 +1,17 @@
+import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
-import { boxCorner, clamp, clip, CORNERS, EPS, frame, inside, projectOverhang, proposedPlan, topOfBox, UNDER_COUNTER, unframe, wallCorners, type Box, type BoxKind, type Pair, type Point, type ProjectDocument } from './project.ts'
+import { boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
-// Each rule's guideline, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
+// The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH }
+// How far an Appliance's open door reaches out from its front: usual sizes, as the plan doesn't say.
+const DOOR_REACH: Partial<Record<BoxKind, number>> = { dishwasher: 27 * INCH, range: 20 * INCH, 'wall-oven': 20 * INCH }
 
 // Two items of the Proposed Plan too close, too far apart or in each other's way: the `rule`, the items' `ids`, the
 // `measurement` to the nearest 1/16", and where its marker goes. `id`, its rule and items, tells it from every other.
 // `counters`, on a work aisle: how many of the two are measured from the edge of a counter, not from their front.
-export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES; ids: [string, string]; measurement: number; at: Point; counters?: number }
+// A door conflict names the one whose door it is first; `doors` is for two that only meet with both doors open.
+export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES | 'door-conflict' | 'range-window'; ids: [string, string]; measurement: number; at: Point; counters?: number; doors?: true }
 
 // Points as `b` has them: x along its width, y out towards its front.
 const seenFrom = (b: Box, pts: Point[]): Point[] => pts.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
@@ -168,8 +172,108 @@ function aisleWarnings(doc: ProjectDocument): ClearanceWarning[] {
   return warnings
 }
 
+// How far one convex outline reaches into another, the least either would have to move for the two only to touch, and the middle of
+// where they overlap; undefined if they don't, or only touch, to within rounding.
+function overlap(p: Point[], q: Point[]): { depth: number; at: Point } | undefined {
+  if (!signedArea(p) || !signedArea(q)) return undefined
+  let depth = Infinity
+  for (const pts of [q, p]) {
+    for (const [i, a] of pts.entries()) {
+      const b = pts[(i + 1) % pts.length]
+      const long = Math.hypot(b.x - a.x, b.y - a.y)
+      if (!long) continue
+      const [x, y] = [(a.y - b.y) / long, (b.x - a.x) / long]
+      const [ps, qs] = [p, q].map((o) => o.map((c) => c.x * x + c.y * y))
+      depth = Math.min(depth, Math.max(...ps) - Math.min(...qs), Math.max(...qs) - Math.min(...ps))
+      if (depth <= EPS) return undefined
+    }
+  }
+  const way = Math.sign(signedArea(q))
+  const shared = clipTo(p, q.map((a, i) => {
+    const b = q[(i + 1) % q.length]
+    return (c) => way * ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+  }))
+  const { x, y } = centroid(shared)
+  return { depth: Math.round(depth), at: { x: Math.round(x) || 0, y: Math.round(y) || 0 } }
+}
+
+// What takes up floor, as convex outlines, between two heights: an item, or all the floor a door passes over as it opens.
+type Taken = { id: string; elevation: number; height: number; parts: Point[][] }
+
+// The floor each leaf of a room door passes over, from the centreline of its Wall as the plan draws it: a quarter circle for each side it swings to.
+function swept({ doorType, offset, width, hinge, side }: Door, w: Wall): Point[][] {
+  const quarter = (hung: number, r: number, to: number) => [
+    wallPoint(w, hung),
+    ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => wallPoint(w, hung + r * Math.cos(turn), to * Math.abs(r) * Math.sin(turn))),
+  ]
+  const end = offset + width
+  if (doorType === 'swing') return [hinge === 'start' ? quarter(offset, width, side) : quarter(end, -width, side)]
+  const sides = doorType === 'double-swing' ? [side] : doorType === 'saloon' ? [1, -1] : [] // a Pocket or Barn door swings to neither
+  return sides.flatMap((to) => [quarter(offset, width / 2, to), quarter(end, -width / 2, to)])
+}
+
+// The floor each door takes as it opens, and the ids of what the Appliance it is on is built into.
+function openDoors(plan: Plan): (Taken & { builtInto: string[] })[] {
+  const roomDoors = plan.openings.flatMap((o) => {
+    const w = plan.walls.find((w) => w.id === o.wallId)
+    return o.kind === 'door' && w ? [{ id: o.id, elevation: o.sillHeight, height: o.height, parts: swept(o, w), builtInto: [] }] : []
+  })
+  const applianceDoors = plan.appliances.flatMap((a) => {
+    const reach = DOOR_REACH[a.kind]
+    if (!reach) return []
+    const front = a.depth / 2
+    const parts = [([[-1, front], [1, front], [1, front + reach], [-1, front + reach]] as Pair[]).map(([i, y]) => unframe(a.position, a.angle, (i * a.width) / 2, y))]
+    return [{ id: a.id, elevation: a.elevation, height: a.height, parts, builtInto: plan.cabinets.filter((c) => itemsOver(plan, c, [a.kind]).includes(a)).map((c) => c.id) }]
+  })
+  return [...roomDoors, ...applianceDoors]
+}
+
+// One for each two of which a door hits the other: how far it reaches into that, or if neither does, the two doors into each other.
+function doorWarnings(doc: ProjectDocument): ClearanceWarning[] {
+  const plan = proposedPlan(doc)
+  const doors = openDoors(plan).sort((a, b) => (a.id < b.id ? -1 : 1))
+  const items = [...plan.cabinets, ...plan.appliances].map((b): Taken => ({ id: b.id, elevation: b.elevation, height: b.height, parts: convexParts(b) }))
+  const found = new Map<string, ClearanceWarning>()
+  const check = (a: Taken, b: Taken, both?: { doors: true }) => {
+    if (!heightsOverlap(a, b)) return
+    const id = `door-conflict:${[a.id, b.id].sort().join()}`
+    for (const hit of a.parts.flatMap((p) => b.parts.flatMap((q) => overlap(p, q) ?? []))) {
+      const known = found.get(id)
+      if (known && (known.measurement >= hit.depth || known.doors !== both?.doors)) continue
+      found.set(id, { id, rule: 'door-conflict', ids: [a.id, b.id], measurement: hit.depth, at: hit.at, ...both })
+    }
+  }
+  for (const door of doors) for (const item of items) if (item.id !== door.id && !door.builtInto.includes(item.id)) check(door, item)
+  doors.forEach((a, i) => doors.slice(i + 1).forEach((b) => check(a, b, { doors: true })))
+  return [...found.values()]
+}
+
+// The Wall a range or cooktop backs onto: for a cooktop, that of the Cabinet its middle is in. Neither has one in an Island.
+function wallBehind(plan: Plan, a: Appliance): WallAttachment | undefined {
+  const under = plan.cabinets.filter((c) => (c.kind === 'island' || c.kind === 'base-cabinet') && itemsOver(plan, c, [a.kind]).includes(a))
+  if (under.some((c) => c.kind === 'island')) return undefined
+  return a.kind === 'range' ? a.wall : (under.find((c) => inside(outline(c), a.position)) ?? under[0])?.wall
+}
+
+// A range or cooktop with any of its width under a window, whether or not that opens, as the plan doesn't say.
+function windowWarnings(doc: ProjectDocument): ClearanceWarning[] {
+  const plan = proposedPlan(doc)
+  return plan.appliances.filter((a) => a.kind === 'range' || a.kind === 'cooktop').flatMap((a) => {
+    const wallId = wallBehind(plan, a)?.wallId
+    const w = plan.walls.find((w) => w.id === wallId)
+    if (!w) return []
+    const alongs = outline(a).map((p) => frame(w.start, w.angle, p).along)
+    return plan.openings.filter((o) => o.kind === 'window' && o.wallId === w.id).flatMap((o): ClearanceWarning[] => {
+      const [from, to] = [Math.max(o.offset, Math.min(...alongs)), Math.min(o.offset + o.width, Math.max(...alongs))]
+      if (to - from <= EPS) return []
+      const at = wallPoint(w, (from + to) / 2, frame(w.start, w.angle, a.position).across)
+      return [{ id: `range-window:${a.id},${o.id}`, rule: 'range-window', ids: [a.id, o.id], measurement: Math.round(to - from), at: { x: Math.round(at.x) || 0, y: Math.round(at.y) || 0 } }]
+    })
+  })
+}
+
 // Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
-const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc)]
+const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc)]
 // One is accepted at its measurement: at any other it is a warning again.
 const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => doc.acceptedClearances?.[w.id] === w.measurement
 

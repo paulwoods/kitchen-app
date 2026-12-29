@@ -526,7 +526,8 @@ function endGap(n: Box, b: Box, p: Point) {
   return Math.abs(across) < (n.depth + b.depth) / 2 - 1 ? Math.abs(along) - (n.width + b.width) / 2 : Infinity
 }
 
-const heightsOverlap = (a: Box, b: Box) => a.elevation < b.elevation + b.height && b.elevation < a.elevation + a.height
+type Upright = Pick<Box, 'elevation' | 'height'>
+export const heightsOverlap = (a: Upright, b: Upright) => a.elevation < b.elevation + b.height && b.elevation < a.elevation + a.height
 
 // A dropped or dragged box whose end lands within SNAP_REACH of a neighbour's end slides over to touch it, and one dropped
 // partly on top of a neighbour is pushed out to its nearer end. Neighbours face the same way, have overlapping heights,
@@ -661,7 +662,7 @@ export function moldingLines(m: Cabinet): { length: number; cut: number; slanted
 export const moldingLength = (m: Cabinet) => moldingLines(m).reduce((sum, l) => sum + l.cut, 0)
 
 // Each line of a molding as its own four corners; any other box as its own: outlines that `clip` can take.
-const convexParts = (b: Box): Point[][] => {
+export const convexParts = (b: Box): Point[][] => {
   if (!isMolding(b.kind)) return [CORNERS.map((c) => boxCorner(b, c))]
   const [on, other] = [0, 1].map((part) => pathLines(moldingRun(b as Cabinet, part), (b as Cabinet).closed))
   return on.map(([p, q], i) => [p, q, other[i][1], other[i][0]])
@@ -1185,7 +1186,11 @@ export const wallCorners = (w: Wall) => CORNERS.map(([i, j]) => wallPoint(w, i <
 
 // The part of a convex outline within x `x0`..`x1` and y `y0`..`y1`; empty if none is.
 export function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
-  const within = [(p: Point) => p.x - x0, (p: Point) => x1 - p.x, (p: Point) => p.y - y0, (p: Point) => y1 - p.y]
+  return clipTo(pts, [(p) => p.x - x0, (p) => x1 - p.x, (p) => p.y - y0, (p) => y1 - p.y])
+}
+
+// The part of a convex outline on the inner side of every one of these lines, each given as how far inside it a point is.
+export function clipTo(pts: Point[], within: ((p: Point) => number)[]): Point[] {
   return within.reduce(
     (poly, inside) =>
       poly.flatMap((p, i) => {
@@ -1432,7 +1437,7 @@ export function setCeilingHeight(plan: Plan, id: string, height: number | undefi
 }
 
 // Area-weighted centroid. ponytail: can fall outside a strongly L- or U-shaped area; use a pole of inaccessibility then.
-function centroid(pts: Point[]): Point {
+export function centroid(pts: Point[]): Point {
   const a = signedArea(pts)
   let x = 0
   let y = 0
