@@ -23,7 +23,7 @@ npm run build      # production build: the app into dist/, the server into dist-
 npm start          # serve both, on $PORT (default 8080)
 ```
 
-The app is React and TypeScript, built with Vite. Domain logic lives in `src/domain/` as pure functions with tests alongside; the screens are in `src/`. The Projects API (`server/api.ts`) runs inside Vite's dev server and creates its one table on first use. In production `server/index.ts` serves the built app and the same API.
+The app is React and TypeScript, built with Vite. Domain logic lives in `src/domain/` as pure functions with tests alongside; the screens are in `src/`. The Projects API (`server/api.ts`) runs inside Vite's dev server and creates its two tables, for Projects and their Attachments, on first use. In production `server/index.ts` serves the built app and the same API.
 
 ## Docker
 

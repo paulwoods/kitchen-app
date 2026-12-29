@@ -1,7 +1,10 @@
 // The Projects API over Postgres (ADR-0005): one row per Project, its Project document in `document`.
 // A save names the version it started from; a stale one is refused with 409, never merged.
+// A Project's Attachments are in a table of their own (ADR-0006), and changing one leaves the Project's version alone.
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { pipeline } from 'node:stream/promises'
 import pg from 'pg'
+import { ATTACHMENT_LIMIT, acceptedType } from '../src/domain/attachments.ts'
 import { checkProject } from '../src/domain/projectFile.ts'
 
 // Connection from the standard PGHOST, PGPORT, PGUSER, PGPASSWORD and PGDATABASE variables.
@@ -10,13 +13,23 @@ const pool = new pg.Pool({ connectionTimeoutMillis: 5000, query_timeout: 10000 }
 pool.on('error', console.error) // an idle connection dropping (Postgres restarted) must not take the server down
 // Created on first use, and tried again on the next request if Postgres wasn't up yet.
 let ready: Promise<unknown> | undefined
-const createTable = () => pool.query(`CREATE TABLE IF NOT EXISTS projects (
+const createTables = () => pool.query(`CREATE TABLE IF NOT EXISTS projects (
   id text PRIMARY KEY,
   name text NOT NULL,
   version integer NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
   document jsonb NOT NULL
-)`).catch((error) => { ready = undefined; throw error })
+);
+CREATE TABLE IF NOT EXISTS attachments (
+  id text PRIMARY KEY,
+  project_id text NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+  record text NOT NULL,
+  name text NOT NULL,
+  type text NOT NULL,
+  added timestamptz NOT NULL DEFAULT now(),
+  bytes bytea NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attachments_project_id ON attachments (project_id)`).catch((error) => { ready = undefined; throw error })
 
 const LIMIT = 5_000_000 // bytes: a Project is tens of KB
 
@@ -25,7 +38,9 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
   const url = new URL(req.url ?? '/', 'http://x')
   if (!url.pathname.startsWith('/api/')) return false
   try {
-    await (ready ??= createTable())
+    await (ready ??= createTables())
+    const attached = url.pathname.match(/^\/api\/projects\/([^/]+)\/attachments(?:\/([^/]+))?$/)
+    if (attached) return await handleAttachments(req, res, url, decodeURIComponent(attached[1]), attached[2] && decodeURIComponent(attached[2]))
     const one = url.pathname.match(/^\/api\/projects\/([^/]+)$/)
     const id = one && decodeURIComponent(one[1])
     if (url.pathname === '/api/projects' && req.method === 'GET') {
@@ -33,7 +48,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
       return send(res, 200, rows)
     }
     if (id && req.method === 'PUT') {
-      const body = JSON.parse(await read(req))
+      const body = await readJson(req)
       let project
       try {
         project = checkProject(body?.project)
@@ -61,17 +76,105 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
   }
 }
 
+// The Attachments of a Project, or the one with an `id`.
+async function handleAttachments(req: IncomingMessage, res: ServerResponse, url: URL, project: string, id?: string): Promise<true> {
+  if (!id && req.method === 'GET') {
+    const { rows } = await pool.query('SELECT id, record, name, type, added FROM attachments WHERE project_id = $1 ORDER BY added, id', [project])
+    return send(res, 200, rows)
+  }
+  // Copies another Project's to this one, a duplicate of it. Each copy's id comes from the two it is made from, so asking again adds none twice.
+  const from = url.searchParams.get('from')
+  if (!id && from && req.method === 'POST') {
+    const copy: pg.QueryConfig & { query_timeout: number } = {
+      text: `INSERT INTO attachments (id, project_id, record, name, type, added, bytes)
+        SELECT md5($1 || '/' || id), $1, record, name, type, added, bytes FROM attachments WHERE project_id = $2 ON CONFLICT DO NOTHING`,
+      values: [project, from],
+      query_timeout: 120_000, // there is no limit on how much there is to copy
+    }
+    await pool.query(copy)
+    return send(res, 204)
+  }
+  if (id && req.method === 'GET') return sendAttachment(req, res, project, id)
+  // The browser makes the id, so trying again an upload whose answer was lost doesn't add it twice.
+  if (id && req.method === 'PUT') {
+    const [record, name] = [url.searchParams.get('record'), url.searchParams.get('name')?.trim()]
+    const bytes = await read(req, ATTACHMENT_LIMIT)
+    if (!bytes) return send(res, 413, { error: 'it is over the limit of 10 MB' })
+    const type = acceptedType(bytes)
+    if (!type) return send(res, 415, { error: 'it is not a photo or PDF the app can keep' })
+    if (!record || !name) return send(res, 400, { error: 'bad request' })
+    try {
+      await pool.query('INSERT INTO attachments (id, project_id, record, name, type, bytes) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING', [id, project, record, name, type, bytes])
+    } catch (error) {
+      if ((error as { code?: string }).code === '23503') return send(res, 404, { error: 'no such Project' })
+      throw error
+    }
+    const { rows } = await pool.query('SELECT id, record, name, type, added FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
+    return rows.length ? send(res, 200, rows[0]) : send(res, 409, { error: 'this id is taken' })
+  }
+  if (id && req.method === 'PATCH') {
+    const name = (await readJson(req))?.name
+    if (typeof name !== 'string' || !name.trim()) return send(res, 400, { error: 'bad request' })
+    const { rowCount } = await pool.query('UPDATE attachments SET name = $3 WHERE project_id = $1 AND id = $2', [project, id, name.trim()])
+    return rowCount ? send(res, 204) : send(res, 404, { error: 'not found' })
+  }
+  if (id && req.method === 'DELETE') {
+    await pool.query('DELETE FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
+    return send(res, 204) // already gone is fine
+  }
+  return send(res, 404, { error: 'not found' })
+}
+
+const PART = 1_000_000 // bytes: pg holds a part several times over, and the container has only 128 MB
+async function sendAttachment(req: IncomingMessage, res: ServerResponse, project: string, id: string): Promise<true> {
+  const { rows } = await pool.query('SELECT name, type, octet_length(bytes) AS size FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
+  if (!rows.length) return send(res, 404, { error: 'not found' })
+  const { name, type, size } = rows[0]
+  // Its bytes never change, so the browser may show the copy it has once it has asked whether it is still there.
+  const headers = { ETag: `"${id}"`, 'Cache-Control': 'private, no-cache' }
+  if (req.headers['if-none-match'] === headers.ETag) {
+    res.writeHead(304, headers).end()
+    return true
+  }
+  res.writeHead(200, {
+    ...headers, 'Content-Type': type, 'Content-Length': size, 'X-Content-Type-Options': 'nosniff',
+    'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+  })
+  try {
+    await pipeline(async function* () {
+      for (let at = 1; at <= size; at += PART) {
+        const part = await pool.query('SELECT substring(bytes FROM $3 FOR $4) AS bytes FROM attachments WHERE project_id = $1 AND id = $2', [project, id, at, PART])
+        if (!part.rows.length) throw new Error('deleted while it was being sent')
+        yield part.rows[0].bytes
+      }
+    }, res)
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error) // that one is the browser going away
+    res.destroy() // too late for another status
+  }
+  return true
+}
+
 function send(res: ServerResponse, status: number, body?: unknown): true {
   res.writeHead(status, body === undefined ? {} : { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
   res.end(body === undefined ? undefined : JSON.stringify(body))
   return true
 }
 
-async function read(req: IncomingMessage): Promise<string> {
-  let text = ''
+// A request's body, or `undefined` if it is over `limit` bytes. That much is read and dropped, or the answer might not get through.
+async function read(req: IncomingMessage, limit: number): Promise<Buffer | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
   for await (const chunk of req) {
-    text += chunk
-    if (text.length > LIMIT) throw new SyntaxError('too large')
+    size += chunk.length
+    if (size > limit) chunks.length = 0
+    else chunks.push(chunk)
   }
-  return text
+  return size > limit ? undefined : Buffer.concat(chunks)
+}
+
+async function readJson(req: IncomingMessage) {
+  const body = await read(req, LIMIT)
+  if (!body) throw new SyntaxError('too large')
+  return JSON.parse(body.toString())
 }

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { openMenu, openScreen, projectPath, test } from './fixtures'
 
-const TITLES = ['Overview', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Elevations', '3D Model', 'Tasks', 'Subcontractors', 'Permits', 'Cabinets', 'Selections', 'Purchases', 'Budget', 'Project Packet']
+const TITLES = ['Overview', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Elevations', '3D Model', 'Tasks', 'Subcontractors', 'Permits', 'Attachments', 'Cabinets', 'Selections', 'Purchases', 'Budget', 'Project Packet']
 const screens = (page: Page) => page.getByRole('navigation', { name: 'Screens' })
 const sidebar = (page: Page) => page.locator('.sidebar')
 const menu = (page: Page) => page.getByRole('button', { name: 'Menu' })
@@ -12,7 +12,7 @@ test('every screen is reached from the sidebar, in order, with the current one m
   await page.goto(projectPath(projectId, 'existing'))
   await openMenu(page)
   await expect(screens(page).getByRole('link')).toHaveText(['Projects', ...TITLES])
-  for (const [group, links] of Object.entries({ Plans: TITLES.slice(1, 6), Work: TITLES.slice(6, 9), Money: TITLES.slice(9, 13) }))
+  for (const [group, links] of Object.entries({ Plans: TITLES.slice(1, 6), Work: TITLES.slice(6, 10), Money: TITLES.slice(10, 14) }))
     await expect(page.getByRole('list', { name: group }).getByRole('link')).toHaveText(links)
   if (isPhone(page)) await page.keyboard.press('Escape')
   for (const title of TITLES) {

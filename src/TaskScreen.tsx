@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { newId } from './id.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, tasksIn, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
 import { subcontractors } from './domain/subcontractors.ts'
+import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput } from './BlurInput.tsx'
 import { Notes } from './PacketLists.tsx'
 import { affectedTasks } from './domain/affected.ts'
 import { useFilters } from './useFilters.tsx'
 import { Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
-import { taskNotes } from './wording.ts'
+import { taskNotes, taskRecord } from './wording.ts'
 
 // The Tasks of the Project, a table for each Phase in order, by planned start within a Phase: every Task can be
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
@@ -42,7 +43,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                   <tbody>
                     {group.map((t) => (
                       <tr key={t.id} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
-                        <th scope="row"><b>{t.name}</b><Notes notes={notes(t)} /></th>
+                        <th scope="row"><div className="named"><b>{t.name}</b><AttachmentsButton projectId={project.id} record={taskRecord(t.id)} name={t.name} /></div><Notes notes={notes(t)} /></th>
                         <td data-label="Phase">
                           <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
                             <Options of={PHASES} />

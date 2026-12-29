@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
+import { AttachmentsHelp, BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
@@ -18,6 +18,7 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   selections: SelectionsHelp,
   purchases: PurchasesHelp,
   permits: PermitsHelp,
+  attachments: AttachmentsHelp,
   budget: BudgetHelp,
   packet: PacketHelp,
 }
@@ -75,7 +76,7 @@ function StartHelp() {
         redo (<kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac). While you are typing in a field, those keys undo your typing instead. If they do nothing after you
         choose from a list or tick a box, click an empty part of the page first.
       </p>
-      <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh.</Note>
+      <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh. It never adds or removes an <a href="#attachments">Attachment</a>.</Note>
 
       <h3>Typing in a field</h3>
       <p>A field on a plan or in a list takes effect when you press <kbd>Enter</kbd> or click elsewhere. In a Cabinet's Notes, <kbd>Enter</kbd> starts a new line instead. On a plan, a red outline means the value can't be used, and the old one still stands.</p>
@@ -148,7 +149,7 @@ function ProjectsHelp() {
       <p>A Project must have a name: if you empty the field, it keeps the old one.</p>
       <h3>Try another design</h3>
       <p>
-        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and <a href="#compare">compare what they cost</a>.
+        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and <a href="#compare">compare what they cost</a>. The copy gets its own copies of the <a href="#attachments">Attachments</a> too.
       </p>
       <h3 id="compare">Compare what two Projects cost</h3>
       <ol>
@@ -173,7 +174,7 @@ function ProjectsHelp() {
       <p>Press <b>Print</b> to print it as it is on the screen. You can bookmark its address, which keeps the two Projects in the same order. If you delete either one, the address says “Project not found”.</p>
       <h3>Keep a backup, or move a Project elsewhere</h3>
       <ol>
-        <li>Press <b>Export</b>. Your browser downloads the whole Project as a file named after it, ending in .json.</li>
+        <li>Press <b>Export</b>. Your browser downloads the whole Project as a file named after it, ending in .json. If the Project has <a href="#attachments">Attachments</a>, a message at the top says they are not in the file.</li>
         <li>To bring it back, press <b>Import JSON…</b> and choose the file.</li>
       </ol>
       <p>An import never overwrites anything: if the Project is still in the list, the imported one is added beside it. “Could not import…” means the file is not a Project from this app, or is damaged. Export it again, or choose another file.</p>
@@ -182,7 +183,7 @@ function ProjectsHelp() {
         <li>Press <b>Delete</b>.</li>
         <li>Press <b>Delete for good</b> to go ahead, or <b>Keep</b> to change your mind.</li>
       </ol>
-      <Note>There is no Undo on this page. A deleted Project is gone, so export it first if you might want it again.</Note>
+      <Note>There is no Undo on this page. A deleted Project is gone, so export it first if you might want it again. Its Attachments go with it, and an export doesn't hold them: open and save any you want to keep.</Note>
     </>
   )
 }
@@ -232,7 +233,7 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan, the Changes, and every list from Cabinets to Budget.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan, the Changes, every list from Cabinets to Budget, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <p>

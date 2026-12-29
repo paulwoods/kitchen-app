@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
+import { addedOn } from './AttachmentsButton.tsx'
+import { useAttachments } from './attachmentStore.ts'
 import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
 import { budget, payments, type CostLine } from './domain/budget.ts'
 import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals, skuLink, stockLength, stockPieces, webAddress } from './domain/cabinetLines.ts'
@@ -14,7 +16,7 @@ import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -291,6 +293,22 @@ export function BudgetList({ project }: { project: ProjectDocument }) {
         <Table className="payments" columns={['Date', 'Amount', 'Payee', 'For']} money={['Amount']}>
           <tbody>
             {paid.map((p) => <tr key={p.id}><td className="whole">{p.date}</td><td className="money">{$(p.amount)}</td><td>{p.payee}</td><td>{paidFor(targets, p.for)}</td></tr>)}
+          </tbody>
+        </Table>
+      )}
+    </ListSection>
+  )
+}
+
+// Only what there is: the files themselves are opened on their own screen.
+export function AttachmentList({ project }: { project: ProjectDocument }) {
+  const { list, trouble } = useAttachments(project.id)
+  return (
+    <ListSection screen="attachments">
+      {trouble ? <p>{trouble}</p> : !list ? <p>Loading…</p> : !list.length ? <None /> : (
+        <Table columns={['Name', 'Added', 'Attached to']}>
+          <tbody>
+            {attachmentRows(project, list).map((a) => <tr key={a.id}><th scope="row">{a.name}</th><td className="whole">{addedOn(a)}</td><td>{a.gone ? <Notes notes={[{ tone: 'warning', text: a.to }]} /> : a.to}</td></tr>)}
           </tbody>
         </Table>
       )}

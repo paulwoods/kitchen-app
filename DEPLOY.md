@@ -64,7 +64,7 @@ docker compose exec postgres bash /docker-entrypoint-initdb.d/init-app-db.sh
 
 **Fresh volume.** Nothing to do: `docker compose up -d postgres` runs the script on first start.
 
-The app creates its one table (`projects`) itself on first use, so there are no migrations to run.
+The app creates its two tables (`projects` and `attachments`) itself on first use, so there are no migrations to run.
 
 ## 4. Caddyfile
 

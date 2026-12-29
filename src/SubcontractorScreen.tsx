@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
+import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { newId } from './id.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
 import { PHASES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
@@ -7,7 +8,7 @@ import { affectedQuotes } from './domain/affected.ts'
 import { HIRED } from './filters.ts'
 import { useFilters } from './useFilters.tsx'
 import { dollars, titled, useScreen, type ScreenProps } from './useScreen.tsx'
-import { AFFECTED_QUOTE, quoteGroups, subcontractorName } from './wording.ts'
+import { AFFECTED_QUOTE, quoteGroups, quoteName, subcontractorName } from './wording.ts'
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
 // Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
@@ -120,7 +121,10 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
                 <tr>
                   {group.map((q) => (
                     <td key={q.id} className={q.accepted ? 'accepted' : undefined}>
-                      <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
+                      <div className="named">
+                        <b>{subcontractorName(shown, q.subcontractorId) ?? '?'}</b>
+                        <AttachmentsButton projectId={project.id} record={`quote:${q.id}`} name={`the Quote from ${quoteName(shown, q)}`} />
+                      </div>
                       <div>{dollars(q.price)}</div>
                       {q.accepted ? (
                         <>

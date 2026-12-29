@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 import { editProject, LANDSCAPE, LONG_ITEM, openScreen, pdfPages, PORTRAIT, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
-const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget']
-const LISTS = ['cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget']
+const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'attachments', 'budget', 'packet']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Attachments']
+const LISTS = ['cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget', 'attachments']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
 
@@ -106,6 +106,7 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   await expect(page.locator('#purchases')).toHaveText('PurchasesNone yet.')
   await expect(page.locator('#permits')).toHaveText(`Permits${REMINDER}SuggestedNone yet.RecordedNone yet.`)
   await expect(page.locator('#budget')).toHaveText('BudgetContingency: None yet.PaymentsNone yet.')
+  await expect(page.locator('#attachments')).toHaveText('AttachmentsNone yet.')
   await expect(figure(page, 'Changes')).toHaveText('0')
   await expect(figure(page, 'Tasks done')).toHaveText('0 of 0')
   await expect(figure(page, 'Budget expected')).toHaveText('$0.00')
@@ -350,8 +351,9 @@ test("on screen, a table too wide for the page scrolls within itself", async ({ 
   const table = await page.locator('#tasks .table-scroll').evaluate((e) => e.scrollWidth > e.clientWidth)
   expect(table).toBe(page.viewportSize()!.width < 700)
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 6000 }) // so no list runs off the end of the page
-  // Without the Elevations before them: a part of a pixel down the page, a list's picture can be a pixel higher.
-  await page.addStyleTag({ content: '.elevation-page, .packet nav :is(li:has([href^="#elevation-"]), p) { display: none }' })
+  // Without the Elevations before them, or the Contents' line for the Attachments: a part of a pixel down the page, a list's picture can be a pixel higher.
+  await page.addStyleTag({ content: '.elevation-page, .packet nav :is(li:has([href^="#elevation-"], [href="#attachments"]), p) { display: none }' })
+  await expect(page.locator('#attachments')).toContainText('None yet.')
   for (const id of LISTS) await expect(page.locator(`#${id}`)).toHaveScreenshot()
 })
 

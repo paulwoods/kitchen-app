@@ -4,6 +4,8 @@ import { createProject, duplicateProject, renameProject, type ProjectDocument } 
 import { newId } from './id.ts'
 import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
+import { fetchAttachments } from './attachmentStore.ts'
+import { AttachmentScreen } from './AttachmentScreen.tsx'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
 import { ComparisonScreen } from './ComparisonScreen.tsx'
@@ -25,7 +27,7 @@ const APP = 'Kitchen Remodel'
 
 // Every screen that isn't a Plan's.
 const PAGES: Record<Exclude<Screen, PlanScreen>, ComponentType<{ project: ProjectDocument; onChange: (p: ProjectDocument) => void }>> = {
-  overview: OverviewScreen, elevations: ElevationScreen, '3d-model': ModelScreen, cabinets: CabinetScreen, tasks: TaskScreen, subcontractors: SubcontractorScreen, selections: SelectionScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
+  overview: OverviewScreen, elevations: ElevationScreen, '3d-model': ModelScreen, cabinets: CabinetScreen, tasks: TaskScreen, subcontractors: SubcontractorScreen, selections: SelectionScreen, purchases: PurchaseScreen, permits: PermitScreen, attachments: AttachmentScreen, budget: BudgetScreen, packet: PacketScreen,
 }
 const isPage = (s: Screen): s is keyof typeof PAGES => s in PAGES
 
@@ -40,6 +42,7 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
+  const [exported, setExported] = useState<string | null>(null) // what the last export left out
   const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -81,9 +84,10 @@ export default function App() {
   })
 
   // Every change to a Project is saved straight away. It keeps its place in the list, so a click that ends a rename lands where it was aimed.
-  const save = (p: ProjectDocument) => {
+  // `copyOf` is the Project a new one is a duplicate of.
+  const save = (p: ProjectDocument, copyOf?: string) => {
     setProjects((ps) => ps?.some((q) => q.id === p.id) ? ps.map((q) => (q.id === p.id ? p : q)) : [...(ps ?? []), p])
-    saveProject(p)
+    saveProject(p, copyOf)
   }
 
   const remove = (id: string) => {
@@ -93,13 +97,20 @@ export default function App() {
     deleteProject(id)
   }
 
-  // Downloads a Project document as a JSON file named after it.
-  const download = (p: ProjectDocument) => {
+  // Downloads a Project document as a JSON file named after it, then says so if that leaves out Attachments.
+  const download = async (p: ProjectDocument) => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([exportProject(p)], { type: 'application/json' }))
     a.download = `${p.name.replace(/[^\w -]+/g, '_')}.json`
     a.click()
     URL.revokeObjectURL(a.href)
+    setExported(null)
+    try {
+      const { length } = await fetchAttachments(p.id)
+      if (length) setExported(`${p.name} was exported without its ${length === 1 ? 'Attachment' : `${length} Attachments`}: the file holds the Project only.`)
+    } catch {
+      setExported(`${p.name} was exported. If it has Attachments, they aren't in the file.`)
+    }
   }
 
   // An imported Project is added alongside the others, never over one: it takes a new id if its own is taken.
@@ -139,7 +150,7 @@ export default function App() {
       <Shell>
         {banner}
         {isPage(screen) ? (
-          createElement(PAGES[screen], { key: project.id, project, onChange: save })
+          createElement(PAGES[screen], { key: project.id, project, onChange: (p) => save(p) })
         ) : (
           <PlanEditor key={`${project.id}/${screen}`} project={project} screen={screen} onChange={save} />
         )}
@@ -186,6 +197,7 @@ export default function App() {
     <Shell>
       {banner}
       <Page title={APP} actions={actions}>
+        {exported && <p role="status" className="notice">{exported}</p>}
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
             <p className="hint">Delete asks once more before it removes a Project.</p>
@@ -238,7 +250,7 @@ export default function App() {
                       ) : (
                         <>
                           <button ref={renaming === p.id ? renameButton : undefined} onClick={() => setRenaming(p.id)}>Rename</button>{' '}
-                          <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`))}>Duplicate</button>{' '}
+                          <button onClick={() => save(duplicateProject(p, newId(), `${p.name} (copy)`), p.id)}>Duplicate</button>{' '}
                           <button onClick={() => download(p)}>Export</button>{' '}
                           <button className="danger" onClick={() => setDeleting(p.id)}>Delete</button>
                         </>

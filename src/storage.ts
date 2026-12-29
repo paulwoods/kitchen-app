@@ -25,6 +25,14 @@ function setTrouble(next: SaveTrouble) {
 const versions = new Map<string, number>()
 // The latest unsaved state of each Project: null to delete it.
 const pending = new Map<string, ProjectDocument | null>()
+// Each duplicate whose Attachments are not copied yet, and the Project to copy them from.
+const copying = new Map<string, string>()
+// What waits for a Project to be on the server.
+const waiting = new Map<string, (() => void)[]>()
+
+// Waits until a new Project is on the server, with its Attachments if it is a duplicate: until then it has no row for them to belong to.
+export const whenSaved = (id: string) =>
+  (versions.has(id) || !pending.has(id)) && !copying.has(id) ? Promise.resolve() : new Promise<void>((done) => waiting.set(id, [...(waiting.get(id) ?? []), done]))
 
 // Stored Projects get the defaults for fields added since they were saved.
 export async function loadProjects(): Promise<ProjectDocument[]> {
@@ -38,11 +46,14 @@ export async function loadProjects(): Promise<ProjectDocument[]> {
   })
 }
 
-export const saveProject = (p: ProjectDocument) => {
+// `copyOf` is the Project this new one is a duplicate of.
+export const saveProject = (p: ProjectDocument, copyOf?: string) => {
   pending.set(p.id, p)
+  if (copyOf) copying.set(p.id, copyOf)
   flush()
 }
 export const deleteProject = (id: string) => {
+  pending.delete(id) // so it goes last: after a duplicate just made of it, whose Attachments are copied from it
   pending.set(id, null)
   flush()
 }
@@ -57,11 +68,17 @@ async function flush() {
     const [id, project] = pending.entries().next().value!
     const version = versions.get(id) ?? 0
     const url = `/api/projects/${encodeURIComponent(id)}`
+    const from = copying.get(id)
     let response: Response
     try {
       response = project
         ? await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, project }) })
         : await fetch(`${url}?version=${version}`, { method: 'DELETE' })
+      // Before the next in the queue, which may delete the Project they are copied from. If it fails, both requests are made again.
+      if (project && response.ok) {
+        versions.set(id, (await response.json()).version)
+        if (from) response = await fetch(`${url}/attachments?${new URLSearchParams({ from })}`, { method: 'POST' })
+      }
     } catch {
       response = new Response(null, { status: 503 })
     }
@@ -80,8 +97,10 @@ async function flush() {
       await new Promise((r) => setTimeout(r, RETRY))
       continue
     }
-    if (project) versions.set(id, (await response.json()).version)
-    else versions.delete(id)
+    copying.delete(id)
+    if (!project) versions.delete(id)
+    waiting.get(id)?.forEach((done) => done())
+    waiting.delete(id)
     // A newer edit made while this one was in flight stays pending for the next pass.
     if (pending.get(id) === project) pending.delete(id)
     if (!pending.size) setTrouble(null)

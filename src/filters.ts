@@ -1,5 +1,6 @@
 import { needsAttention, type Problem } from './domain/attention.ts'
 import { affectedPurchases } from './domain/affected.ts'
+import { PDF, type Attachment } from './domain/attachments.ts'
 import { budget, payments } from './domain/budget.ts'
 import { cabinetLines, cabinetRows } from './domain/cabinetLines.ts'
 import { changes } from './domain/changes.ts'
@@ -11,7 +12,7 @@ import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, STATUSES, TRADES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, selectionNotes, subcontractorName, taskNotes } from './wording.ts'
+import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, attachmentRows, coveringQuote, paidFor, paymentTargets, permitName, selectionNotes, subcontractorName, taskNotes } from './wording.ts'
 
 // What each list can be searched and filtered by, and what is set, which the address keeps.
 
@@ -93,9 +94,12 @@ function budgetRows(doc: ProjectDocument): Row[] {
   ]
 }
 
+const attachmentListRows = (doc: ProjectDocument, all?: Attachment[]): Row[] =>
+  attachmentRows(doc, all).map((a) => ({ id: a.id, words: [a.name, a.to, a.type === PDF ? 'PDF' : undefined] }))
+
 // Each filtered screen's rows, in no order that matters, its filters, and what one row and several are called.
 export type FilteredScreen = Exclude<Screen, 'overview' | 'existing' | 'proposed' | 'change-plan' | 'elevations' | '3d-model' | 'packet'>
-export const LISTS: Record<FilteredScreen, { one: string; many: string; rows: (doc: ProjectDocument) => Row[]; choices: (doc: ProjectDocument) => Choice[] }> = {
+export const LISTS: Record<FilteredScreen, { one: string; many: string; rows: (doc: ProjectDocument, attachments?: Attachment[]) => Row[]; choices: (doc: ProjectDocument) => Choice[] }> = {
   tasks: {
     one: 'Task', many: 'Tasks', rows: taskRows,
     choices: (doc) => [
@@ -108,6 +112,7 @@ export const LISTS: Record<FilteredScreen, { one: string; many: string; rows: (d
   subcontractors: { one: 'Subcontractor', many: 'Subcontractors', rows: subcontractorRows, choices: () => [choice('trade', 'Trade', HIRED)] },
   permits: { one: 'Permit or suggestion', many: 'Permits and suggestions', rows: permitRows, choices: () => [choice('type', 'type', PERMIT_TYPES)] },
   cabinets: { one: 'Cabinet', many: 'Cabinets', rows: cabinetLineRows, choices: () => [] },
+  attachments: { one: 'Attachment', many: 'Attachments', rows: attachmentListRows, choices: () => [] },
   budget: { one: 'line', many: 'lines', rows: budgetRows, choices: () => [] },
 }
 

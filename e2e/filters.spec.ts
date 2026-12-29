@@ -149,6 +149,7 @@ test('a filtered list prints as shown, naming its filters, and the Project Packe
   const packet = async (search: string) => {
     await page.goto(projectPath(projectId, 'packet') + search)
     await expect(page.locator('#budget')).toBeVisible()
+    await expect(page.locator('#attachments')).toContainText('None yet.')
     return page.locator('.packet').innerText()
   }
   expect(await packet('?trade=drywall&q=close')).toBe(await packet(''))

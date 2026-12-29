@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { BlurInput, QuietInput } from './BlurInput.tsx'
 import { addPayment, budget, deletePayment, payments, setAllowance, setContingency, type CostLine } from './domain/budget.ts'
 import { changes } from './domain/changes.ts'
@@ -76,7 +77,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {listed.map((p) => (
                   <tr key={p.id}>
-                    <th scope="row"><b>{paidFor(targets, p.for)}</b></th>
+                    <th scope="row"><div className="named"><b>{paidFor(targets, p.for)}</b><AttachmentsButton projectId={project.id} record={`payment:${p.id}`} name={`the Payment of ${dollars(p.amount)} on ${p.date}`} /></div></th>
                     <td data-label="Date">{p.date}</td>
                     <td data-label="Amount" className="money">{dollars(p.amount)}</td>
                     <td data-label="Payee">{p.payee || '?'}</td>

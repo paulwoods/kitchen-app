@@ -139,6 +139,7 @@ export const TasksHelp = () => (
       </li>
     </ul>
     <p>An Inspection's Task also shows its result and notes, which you record on <To screen="permits" />.</p>
+    <p>To keep a photo or PDF with a Task, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
 
@@ -184,6 +185,7 @@ export const SubcontractorsHelp = () => (
       Press <b>Print Tasks</b> in their row. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
       yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included, with only the Subcontractors your filter shows.
     </p>
+    <p>To keep the Subcontractor's own paperwork with a Quote, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
 
@@ -309,6 +311,7 @@ export const PurchasesHelp = () => (
       </li>
       <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>
     </ul>
+    <p>To keep a receipt or photo with a Purchase, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
 
@@ -349,6 +352,43 @@ export const PermitsHelp = () => (
 
     <h3>Delete a Permit</h3>
     <p>Press <b>Delete</b> at the end of its details. Its three Inspections go from Tasks too. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+    <p>To keep a photo or PDF with a Permit or an Inspection, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
+  </>
+)
+
+export const AttachmentsHelp = () => (
+  <>
+    <p>
+      An Attachment is a photo or PDF you keep with a Task, Permit, Inspection, Quote, Purchase or Payment, such as a receipt, a signed Permit or a photo of the pipes before the Walls are closed. This screen lists every one in the Project, with a
+      small picture of each photo, the date you added it and what it is attached to. To find one, <a href="#filters">search</a> for its name or what it is attached to.
+    </p>
+    <h3 id="attach">Attach a photo or PDF</h3>
+    <ol>
+      <li>
+        Go to the screen of what it belongs to: <To screen="tasks" />, <To screen="permits" /> (for a Permit or an Inspection), <To screen="subcontractors" /> (for a Quote), <To screen="purchases" /> or <To screen="budget" /> (for a Payment).
+      </li>
+      <li>Press the paperclip beside its name. A number on the paperclip is how many Attachments it already has.</li>
+      <li>Press <b>Add photos or PDFs…</b> and choose one file or several. On a phone or tablet you can press <b>Take a photo…</b> instead, to use the camera.</li>
+      <li>Wait until each is in the list. You can press <b>Close</b> sooner, and go to other screens, but don't close or reload the page until they are all added.</li>
+    </ol>
+    <p>An Inspection is on both Permits and Tasks, and has the same Attachments on each.</p>
+    <ul>
+      <li>A large photo is made smaller to save space: at most 2,560 pixels on its long side, saved as a JPEG. A PDF is kept as it is.</li>
+      <li>Each can be up to 10 MB. A PDF over that is refused with its size, such as “it is 12.4 MB, and the limit is 10 MB”. There is no limit on how many you add.</li>
+      <li><b>“It is not a PDF, or a photo this browser can read”</b> means the file is of another kind, such as a Word document, or is damaged. Save it as a PDF or a JPEG and add that.</li>
+      <li>If the server can't be reached, press <b>Retry</b> beside the message. <b>Dismiss</b> gives up on that file. The others you chose are still added.</li>
+    </ul>
+    <h3>Open or rename one</h3>
+    <p>
+      Press its picture, or <b>PDF</b>, to open it in a new tab. It starts with the name of its file: type over that, here or in the paperclip's list, and press <kbd>Enter</kbd>. The date can't be changed.
+    </p>
+    <h3>Delete one</h3>
+    <p>Press <b>Delete</b>, then <b>Delete for good</b>, or <b>Keep</b> to change your mind. Undo can't bring an Attachment back.</p>
+    <h3>When what it was attached to is gone</h3>
+    <p>
+      Deleting a Task, Permit, Quote, Purchase or Payment, or losing it by editing the plans, never deletes its Attachments. They move to the top of this screen, marked in words such as <b>“Its Permit is gone.”</b> If you undo the deletion, they are back on it.
+    </p>
+    <Note>Attachments are not in the file you get from <b>Export</b> on the <a href="#projects">Project list</a>. Deleting a Project deletes its Attachments too.</Note>
   </>
 )
 
@@ -400,5 +440,6 @@ export const BudgetHelp = () => (
     </p>
     <h3>Correct a Payment</h3>
     <p>Press <b>Delete</b> in its row and record it again. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
+    <p>To keep a receipt with a Payment, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )

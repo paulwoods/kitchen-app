@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { LISTS, describeFilters, matches, readFilters, writeFilters, type FilteredScreen, type Filters } from './filters.ts'
+import type { Attachment } from './domain/attachments.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { lastingId } from './domain/tasks.ts'
 import { SCREEN_TITLES, navigate, useSearch } from './router.ts'
@@ -7,13 +8,13 @@ import { UNLINKED } from './wording.ts'
 
 // A list's search and filters, which the address keeps: the `bar` above it, which of its rows it `shows`, by id, and
 // whether that is all of them (`filtered` if anything is set). `add` applies a command that adds a row, and clears the
-// filters if they would hide it.
-export function useFilters(screen: FilteredScreen, doc: ProjectDocument, run: (cmd: (d: ProjectDocument) => ProjectDocument) => void) {
+// filters if they would hide it. `attachments` are the Project's, for the list of them, as they are no part of `doc`.
+export function useFilters(screen: FilteredScreen, doc: ProjectDocument, run: (cmd: (d: ProjectDocument) => ProjectDocument) => void, attachments?: Attachment[]) {
   const { one, many, rows, choices: choicesOf } = LISTS[screen]
   const choices = choicesOf(doc)
   const filters = readFilters(useSearch(), choices)
   const count = useRef<HTMLParagraphElement>(null)
-  const all = useMemo(() => rows(doc), [rows, doc])
+  const all = useMemo(() => rows(doc, attachments), [rows, doc, attachments])
 
   // Every row that has matched since the filters last changed, so one edited until it no longer does stays in place.
   // An Orphaned Task kept is the same row under a new id.

@@ -1,6 +1,7 @@
 import { affectedTasks } from './domain/affected.ts'
 import type { Problem } from './domain/attention.ts'
-import type { Payment } from './domain/budget.ts'
+import type { Attachment } from './domain/attachments.ts'
+import { payments, type Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
 import { formatLength } from './domain/length.ts'
@@ -9,7 +10,7 @@ import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Ca
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, overriddenPrice, selectionChange, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
-import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
+import { INSPECTIONS, inspectionTaskId, lastingId, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
 import { dollars, titled } from './useScreen.tsx'
 
@@ -143,3 +144,26 @@ export const paymentTargets = (doc: ProjectDocument) =>
   ])
 export const paidFor = (targets: ReturnType<typeof paymentTargets>, f: Payment['for']) =>
   [...targets.values()].find(([, t]) => JSON.stringify(t) === JSON.stringify(f))?.[0] ?? 'something since deleted'
+
+// The key of what an Attachment is attached to, `<kind>:<id>` as a Payment's is. A Task keeps its key when it is orphaned
+// and kept. An Inspection's is its Task's, on whichever screen it is.
+export const taskRecord = (id: string) => `task:${lastingId(id)}`
+
+// Everything an Attachment can be attached to, by name.
+export const attachmentRecords = (doc: ProjectDocument) =>
+  new Map<string, string>([
+    ...tasks(doc).map((t): [string, string] => [taskRecord(t.id), `Task: ${t.name} (${titled(t.phase)})`]),
+    ...permits(doc).flatMap((p) => INSPECTIONS.map((kind): [string, string] => [taskRecord(inspectionTaskId(p.id, kind)), `Inspection: ${titled(kind)}, ${permitName(p)}`])),
+    ...[...paymentTargets(doc)].map(([key, [name]]): [string, string] => [key, name]),
+    ...payments(doc).map((p): [string, string] => [`payment:${p.id}`, `Payment: ${dollars(p.amount)} on ${p.date}${p.payee ? ` to ${p.payee}` : ''}`]),
+  ])
+
+// A Project's Attachments with what each is attached to, those whose record is `gone` first.
+export function attachmentRows(doc: ProjectDocument, all: Attachment[] = []): (Attachment & { to: string; gone: boolean })[] {
+  const records = attachmentRecords(doc)
+  const rows = all.map((a) => {
+    const kind = a.record.startsWith(taskRecord('permit:')) ? 'Inspection' : titled(a.record.split(':')[0])
+    return { ...a, to: records.get(a.record) ?? `Its ${kind} is gone.`, gone: !records.has(a.record) }
+  })
+  return [...rows.filter((a) => a.gone), ...rows.filter((a) => !a.gone)]
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput, QuietInput } from './BlurInput.tsx'
 import { changes, type Change } from './domain/changes.ts'
 import {
@@ -9,7 +10,7 @@ import { INSPECTIONS, INSPECTION_RESULTS, inspectionTaskId, tasks, type Inspecti
 import { newId } from './id.ts'
 import { useFilters } from './useFilters.tsx'
 import { cents, changeName, dollarsTyped, Options, titled, useScreen, type ScreenProps } from './useScreen.tsx'
-import { PERMIT_DECISIONS, PERMIT_REMINDER, permitName } from './wording.ts'
+import { PERMIT_DECISIONS, PERMIT_REMINDER, permitName, taskRecord } from './wording.ts'
 
 // The Permits the Changes probably need, each confirmed or dismissed by the Owner-Builder, and the Permits they
 // record: type, number, dates, fee, the Changes covered and the result of each Inspection. A new Permit starts out
@@ -73,7 +74,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
             const edit = (change: Parameters<typeof editPermit>[2]) => run((d) => editPermit(d, p.id, change))
             return (
               <article key={p.id} className="permit">
-                <h3 id={p.id}>{name}</h3>
+                <div className="named"><h3 id={p.id}>{name}</h3><AttachmentsButton projectId={project.id} record={`permit:${p.id}`} name={name} /></div>
                 <table className="purchases quiet permit-table" aria-labelledby={p.id}>
                   <thead>
                     <tr><th>Type</th><th>Number</th><th>Applied</th><th>Issued</th><th>Expires</th><th className="money">Fee ($)</th><th className="actions">Actions</th></tr>
@@ -119,7 +120,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
                       const record = { result: 'pending' as InspectionResult, ...p.inspections?.[kind] }
                       return (
                         <tr key={kind}>
-                          <th scope="row"><b>{titled(kind)}</b></th>
+                          <th scope="row"><div className="named"><b>{titled(kind)}</b><AttachmentsButton projectId={project.id} record={taskRecord(inspectionTaskId(p.id, kind))} name={`the ${kind} inspection of ${name}`} /></div></th>
                           <td data-label="Scheduled">{t ? (t.start ?? 'Not scheduled: see Tasks') : 'Task deleted'}</td>
                           <td data-label="Result">
                             <select className={`badge ${record.result}`} aria-label={`Result of the ${kind} inspection of ${name}`} value={record.result} onChange={(e) => run((d) => recordInspection(d, p.id, kind, { ...record, result: e.target.value as InspectionResult }))}>

@@ -1,3 +1,4 @@
+import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput, QuietInput } from './BlurInput.tsx'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
@@ -52,7 +53,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {listed.map((p) => (
                   <tr key={p.changeId} className={affected.has(p.changeId) ? 'affected' : undefined}>
-                    <th scope="row"><b>{p.name}</b>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                    <th scope="row"><div className="named"><b>{p.name}</b><AttachmentsButton projectId={project.id} record={`purchase:${p.changeId}`} name={p.name} /></div>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                     <td
                       data-label="Item (model/SKU)"
                       onBlur={(e) => {

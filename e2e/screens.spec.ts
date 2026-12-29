@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { test, projectPath, saveProjectWithEveryColour, stopClock, openSection } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
-for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget']) {
+for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'attachments', 'budget']) {
   test(`${screen || 'projects list'} screen`, async ({ page, projectId }) => {
     if (screen === 'overview' || screen === 'elevations') await stopClock(page)
     if (screen === '') {
