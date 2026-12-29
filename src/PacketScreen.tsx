@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
-import { elevations, hasSomethingOn } from './domain/elevations.ts'
+import { allElevations, belongsInPacket } from './domain/islandElevations.ts'
 import { printLayout } from './domain/print.ts'
-import { proposedPlan, type ProjectDocument } from './domain/project.ts'
+import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
 import { ElevationSheet } from './ElevationDrawing.tsx'
 import { AttachmentList, BudgetList, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
@@ -28,8 +28,9 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const all = tasks(project)
   const { total } = budget(project)
   const plan = proposedPlan(project)
-  const drawn = elevations(plan)
-  const [shown, bare] = [drawn.filter((e) => hasSomethingOn(plan, e)), drawn.filter((e) => !hasSomethingOn(plan, e))]
+  const drawn = allElevations(plan)
+  const belongs = (e: (typeof drawn)[number]) => belongsInPacket(plan, e, projectOverhang(project))
+  const [shown, bare] = [drawn.filter(belongs), drawn.filter((e) => !belongs(e))]
   const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
   const figures = [
     ['Changes', changes(project).length],

@@ -172,7 +172,7 @@ The Tasks that start, the Purchases expected and the open Selections to decide b
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them, Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (of an Island Group, a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching past that side for seating), Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:

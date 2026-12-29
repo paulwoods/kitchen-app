@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, LANDSCAPE, openScreen, pdfPages, planToClient, PORTRAIT, projectPath, stopClock, test } from './fixtures'
+import { editProject, LANDSCAPE, openScreen, openSection, pdfPages, planToClient, PORTRAIT, projectPath, stopClock, test } from './fixtures'
 
 const SOUTH = 'a46959a9-f059-493a-895c-2ed76978e848' // the Wall with the Cabinets on it, on both plans
 const MIDDLE = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
@@ -251,6 +251,24 @@ test("an Island Group's Elevations open from the key plan and the list, and the 
   await expect(title(page)).toHaveText('Kitchen A')
   await page.goto(`${projectPath(projectId, 'elevations')}?plan=existing&elevation=s1.i0`)
   await expect(page.getByRole('status')).toHaveText('The Elevation you asked for is not on the Existing Plan. This is Kitchen A.')
+})
+
+test("an Island's panel links to its group's Elevations, and the Packet has the sides with something on them", async ({ page, projectId, request }) => {
+  await withIsland(request, projectId)
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(page.locator('.workspace > svg')).toBeVisible()
+  const at = await planToClient(page, 2600, 1900)
+  await page.mouse.click(at.x, at.y)
+  await openSection(page, 'Details')
+  const links = page.locator('aside').getByRole('link', { name: /^Kitchen Island/ })
+  await expect(links).toHaveText(['Kitchen Island A', 'Kitchen Island B', 'Kitchen Island C', 'Kitchen Island D'])
+  await links.nth(2).click()
+  await expect(page).toHaveURL(/elevations\?plan=proposed&elevation=s1\.i0$/)
+  await expect(title(page)).toHaveText('Kitchen Island C')
+
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('.packet .elevation-page h2')).toHaveText(['Kitchen A', 'Kitchen D', 'Kitchen F', 'Kitchen Island A', 'Kitchen Island C', 'Kitchen Island D'])
+  await expect(page.getByRole('navigation', { name: 'Contents' }).locator('p')).toHaveText('Nothing on Kitchen B, Kitchen C, Kitchen E, Kitchen Island B')
 })
 
 test('every letter on the key plan opens its own Elevation, with two Island Groups close together', async ({ page, projectId }) => {

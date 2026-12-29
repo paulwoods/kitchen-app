@@ -234,7 +234,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. What is in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
           </td>
@@ -631,7 +631,7 @@ export const ElevationsHelp = () => (
       <li>Choose the Existing or the Proposed Plan in <b>Plan</b>. It opens on the Proposed Plan.</li>
       <li>Choose from the <b>Elevation</b> list, which is grouped by Space. A Space's Island Groups come after its Walls.</li>
       <li>Or click a side of a Wall or Island Group on the small plan, the key plan, beside the drawing (below it on a phone). It has a letter at each side you can choose, and the Wall or Island Group you are looking at is highlighted. Point at a letter to see its whole name.</li>
-      <li>Or click a Wall on the Existing or Proposed Plan with <b>Select</b> on, and follow a link beside <b>Elevations</b> in its panel.</li>
+      <li>Or click a Wall, or a Cabinet, End Panel or Appliance in an Island Group, on the Existing or Proposed Plan with <b>Select</b> on. Open <b>Details</b> in its panel, and follow a link beside <b>Elevations</b>.</li>
     </ul>
     <p>The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side is gone since, the page says so and shows another.</p>
 
@@ -711,7 +711,7 @@ export const ElevationsHelp = () => (
     </ol>
     <p>
       It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper with a ruler. The Project's
-      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Elevations of the Proposed Plan's Walls that have something on them, a page each, but none of an Island Group: print those here.
+      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Elevations of the Proposed Plan that have something on them, a page each: see <a href="#packet-elevations">which it has</a>.
     </p>
   </>
 )

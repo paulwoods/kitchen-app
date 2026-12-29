@@ -1,4 +1,4 @@
-import { drawnCabinet, elevationDrawing, elevations, JOINT, letters, NEAR, spanOf, type DrawnCabinet, type Elevation, type ElevationDrawing } from './elevations.ts'
+import { drawnCabinet, elevationDrawing, elevations, elevationsOf, hasSomethingOn, JOINT, letters, NEAR, spanOf, type DrawnCabinet, type Elevation, type ElevationDrawing } from './elevations.ts'
 import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
 import { COUNTERTOP, type Span } from './model.ts'
@@ -52,6 +52,9 @@ export function findElevation(all: AnyElevation[], id: string | null | undefined
 export const sameElevation = (all: AnyElevation[], e: AnyElevation): AnyElevation | undefined =>
   [e.id, ...(isOfGroup(e) ? e.itemIds.map((id) => `${id}.${splitId(e.id)[1]}`) : [])].map((id) => findElevation(all, id)).find((o) => o)
 const splitId = (id: string) => [id.slice(0, id.lastIndexOf('.')), id.slice(id.lastIndexOf('.') + 1)]
+
+// Those of a Wall, or of the Island Group an item is in.
+export const elevationsWith = (plan: Plan, id: string): AnyElevation[] => [...elevationsOf(plan, id), ...islandGroupElevations(plan).filter((e) => e.itemIds.includes(id))]
 
 export function islandGroupElevations(plan: Plan): GroupElevation[] {
   const groups = islandGroups(plan).flatMap((items) => {
@@ -212,8 +215,8 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
   const sides = islandGroupElevations(plan).filter((o) => o.groupId === e.groupId)
   const utilityPoints = plan.utilityPoints.flatMap((u) => {
     const lit = u.kind === 'light' && isOver(u.position) && [...items.filter((b) => holds(b, u.position)).map(topOfBox), ...tops.filter(({ t }) => inside(t.points, u.position)).map(({ t }) => t.height)].every((top) => u.height >= top)
-    const place = lit ? { angle: e.angle, behind: false } : sideOf(plan, items, sides, u)
-    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind }] : []
+    const place = lit ? { angle: e.angle, behind: false, everySide: true as const } : sideOf(plan, items, sides, u)
+    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind, ...('everySide' in place && { everySide: place.everySide }) }] : []
   })
 
   const drawnCabinets = shown.filter((s) => isCaseworkBox(s.b) || (isEndPanel(s.b.kind) && !isEdgeOn(s))).map((s): DrawnCabinet =>
@@ -229,6 +232,39 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
     endPanels: shown.filter(isEdgeOn).map(placed),
     appliances, inCounter, countertops, moldings, corners: [], utilityPoints,
   }
+}
+
+// Whether the Project Packet has a page for it. Of a Wall, if something is on it. Of an Island Group, if a Front or an
+// Appliance's front faces it, it has a Utility Point that is not on every side, or a Countertop reaches past it for seating.
+export function belongsInPacket(plan: Plan, e: AnyElevation, overhang: number): boolean {
+  if (!isOfGroup(e)) return hasSomethingOn(plan, e)
+  const { cabinets, appliances, inCounter, utilityPoints } = groupDrawing(plan, e)
+  const shown = new Set([...appliances, ...inCounter].map((a) => a.id))
+  return cabinets.some((c) => c.rows.length) || plan.appliances.some((a) => shown.has(a.id) && apart(a.angle, e.angle) < 45)
+    || utilityPoints.some((u) => !u.everySide) || reachesPast(plan, e, overhang)
+}
+
+// Whether a Countertop goes further than `overhang` past what stands on a side: in front of it, and as far from all else it covers.
+function reachesPast(plan: Plan, e: GroupElevation, overhang: number): boolean {
+  const see = facing(e.angle)
+  const items = [...plan.cabinets, ...plan.appliances].filter((b) => e.itemIds.includes(b.id))
+  const outlines = items.map((b) => outline(b).map(see))
+  return plan.countertops.some((t) => {
+    const covered = under(plan, t)
+    if (!covered.some((b) => e.itemIds.includes(b.id))) return false
+    const others = covered.filter((b) => !e.itemIds.includes(b.id))
+    const [shape, isPart] = [t.points.map(see), partOver(e, others)]
+    // Every inch along, a little off the sixteenths that corners are on.
+    for (let x = e.from + 0.3; x < e.to; x += INCH) {
+      const [face, edge] = [nearestAt(outlines, x), nearestAt([shape], x)]
+      const p = unframe(ORIGIN, e.angle, x, edge)
+      if (face > -Infinity && edge > face && isPart(p) && [...items, ...others].every((b) => {
+        const { along, across } = frame(b.position, b.angle, p)
+        return Math.max(Math.abs(along) - b.width / 2, Math.abs(across) - b.depth / 2) > overhang + TOUCHING
+      })) return true
+    }
+    return false
+  })
 }
 
 // Whether something is behind what is nearer, but for a sliver of its height.

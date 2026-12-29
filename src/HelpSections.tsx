@@ -233,12 +233,20 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls, the Changes, every list from Cabinets to Budget, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
+      <h3 id="packet-elevations">Which Elevations it has</h3>
+      <p>These sides on the Proposed Plan have their <a href="#elevations">Elevation</a> here, a page each:</p>
+      <ul>
+        <li>A side of a Wall with a Cabinet, Appliance, Opening or Utility Point on it.</li>
+        <li>
+          A side of an <a href="#island-elevations">Island Group</a> with a Front, the front of an Appliance or a Utility Point on it, or where the Countertop reaches further past it than the Project's <b>Overhang</b>, as it does for seating. A light over the group
+          doesn't count, since it shows on every side.
+        </li>
+      </ul>
       <p>
-        Each side of a Wall on the Proposed Plan with a Cabinet, Appliance, Opening or Utility Point on it has its <a href="#elevations">Elevation</a> here, a page each. A line under the Contents names those with nothing on them, such as <b>“Nothing on Kitchen B,
-        Kitchen C”</b>. Press a letter on an Elevation's key plan to open that one on the <To screen="elevations" /> page.
+        A line under the Contents names the others, such as <b>“Nothing on Kitchen B, Kitchen Island D”</b>. You can still see and print those on the <To screen="elevations" /> page. Press a letter on an Elevation's key plan to open that one on the <To screen="elevations" /> page.
       </p>
       <h3>Print it or save it</h3>
       <ol>

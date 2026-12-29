@@ -8,7 +8,7 @@ import { acceptedNote, boxKindLabel, clearanceNote, servedName } from './wording
 import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
-import { elevationsOf } from './domain/elevations.ts'
+import { elevationsWith } from './domain/islandElevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
@@ -231,9 +231,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
   const wall = plan.walls.find((w) => w.id === picked)
-  const wallElevations = wall && screen !== 'change-plan' ? elevationsOf(plan, wall.id) : []
   const opening = plan.openings.find((o) => o.id === picked)
   const box = boxes.find((b) => b.id === picked)
+  const itsElevations = wall ?? box ? elevationsWith(plan, picked!) : []
+  const elevationLinks = screen !== 'change-plan' && itsElevations.length > 0 && (
+    <p>
+      Elevations:{' '}
+      {itsElevations.map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<Link href={elevationPath(project.id, screen, e.id)}>{e.name}</Link></Fragment>)}
+    </p>
+  )
   const cabinet = plan.cabinets.find((c) => c.id === picked)
   const molding = cabinet?.path && cabinet
   const countertop = plan.countertops.find((t) => t.id === picked)
@@ -766,12 +772,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   {j.refused && <span className="hint"> {j.refused}</span>}
                 </p>
               ))}
-            {screen !== 'change-plan' && wallElevations.length > 0 && (
-              <p>
-                Elevations:{' '}
-                {wallElevations.map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<Link href={elevationPath(project.id, screen, e.id)}>{e.name}</Link></Fragment>)}
-              </p>
-            )}
+            {elevationLinks}
           </>],
           ['Size and position', <>
             {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
@@ -831,6 +832,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             ))}
             {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
             {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
+            {elevationLinks}
           </>],
           ['Size and position', <>
             {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => {

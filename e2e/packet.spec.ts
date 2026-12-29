@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { editProject, LANDSCAPE, LONG_ITEM, openScreen, pdfPages, PORTRAIT, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
 const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'attachments', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Attachments']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Kitchen Island 1 D', 'Kitchen Island 2 A', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Attachments']
 const LISTS = ['cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget', 'attachments']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
@@ -119,8 +119,8 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
 test('the packet has each Proposed Elevation with something on it, a page each after the plans, and names the others', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'packet'))
   const [contents, sheets] = [page.getByRole('navigation', { name: 'Contents' }), page.locator('.packet .elevation-page')]
-  await expect(sheets.locator('h2')).toHaveText(['Kitchen A', 'Kitchen D', 'Kitchen F'])
-  await expect(contents.locator('p')).toHaveText('Nothing on Kitchen B, Kitchen C, Kitchen E') // E has only the end of D's run, in its corner
+  await expect(sheets.locator('h2')).toHaveText(['Kitchen A', 'Kitchen D', 'Kitchen F', 'Kitchen Island 1 D', 'Kitchen Island 2 A'])
+  await expect(contents.locator('p')).toHaveText('Nothing on Kitchen B, Kitchen C, Kitchen E, Kitchen Island 1 A, Kitchen Island 1 B, Kitchen Island 1 C, Kitchen Island 2 B, Kitchen Island 2 C, Kitchen Island 2 D') // E has only the end of D's run, in its corner
   await contents.getByRole('link', { name: 'Kitchen D' }).click()
   await expect(sheets.nth(1).getByRole('heading')).toBeInViewport()
   await expect(sheets.nth(1)).toContainText('Proposed Plan, March 4, 2027')
@@ -128,11 +128,12 @@ test('the packet has each Proposed Elevation with something on it, a page each a
 
   await page.emulateMedia({ media: 'print' })
   for (const sheet of await sheets.all()) await expect(sheet.locator('.scale')).toBeVisible()
-  // The cover, three plans, three Elevations, then the Changes.
-  expect((await pdfPages(page)).slice(0, 8)).toEqual([PORTRAIT, ...Array(6).fill(LANDSCAPE), PORTRAIT])
+  // The cover, three plans, five Elevations, then the Changes.
+  expect((await pdfPages(page)).slice(0, 10)).toEqual([PORTRAIT, ...Array(8).fill(LANDSCAPE), PORTRAIT])
 
-  // An outlet on each of the others leaves none out, and nothing to say so.
+  // With no Island Groups, an outlet on each of the others leaves none out, and nothing to say so.
   await editProject(request, projectId, ({ proposedPlan: p }) => {
+    p.cabinets = p.cabinets.filter((c: { wall?: object }) => c.wall)
     for (const [i, [x, y]] of [[5200, 1500], [5200, 2900], [1454, 3000]].entries()) p.utilityPoints.push({ id: `outlet ${i}`, kind: 'outlet', position: { x, y }, height: 18 * 16 })
   })
   await page.reload()
@@ -169,11 +170,11 @@ test('in print the cover and each plan take a page, turned and scaled as the pla
   expect(packet).toEqual(alone)
   await expect(page.locator('header')).toBeHidden()
   await expect(page.locator('.packet .cover h2')).toBeVisible()
-  // The cover, the plans and the Elevations, then the Changes and the lists, all portrait but the three Elevations and the Purchases.
+  // The cover, the plans and the Elevations, then the Changes and the lists, all portrait but the five Elevations and the Purchases.
   const pages = await pdfPages(page)
   expect(pages.slice(0, 4)).toEqual([PORTRAIT, LANDSCAPE, PORTRAIT, PORTRAIT])
-  expect(pages.length).toBeGreaterThanOrEqual(4 + 3 + 1 + LISTS.length)
-  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual(Array(4).fill(LANDSCAPE))
+  expect(pages.length).toBeGreaterThanOrEqual(4 + 5 + 1 + LISTS.length)
+  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual(Array(6).fill(LANDSCAPE))
   await expect(page).toHaveScreenshot()
 })
 

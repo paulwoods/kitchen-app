@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { elevations } from './elevations.ts'
 import { elevationLettering } from './elevationLettering.ts'
-import { allElevations, drawingOf, findElevation, islandGroupElevations, sameElevation } from './islandElevations.ts'
+import { allElevations, belongsInPacket, drawingOf, elevationsWith, findElevation, islandGroupElevations, sameElevation } from './islandElevations.ts'
 import { INCH } from './length.ts'
 import { createProject, drawMolding, drawSpace, drawWall, placeElement, type Plan } from './project.ts'
 
@@ -295,6 +295,76 @@ describe('the dimensions of an Island Group', () => {
     const far = written(p, 'Kitchen Island C').names.find((n) => n.id === 'far')!
     expect(far.left / INCH).toBeGreaterThanOrEqual(24)
   })
+})
+
+describe('the sides in the Project Packet', () => {
+  const included = (p: Plan, overhang = 1.5) => islandGroupElevations(p).filter((e) => belongsInPacket(p, e, overhang * INCH)).map((e) => e.letter).join('')
+  // Drawers and a dishwasher to the south, side by side, 48" by 24".
+  const working = put(put(room, 'drawers', 'base-cabinet', 168, 120), 'dw', 'dishwasher', 192, 120)
+
+  it('are those with drawers and a dishwasher, seating opposite, and an outlet at one end, but not the bare end', () => {
+    const seating = top(working, 't', 154.5, 96, 51, 37.5) // 12" past the north side, 1 1/2" past the rest
+    expect(included(point(seating, 'o', 'outlet', 204, 120, 20))).toBe('ABC')
+  })
+
+  it("are those with a Front or an Appliance's front, and not the backs and ends", () => {
+    expect(included(island)).toBe('C')
+    expect(included(back)).toBe('AC')
+    expect(included(put(put(room, 'c', 'base-cabinet', 168, 120), 'dw', 'dishwasher', 192, 120, { angle: 180 }))).toBe('AC')
+    expect(included(put(put(room, 'c', 'base-cabinet', 168, 120), 'dw', 'dishwasher', 192, 120, { angle: 270 }))).toBe('BC')
+    expect(included(put(put(room, 'c', 'base-cabinet', 168, 120), 'dw', 'dishwasher', 192, 120, { angle: 90 }))).toBe('C') // its front is against the Cabinet
+  })
+
+  it('are not brought in by a light overhead alone, but are by a Utility Point of their own', () => {
+    expect(included(point(island, 'l', 'light', 180, 120, 90))).toBe('C')
+    expect(included(point(island, 'l', 'light', 180, 103, 20))).toBe('AC') // under the counter
+    expect(included(point(island, 'o', 'outlet', 157, 120, 20))).toBe('CD')
+  })
+
+  it("go by whether the Countertop reaches further than the Project's Overhang", () => {
+    const reaching = (north: number) => top(island, 't', 154.5, 102 - north, 51, north + 37.5)
+    expect(included(reaching(1.5))).toBe('C')
+    expect(included(reaching(3))).toBe('AC')
+    expect(included(reaching(3), 3)).toBe('C')
+    expect(included(reaching(3), 0)).toBe('ABCD')
+  })
+
+  it('are measured from the Cabinets there, where a group is not a plain rectangle', () => {
+    // An L: 72" along the north, and 24" more at its west end, all facing south.
+    const L = [[156, 108], [180, 108], [204, 108], [156, 132]].reduce((p, [x, y], i) => put(p, `c${i}`, 'base-cabinet', x, y, { angle: 180 }), room)
+    const along = (points: number[][]): Plan => ({ ...L, countertops: [{ id: 't', height: 36 * INCH, points: points.map(([x, y]) => at(x, y)) }] })
+    expect(included(along([[142.5, 94.5], [217.5, 94.5], [217.5, 121.5], [169.5, 121.5], [169.5, 145.5], [142.5, 145.5]]))).toBe('A')
+    expect(included(along([[142.5, 94.5], [217.5, 94.5], [217.5, 145.5], [142.5, 145.5]]))).toBe('ABC') // square over the corner of the L
+  })
+
+  it('go by the Overhang the same on a group turned at an angle', () => {
+    const turned = put(room, 'i', 'island', 180, 120, { angle: 30 })
+    const corners = (reach: number) => [[-25.5, -18 - reach], [25.5, -18 - reach], [25.5, 19.5], [-25.5, 19.5]].map(([x, y]) => {
+      const [cos, sin] = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)]
+      return { x: Math.round((180 + x * cos - y * sin) * INCH), y: Math.round((120 + x * sin + y * cos) * INCH) }
+    })
+    const covered = (reach: number): Plan => ({ ...turned, countertops: [{ id: 't', height: 36 * INCH, points: corners(reach) }] })
+    expect(included(covered(1.5))).toHaveLength(1)
+    expect(included(covered(12))).toHaveLength(2)
+  })
+
+  it('leave out the reach of a Countertop over what a peninsula stands against', () => {
+    expect(names(joined)).toHaveLength(3)
+    expect(included(joined)).toHaveLength(1)
+  })
+
+  it("are, of a Wall, those with something on them as before", () => {
+    const p = attach(island, 'w', 'base-cabinet', 60, 14)
+    expect(allElevations(p).filter((e) => belongsInPacket(p, e, 0)).map((e) => e.name)).toEqual(['Kitchen A', 'Kitchen Island C'])
+  })
+})
+
+it("links a Wall to its own Elevations, and what is in an Island Group to all of the group's", () => {
+  const p = attach(put(back, 'upper', 'wall-cabinet', 180, 120), 'w', 'base-cabinet', 60, 14)
+  const linked = (id: string) => elevationsWith(p, id).map((e) => e.name)
+  expect(linked('north')).toEqual(['Kitchen A'])
+  for (const id of ['s1', 'panel', 'dw']) expect(linked(id), id).toEqual(four('Kitchen Island'))
+  for (const id of ['w', 'upper']) expect(linked(id), id).toEqual([])
 })
 
 describe('all the Elevations of a plan', () => {

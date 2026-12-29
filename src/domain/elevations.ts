@@ -200,7 +200,7 @@ export type ElevationDrawing = {
   countertops: Placed[] // one that goes round something has a part on either side of it
   moldings: Placed[]
   corners: Placed[] // what is on the Walls at either end and stands in the corner
-  utilityPoints: { id: string; kind: UtilityKind; name: string; at: number; height: number; behind: boolean }[] // behind: a Cabinet or Appliance hides it
+  utilityPoints: { id: string; kind: UtilityKind; name: string; at: number; height: number; behind: boolean; everySide?: true }[] // behind: a Cabinet or Appliance hides it; everySide: a light over an Island Group
 }
 
 // What an Elevation shows, as you stand facing it. `height` is the Wall's, and `note` says so if it had to be guessed.
