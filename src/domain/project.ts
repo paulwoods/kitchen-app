@@ -6,6 +6,7 @@ import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
+import type { UnitPrices } from './unitPrices.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
 export type Point = { x: number; y: number }
@@ -90,7 +91,7 @@ export type Plan = {
 
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
-// `quotes`, `purchaseDetails`, `permitDecisions` and `allowances` (all keyed by Change id), `permits`, `contingency` (a
+// `quotes`, `purchaseDetails`, `permitDecisions` and `allowances` (all keyed by Change id), `unitPrices`, `permits`, `contingency` (a
 // percentage) and `payments` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
 // until one is chosen, and `overhang` until it is set.
 export type ProjectDocument = {
@@ -107,6 +108,7 @@ export type ProjectDocument = {
   permitDecisions?: Record<string, PermitDecision>
   permits?: Permit[]
   allowances?: Record<string, number>
+  unitPrices?: UnitPrices
   contingency?: number
   payments?: Payment[]
   overhang?: number

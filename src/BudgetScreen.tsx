@@ -5,7 +5,7 @@ import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
 import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
-import { UNLINKED, paidFor, paymentTargets } from './wording.ts'
+import { UNLINKED, paidFor, paymentTargets, quantitySum } from './wording.ts'
 
 // The Budget per Change and overall: expected cost (with Contingency), what is committed, what has been paid and what
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded
@@ -14,7 +14,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'budget')
   const { bar, shows, filtered, add } = useFilters('budget', shown, run)
   const [draft, setDraft] = useState({ date: '', amount: '', payee: '', target: '' })
-  const { total, byChange, unlinked } = budget(shown)
+  const { total, byChange, unlinked, quantities } = budget(shown)
   const all = changes(shown)
   const targets = paymentTargets(shown)
   const paid = payments(shown)
@@ -44,7 +44,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
             <tbody>
               {all.filter((c) => shows(c.id)).map((c) => (
                 <tr key={c.id}>
-                  <th scope="row"><b>{changeName(c)}</b></th>
+                  <th scope="row"><b>{changeName(c)}</b>{quantities.has(c.id) && <small>{quantitySum(quantities.get(c.id)!)}</small>}</th>
                   <td data-label="Allowance ($)" className="money">
                     <QuietInput
                       label={`Allowance for ${changeName(c)}`}

@@ -407,6 +407,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .purchase-table .item input { flex: 1 1 100px; min-width: 0; }
 .purchase-table .item a { padding: 0 7px; }
 .purchase-table th:nth-child(4) { width: 100px; }
+.purchase-table .money small { display: block; }
 .purchase-table th:nth-child(5) { width: 110px; }
 .purchase-table th:nth-child(7) { width: 84px; }
 .suggestion-table th:nth-child(2) { width: 140px; }
@@ -419,6 +420,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .inspection-table th:nth-child(2) { width: 210px; }
 .inspection-table th:nth-child(3) { width: 118px; }
 .budget.quiet th:nth-child(n + 2) { width: 118px; }
+.budget tbody th small { display: block; font-weight: normal; }
+.unit-price-table th:nth-child(2) { width: 130px; }
+.unit-price-table th:is(:nth-child(3), :nth-child(4)) { width: 180px; }
 .payment-table th:is(:nth-child(2), :nth-child(3)) { width: 118px; }
 .payment-table th:nth-child(5) { width: 88px; }
 .project-table th:nth-child(2) { width: 400px; }
@@ -604,7 +608,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .purchase-table th:is(:nth-child(4), :nth-child(5)) { width: 68px; }
   .purchase-table th:nth-child(7) { width: 46px; }
   .purchase-table thead th { letter-spacing: 0; }
-  .purchase-table small { white-space: nowrap; }
+  .purchase-table td:not(.money) small { white-space: nowrap; }
   .purchase-table .item a { display: none; } /* nothing to open on paper */
   .budget.quiet th:nth-child(n + 2) { width: 96px; }
   .permit fieldset :is(input, label:has(:not(:checked))) { display: none; } /* only what it covers, as no tick prints */

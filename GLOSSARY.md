@@ -211,15 +211,15 @@ _Avoid_: Issue, alert, error
 ## Money
 
 **Budget**:
-The Project's expected cost (accepted Quotes, Purchase prices, Permit fees and Allowances, plus Contingency) set against its actual cost (Payments). It is derived, never typed in, and rolls up per Change.
+The Project's expected cost (accepted Quotes, Purchase prices, quantity costs, Permit fees and Allowances, plus Contingency) set against its actual cost (Payments). It is derived, never typed in, and rolls up per Change.
 _Avoid_: Estimate, cost sheet
 
 **Allowance**:
-A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives.
+A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives, or once the Change has a quantity cost, and counts again if that goes away.
 _Avoid_: Placeholder, guess
 
 **Unit Price**:
-What one square foot of a Countertop or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's and a Flooring's are separate even if their materials have the same name.
+What one square foot of a Countertop or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's and a Flooring's are separate even if their materials have the same name. An added or replaced Countertop's or Flooring's area times its Unit Price is its **quantity cost**: part of the Budget's expected cost until its Purchase has a price or an accepted Quote covers it, and never a price itself.
 _Avoid_: Rate, price list, square foot price
 
 **Contingency**:

@@ -7,6 +7,7 @@ import type { ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
+import type { Quantity } from './domain/unitPrices.ts'
 import { dollars, titled } from './useScreen.tsx'
 
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
@@ -56,6 +57,12 @@ export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since chan
 export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId) ?? '?'}, ${dollars(q.price)}`
 export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
 export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
+
+// An area, and what it comes to by the Unit Price of its material, e.g. "42.5 sq ft × $65.00 = $2,762.50".
+export const area = (squareFeet: number) => `${squareFeet.toLocaleString('en-US')} sq ft`
+export const quantityText = (q: Quantity) => `${area(q.squareFeet)} × ${dollars(q.unitPrice)}`
+export const quantitySum = (q: Quantity) => `${quantityText(q)} = ${dollars(q.cost)}`
+export const NO_MATERIAL = 'no material set'
 
 // What a Cabinet Line's totals leave out, e.g. "2 Cabinets not priced, 1 not supplied"; blank if nothing.
 export function leftOut({ unpriced, notSupplied }: ReturnType<typeof lineTotals>): string {

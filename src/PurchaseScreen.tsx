@@ -3,16 +3,18 @@ import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type Purc
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
 import { quotes } from './domain/subcontractors.ts'
+import { setUnitPrice, unitPriceRows, type UnitPriceRow } from './domain/unitPrices.ts'
 import { Notes } from './PacketLists.tsx'
 import { useFilters } from './useFilters.tsx'
-import { cents, dollarsTyped, Options, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
-import { affectedPurchase, coveringQuote } from './wording.ts'
+import { cents, dollarsTyped, Options, titled, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
+import { NO_MATERIAL, affectedPurchase, area, coveringQuote, quantityText } from './wording.ts'
 
 // The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
 // works it out from the order date and Lead Time. One ordered for a Change since altered or gone is flagged, and
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
 // Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces; its Item has the SKU's link beside it.
+// So does what a Countertop or Flooring comes to by its material's Unit Price, set in a table of their own.
 export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const { bar, shows } = useFilters('purchases', shown, run)
@@ -22,6 +24,12 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const affected = affectedPurchases(shown)
   const chosen = chosenLine(shown)
   const typed = (id: string) => shown.purchaseDetails?.[id]
+  const materials = unitPriceRows(shown)
+  const setPrice = ({ kind, material = '' }: UnitPriceRow, v?: string) => {
+    const price = cents(v)
+    if (Number(v) < 0 || Number.isNaN(price)) return false
+    run((d) => setUnitPrice(d, kind, material, price))
+  }
   const whole = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(v))))
 
   return (
@@ -30,7 +38,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
       <main className="tasks">
         {bar}
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
-        {chosen && <p className="hint">Values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
+        {chosen && <p className="hint">A Cabinet's values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {listed.length > 0 && (
           <section className="many-columns">
             <table className="purchases quiet purchase-table" aria-label="Purchases">
@@ -60,7 +68,8 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                     </td>
                     <td data-label="Supplier"><QuietInput label={`Supplier for ${p.name}`} value={typed(p.changeId)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
                     <td data-label="Price ($)" className="money">
-                      <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />
+                      <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price ?? p.quantity?.cost)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />
+                      {p.quantity && <small>{quantityText(p.quantity)}</small>}
                     </td>
                     <td data-label="Status">
                       <select className={`badge ${p.status}`} aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.changeId, { status: e.target.value as PurchaseStatus })}>
@@ -85,6 +94,28 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                           </option>
                         ))}
                       </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+        {materials.length > 0 && (
+          <section className="few-columns">
+            <h2 id="unit-prices">Unit Prices</h2>
+            <table className="purchases quiet unit-price-table" aria-labelledby="unit-prices">
+              <thead>
+                <tr><th>Material</th><th>For</th><th className="money">Total area</th><th className="money">Unit Price ($ / sq ft)</th></tr>
+              </thead>
+              <tbody>
+                {materials.map((m) => (
+                  <tr key={`${m.kind}:${m.material}`}>
+                    <th scope="row"><b>{m.material ?? NO_MATERIAL}</b></th>
+                    <td data-label="For">{titled(m.kind)}</td>
+                    <td data-label="Total area" className="money">{area(m.squareFeet)}</td>
+                    <td data-label={m.material && 'Unit Price ($ / sq ft)'} className="money">
+                      {m.material && <QuietInput label={`Unit Price of ${m.material} ${titled(m.kind)}`} type="number" min="0" step="0.01" value={dollarsTyped(m.price)} onCommit={(v) => setPrice(m, v)} />}
                     </td>
                   </tr>
                 ))}

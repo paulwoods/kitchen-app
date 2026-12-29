@@ -9,10 +9,11 @@ import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
+import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quoteGroups, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -146,6 +147,7 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
 
 export function PurchaseList({ project }: { project: ProjectDocument }) {
   const all = purchases(project)
+  const materials = unitPriceRows(project)
   const affected = affectedPurchases(project)
   return (
     <ListSection screen="purchases" className="landscape">
@@ -158,7 +160,7 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
               return (
                 <tr key={p.changeId}>
                   <th scope="row">{p.name}{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
-                  <td>{p.link ? <WebLink href={p.link}>{p.item}</WebLink> : p.item}</td><td>{p.supplier}</td><td className="money">{$(p.price)}</td><td><Badge status={p.status} /></td>
+                  <td>{p.link ? <WebLink href={p.link}>{p.item}</WebLink> : p.item}</td><td>{p.supplier}</td><td className="money">{p.quantity ? <small>{quantitySum(p.quantity)}</small> : $(p.price)}</td><td><Badge status={p.status} /></td>
                   <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
                   <td>{quote && coveringQuote(project, quote)}</td>
                 </tr>
@@ -166,6 +168,16 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
             })}
           </tbody>
         </Table>
+      )}
+      {materials.length > 0 && (
+        <>
+          <h3>Unit Prices</h3>
+          <Table columns={['Material', 'For', 'Total area', 'Unit Price (per sq ft)']} money={['Total area', 'Unit Price (per sq ft)']}>
+            <tbody>
+              {materials.map((m) => <tr key={`${m.kind}:${m.material}`}><th scope="row">{m.material ?? NO_MATERIAL}</th><td>{titled(m.kind)}</td><td className="money">{area(m.squareFeet)}</td><td className="money">{$(m.price)}</td></tr>)}
+            </tbody>
+          </Table>
+        </>
       )}
     </ListSection>
   )
@@ -222,12 +234,12 @@ export function PermitList({ project }: { project: ProjectDocument }) {
 }
 
 export function BudgetList({ project }: { project: ProjectDocument }) {
-  const { total, byChange, unlinked } = budget(project)
+  const { total, byChange, unlinked, quantities } = budget(project)
   const all = changes(project)
   const anyUnlinked = Object.values(unlinked).some(Boolean)
   const paid = payments(project)
   const targets = paymentTargets(project)
-  const line = (name: string, l: CostLine, allowance?: number) => (
+  const line = (name: ReactNode, l: CostLine, allowance?: number) => (
     <tr><th scope="row">{name}</th>{[allowance, l.expected, l.committed, l.actual, l.owed].map((c, i) => <td key={i} className="money">{$(c)}</td>)}</tr>
   )
   return (
@@ -236,7 +248,7 @@ export function BudgetList({ project }: { project: ProjectDocument }) {
       {!all.length && !anyUnlinked ? <None /> : (
         <Table className="budget" columns={['Change', 'Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']} money={['Allowance', 'Expected', 'Committed', 'Paid', 'Still owed']}>
           <tbody>
-            {all.map((c) => <Fragment key={c.id}>{line(changeName(c), byChange.get(c.id)!, project.allowances?.[c.id])}</Fragment>)}
+            {all.map((c) => <Fragment key={c.id}>{line(<>{changeName(c)}{quantities.has(c.id) && <small>{quantitySum(quantities.get(c.id)!)}</small>}</>, byChange.get(c.id)!, project.allowances?.[c.id])}</Fragment>)}
             {anyUnlinked && line(UNLINKED, unlinked)}
           </tbody>
           <tfoot>{line('Total', total)}</tfoot>

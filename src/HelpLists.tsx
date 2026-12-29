@@ -227,10 +227,29 @@ export const PurchasesHelp = () => (
       was when you ordered. An Item you typed yourself has no link; empty the field to have it back. In the <To screen="packet" /> the Item itself is the link. When you print this page, the links are left out.
     </p>
 
+    <h3 id="unit-prices">Price a Countertop or Flooring by the square foot</h3>
+    <p>
+      <b>Unit Prices</b>, below the list, has a row for each material among the Countertops and Flooring you are buying, with its <b>Total area</b> on the <To screen="proposed" />.
+    </p>
+    <ol>
+      <li>Give each Countertop its Material on the <To screen="proposed" />. Those without one are listed as “no material set” and can't be priced this way.</li>
+      <li>Type what a square foot costs under <b>Unit Price ($ / sq ft)</b>. Everything of that kind in the same material shares it, whatever its capitals. A Countertop's and a Flooring's are separate.</li>
+      <li>The cost shows in grey under <b>Price ($)</b>, with the sum below it, such as “42.5 sq ft × $65.00”, and counts as Expected in the <To screen="budget" />. It follows the plan and the Unit Price, even after you order.</li>
+      <li>When you know the real price, type it over the grey one. Empty the field to go back to the grey one.</li>
+    </ol>
+    <p>
+      The area is the whole outline, a Countertop's Overhang included. Nothing is taken off for sinks, cooktops or Cabinets, and nothing is added for waste. Empty a Unit Price to remove it. If you
+      stop using a material its row goes, but its Unit Price is there again when the material is.
+    </p>
+    <Note>
+      Only a Countertop or Flooring you add or replace gets a cost. Giving a new material to one you are keeping is a Modify, which buys nothing: if you are buying a new one, use <b>Replace</b> on
+      the <To screen="proposed" /> instead.
+    </Note>
+
     <h3>When a Quote includes the item</h3>
     <p>
       If a Subcontractor supplies the item within their price, choose that Quote under <b>Covered by Quote</b>. Once you accept the Quote on <To screen="subcontractors" />, the item's own price is left out
-      of the Budget, so you don't count it twice.
+      of the Budget, so you don't count it twice. So is a cost from a <a href="#unit-prices">Unit Price</a>. A Quote you don't choose here, such as one only to install a Countertop, counts beside it.
     </p>
 
     <h3>When you edit the plan after ordering</h3>
@@ -288,7 +307,7 @@ export const BudgetHelp = () => (
   <>
     <p>
       The Budget is what the Project should cost against what you have paid, for each Change and overall. It adds itself up from accepted Quotes on <To screen="subcontractors" />, prices
-      on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here. <a href="#filters">Search</a> finds a Change or a Payment; the totals still count everything.
+      and <a href="#unit-prices">Unit Prices</a> on <To screen="purchases" /> and fees on <To screen="permits" />. You type only Allowances, the Contingency and your Payments here. <a href="#filters">Search</a> finds a Change or a Payment; the totals still count everything.
     </p>
     <h3>Set aside money before you have prices</h3>
     <ol>
@@ -296,7 +315,7 @@ export const BudgetHelp = () => (
       <li>Type a <b>Contingency (%)</b>, such as 10: something extra for surprises, added to everything you expect to spend.</li>
     </ol>
     <p>
-      An Allowance stands in only until you know better. As soon as you accept a Quote for one of the Change's Tasks, or its Purchase has a price, the Allowance no longer counts, though it stays in its
+      An Allowance stands in only until you know better. As soon as you accept a Quote for one of the Change's Tasks, or its Purchase has a price or a cost from a <a href="#unit-prices">Unit Price</a>, the Allowance no longer counts, though it stays in its
       field. A Permit fee is added to it instead.
     </p>
 
@@ -306,12 +325,15 @@ export const BudgetHelp = () => (
         <tr><th scope="col">Column</th><th scope="col">What it adds up</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Expected</th><td>What it should cost in the end: everything committed, the Allowances still in use, and the Contingency.</td></tr>
+        <tr><th scope="row">Expected</th><td>What it should cost in the end: everything committed, the costs worked out from Unit Prices, the Allowances still in use, and the Contingency.</td></tr>
         <tr><th scope="row">Committed</th><td>The real prices so far: accepted Quotes, Purchases and Permit fees.</td></tr>
         <tr><th scope="row">Paid</th><td>The Payments you recorded.</td></tr>
         <tr><th scope="row">Still owed</th><td>Committed less Paid. Below zero, you have paid more than the prices you recorded.</td></tr>
       </tbody>
     </table>
+    <p>
+      A sum under a Change's name, such as “42.5 sq ft × $65.00 = $2,762.50”, is its cost from a <a href="#unit-prices">Unit Price</a>. It is Expected but never Committed, as it isn't a real price yet.
+    </p>
     <p>
       A Quote for several Changes is shared between them by how many of its Tasks each one has, and a Permit fee equally. <b>Not tied to a Change</b> is money for
       something no Change calls for, such as a Task you added by hand.

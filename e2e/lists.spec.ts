@@ -223,3 +223,55 @@ test("a Cabinet's Notes are the same on the Cabinets page and in the plan editor
   await page.getByRole('searchbox').fill('push open')
   await expect(page.getByRole('status')).toHaveText('1 of 1 Cabinet')
 })
+
+test('a Countertop is priced by its area and the Unit Price of its material, until a real price is typed', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const points = (y: number, w: number, h: number) => [[0, y], [w, y], [w, y + h], [0, y + h]].map(([x, y]) => ({ x: x * 16, y: y * 16 }))
+    p.proposedPlan.countertops.push({ id: 'top', points: points(0, 240, 25.5), height: 576, material: 'Quartz' }, { id: 'bare', points: points(60, 120, 24), height: 576 })
+    p.proposedPlan.flooring.push({ id: 'floor', points: points(0, 120, 120), material: 'quartz' })
+    p.allowances = { ...p.allowances, 'add:top': 100000 }
+  })
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const unit = page.getByLabel('Unit Price of Quartz Countertop')
+  const price = page.getByLabel('Price of Countertop', { exact: true }).first()
+  const units = page.getByRole('table', { name: 'Unit Prices' })
+  const inBudget = page.locator('.budget tbody tr', { hasText: 'Add Countertop' }).first()
+  const SUM = '42.5 sq ft × $65.00 = $2,762.50'
+
+  await page.goto(projectPath(projectId, 'purchases'))
+  await expect(units.locator('tbody tr')).toHaveCount(3)
+  await expect(units.locator('tbody tr', { hasText: 'no material set' })).toContainText('20 sq ft')
+  await expect(units.locator('tbody tr', { hasText: 'no material set' }).locator('input')).toHaveCount(0)
+  await unit.fill('-5')
+  await unit.press('Enter')
+  await expect(unit).toHaveValue('')
+  await expect(price).toHaveAttribute('placeholder', '–')
+  let done = saved()
+  await unit.fill('65')
+  await unit.press('Enter')
+  await done
+  await expect(price).toHaveAttribute('placeholder', '2762.5')
+  await expect(page.locator('.purchase-table small')).toHaveText(['42.5 sq ft × $65.00'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+
+  await page.goto(projectPath(projectId, 'budget'))
+  await expect(inBudget.locator('small')).toHaveText(SUM)
+  await expect(inBudget.locator('td').nth(1)).toHaveText('$2,762.50')
+  await expect(inBudget.locator('td').nth(2)).toHaveText('$0.00')
+  await expect(inBudget.locator('input')).toHaveValue('1000') // the Allowance it stands in for is kept
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('#purchases tbody tr', { hasText: SUM })).toHaveCount(1)
+  await expect(page.locator('#budget tbody tr', { hasText: SUM })).toHaveCount(1)
+  await expect(page.locator('#purchases tr', { hasText: 'Quartz' }).filter({ hasText: '$65.00' }).last()).toContainText('42.5 sq ft')
+
+  await page.goto(projectPath(projectId, 'purchases'))
+  await expect(unit).toHaveValue('65')
+  done = saved()
+  await price.fill('2500')
+  await price.press('Enter')
+  await done
+  await expect(page.locator('.purchase-table small')).toHaveCount(0)
+  await page.goto(projectPath(projectId, 'budget'))
+  await expect(inBudget.locator('td').nth(2)).toHaveText('$2,500.00')
+  await expect(inBudget.locator('small')).toHaveCount(0)
+})

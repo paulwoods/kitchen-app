@@ -2,6 +2,7 @@ import { fromChosenLine, webAddress, type FromLine } from './cabinetLines.ts'
 import { changeSnapshots, changes } from './changes.ts'
 import { BOXES, type ProjectDocument } from './project.ts'
 import { label, tasks, type Task } from './tasks.ts'
+import { quantityOf, type Quantity } from './unitPrices.ts'
 
 export const PURCHASE_STATUSES = ['needed', 'ordered', 'delivered', 'returned'] as const
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number]
@@ -27,8 +28,9 @@ export type PurchaseDetails = {
 
 // A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.
 // `link` is the company's page for an Item that comes from a Cabinet Line. An `orphaned` one was ordered for a Change that
-// no longer exists.
-export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus; link?: string; orphaned?: true }
+// no longer exists. `quantity` is what its area comes to by the Unit Price of its material, only while it has no `price`: it
+// follows the plan and the Unit Price even once ordered, and is never Committed.
+export type Purchase = PurchaseDetails & { changeId: string; name: string; status: PurchaseStatus; link?: string; quantity?: Quantity; orphaned?: true }
 
 const isNeeded = (p: PurchaseDetails) => (p.status ?? 'needed') === 'needed'
 // At or past ordered, and not sent back.
@@ -53,7 +55,11 @@ const withLineValues = (doc: ProjectDocument, changeId: string): PurchaseDetails
 export function purchases(doc: ProjectDocument): Purchase[] {
   const current = changes(doc)
     .filter((c) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring'))
-    .map((c): Purchase => ({ changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...withLineValues(doc, c.id) }))
+    .map((c): Purchase => {
+      const p: Purchase = { changeId: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...withLineValues(doc, c.id) }
+      const quantity = p.price === undefined ? quantityOf(doc, c) : undefined
+      return quantity ? { ...p, quantity } : p
+    })
   const gone = Object.entries(doc.purchaseDetails ?? {})
     .filter(([id, d]) => isOrdered(d) && !current.some((p) => p.changeId === id))
     .map(([changeId, d]): Purchase => ({ changeId, name: d.item ?? d.orderedFrom?.item ?? 'Purchase', status: 'needed', ...withLineValues(doc, changeId), orphaned: true }))
