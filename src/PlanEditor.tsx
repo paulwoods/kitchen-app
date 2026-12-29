@@ -4,9 +4,10 @@ import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
-import { clearanceNote, servedName } from './wording.ts'
+import { acceptedNote, clearanceNote, servedName } from './wording.ts'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
+import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { elevationsOf } from './domain/elevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
@@ -671,13 +672,24 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const spaceLine = (id: string) => {
     const tall = tooTall(plan, id)
     const overWall = tooTallForWall(plan, id)
-    const clearances = drawing.warnings.filter((w) => w.ids.includes(id)).map((w) => ({ id: w.id, ...clearanceNote(plan, w) }))
+    const clearances = [
+      ...drawing.warnings.map((w) => ({ w, accepted: false })),
+      ...(screen === 'proposed' ? acceptedClearances(shown) : []).map((w) => ({ w, accepted: true })),
+    ].filter(({ w }) => w.ids.includes(id))
     return (
       <>
         <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
         {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
         {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wallHeight)} high.</p>}
-        {clearances.map((c) => <p key={c.id} className="clearance-note">{c.name}: {c.text}</p>)}
+        {clearances.map(({ w, accepted }) => {
+          const { name, text } = clearanceNote(plan, w)
+          return (
+            <div key={w.id} className="clearance-item">
+              <p id={w.id} className={accepted ? undefined : 'clearance-note'}>{accepted ? acceptedNote(plan, w) : `${name}: ${text}`}</p>
+              <button aria-describedby={w.id} onClick={() => record(acceptClearance(project, w.id, !accepted))}>{accepted ? 'Undo' : 'Accept'}</button>
+            </div>
+          )
+        })}
       </>
     )
   }

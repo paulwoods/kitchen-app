@@ -29,6 +29,11 @@ export function clearanceNote(plan: Plan, { rule, ids, measurement }: ClearanceW
   const [dishwasher, sink] = ids.map((id) => servedName(plan, servedElements(plan).find((b) => b.id === id)!))
   return { name: 'Dishwasher too far from sink', text: `${dishwasher} is ${formatLength(measurement)} from ${sink}, the nearest. The guideline is ${formatLength(GUIDELINES[rule])} at most.` }
 }
+// What it says once accepted, such as `Accepted: dishwasher too far from sink, 40"`.
+export function acceptedNote(plan: Plan, w: ClearanceWarning) {
+  const { name } = clearanceNote(plan, w)
+  return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${formatLength(w.measurement)}`
+}
 
 // Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in, and
 // `why` the problem it tells of, on one that needs attention.

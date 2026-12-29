@@ -5,7 +5,7 @@ import { boxCorner, clamp, clip, CORNERS, frame, proposedPlan, unframe, type Box
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH }
 
 // Two items of the Proposed Plan too close, too far apart or in each other's way: the `rule`, the items' `ids`, the
-// `measurement` to the nearest 1/16", and where its marker goes. `id` tells it from every other.
+// `measurement` to the nearest 1/16", and where its marker goes. `id`, its rule and items, tells it from every other.
 export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES; ids: [string, string]; measurement: number; at: Point }
 
 // The shortest straight line between two boxes' footprints: its length, 0 if they overlap, and its middle. Where there
@@ -41,5 +41,21 @@ function dishwasherWarnings(doc: ProjectDocument): ClearanceWarning[] {
   })
 }
 
-// Every Clearance Warning on the Proposed Plan. Worked out from it, never stored, and nothing is refused.
-export const clearanceWarnings = (doc: ProjectDocument): ClearanceWarning[] => dishwasherWarnings(doc)
+// Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
+const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => dishwasherWarnings(doc)
+// One is accepted at its measurement: at any other it is a warning again.
+const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => doc.acceptedClearances?.[w.id] === w.measurement
+
+// Those that show on the plan and the Overview, then those the Owner-Builder accepted.
+export const clearanceWarnings = (doc: ProjectDocument) => allWarnings(doc).filter((w) => !isAccepted(doc, w))
+export const acceptedClearances = (doc: ProjectDocument) => allWarnings(doc).filter((w) => isAccepted(doc, w))
+
+// Accepts a Clearance Warning as it now measures, or takes that back; one the plan doesn't have is left alone.
+export function acceptClearance(doc: ProjectDocument, id: string, accept: boolean): ProjectDocument {
+  const warning = allWarnings(doc).find((w) => w.id === id)
+  if (!warning) return doc
+  const accepted = { ...doc.acceptedClearances }
+  if (accept) accepted[id] = warning.measurement
+  else delete accepted[id]
+  return { ...doc, acceptedClearances: accepted }
+}

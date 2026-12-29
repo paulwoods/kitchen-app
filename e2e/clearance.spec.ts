@@ -52,6 +52,44 @@ test('a dishwasher too far from the sink is marked on the Proposed Plan, said in
   }
 })
 
+test('a warning accepted leaves the plan and the Overview, but not the panels, until that is undone', async ({ page, projectId }) => {
+  const select = async (at: { x: number; y: number }) => {
+    await expect(page.locator('.workspace svg').first()).toBeVisible()
+    const { x, y } = await planToClient(page, at.x, at.y)
+    await page.mouse.click(x, y)
+  }
+  const accepted = page.locator('aside').getByText('Accepted: dishwasher too far from sink, 40"', { exact: true })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await select(DW)
+  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await expect(marker(page)).toHaveCount(0)
+  await expect(panel(page)).toHaveCount(0)
+  await expect(accepted).toBeVisible()
+
+  // The editor's own undo and redo go back and forth over it.
+  await page.locator('header').getByRole('button', { name: 'Undo' }).click()
+  await expect(marker(page)).toHaveCount(1)
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  await page.locator('header').getByRole('button', { name: 'Redo' }).click()
+  await expect(marker(page)).toHaveCount(0)
+  await saved
+
+  await openScreen(page, 'Overview')
+  await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible()
+  await expect(page.getByText('Dishwasher too far from sink')).toHaveCount(0)
+  await openScreen(page, 'Proposed Plan')
+  await page.reload()
+  await select(SINK)
+  await expect(accepted).toBeVisible()
+  await expect(marker(page)).toHaveCount(0)
+  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await expect(accepted).toHaveCount(0)
+  await expect(panel(page)).toHaveText(`Dishwasher too far from sink: ${SAID}`)
+  await expect(marker(page)).toHaveCount(1)
+  await openScreen(page, 'Overview')
+  await expect(page.getByRole('link').filter({ hasText: 'Dishwasher too far from sink' })).toBeVisible()
+})
+
 test('the mark prints with the Proposed Plan, and in the Project Packet', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   await expect(marker(page)).toBeVisible()

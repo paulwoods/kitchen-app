@@ -502,6 +502,11 @@ export const ProposedHelp = () => (
     <ul>
       <li>Each dishwasher should be 36" or less from the sink nearest it. That is the shortest straight line between the two, and the mark is half way along it. With no sink on the plan there is nothing to check.</li>
       <li>It is only a warning: nothing is refused. Move either item closer to the other and it goes.</li>
+      <li>
+        If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
+        that to bring the warning back.
+      </li>
+      <li>You accept the distance as it is. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
       <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
     </ul>
 

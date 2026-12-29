@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { clearanceWarnings } from './clearance.ts'
-import { drawnPlan } from './changes.ts'
-import { createProject, deleteElement, editPlan, moveElement, placeElement, setBoxSize, type Plan } from './project.ts'
+import { acceptClearance, acceptedClearances, clearanceWarnings } from './clearance.ts'
+import { changes, drawnPlan } from './changes.ts'
+import { createProject, deleteElement, editPlan, moveElement, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, type Plan } from './project.ts'
 
 const IN = 16
 // A 24" by 24" dishwasher centred on 0, 0 and a sink 32" wide: `gap` inches to the right of it, and as far down.
@@ -60,4 +60,49 @@ it('checks the Proposed Plan, which is the Existing Plan until it is edited, and
   expect((['existing', 'proposed', 'change-plan'] as const).map((s) => drawnPlan(doc, s).warnings.length)).toEqual([0, 1, 0])
   expect(clearanceWarnings(editPlan(doc, 'proposed', (p) => deleteElement(p, 's')))).toEqual([])
   expect(clearanceWarnings(editPlan(doc, 'proposed', (p) => moveElement(p, 's', { x: 2 * IN, y: 0 })))[0].measurement).toBe(42 * IN)
+})
+
+describe('accepting a Clearance Warning', () => {
+  const ID = 'dishwasher-sink:dw,s'
+  const doc = kitchen((p) => withSink(p, 's', 40))
+  const accepted = acceptClearance(doc, ID, true)
+  const propose = (edit: (p: Plan) => Plan) => editPlan(accepted, 'proposed', edit)
+  const slide = (...ids: string[]) => (by: number) => propose((p) => ids.reduce((q, id) => moveElement(q, id, { x: by * IN, y: 0 }), p))
+  const ids = (d: typeof doc) => [clearanceWarnings(d), acceptedClearances(d)].map((all) => all.map((w) => w.id))
+
+  it('takes it off the warnings, and the plan, until that is undone', () => {
+    expect(ids(doc)).toEqual([[ID], []])
+    expect(ids(accepted)).toEqual([[], [ID]])
+    expect(acceptedClearances(accepted)).toEqual(clearanceWarnings(doc))
+    expect(drawnPlan(accepted, 'proposed').warnings).toEqual([])
+    expect(ids(acceptClearance(accepted, ID, false))).toEqual([[ID], []])
+  })
+
+  it('lasts while the measurement is the same, and no longer when it is larger or smaller', () => {
+    expect(ids(slide('s')(1))).toEqual([[ID], []])
+    expect(ids(slide('s')(-1))).toEqual([[ID], []])
+    expect(ids(slide('dw', 's')(30))).toEqual([[], [ID]])
+    expect(ids(propose((p) => setBoxFinish(setBoxName(p, 'dw', 'Main DW'), 's', 'Steel')))).toEqual([[], [ID]])
+    const withCabinet = acceptClearance(kitchen((p) => placeElement(withSink(p, 's', 40), 'c', 'base-cabinet', { x: 0, y: 200 * IN })), ID, true)
+    expect(ids(editPlan(withCabinet, 'proposed', (p) => setBoxCode(p, 'c', 'B24')))).toEqual([[], [ID]])
+  })
+
+  it('can be done again at the new measurement', () => {
+    expect(ids(acceptClearance(slide('s')(1), ID, true))).toEqual([[], [ID]])
+  })
+
+  it('leaves every other as it was, even one that names the same item', () => {
+    const two = kitchen((p) => placeElement(withSink(p, 's', 40), 'dw2', 'dishwasher', { x: -60 * IN, y: 0 }))
+    expect(ids(acceptClearance(two, ID, true))).toEqual([['dishwasher-sink:dw2,s'], [ID]])
+  })
+
+  it('is forgotten without an error when an item is deleted, and does nothing to a warning there is not', () => {
+    expect(ids(propose((p) => deleteElement(p, 's')))).toEqual([[], []])
+    expect(acceptClearance(doc, 'dishwasher-sink:dw,gone', true)).toBe(doc)
+  })
+
+  it('is no edit of the Proposed Plan, and makes no Change', () => {
+    expect(accepted).not.toHaveProperty('proposedPlan')
+    expect(changes(accepted)).toEqual([])
+  })
 })

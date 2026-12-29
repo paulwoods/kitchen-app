@@ -93,7 +93,8 @@ export type Plan = {
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
 // `quotes`, `purchaseDetails`, `permitDecisions` and `allowances` (all keyed by Change id), `unitPrices`, `permits`, `contingency` (a
 // percentage) and `payments` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
-// until one is chosen, and `overhang` until it is set.
+// until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, by
+// its id, which holds its rule and items) until one is accepted.
 export type ProjectDocument = {
   id: string
   name: string
@@ -112,6 +113,7 @@ export type ProjectDocument = {
   contingency?: number
   payments?: Payment[]
   overhang?: number
+  acceptedClearances?: Record<string, number>
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
