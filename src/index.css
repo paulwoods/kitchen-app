@@ -430,7 +430,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .unit-price-table th:is(:nth-child(3), :nth-child(4)) { width: 180px; }
 .payment-table th:is(:nth-child(2), :nth-child(3)) { width: 118px; }
 .payment-table th:nth-child(5) { width: 88px; }
-.project-table th:nth-child(2) { width: 400px; }
+.project-table .pick { width: 40px; }
+.project-table th:nth-child(3) { width: 400px; }
 
 .permit { border-top: 1px solid var(--rule); padding: 6px 0 10px; }
 .permit h3 { font-size: 14px; margin: 6px 0; }
@@ -455,8 +456,20 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .project-table th[scope='row'] a { display: inline-block; max-width: 100%; padding: calc(var(--control-h) / 2 - 6px) 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; } /* level with the buttons, and on one line as the field is, so the rows stay put */
   .project-table th[scope='row'] a:focus-visible { outline-offset: -2px; } /* or the heading row covers its top */
   .project-table th[scope='row']:has(input) { padding: 4px 1px; }
+  .project-table .pick input { display: block; width: 18px; margin: 0 auto; }
+  /* A card's box goes beside the name, not above it. */
+  @container (max-width: 700px) {
+    .project-table.quiet tbody tr { grid-template-columns: 32px minmax(0, 1fr); }
+    .project-table.quiet tbody th { grid-column: 2; }
+  }
 }
 .project-table .confirm, .project-table .confirm:hover { background: var(--red); border-color: var(--red); color: var(--on-solid); }
+
+/* A Comparison: its two tables' columns line up, and three fit a phone. */
+.comparison { table-layout: fixed; }
+.comparison :is(td, th) { vertical-align: top; overflow-wrap: anywhere; }
+.comparison thead th { text-transform: none; }
+.comparison b { display: block; }
 
 /* A plan outside the editor: as wide as its page on screen; its own width and height, in inches, print it to scale. */
 .plan-drawing { display: block; background: var(--sheet); }
@@ -599,7 +612,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .editor header, .workspace aside, .tasks, .workspace svg { background: none; border: 0; box-shadow: none; border-radius: 0; }
   .purchases thead th { position: static; }
   .purchases tbody tr:hover > * { background-image: none; }
-  .quiet .actions { display: none; }
+  .quiet .actions, .project-table .pick { display: none; }
+  .comparison tr { break-inside: avoid; }
   .quiet { font-size: 12px; } /* so many columns on a page held upright */
   .quiet [placeholder='–']::placeholder { color: transparent; } /* blank, as an unset date is */
   .quiet :is(td, th) { padding: 4px; }

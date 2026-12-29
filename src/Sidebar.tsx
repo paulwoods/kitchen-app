@@ -52,13 +52,13 @@ function Item({ label, collapsed, children }: { label: string; collapsed: boolea
 
 const Labelled = ({ icon, label }: { icon: IconName; label: string }) => <><Icon name={icon} /><span className="label">{label}</span></>
 
-// The links to the screens of the Project the address names, unless it is `missing`; then Help, at this screen's section,
+// The links to the screens of the Project the address names, unless what it names is `missing`; then Help, at this screen's section,
 // the theme button, the version and, given `toggle`, the collapse button.
 function SidebarItems({ collapsed, toggle, missing }: { collapsed: boolean; toggle?: () => void; missing?: boolean }) {
   const route = parseRoute(usePath())
   const other = useTheme() === 'dark' ? 'light' : 'dark'
   const project = route.name === 'project' && !missing ? route : null
-  const section = project ? project.screen : route.name === 'list' ? 'projects' : ''
+  const section = project ? project.screen : route.name === 'list' ? 'projects' : route.name === 'compare' && !missing ? 'compare' : ''
   const onList = route.name === 'list'
   const themeLabel = `Switch to ${other} mode`
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
@@ -131,7 +131,7 @@ function Sidebar({ missing }: { missing?: boolean }) {
   )
 }
 
-// Every page of the app: the sidebar, then what it holds. `missing`: the Project the address names is not there.
+// Every page of the app: the sidebar, then what it holds. `missing`: a Project the address names is not there.
 export function Shell({ children, missing }: { children: ReactNode; missing?: boolean }) {
   return (
     <div className="shell">

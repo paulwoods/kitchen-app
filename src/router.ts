@@ -1,7 +1,7 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 import type { PlanName } from './domain/project.ts'
 
-// ponytail: hand-rolled router; every route is `/`, `/help` or `/projects/:id/:screen`. Switch to a library if that stops holding.
+// ponytail: hand-rolled router; every route is `/`, `/help`, `/compare/:id/:id` or `/projects/:id/:screen`. Switch to a library if that stops holding.
 // The screens in the sidebar's order, under its headings.
 export const SCREEN_GROUPS = [
   { title: 'Overview', screens: ['overview'] },
@@ -17,11 +17,15 @@ export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', exi
 export type Route =
   | { name: 'list' }
   | { name: 'help' }
+  | { name: 'compare'; projectIds: [string, string] }
   | { name: 'project'; projectId: string; screen: Screen }
   | { name: 'redirect'; to: string }
 
 export const projectPath = (projectId: string, screen: Screen = 'overview') =>
   `/projects/${encodeURIComponent(projectId)}/${screen}`
+
+// The Comparison of two Projects, the first on the left.
+export const comparisonPath = (first: string, second: string) => `/compare/${encodeURIComponent(first)}/${encodeURIComponent(second)}`
 
 // An Elevation of a plan, by its id, or the first if none is given.
 export const elevationPath = (projectId: string, plan: PlanName, id?: string) =>
@@ -30,6 +34,8 @@ export const elevationPath = (projectId: string, plan: PlanName, id?: string) =>
 export function parseRoute(path: string): Route {
   if (path === '/') return { name: 'list' }
   if (/^\/help\/?$/.test(path)) return { name: 'help' }
+  const pair = /^\/compare\/([^/]+)\/([^/]+)\/?$/.exec(path)
+  if (pair) return { name: 'compare', projectIds: [decodeURIComponent(pair[1]), decodeURIComponent(pair[2])] }
   const m = /^\/projects\/([^/]+)(?:\/([^/]*))?\/?$/.exec(path)
   if (!m) return { name: 'redirect', to: '/' }
   const projectId = decodeURIComponent(m[1])

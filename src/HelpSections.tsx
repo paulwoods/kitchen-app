@@ -145,10 +145,31 @@ function ProjectsHelp() {
         <li>Press <kbd>Enter</kbd>, or click elsewhere, to save it. Press <kbd>Esc</kbd> to keep the old name.</li>
       </ol>
       <p>A Project must have a name: if you empty the field, it keeps the old one.</p>
-      <h3>Try another version</h3>
+      <h3>Try another design</h3>
       <p>
-        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and compare.
+        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and <a href="#compare">compare what they cost</a>.
       </p>
+      <h3 id="compare">Compare what two Projects cost</h3>
+      <ol>
+        <li>Tick the box beside a Project. It goes on the left of the Comparison.</li>
+        <li>Tick a second one, which goes on the right.</li>
+        <li>Press <b>Compare</b>. It works only while exactly two are ticked.</li>
+      </ol>
+      <p>
+        The Comparison is only to read. At the top are what each Project is <b>Expected</b> to cost, its <b>Contingency</b> and what you have <b>Paid</b>, as on its <To screen="budget" />. Every <b>Difference</b> is the right one less the left, so “+$500.00” means the
+        one on the right costs $500.00 more.
+      </p>
+      <p>Under <b>Changes</b> is a row for each thing the plans change, such as an Island or a fridge, with the largest difference first and those that cost the same last.</p>
+      <ul>
+        <li>Each side names the Changes that Project makes to it and what they are expected to cost together, Contingency included. <b>None</b> means that Project makes no Change to it; $0.00 means it does, but you have no cost for it yet.</li>
+        <li>Something you moved in one Project and replaced in the other is still one row.</li>
+        <li><b>Not tied to a Change</b> is money for something no Change calls for. If you remove an Island that only an accepted Quote pays for, its cost moves here, as you still have the Quote.</li>
+        <li>The differences in the rows add up to the difference in Expected at the top.</li>
+      </ul>
+      <Note>
+        Things are matched because one Project is a Duplicate of the other, not by their names. An Island you add to each one separately is two rows, each with <b>None</b> on one side. If nothing matches, the page says “These Projects share no Changes.”
+      </Note>
+      <p>Press <b>Print</b> to print it as it is on the screen. You can bookmark its address, which keeps the two Projects in the same order. If you delete either one, the address says “Project not found”.</p>
       <h3>Keep a backup, or move a Project elsewhere</h3>
       <ol>
         <li>Press <b>Export</b>. Your browser downloads the whole Project as a file named after it, ending in .json.</li>

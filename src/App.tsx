@@ -6,6 +6,7 @@ import { exportProject, importProject } from './domain/projectFile.ts'
 import { deleteProject, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
+import { ComparisonScreen } from './ComparisonScreen.tsx'
 import { ElevationScreen } from './ElevationScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { ModelScreen } from './ModelScreen.tsx'
@@ -17,7 +18,7 @@ import { PurchaseScreen } from './PurchaseScreen.tsx'
 import { Page, Shell } from './Sidebar.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
 import { TaskScreen } from './TaskScreen.tsx'
-import { Link, SCREEN_TITLES, navigate, parseRoute, projectPath, usePath, type Screen } from './router.ts'
+import { Link, SCREEN_TITLES, comparisonPath, navigate, parseRoute, projectPath, usePath, type Screen } from './router.ts'
 
 const APP = 'Kitchen Remodel'
 
@@ -41,6 +42,7 @@ export default function App() {
   const trouble = useSyncExternalStore(onSaveTrouble, saveTrouble)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [ticked, setTicked] = useState<string[]>([]) // the Projects to compare, in the order they were ticked
   const renameButton = useRef<HTMLButtonElement>(null) // of the Project being renamed
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function App() {
   }, [redirectTo])
 
   const project = route.name === 'project' ? projects?.find((p) => p.id === route.projectId) : undefined
+  const [first, second] = route.name === 'compare' ? route.projectIds.map((id) => projects?.find((p) => p.id === id)) : []
 
   useEffect(() => {
     document.title =
@@ -67,9 +70,13 @@ export default function App() {
         ? project
           ? `${project.name} — ${SCREEN_TITLES[route.screen]} · ${APP}`
           : `Project not found · ${APP}`
-        : route.name === 'help'
-          ? `Help · ${APP}`
-          : APP
+        : route.name === 'compare'
+          ? first && second
+            ? `${first.name} and ${second.name} — Comparison · ${APP}`
+            : `Project not found · ${APP}`
+          : route.name === 'help'
+            ? `Help · ${APP}`
+            : APP
   })
 
   // Every change to a Project is saved straight away. It keeps its place in the list, so a click that ends a rename lands where it was aimed.
@@ -81,6 +88,7 @@ export default function App() {
   const remove = (id: string) => {
     setDeleting(null)
     setProjects((ps) => (ps ?? []).filter((q) => q.id !== id))
+    setTicked((ids) => ids.filter((t) => t !== id))
     deleteProject(id)
   }
 
@@ -137,6 +145,22 @@ export default function App() {
     )
   }
 
+  if (route.name === 'compare')
+    return first && second ? (
+      <Shell>
+        {banner}
+        <ComparisonScreen projects={[first, second]} />
+      </Shell>
+    ) : (
+      <Shell missing>
+        {banner}
+        <Page title="Project not found">
+          <p>A Project in this Comparison has been deleted, or the link is wrong.</p>
+          <p><Link href="/">All Projects</Link></p>
+        </Page>
+      </Shell>
+    )
+
   const actions = (
     <>
       <form
@@ -169,13 +193,25 @@ export default function App() {
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
             <p className="hint">Delete asks once more before it removes a Project.</p>
+            <p className="hint">
+              Tick two Projects to compare their Budgets. The first you tick goes on the left.{' '}
+              <button disabled={ticked.length !== 2} onClick={() => navigate(comparisonPath(ticked[0], ticked[1]))}>Compare</button>
+            </p>
             <table className="purchases quiet project-table" aria-label="Projects">
               <thead>
-                <tr><th>Project</th><th className="actions">Actions</th></tr>
+                <tr><td className="pick" /><th>Project</th><th className="actions">Actions</th></tr>
               </thead>
               <tbody>
                 {projects.map((p) => (
                   <tr key={p.id}>
+                    <td className="pick">
+                      <input
+                        type="checkbox"
+                        aria-label={`Compare ${p.name}`}
+                        checked={ticked.includes(p.id)}
+                        onChange={(e) => setTicked(e.target.checked ? [...ticked, p.id] : ticked.filter((t) => t !== p.id))}
+                      />
+                    </td>
                     <th scope="row">
                       {renaming === p.id ? (
                         <input

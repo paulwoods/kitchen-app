@@ -13,6 +13,9 @@ export const titled = (s: string) => (s === 'owner-builder' ? 'Owner-Builder' : 
 export const changeName = (c: Change) => `${titled(c.kind)} ${c.name ?? c.code ?? label(c.elementKind)}${c.space ? ` (${c.space})` : ''}`
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export const dollars = (c: number) => money.format(c / 100)
+// The same with a + on what is more, such as "+$120.00".
+const signed = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', signDisplay: 'exceptZero' })
+export const signedDollars = (c: number) => signed.format(c / 100)
 // Dollars typed in, to cents, shifting the decimal in the string: as a float, 1.005 * 100 rounds to 100.
 export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(`${v}e2`))))
 // Cents as a field for dollars holds them.

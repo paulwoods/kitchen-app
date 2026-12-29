@@ -37,6 +37,10 @@ it('explains the search and filters, and every list with them links there', () =
   for (const screen of Object.keys(LISTS)) expect(sections.get(screen)?.body, screen).toContain('href="#filters"')
 })
 
+it('explains the Comparison of two Projects', () => {
+  for (const words of ['Compare', 'exactly two are ticked', 'Expected', 'Contingency', 'Paid', 'Difference', 'None', 'Not tied to a Change', 'is two rows', 'These Projects share no Changes.']) expect(text('projects')).toContain(words)
+})
+
 it('explains the message about a value that could not be saved', () => {
   expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
 })
