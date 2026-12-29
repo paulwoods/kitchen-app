@@ -101,3 +101,60 @@ test('an End Panel keeps its name in notices, on the Change Plan and in the Pack
   await expect(page.locator('.cabinet-lines').getByRole('rowheader', { name: 'Base end panel', exact: true })).toHaveCount(2)
   await expect(page.locator('.packet svg g.end-panel').first()).toBeAttached()
 })
+
+test('an End Panel goes past the open end of a Wall, and is refused where there is no room', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    // a Wall in the open, with two Base Cabinets that touch, the last ending where it does
+    p.existingPlan.walls.push({ id: 'open', start: { x: 2000, y: 1200 }, length: 896, angle: 0, thickness: 72, loadBearing: false })
+    const base = (id: string, along: number) => ({ id, kind: 'base-cabinet', angle: 0, width: 384, depth: 384, height: 552, elevation: 0, position: { x: 2000 + along, y: 1428 }, wall: { wallId: 'open', along, side: 1 } })
+    p.existingPlan.cabinets.push(base('one', 320), base('two', 704))
+  })
+  const saved = async () => {
+    const rows = await (await request.get('/api/projects')).json()
+    const { existingPlan } = rows.find((r: { project: { id: string } }) => r.project.id === projectId).project
+    return existingPlan.cabinets.filter((c: { kind: string }) => c.kind === 'base-end-panel').map((c: { position: { x: number }; width: number }) => [c.position.x - c.width / 2, c.position.x + c.width / 2])
+  }
+  const notice = page.getByText('No room for an End Panel here: move the Cabinets apart first.', { exact: true })
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+  await page.goto(projectPath(projectId, 'existing'))
+
+  await page.getByRole('button', { name: 'Base end panel', exact: true }).click()
+  await press(page, 2512, 1428)
+  await expect(notice).toBeVisible()
+  await expect(panels(page)).toHaveCount(0)
+  await expect(undo).toBeDisabled()
+
+  await press(page, 2928, 1428) // the tool is still in hand
+  await expect(selected(page)).toHaveText('Base end panel')
+  await expect(notice).toHaveCount(0)
+  await expect.poll(saved).toEqual([[2896, 2908]])
+  await openSection(page, 'Size and position')
+  await field(page, 'Width').fill('1 1/2')
+  await field(page, 'Width').press('Enter')
+  await expect.poll(saved).toEqual([[2896, 2920]])
+
+  await page.reload()
+  await expect(panels(page)).toHaveCount(1)
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await page.mouse.up()
+  }
+  const from = await middle(page)
+  await drag(from, await planToClient(page, 2512, 1428))
+  await expect(notice).toBeVisible()
+  expect((await middle(page)).x).toBeCloseTo(from.x, 0)
+  await expect(undo).toBeDisabled()
+  expect(await saved()).toEqual([[2896, 2920]])
+
+  // as Help has it: one Cabinet out of the way, the End Panel beside the other, and the first back up to it
+  await drag(await planToClient(page, 2320, 1428), await planToClient(page, 2224, 1428))
+  await place(page, 'Base end panel', 2494, 1428)
+  await expect.poll(saved).toEqual([[2896, 2920], [2500, 2512]])
+  await drag(await planToClient(page, 2224, 1428), await planToClient(page, 2304, 1428))
+  await expect.poll(async () => {
+    const rows = await (await request.get('/api/projects')).json()
+    return rows.find((r: { project: { id: string } }) => r.project.id === projectId).project.existingPlan.cabinets.find((c: { id: string }) => c.id === 'one').position.x
+  }).toBe(2308)
+})

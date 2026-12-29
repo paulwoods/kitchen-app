@@ -28,6 +28,7 @@ import {
   moldingLines,
   moldingOutline,
   moldingPoints,
+  isEndPanel,
   isPath,
   newMolding,
   setLineLength,
@@ -139,6 +140,8 @@ const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in 
 // A molding is drawn point by point, like an area, but may be left open.
 const isMoldingTool = (m: string): m is MoldingKind => m in BOXES && isMolding(m as Box['kind'])
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
+
+const NO_ROOM_FOR_PANEL = 'No room for an End Panel here: move the Cabinets apart first.'
 
 // A kind in full where it stands alone: "Wall Cabinet", not "Wall".
 const fullKindLabel = (k: ElementKind) => (k in BOXES ? boxKindLabel(k as Box['kind']) : kindLabel(k))
@@ -382,7 +385,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const place = (kind: ElementKind, at: Point) => {
     const id = newId()
     const next = edit(placeElement, id, kind, at)
-    if (next === project) return setNotice(`A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
+    if (next === project) return setNotice(isEndPanel(kind as Box['kind']) ? NO_ROOM_FOR_PANEL : `A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
     record(next)
     setNotice(null)
     setMode('select')
@@ -542,6 +545,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     if (drag?.doc && drag.doc !== project) record(drag.doc)
+    if (drag?.doc === project && !readOnly && box && isEndPanel(box.kind)) setNotice(NO_ROOM_FOR_PANEL) // refused, so it is back where it was
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
     if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to, projectOverhang(project)))
     if (press?.pointerId === e.pointerId) setPress(null)

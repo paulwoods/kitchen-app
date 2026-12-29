@@ -400,12 +400,13 @@ export const wallPoint = (w: Wall, along: number, across = 0): Point => unframe(
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 // The stretch of a Wall clear of the Walls meeting its ends (ends within 1/16" touch): from `start` to `end` along it.
-function clearSpan(plan: Plan, w: Wall) {
+// `past` is how far beyond an end that no Wall meets it may go on.
+function clearSpan(plan: Plan, w: Wall, past = 0) {
   const meeting = (p: Point) =>
     plan.walls.find((o) => o.id !== w.id && [o.start, wallEnd(o)].some((q) => touches(q, p)))
   const atStart = meeting(w.start)
   const atEnd = meeting(wallEnd(w))
-  return { start: atStart ? atStart.thickness / 2 : 0, end: w.length - (atEnd ? atEnd.thickness / 2 : 0) }
+  return { start: atStart ? atStart.thickness / 2 : 0 - past, end: w.length - (atEnd ? atEnd.thickness / 2 : -past) }
 }
 
 // Offset that centres an Opening of `width` on `along`, kept within the Wall's clear span.
@@ -415,9 +416,9 @@ function fitOffset(plan: Plan, w: Wall, along: number, width: number) {
 }
 
 // Seats a Cabinet or Appliance against a Wall's face, kept within its clear span; centred, overhanging, if the span is
-// too short.
-function attachTo<B extends Cabinet | Appliance>(plan: Plan, b: B, w: Wall, along: number, side: 1 | -1): B {
-  const { start, end } = clearSpan(plan, w)
+// too short. An End Panel may go `past` an open end (see `clearSpan`).
+function attachTo<B extends Cabinet | Appliance>(plan: Plan, b: B, w: Wall, along: number, side: 1 | -1, past = 0): B {
+  const { start, end } = clearSpan(plan, w, past)
   const lo = start + b.width / 2
   const hi = end - b.width / 2
   const a = lo > hi ? (start + end) / 2 : clamp(along, lo, hi)
@@ -438,7 +439,8 @@ function freeStanding<B extends Cabinet | Appliance>(b: B): B {
 
 // Re-seats everything that hangs off a Wall after Walls change: Openings stay in their Wall's clear span (narrowed if
 // they no longer fit), attached Cabinets and Appliances follow their Wall, and those whose Wall is gone stay put,
-// free-standing. An Appliance the Wall moves takes its linked Utility Points along.
+// free-standing. An End Panel past its Wall's open end keeps touching what it covers, or stays there if that is gone.
+// An Appliance the Wall moves takes its linked Utility Points along.
 function refit(plan: Plan): Plan {
   const wallOf = (id: string) => plan.walls.find((w) => w.id === id)
   const openings = plan.openings.map((o) => {
@@ -449,7 +451,18 @@ function refit(plan: Plan): Plan {
   const follow = <B extends Cabinet | Appliance>(b: B): B => {
     if (!b.wall) return b
     const w = wallOf(b.wall.wallId)
-    return w ? attachTo(plan, b, w, b.wall.along, b.wall.side) : freeStanding(b)
+    if (!w) return freeStanding(b)
+    const { along, side } = b.wall
+    const seated = attachTo(plan, b, w, along, side)
+    const past = along - seated.wall!.along
+    if (!past || !isEndPanel(b.kind)) return seated
+    const out = Math.sign(past)
+    const reach = (n: Cabinet | Appliance) => (out * (n.width + b.width)) / 2
+    const covered = [...plan.cabinets, ...plan.appliances].find(
+      (n) => n.wall?.wallId === w.id && n.wall.side === side && heightsOverlap(n, b) && Math.abs(n.wall.along + reach(n) - along) <= 1,
+    )
+    if (covered) return attachTo(plan, b, w, follow(covered).wall!.along + reach(covered), side, Infinity)
+    return Math.abs(past) <= b.width + 1 ? attachTo(plan, b, w, along, side, Infinity) : seated
   }
   const next = { ...plan, openings, cabinets: plan.cabinets.map(follow), appliances: plan.appliances.map(follow) }
   return plan.appliances.reduce((p, a) => (a.wall ? carryUtilityPoints(plan, p, a.id) : p), next)
@@ -505,13 +518,14 @@ const SNAPS_TO_WALL: BoxKind[] = ['base-cabinet', 'wall-cabinet', 'tall-cabinet'
 // Where a box dropped at `at` ends up: what backs onto a Wall attaches to the nearest one, everything else stays put.
 // An attached box keeps to its Wall while in reach, so one in a corner doesn't flip to the other Wall.
 // A new or moved one lands on the inch; one placed again `where` it stands keeps its exact spot, e.g. flush with a neighbour.
+// An End Panel may be past its Wall's open end: `settlePanel` has it back if there is nothing there to cover.
 function placeBox(plan: Plan, b: Box, at: Point, where: 'inch' | 'exact' = 'inch'): Box {
   const current = 'wall' in b ? b.wall?.wallId : undefined
   const w = SNAPS_TO_WALL.includes(b.kind) ? nearestWall(plan, at, (w) => w.id === current) : undefined
   const { wall: _, ...free } = b as Cabinet
   if (!w) return { ...free, position: where === 'exact' ? at : snapPoint(at) } as Box
   const { along, across } = wallFrame(w, at)
-  return attachTo(plan, free as Cabinet, w, where === 'exact' ? along : snap(along), across >= 0 ? 1 : -1)
+  return attachTo(plan, free as Cabinet, w, where === 'exact' ? along : snap(along), across >= 0 ? 1 : -1, isEndPanel(b.kind) ? Infinity : 0)
 }
 
 // How close a dropped box's end must land to a neighbour's to slide over and touch it; a wider gap, e.g. for a filler, is kept.
@@ -534,7 +548,8 @@ export const heightsOverlap = (a: Upright, b: Upright) => a.elevation < b.elevat
 // A dropped or dragged box whose end lands within SNAP_REACH of a neighbour's end slides over to touch it, and one dropped
 // partly on top of a neighbour is pushed out to its nearer end. Neighbours face the same way, have overlapping heights,
 // and are not sinks, faucets, cooktops or moldings. A free-standing box lines its front up with the neighbour's; an attached one
-// just slides along its Wall. If the new spot lands on another neighbour or past the Wall's clear span, the box stays put.
+// just slides along its Wall. If the new spot lands on another neighbour or past the Wall's clear span, the box stays put;
+// but an End Panel may go past the Wall's open end to cover what is on that Wall.
 function snapToNeighbours(plan: Plan, b: Box): Box {
   if (NEVER_SNAPS.includes(b.kind)) return b
   const neighbours = [...plan.cabinets, ...plan.appliances].filter((n) => n.id !== b.id && !NEVER_SNAPS.includes(n.kind) && sameWay(n, b) && heightsOverlap(n, b))
@@ -547,10 +562,38 @@ function snapToNeighbours(plan: Plan, b: Box): Box {
   if (attached) {
     const w = plan.walls.find((w) => w.id === attached.wallId)!
     const a = wallFrame(w, to).along
-    moved = attachTo(plan, b as Cabinet, w, a, attached.side)
+    const covers = isEndPanel(b.kind) && 'wall' in n && n.wall?.wallId === w.id
+    moved = attachTo(plan, b as Cabinet, w, a, attached.side, covers ? Infinity : 0)
     if (Math.abs(moved.wall!.along - a) > 1) return b // clamped: past the clear span
   }
   return neighbours.some((o) => o !== n && endGap(o, moved, moved.position) < -1) ? b : moved
+}
+
+// An End Panel kept within its Wall's clear span.
+function onItsWall(plan: Plan, b: Cabinet): Cabinet {
+  const w = b.wall && plan.walls.find((w) => w.id === b.wall!.wallId)
+  return w ? attachTo(plan, b, w, b.wall!.along, b.wall!.side) : b
+}
+
+// Where a dropped, dragged or widened box ends up beside its neighbours; undefined for an End Panel with no room there.
+function settle(plan: Plan, b: Box): Box | undefined {
+  if (!isEndPanel(b.kind)) return snapToNeighbours(plan, b)
+  const within = onItsWall(plan, b as Cabinet)
+  const snapped = [b, within].flatMap((from) => {
+    const to = snapToNeighbours(plan, from)
+    return to === from ? [] : [to as Cabinet]
+  })
+  return [...snapped, within].find((p) => hasRoom(plan, p))
+}
+
+// Whether an End Panel overlaps no Cabinet or Appliance beside it, nor, past the end of its own Wall, another Wall.
+function hasRoom(plan: Plan, b: Cabinet): boolean {
+  const slack = 1.5 // both are placed to the nearest 1/16", so what only touches can overlap by a little
+  const runsInto = (outline: Point[]) => stretchTaken(b, outline).some(([from, to]) => from < b.width / 2 - slack && to > slack - b.width / 2)
+  const beside = [...plan.cabinets, ...plan.appliances].filter((o) => o.id !== b.id && !NEVER_SNAPS.includes(o.kind) && heightsOverlap(o, b))
+  const past = b.wall && Math.abs(onItsWall(plan, b).wall!.along - b.wall.along) > 1
+  const walls = past ? plan.walls.filter((w) => w.id !== b.wall!.wallId) : []
+  return ![...beside.map((o) => CORNERS.map((c) => boxCorner(o, c))), ...walls.map(wallCorners)].some(runsInto)
 }
 
 // How far p is off a box's footprint; 0 inside it.
@@ -731,6 +774,7 @@ export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
 export type ElementKind = OpeningKind | BoxKind | UtilityKind
 
 // Drops a new Opening, Cabinet, Appliance, Fixture or Utility Point from the palette onto a plan; a molding is drawn instead (see `drawMolding`).
+// The Plan is left as it was for an Opening with no Wall in reach, or an End Panel with no room.
 export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
   if (isMolding(kind as BoxKind)) return plan
   if (kind in UTILITIES) {
@@ -748,11 +792,13 @@ export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Poin
     return { ...plan, openings: [...plan.openings, opening] }
   }
   const { group, label: _, ...size } = BOXES[kind as BoxKind]
-  const placed = snapToNeighbours(plan, placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at))
-  const next: Plan = { ...plan, [group]: [...plan[group], placed] }
-  if (kind !== 'refrigerator-end-panel') return next
-  const height = wallOrCeilingHeight(next, id) ?? placed.height
-  return patch(next, 'cabinets', id, (c) => ({ ...c, height }))
+  let b = placeBox(plan, { id, kind: kind as BoxKind, ...size, angle: 0, position: at } as Box, at)
+  if (b.kind === 'refrigerator-end-panel') {
+    const there = { ...plan, cabinets: [...plan.cabinets, onItsWall(plan, b as Cabinet)] }
+    b = { ...b, height: wallOrCeilingHeight(there, id) ?? b.height }
+  }
+  const placed = settle(plan, b)
+  return placed ? { ...plan, [group]: [...plan[group], placed] } : plan
 }
 
 // How high a Cabinet can reach where it stands: its Wall, if that has a height of its own, or else the ceiling, if measured.
@@ -896,7 +942,8 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) }
 }
 
-// Moves any Plan Element by `by`, keeping it within the placement rules for its kind.
+// Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
+// End Panel with no room there.
 export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
@@ -929,7 +976,7 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
     const d = snapPoint(by)
     return patch(plan, 'cabinets', id, (c) => ({ ...c, position: { x: c.position.x + d.x, y: c.position.y + d.y } }))
   }
-  return updateBox(plan, id, (b) => snapToNeighbours(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
+  return updateBox(plan, id, (b) => settle(plan, placeBox(plan, b, { x: b.position.x + by.x, y: b.position.y + by.y })))
 }
 
 // The centre nearest 0 where something `width` wide, 0 being where the original is centred, touches one of the `taken`
@@ -1044,11 +1091,14 @@ function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
   return { ...after, utilityPoints: carried }
 }
 
-// Applies `change` to the Cabinet, Appliance or Fixture with this id; unknown ids leave the Plan as it was.
-function updateBox(plan: Plan, id: string, change: (b: Box) => Box): Plan {
+// Applies `change` to the Cabinet, Appliance or Fixture with this id; an unknown id, or no box from `change`, leaves the Plan as it was.
+function updateBox(plan: Plan, id: string, change: (b: Box) => Box | undefined): Plan {
   for (const group of ['cabinets', 'appliances', 'fixtures'] as const) {
     const list: Box[] = plan[group]
-    if (list.some((b) => b.id === id)) return carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b.id === id ? change(b) : b)) }, id)
+    const was = list.find((b) => b.id === id)
+    if (!was) continue
+    const changed = change(was)
+    return changed ? carryUtilityPoints(plan, { ...plan, [group]: list.map((b) => (b === was ? changed : b)) }, id) : plan
   }
   return plan
 }
@@ -1059,14 +1109,14 @@ export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevatio
 
 // Typed sizes are applied, then the placement rule re-runs so an attached Cabinet stays against its Wall's face
 // (and keeps its Wall's angle: an attached Cabinet turns only with its Wall). An End Panel's new width keeps it touching
-// the neighbour it covers.
+// the neighbour it covers, and is refused where there is no room for it.
 export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   const { width = 1, depth = 1, height = 1, elevation = 0, angle = 0 } = size
   if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return plan
   if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
   return updateBox(plan, id, (b) => {
     const placed = placeBox(plan, { ...b, ...size } as Box, b.position, 'exact')
-    return isEndPanel(b.kind) && placed.width !== b.width ? snapToNeighbours(plan, placed) : placed
+    return isEndPanel(b.kind) && placed.width !== b.width ? settle(plan, placed) : placed
   })
 }
 

@@ -98,7 +98,8 @@ export const ExistingHelp = () => (
     <h3 id="end-panels">Cover a side with an End Panel</h3>
     <p>
       An End Panel is a thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge. Place it from the <b>Cabinet</b> group and drop it near the side it covers: it slides over to touch it. It takes up room in the
-      run, so a 36" Fridge between two of them needs 37 1/2". Each starts 3/4" wide, and you can change every size in its panel:
+      run, so a 36" Fridge between two of them needs 37 1/2". Where the last Cabinet or Appliance reaches the end of its Wall and no other Wall meets it there, the End Panel goes past the end of the Wall to cover it. Each starts 3/4" wide, and you can change
+      every size in its panel:
     </p>
     <table>
       <thead>
@@ -114,6 +115,11 @@ export const ExistingHelp = () => (
     <p>
       A Refrigerator end panel takes its height only when you place it, and keeps it if you change the Wall or the Ceiling height, or move the panel, later. So type your <a href="#ceiling">Ceiling heights</a> first.
       A Countertop runs over a Base end panel as it does over a Base Cabinet.
+    </p>
+    <p>
+      <b>“No room for an End Panel here: move the Cabinets apart first.”</b> means it would overlap a Cabinet or an Appliance, such as where two of them touch, or run into another Wall at the end of its own. A new End Panel is not placed, and one you
+      dragged goes back to where it was. To put one between two that touch, drag one of them more than 3" away, drop the End Panel beside the other,
+      then drag the first back until it touches the End Panel.
     </p>
     <p>
       The plan draws an End Panel as a narrow strip without its name or width: click it to see them. A Wall end panel's strip is dashed, as it hangs overhead. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.

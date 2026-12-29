@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addCabinetLine, cabinetRows, setLinePrice, setSku } from './cabinetLines.ts'
 import { changes } from './changes.ts'
 import { INCH } from './length.ts'
-import { cabinetCodeHint, countertopCorner, createProject, drawCountertop, drawSpace, drawWall, editPlan, moveElement, placeElement, setBoxSize, setCeilingHeight, setWallHeight, tooTall, tooTallForWall, type CabinetKind, type Plan } from './project.ts'
+import { cabinetCodeHint, countertopCorner, createProject, deleteElement, drawCountertop, drawSpace, drawWall, editPlan, moveElement, placeElement, setBoxSize, setCeilingHeight, setWallAngle, setWallHeight, setWallLength, tooTall, tooTallForWall, type CabinetKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { purchases } from './purchases.ts'
 import { tasks } from './tasks.ts'
@@ -105,5 +105,94 @@ describe('End Panels', () => {
     const back = importProject(exportProject(doc))
     expect(back.proposedPlan!.cabinets).toEqual(doc.proposedPlan!.cabinets)
     expect(changes(back)).toEqual(changes(doc))
+  })
+})
+
+describe('An End Panel at the end of a run', () => {
+  // A Cabinet at either end of the Wall, on the side of it that `y` is on.
+  const run = (plan: Plan, y = 20) => placeElement(placeElement(plan, 'a', 'tall-cabinet', at(12, y)), 'z', 'tall-cabinet', at(148, y))
+  const outside = (x: number, kind: CabinetKind = 'base-end-panel', y = 20, plan = run(room, y)) => placeElement(plan, 'e', kind, at(x, y))
+  const alongWall = (p: Plan, id: string) => get(p, id).wall!.along / INCH
+
+  it('goes past the open end of the Wall to cover the last Cabinet, at either end and on either side', () => {
+    for (const kind of PANELS)
+      for (const y of [20, -20]) {
+        for (const x of [159, 160, 161, 162]) expect(ends(outside(x, kind, y), 'e'), `${kind} ${x} ${y}`).toEqual([160, 160.75])
+        for (const x of [1, 0, -1, -2]) expect(ends(outside(x, kind, y), 'e'), `${kind} ${x} ${y}`).toEqual([-0.75, 0])
+        expect(get(outside(162, kind, y), 'e').wall).toMatchObject({ wallId: 'w', side: y > 0 ? 1 : -1 })
+      }
+    const partly = placeElement(room, 'z', 'base-cabinet', at(147.5, 20)) // snaps to 148
+    const short = setBoxSize(partly, 'z', { width: 23.5 * INCH })
+    expect(ends(outside(161, 'base-end-panel', 20, short), 'e')).toEqual([159.75, 160.5])
+  })
+
+  it('gets there by dragging too', () => {
+    const p = placeElement(run(room), 'e', 'base-end-panel', at(80, 20))
+    expect(ends(moveElement(p, 'e', at(81, 0)), 'e')).toEqual([160, 160.75])
+    expect(ends(moveElement(p, 'e', at(-81, 0)), 'e')).toEqual([-0.75, 0])
+  })
+
+  it('stops at the end where there is nothing there to cover, as a Cabinet does', () => {
+    expect(ends(outside(162, 'base-end-panel', 20, room), 'e')).toEqual([159.25, 160])
+    expect(ends(outside(162, 'base-cabinet', 20, room), 'e')).toEqual([136, 160])
+    expect(ends(moveElement(outside(80, 'base-cabinet', 20, room), 'e', at(81, 0)), 'e')).toEqual([136, 160])
+    expect(ends(outside(162, 'wall-end-panel', 20, placeElement(room, 'z', 'base-cabinet', at(148, 20))), 'e')).toEqual([159.25, 160]) // over a Base Cabinet, not beside it
+  })
+
+  it('is refused where another Wall leaves it no room', () => {
+    const met = drawWall(room, 'v', at(160, 0), at(160, 120))
+    const full = placeElement(met, 'z', 'tall-cabinet', at(148, 5))
+    expect(get(full, 'z').wall?.wallId).toBe('w')
+    expect(ends(full, 'z')).toEqual([133.75, 157.75])
+    for (const kind of PANELS) for (const y of [2, 20]) expect(outside(157, kind, y, full), `${kind} ${y}`).toBe(full) // nearer either Wall
+    // a Wall that this one only runs into, part way along, is as much in the way
+    const crossed = run(drawWall(room, 'v', at(160, -60), at(160, 120)), 5)
+    expect(get(crossed, 'z').wall?.wallId).toBe('w')
+    for (const x of [157, 158]) expect(outside(x, 'base-end-panel', 1, crossed), `${x}`).toBe(crossed)
+  })
+
+  it('is refused where two Cabinets touch, and a dragged one stays where it was', () => {
+    let joint = placeElement(placeElement(room, 'a', 'base-cabinet', at(40, 20)), 'b', 'fridge', at(70, 20))
+    for (const x of [51, 52, 53]) for (const kind of ['base-end-panel', 'tall-end-panel', 'refrigerator-end-panel'] as const) expect(outside(x, kind, 20, joint)).toBe(joint)
+    expect(ends(outside(40, 'wall-end-panel', 20, joint), 'e')).toEqual([39.625, 40.375]) // over a Base Cabinet, not beside it
+    joint = outside(120, 'base-end-panel', 20, joint)
+    expect(moveElement(joint, 'e', at(-68, 0))).toBe(joint)
+    const between = placeElement(outside(27, 'base-end-panel', 20, placeElement(room, 'a', 'base-cabinet', at(40, 20))), 'c', 'base-cabinet', at(15, 20))
+    expect(ends(between, 'e')).toEqual([27.25, 28])
+    expect(setBoxSize(between, 'e', { width: 2 * INCH })).toBe(between)
+    expect(ends(setBoxSize(between, 'e', { width: 0.5 * INCH }), 'e')).toEqual([27.5, 28])
+  })
+
+  it('is refused inside a Cabinet that faces another way', () => {
+    const corner = placeElement(drawWall(room, 'v', at(0, 0), at(0, 120)), 'c', 'base-cabinet', at(14, 14))
+    const side = moveElement(placeElement(corner, 'd', 'base-cabinet', at(10, 40)), 'd', at(0, -20))
+    expect(get(side, 'd').angle).toBe(270)
+    const only = deleteElement(side, 'c')
+    expect(outside(12, 'base-end-panel', 10, only)).toBe(only)
+  })
+
+  it('keeps touching what it covers when resized, or when its Wall changes', () => {
+    const p = outside(161)
+    expect(ends(setBoxSize(p, 'e', { width: 1.5 * INCH }), 'e')).toEqual([160, 161.5])
+    expect(ends(setBoxSize(p, 'e', { width: 30 * INCH }), 'e')).toEqual([160, 190])
+    expect(ends(setBoxSize(p, 'e', { depth: 25 * INCH, height: 36 * INCH }), 'e')).toEqual([160, 160.75])
+    expect(ends(moveElement(p, 'w', at(10, 5)), 'e')).toEqual([170, 170.75])
+    expect(ends(moveElement(outside(-1), 'w', at(10, 5)), 'e')).toEqual([9.25, 10])
+    const shorter = setWallLength(p, 'w', 150 * INCH)
+    expect([ends(shorter, 'z')[1], ends(shorter, 'e')]).toEqual([150, [150, 150.75]])
+    const turned = setWallAngle(p, 'w', 90)
+    expect([alongWall(turned, 'z'), alongWall(turned, 'e')]).toEqual([148, 160.375])
+    expect(ends(setWallLength(outside(80, 'base-end-panel', 20, room), 'w', 70 * INCH), 'e')).toEqual([69.25, 70])
+  })
+
+  it('stays where it is when what it covered is deleted', () => {
+    expect(ends(deleteElement(outside(161), 'z'), 'e')).toEqual([160, 160.75])
+  })
+
+  it('is still there after an export and import, and a Correction elsewhere', () => {
+    const doc = editPlan(editPlan(createProject('p', 'k'), 'existing', () => outside(161)), 'proposed', (p) => setBoxSize(p, 'a', { height: 80 * INCH }))
+    expect(importProject(exportProject(doc))).toMatchObject({ existingPlan: { cabinets: doc.existingPlan.cabinets }, proposedPlan: { cabinets: doc.proposedPlan!.cabinets } })
+    const corrected = editPlan(doc, 'existing', (p) => placeElement(p, 'new', 'base-cabinet', at(80, 20)))
+    expect(ends(corrected.proposedPlan!, 'e')).toEqual([160, 160.75])
   })
 })

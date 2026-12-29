@@ -181,6 +181,18 @@ describe('what an Elevation shows', () => {
   })
 })
 
+describe('an End Panel past the open end of its Wall', () => {
+  it('is on that side of the Wall, beside the Cabinet it covers', () => {
+    const alone = wall(empty, 'w', 0, 0, 100, 0)
+    for (const [y, side] of [[14, 1], [-14, -1]] as const) {
+      const p = place(place(place(place(alone, 'a', 'base-cabinet', 12, y), 'z', 'base-cabinet', 88, y), 'left', 'base-end-panel', -1, y), 'right', 'base-end-panel', 101, y)
+      const e = elevations(p).find((e) => e.side === side)!
+      const spans = places(elevationDrawing(p, e).endPanels)
+      expect([spans.left, spans.right].map(([a, b]) => [a, b])).toEqual(side > 0 ? [[-0.75, 0], [100, 100.75]] : [[100, 100.75], [-0.75, 0]])
+    }
+  })
+})
+
 describe('the sinks, faucets and cooktops on an Elevation', () => {
   const bases = place(place(room, 'l', 'base-cabinet', 40, 14), 'r', 'base-cabinet', 64, 14)
   it('are those over its Cabinets, at their true place, size and height', () => {

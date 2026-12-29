@@ -138,8 +138,11 @@ const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...val
 const overlaps = ([a, b]: Span, [c, d]: Span) => Math.min(b, d) - Math.max(a, c) > JOINT
 
 const openingsOn = (plan: Plan, w: Wall, part: Span) => plan.openings.filter((o) => o.wallId === w.id && overlaps([o.offset, o.offset + o.width], part))
-const attached = <B extends Plan['cabinets'][number] | Plan['appliances'][number]>(boxes: B[], w: Wall, side: 1 | -1, part: Span) =>
-  boxes.filter((b) => b.wall?.wallId === w.id && b.wall.side === side && overlaps([b.wall.along - b.width / 2, b.wall.along + b.width / 2], part))
+// What hangs on a stretch of a Wall's side: past the Wall's own end too, where an End Panel can be.
+const attached = <B extends Plan['cabinets'][number] | Plan['appliances'][number]>(boxes: B[], w: Wall, side: 1 | -1, [from, to]: Span) => {
+  const part: Span = [from <= 0 ? -Infinity : from, to >= w.length ? Infinity : to]
+  return boxes.filter((b) => b.wall?.wallId === w.id && b.wall.side === side && overlaps([b.wall.along - b.width / 2, b.wall.along + b.width / 2], part))
+}
 const hasSomething = (plan: Plan, w: Wall, side: 1 | -1, part: Span) =>
   openingsOn(plan, w, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length + utilitiesBy(plan, w, side, part).length > 0
 // Whether an Elevation has a Cabinet, Appliance, Opening or Utility Point on it: what only stands in its corner is on another.
