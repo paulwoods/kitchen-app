@@ -96,7 +96,7 @@ describe('accepting a Clearance Warning', () => {
     expect(ids(acceptClearance(two, ID, true))).toEqual([['dishwasher-sink:dw2,s'], [ID]])
   })
 
-  it('is forgotten without an error when an item is deleted, and does nothing to a warning there is not', () => {
+  it('causes no error once an item is deleted, and does nothing to a warning there is not', () => {
     expect(ids(propose((p) => deleteElement(p, 's')))).toEqual([[], []])
     expect(acceptClearance(doc, 'dishwasher-sink:dw,gone', true)).toBe(doc)
   })
