@@ -95,7 +95,7 @@ it('explains how to look round the 3D Model, and what it goes by', () => {
 })
 
 it('explains exporting a Project with its Attachments, and importing them', () => {
-  for (const words of ['Include Attachments', 'Leave them out', 'Import JSON…', 'was imported without this Attachment', 'this Project is too large for one file', "If it has Attachments, they aren't in the file"]) expect(text('projects').replace(/&#x27;/g, "'")).toContain(words)
+  for (const words of ['Include Attachments', 'Leave them out', 'Import JSON…', 'was imported without this Attachment', 'this Project is too large for one file', 'The Attachments could not be read from the server', 'Waiting for the Attachments still being added', "If it has Attachments, they aren't in the file"]) expect(text('projects').replace(/&#x27;/g, "'")).toContain(words)
 })
 
 it('explains moldings and stock lengths', () => {

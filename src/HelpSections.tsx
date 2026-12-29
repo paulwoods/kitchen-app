@@ -179,13 +179,15 @@ function ProjectsHelp() {
           If the Project has <a href="#attachments">Attachments</a>, you are asked first, with how many there are and their size. Press <b>Include Attachments</b> to put them in the same file, which can then take a while and be large, or{' '}
           <b>Leave them out</b> for a small file with the Project only.
         </li>
-        <li>To bring it back, press <b>Import JSON…</b> and choose the file. If it holds Attachments, a message at the top counts them as they are added: keep the page open until it goes.</li>
+        <li>To bring it back, press <b>Import JSON…</b> and choose the file. If it holds Attachments, a message at the top counts them as they are added: keep the page open until it goes. You can't export, or import another file, until then.</li>
       </ol>
       <p>An import never overwrites anything: if the Project is still in the list, the imported one is added beside it. “Could not import…” means the file is not a Project from this app, or is damaged. Export it again, or choose another file.</p>
       <ul>
         <li>The Attachments come back on what they were attached to, with their names and dates.</li>
         <li><b>“…was imported without this Attachment”</b> names each one that could not be added, and why. The Project and its other Attachments are there. If the server could not be reached, delete the imported Project and import the file again.</li>
         <li><b>“…this Project is too large for one file”</b> means it has more Attachments than a browser can put in a file, which is about 390 MB. Press <b>Leave them out</b>, and open and save the Attachments themselves.</li>
+        <li><b>“The Attachments could not be read from the server”</b> means nothing was exported. Press <b>Leave them out</b>, or press <b>Cancel</b> and export again.</li>
+        <li><b>“Waiting for the Attachments still being added…”</b> means you pressed Export before the ones you just chose were on the server. The export goes on when they are.</li>
         <li><b>“If it has Attachments, they aren't in the file”</b> means the server could not be reached, so only the Project was exported. Export it again later.</li>
       </ul>
       <h3>Delete a Project</h3>

@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const file = (name: string, bytes = 'JVBERi0xLjQ=') => ({ record: 'permit:pm', name, type: 'application/pdf', added: '2027-01-04T10:20:30.456Z', bytes })
+const file = (name: string, bytes = 'JVBERi0xLjQ=', size = 8) => ({ record: 'permit:pm', name, type: 'application/pdf', added: '2027-01-04T10:20:30.456Z', size, bytes })
 
 it('adds the Attachments of a file one at a time, as they were, telling how far it is', async () => {
   saveProject(createProject('p1', 'Kitchen'))
@@ -39,8 +39,8 @@ it('names each Attachment it could not add, and why, and adds the others', async
     if (name === 'lost.pdf') throw new TypeError('Failed to fetch')
     return new Response('{}')
   }
-  expect(await importAttachments('p2', [file('torn.pdf', '%%%'), file('big.pdf'), file('lost.pdf'), file('good.pdf')], () => {})).toEqual([
-    'torn.pdf (it is damaged)', 'big.pdf (it is over the limit of 10 MB)', 'lost.pdf (the server could not be reached, or did not take it)',
+  expect(await importAttachments('p2', [file('torn.pdf', '%%%'), file('cut.pdf', 'JVBERi0x'), file('big.pdf'), file('lost.pdf'), file('good.pdf')], () => {})).toEqual([
+    'torn.pdf (it is damaged)', 'cut.pdf (it is damaged)', 'big.pdf (it is over the limit of 10 MB)', 'lost.pdf (the server could not be reached, or did not take it)',
   ])
   expect(sent.map((s) => s.query.name)).toEqual(['big.pdf', 'lost.pdf', 'good.pdf'])
 })

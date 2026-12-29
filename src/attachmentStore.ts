@@ -38,6 +38,12 @@ export async function fetchAttachments(project: string): Promise<Attachment[]> {
   return response.json()
 }
 
+// Drops what is held of a deleted Project, as an Import may bring it back under the same id.
+export function forgetAttachments(project: string) {
+  held.delete(project)
+  listeners.forEach((l) => l())
+}
+
 let edits = 0 // made on the server from here
 const loading = new Set<string>()
 export async function loadAttachments(project: string) {
@@ -89,6 +95,10 @@ async function put(project: string, id: string, about: { record: string; name: s
   else loadAttachments(project)
 }
 
+// Whether any are still on their way to a Project, and a wait until none are.
+export const isAdding = (project: string) => of(project).uploads.some((u) => !u.error)
+export const whenAdded = () => queue
+
 async function upload(project: string, { id, record, file }: Upload) {
   try {
     const body = await toUpload(file)
@@ -103,15 +113,15 @@ async function upload(project: string, { id, record, file }: Upload) {
 
 // Adds the Attachments of an imported file to its Project, once that is saved, and returns each it couldn't, with why.
 // `onStep` is told the number of each as it starts.
-export function importAttachments(project: string, files: FileAttachment[], onStep: (n: number) => void): Promise<string[]> {
+export function importAttachments(project: string, attachments: FileAttachment[], onStep: (n: number) => void): Promise<string[]> {
   const missing: string[] = []
-  files.forEach(({ record, name, added, bytes }, i) => {
+  attachments.forEach(({ record, name, added, size, bytes }, i) => {
     queue = queue.then(async () => {
       onStep(i + 1)
       try {
         // One on the server with its id is another, saved from elsewhere.
         if (!(await whenSaved(project))) throw new Refusal('the Project was not saved')
-        await put(project, newId(), { record, name, added }, fromBase64(bytes))
+        await put(project, newId(), { record, name, added }, fromBase64(bytes, size))
       } catch (e) {
         missing.push(`${name} (${why(e)})`)
       }
@@ -120,24 +130,27 @@ export function importAttachments(project: string, files: FileAttachment[], onSt
   return queue.then(() => missing)
 }
 
-function fromBase64(text: string) {
+function fromBase64(text: string, size: number) {
+  let bytes: Uint8Array<ArrayBuffer> | undefined
   try {
-    return Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
+    bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
   } catch {
-    throw new Refusal('it is damaged')
+    // not base64
   }
+  if (bytes?.length !== size) throw new Refusal('it is damaged')
+  return bytes
 }
 
 // The Attachments `all` of a Project with their bytes, for its export.
 export async function readAttachments(project: string, all: Attachment[], onStep: (n: number) => void, signal: AbortSignal): Promise<FileAttachment[]> {
-  const files: FileAttachment[] = []
+  const read: FileAttachment[] = []
   for (const a of all) {
-    onStep(files.length + 1)
+    onStep(read.length + 1)
     const response = await fetch(attachmentAddress(project, a), { signal })
     if (!response.ok) throw new Error(`the server answered ${response.status}`)
-    files.push({ record: a.record, name: a.name, type: a.type, added: a.added, bytes: await toBase64(await response.blob()) })
+    read.push({ record: a.record, name: a.name, type: a.type, added: a.added, size: a.size, bytes: await toBase64(await response.blob()) })
   }
-  return files
+  return read
 }
 
 const toBase64 = (blob: Blob) =>

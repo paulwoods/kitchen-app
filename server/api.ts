@@ -86,10 +86,11 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
   }
 }
 
+const LISTED = 'SELECT id, record, name, type, added, octet_length(bytes) AS size FROM attachments' // without the bytes
 // The Attachments of a Project, or the one with an `id`.
 async function handleAttachments(req: IncomingMessage, res: ServerResponse, url: URL, project: string, id?: string): Promise<true> {
   if (!id && req.method === 'GET') {
-    const { rows } = await pool.query('SELECT id, record, name, type, added, octet_length(bytes) AS size FROM attachments WHERE project_id = $1 ORDER BY added, id', [project])
+    const { rows } = await pool.query(`${LISTED} WHERE project_id = $1 ORDER BY added, id`, [project])
     return send(res, 200, rows)
   }
   if (id && req.method === 'GET') return sendAttachment(req, res, project, id)
@@ -108,7 +109,7 @@ async function handleAttachments(req: IncomingMessage, res: ServerResponse, url:
       if ((error as { code?: string }).code === '23503') return send(res, 404, { error: 'no such Project' })
       throw error
     }
-    const { rows } = await pool.query('SELECT id, record, name, type, added, octet_length(bytes) AS size FROM attachments WHERE project_id = $1 AND id = $2', [project, id])
+    const { rows } = await pool.query(`${LISTED} WHERE project_id = $1 AND id = $2`, [project, id])
     return rows.length ? send(res, 200, rows[0]) : send(res, 409, { error: 'this id is taken' })
   }
   if (id && req.method === 'PATCH') {

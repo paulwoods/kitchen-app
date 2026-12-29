@@ -5,7 +5,7 @@ import { newId } from './id.ts'
 import type { Attachment } from './domain/attachments.ts'
 import { exportProject, importProject, type FileAttachment } from './domain/projectFile.ts'
 import { deleteProject, isTaken, loadProjects, onSaveTrouble, saveProject, saveTrouble } from './storage.ts'
-import { fetchAttachments, importAttachments } from './attachmentStore.ts'
+import { fetchAttachments, forgetAttachments, importAttachments, isAdding, whenAdded } from './attachmentStore.ts'
 import { AttachmentScreen } from './AttachmentScreen.tsx'
 import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
@@ -65,6 +65,14 @@ export default function App() {
 
   useEffect(() => () => { setRenaming(null); setExporting(null) }, [route.name]) // leaving the list ends a rename, and an export
 
+  // Closing the page would lose the Attachments an Import has yet to add, so the browser asks first.
+  useEffect(() => {
+    if (!importing) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', ask)
+    return () => removeEventListener('beforeunload', ask)
+  }, [importing])
+
   const redirectTo = route.name === 'redirect' ? route.to : null
   useEffect(() => {
     if (redirectTo) navigate(redirectTo, { replace: true })
@@ -100,6 +108,7 @@ export default function App() {
     setProjects((ps) => (ps ?? []).filter((q) => q.id !== id))
     setTicked((ids) => ids.filter((t) => t !== id))
     deleteProject(id)
+    forgetAttachments(id)
   }
 
   // Downloads a Project as a JSON file named after it. Throws if that is too large for the browser to build.
@@ -117,6 +126,11 @@ export default function App() {
     setExported(null)
     try {
       if (saveTrouble()?.reload === false) throw new Error('retrying') // it would wait until a new Project is saved
+      if (isAdding(p.id)) {
+        setExported(`Waiting for the Attachments still being added to ${p.name}, to export it…`)
+        await whenAdded()
+        setExported(null)
+      }
       const attachments = await fetchAttachments(p.id)
       if (attachments.length) return setExporting({ project: p, attachments })
     } catch {
@@ -145,7 +159,7 @@ export default function App() {
 
   const banner = (importError || storageError || trouble) && (
     <p role="alert" className="error">
-      {trouble?.message ?? importError ?? storageError} {trouble?.reload && <button onClick={() => location.reload()}>Reload</button>}
+      {[trouble?.message, importError ?? (trouble ? null : storageError)].filter(Boolean).join(' ')} {trouble?.reload && <button onClick={() => location.reload()}>Reload</button>}
     </p>
   )
 
@@ -219,7 +233,7 @@ export default function App() {
       <Page title={APP} actions={actions}>
         {importing && <p role="status" className="notice">{importing}</p>}
         {exported && <p role="status" className="notice">{exported}</p>}
-        {exporting && <ExportDialog {...exporting} onDownload={(files) => download(exporting.project, files)} onClose={() => setExporting(null)} />}
+        {exporting && <ExportDialog {...exporting} onDownload={(attachments) => download(exporting.project, attachments)} onClose={() => setExporting(null)} />}
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
             <p className="hint">Delete asks once more before it removes a Project.</p>

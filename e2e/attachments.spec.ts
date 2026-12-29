@@ -344,6 +344,10 @@ test('a Project exported with over 5 MB of Attachments, deleted and imported has
   await page.goto('/')
   const photoId = await attach(request, projectId, `permit:${permit}`, 'wall.jpg', await photo(page, 300, 200))
   expect((await request.patch(api(projectId, photoId), { data: { name: 'Wall before close-up' } })).ok()).toBe(true)
+  await projectRow(page, name).getByRole('link', { name }).click() // so what this tab knows of them has to go with the Project
+  await openScreen(page, 'Attachments')
+  await expect(page.getByRole('status')).toHaveText('3 Attachments')
+  await openScreen(page, 'Projects')
   const before = await contents(request, projectId)
   const [saved] = await projectsNamed(request, name)
 
@@ -359,6 +363,10 @@ test('a Project exported with over 5 MB of Attachments, deleted and imported has
   await expect(page.locator('.notice')).toContainText(`Importing ${name}: adding Attachment`)
   await expect(page.locator('.notice')).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await projectRow(page, name).getByRole('link', { name }).click()
+  await openScreen(page, 'Attachments')
+  await expect(page.getByRole('status')).toHaveText('3 Attachments')
+  await openScreen(page, 'Projects')
   expect(await projectsNamed(request, name)).toEqual([saved]) // the same id, and no Attachment data
   expect(await contents(request, projectId)).toEqual(before)
 
@@ -375,14 +383,33 @@ test('a Project exported with over 5 MB of Attachments, deleted and imported has
   await expect(clip(page, 'Building Permit')).toHaveText('2')
 })
 
+test('an export waits for the Attachments still being added', async ({ page, projectId, request }) => {
+  const name = `Hasty ${projectId}`
+  await editProject(request, projectId, (p) => { p.name = name })
+  await page.goto(projectPath(projectId, 'permits'))
+  let send = () => {}
+  const held = new Promise<void>((done) => { send = done })
+  await page.route('**/attachments/*', async (route) => { await held; await route.continue() })
+  await clip(page, 'Building Permit').click()
+  await chooser(page).setInputFiles([pdf('one.pdf'), pdf('two.pdf')])
+  await panel(page).getByRole('button', { name: 'Close' }).click()
+  await openScreen(page, 'Projects')
+  await projectRow(page, name).getByRole('button', { name: 'Export' }).click()
+  await expect(page.locator('.notice')).toHaveText(`Waiting for the Attachments still being added to ${name}, to export it…`)
+  await expect(exportDialog(page)).toHaveCount(0)
+  send()
+  await expect(exportDialog(page)).toContainText('It has 2 Attachments')
+  await expect(page.locator('.notice')).toHaveCount(0)
+})
+
 test('an import names the Attachments it could not add, and keeps the Project and the others', async ({ page, projectId, request, errors }) => {
   const name = `Partly ${projectId}`
   await editProject(request, projectId, (p) => { p.name = name })
   const [project] = await projectsNamed(request, name)
-  const one = (name: string, bytes: string) => ({ record: 'permit:x', name, type: 'application/pdf', added: '2026-05-06T07:08:09.123Z', bytes })
+  const one = (name: string, data: Buffer) => ({ record: 'permit:x', name, type: 'application/pdf', added: '2026-05-06T07:08:09.123Z', size: data.length, bytes: data.toString('base64') })
   const attachments = [
-    one('torn.pdf', '%%%'), { name: 'half.pdf' }, one('logo.svg', Buffer.from('<svg/>').toString('base64')),
-    one('huge.pdf', Buffer.concat([PDF, Buffer.alloc(10_000_000)]).toString('base64')), one('good.pdf', PDF.toString('base64')),
+    { ...one('torn.pdf', PDF), bytes: PDF.toString('base64').slice(0, -8) }, { name: 'half.pdf' }, one('logo.svg', Buffer.from('<svg/>')),
+    one('huge.pdf', Buffer.concat([PDF, Buffer.alloc(10_000_000)])), one('good.pdf', PDF),
   ]
   await page.goto('/')
   await importFile(page, 'partly.json', JSON.stringify({ project, attachments }))
@@ -415,7 +442,7 @@ test('a Project too large to export with its Attachments, or with one that canno
   await page.route('**/attachments/*', (route) => route.abort())
   await row.getByRole('button', { name: 'Export' }).click()
   await exportDialog(page).getByRole('button', { name: 'Include Attachments' }).click()
-  await expect(exportDialog(page).getByRole('alert')).toHaveText('The Attachments could not be read from the server. Try again, or export without them.')
+  await expect(exportDialog(page).getByRole('alert')).toHaveText('The Attachments could not be read from the server. Leave them out, or press Cancel and export again.')
   await exportDialog(page).getByRole('button', { name: 'Cancel' }).click()
 
   await page.route('**/attachments', (route) => route.abort())

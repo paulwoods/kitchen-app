@@ -5,7 +5,7 @@ import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, type BoxKi
 // A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
 // An Attachment as it is in the file, its bytes as base64 text. It has no id there: it gets a new one when it is added again.
-export type FileAttachment = Omit<Attachment, 'id' | 'size'> & { bytes: string }
+export type FileAttachment = Omit<Attachment, 'id'> & { bytes: string }
 
 // A Project's JSON file: its Project document alone, or with its Attachments beside it.
 export const exportProject = (project: ProjectDocument, attachments?: FileAttachment[]) => JSON.stringify(attachments ? { project, attachments } : project, null, 2)
@@ -80,7 +80,7 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
-const isFileAttachment = (v: unknown): v is FileAttachment => isObject(v) && isText(v.record) && isText(v.name) && isText(v.added) && !Number.isNaN(Date.parse(v.added)) && typeof v.bytes === 'string'
+const isFileAttachment = (v: unknown): v is FileAttachment => isObject(v) && isText(v.record) && isText(v.name) && isText(v.added) && !Number.isNaN(Date.parse(v.added)) && typeof v.size === 'number' && typeof v.bytes === 'string'
 const isList = (v: unknown) => Array.isArray(v) && v.every((e) => isObject(e) && typeof e.id === 'string')
 const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v)
 const oneOf = (...all: unknown[]) => (v: unknown) => all.includes(v)

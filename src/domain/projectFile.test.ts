@@ -25,7 +25,7 @@ describe('JSON export and import', () => {
     expect(() => importProject(JSON.stringify({ ...doc, permits: {} }))).toThrow('not a Kitchen Remodel Project')
   })
 
-  const receipt = { record: 'permit:pm', name: 'receipt.pdf', type: 'application/pdf', added: '2027-01-04T10:20:30.456Z', bytes: 'JVBERi0xLjQ=' }
+  const receipt = { record: 'permit:pm', name: 'receipt.pdf', type: 'application/pdf', added: '2027-01-04T10:20:30.456Z', size: 8, bytes: 'JVBERi0xLjQ=' }
 
   it('a Project with Attachments comes back with them beside it, never in it', () => {
     const wall = { ...receipt, record: 'task:manual:1', name: 'wall.jpg', type: 'image/jpeg' }

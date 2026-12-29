@@ -33,16 +33,16 @@ export function ExportDialog({ project, attachments, onDownload, onClose }: Prop
     setTrouble(null)
     if (size > LIMIT) return setTrouble(tooLarge)
     const { signal } = (reading.current = new AbortController())
-    let files: FileAttachment[]
+    let read: FileAttachment[]
     try {
-      files = await readAttachments(project.id, attachments, setStep, signal)
+      read = await readAttachments(project.id, attachments, setStep, signal)
     } catch {
-      if (!signal.aborted) setTrouble('The Attachments could not be read from the server. Try again, or export without them.')
+      if (!signal.aborted) setTrouble('The Attachments could not be read from the server. Leave them out, or press Cancel and export again.')
       return setStep(0)
     }
     if (signal.aborted) return
     try {
-      onDownload(files)
+      onDownload(read)
       onClose()
     } catch {
       setTrouble(tooLarge)
