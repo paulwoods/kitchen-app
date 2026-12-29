@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 import { editProject, LANDSCAPE, LONG_ITEM, openScreen, pdfPages, PORTRAIT, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
-const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget']
-const LISTS = ['cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']
+const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget', 'packet']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget']
+const LISTS = ['cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
 
@@ -102,6 +102,7 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   await expect(page.locator('#cabinets')).toHaveText('CabinetsNo Cabinet Lines yet.')
   await expect(page.locator('#tasks')).toHaveText('TasksNone yet.')
   await expect(page.locator('#subcontractors')).toHaveText('SubcontractorsNone yet.QuotesNone yet.')
+  await expect(page.locator('#selections')).toHaveText('SelectionsNone yet.')
   await expect(page.locator('#purchases')).toHaveText('PurchasesNone yet.')
   await expect(page.locator('#permits')).toHaveText(`Permits${REMINDER}SuggestedNone yet.RecordedNone yet.`)
   await expect(page.locator('#budget')).toHaveText('BudgetContingency: None yet.PaymentsNone yet.')
@@ -233,6 +234,19 @@ test('the packet lists the Purchases as the Purchases screen does, flagging thos
   await expect(row(page, 'purchases', 'Fridge').locator('td')).toHaveText([LONG_ITEM, 'Appliance Barn', '$1,899.99', 'Ordered', '2027-01-20', '30', 'due 2027-02-19', '', 'load bearing people, $9,000.00 (accepted)'])
   await expect(row(page, 'purchases', 'Farm sink').locator('td')).toHaveText(['Farm sink', '', '', 'Delivered', '', '', '2027-01-05', '2027-01-04', ''])
   await expect(row(page, 'purchases', 'Cooktop').locator('td')).toHaveText(['', '', '', 'Needed', '', '', '', '', ''])
+})
+
+test('the packet lists each Selection with its options, the chosen one marked', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'packet'))
+  const section = page.locator('#selections')
+  await expect(section.locator('h3')).toHaveText(['Cooktop', 'Fridge', 'Sink'])
+  await expect(section.locator('thead').first().locator('th')).toHaveText(['Option', 'Maker', 'Price', 'Lead Time (days)', 'Notes'])
+  await expect(section.locator('tbody tr')).toHaveText(['NGM8058UCBosch$1,299.0021Five burners', 'PGP7030SLSSGE Profile$1,099.0035', 'LF25S6330S ChosenLG$2,100.0014'])
+  await expect(section.getByRole('link')).toHaveAttribute('href', 'https://bosch.example/ngm8058uc')
+  await expect(section.locator('article').nth(0)).toContainText('Open Needed by: 2027-06-01. Decide by: 2027-04-27.')
+  await expect(section.locator('article').nth(1)).toContainText("The price typed on its Purchase, $1,899.99, counts instead of the chosen option's, $2,100.00.")
+  await expect(section.locator('article').nth(2)).toContainText('No longer on the plan: its Change is gone.')
 })
 
 test('the packet lists each Cabinet Line, the chosen one marked, and its Purchase', async ({ page, projectId, request }) => {

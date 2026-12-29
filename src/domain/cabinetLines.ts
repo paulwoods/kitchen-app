@@ -167,8 +167,9 @@ export const deleteCabinetLine = (doc: ProjectDocument, id: string): ProjectDocu
 
 export const cabinetLineName = (l: CabinetLine) => `${l.company}, ${l.style}`
 
+// What the chosen Cabinet Line, or the chosen option of a Selection, says of a Purchase.
+export type FromLine = { item?: string; supplier?: string; price?: number; link?: string; leadTime?: number }
 // What the chosen Cabinet Line says of a Cabinet's Purchase; nothing if it doesn't supply it or gives it no SKU yet.
-export type FromLine = { item?: string; supplier?: string; price?: number; link?: string }
 export function fromChosenLine(doc: ProjectDocument, changeId: string): FromLine | undefined {
   const line = chosenLine(doc)
   if (!line?.codes[changeId] || line.notSupplied.includes(changeId)) return undefined

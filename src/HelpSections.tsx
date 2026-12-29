@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
+import { BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
@@ -15,6 +15,7 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   cabinets: CabinetsHelp,
   tasks: TasksHelp,
   subcontractors: SubcontractorsHelp,
+  selections: SelectionsHelp,
   purchases: PurchasesHelp,
   permits: PermitsHelp,
   budget: BudgetHelp,
@@ -215,12 +216,12 @@ function OverviewHelp() {
       </ul>
       <h3>See what is coming up</h3>
       <p>
-        <b>Coming up</b> lists the <To screen="tasks" /> that start and the <To screen="purchases" /> expected today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
+        <b>Coming up</b> lists the <To screen="tasks" /> that start, the <To screen="purchases" /> expected and the <To screen="selections" /> to <a href="#decide-by">decide by</a> today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
         “Nothing is overdue, starts or is expected in the next 14 days.”
       </p>
       <ul>
-        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; or a Purchase that is Ordered but hasn't been Delivered by the date it was expected.</li>
-        <li>To clear a red line, set the Task to Done or the Purchase to Delivered, or give it a new date.</li>
+        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its decide-by date.</li>
+        <li>To clear a red line, set the Task to Done or the Purchase to Delivered, choose an option for the Selection, or give it a new date.</li>
         <li>Only what has a date is listed. A Task already under way, with its end still to come, is not.</li>
       </ul>
       <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> does not include it.</p>

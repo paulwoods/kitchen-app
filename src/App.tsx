@@ -16,6 +16,7 @@ import { PermitScreen } from './PermitScreen.tsx'
 import { PlanEditor } from './PlanEditor.tsx'
 import { PurchaseScreen } from './PurchaseScreen.tsx'
 import { Page, Shell } from './Sidebar.tsx'
+import { SelectionScreen } from './SelectionScreen.tsx'
 import { SubcontractorScreen } from './SubcontractorScreen.tsx'
 import { TaskScreen } from './TaskScreen.tsx'
 import { Link, SCREEN_TITLES, comparisonPath, navigate, parseRoute, projectPath, usePath, type Screen } from './router.ts'
@@ -24,7 +25,7 @@ const APP = 'Kitchen Remodel'
 
 // Every screen that isn't a Plan's.
 const PAGES: Record<Exclude<Screen, PlanScreen>, ComponentType<{ project: ProjectDocument; onChange: (p: ProjectDocument) => void }>> = {
-  overview: OverviewScreen, elevations: ElevationScreen, '3d-model': ModelScreen, cabinets: CabinetScreen, tasks: TaskScreen, subcontractors: SubcontractorScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
+  overview: OverviewScreen, elevations: ElevationScreen, '3d-model': ModelScreen, cabinets: CabinetScreen, tasks: TaskScreen, subcontractors: SubcontractorScreen, selections: SelectionScreen, purchases: PurchaseScreen, permits: PermitScreen, budget: BudgetScreen, packet: PacketScreen,
 }
 const isPage = (s: Screen): s is keyof typeof PAGES => s in PAGES
 

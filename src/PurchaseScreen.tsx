@@ -2,18 +2,20 @@ import { DateInput, QuietInput } from './BlurInput.tsx'
 import { PURCHASE_STATUSES, editPurchase, expectedDelivery, purchases, type PurchaseDetails, type PurchaseStatus } from './domain/purchases.ts'
 import { cabinetLineName, chosenLine } from './domain/cabinetLines.ts'
 import { affectedPurchases } from './domain/affected.ts'
+import { chosenOption, selections } from './domain/selections.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { setUnitPrice, unitPriceRows, type UnitPriceRow } from './domain/unitPrices.ts'
 import { Notes } from './PacketLists.tsx'
 import { useFilters } from './useFilters.tsx'
-import { cents, dollarsTyped, Options, titled, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
+import { cents, dollarsTyped, Options, titled, useScreen, WebLink, whole, type ScreenProps } from './useScreen.tsx'
 import { NO_MATERIAL, affectedPurchase, area, coveringQuote, quantityText } from './wording.ts'
 
 // The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
 // works it out from the order date and Lead Time. One ordered for a Change since altered or gone is flagged, and
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
-// Cabinet Line says of a Cabinet shows as a placeholder, which typing replaces; its Item has the SKU's link beside it.
+// Cabinet Line says of a Cabinet, or the chosen option of its Selection of anything else, shows as a placeholder, which
+// typing replaces; its Item has the link beside it.
 // So does what a Countertop or Flooring comes to by its material's Unit Price, set in a table of their own.
 export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
@@ -30,7 +32,6 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
     if (Number(v) < 0 || Number.isNaN(price)) return false
     run((d) => setUnitPrice(d, kind, material, price))
   }
-  const whole = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(v))))
 
   return (
     <div className="editor">
@@ -39,6 +40,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
         {bar}
         {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
         {chosen && <p className="hint">A Cabinet's values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
+        {selections(shown).some(chosenOption) && <p className="hint">For anything but a Cabinet, the Item, Supplier, Price and Lead Time in grey come from the option you chose on Selections. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {listed.length > 0 && (
           <section className="many-columns">
             <table className="purchases quiet purchase-table" aria-label="Purchases">
@@ -78,7 +80,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                     </td>
                     <td data-label="Ordered"><DateInput label={`Order date of ${p.name}`} value={p.ordered} onCommit={(ordered) => set(p.changeId, { ordered })} /></td>
                     <td data-label="Lead Time (days)">
-                      <QuietInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={p.leadTime === undefined ? undefined : String(p.leadTime)} onCommit={(v) => set(p.changeId, { leadTime: whole(v) })} />
+                      <QuietInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={typed(p.changeId)?.leadTime?.toString()} placeholder={p.leadTime?.toString()} onCommit={(v) => set(p.changeId, { leadTime: whole(v) })} />
                     </td>
                     <td data-label="Expected">
                       <DateInput label={`Expected delivery of ${p.name}`} value={p.expected} onCommit={(expected) => set(p.changeId, { expected })} />

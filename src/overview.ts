@@ -2,9 +2,11 @@ import { needsAttention } from './domain/attention.ts'
 import { payments } from './domain/budget.ts'
 import { clearanceWarnings } from './domain/clearance.ts'
 import { changes } from './domain/changes.ts'
+import { daysAfter } from './domain/dates.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
-import { PURCHASE_STATUSES, daysAfter, expectedDelivery, purchases } from './domain/purchases.ts'
+import { PURCHASE_STATUSES, expectedDelivery, isOrdered, purchases } from './domain/purchases.ts'
+import { decideBy, selectionChange, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import { writeFilters } from './filters.ts'
@@ -56,7 +58,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   })
 }
 
-// A Task starting or a Purchase expected on a `date`, or `overdue` since then.
+// A Task starting, a Purchase expected or a Selection to decide by a `date`, or `overdue` since then.
 export type ComingLine = Line & { overdue: boolean; date: string }
 export const COMING_DAYS = 14
 
@@ -75,6 +77,11 @@ export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
       const due = expectedDelivery(p)
       if (p.status === 'ordered' && due && due < today) return [line(true, due, p.name, 'Overdue: expected', 'purchases')]
       return soon(due) ? [line(false, due!, p.name, 'Expected', 'purchases')] : []
+    }),
+    ...selections(doc).filter((s) => selectionStatus(s) === 'open' && selectionChange(doc, s) && !isOrdered(doc.purchaseDetails?.[s.changeId] ?? {})).flatMap((s) => {
+      const { date } = decideBy(doc, s)
+      if (date && date < today) return [line(true, date, selectionName(doc, s), 'Overdue: decide by', 'selections')]
+      return soon(date) ? [line(false, date!, selectionName(doc, s), 'Decide by', 'selections')] : []
     }),
   ]
   return lines.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.date.localeCompare(b.date))

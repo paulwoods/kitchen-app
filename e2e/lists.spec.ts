@@ -3,7 +3,7 @@ import { editProject, saveBusyProject, test, projectPath } from './fixtures'
 
 // The lists other than Tasks (tasks.spec.ts), which share its table, quiet fields, badges and cards.
 const CLEAR = 'rgba(0, 0, 0, 0)'
-const LISTS = ['subcontractors', 'purchases', 'permits', 'cabinets', 'budget']
+const LISTS = ['subcontractors', 'selections', 'purchases', 'permits', 'cabinets', 'budget']
 const [GREY, INDIGO, GREEN, RED, AMBER] = ['rgb(241, 245, 249)', 'rgb(238, 242, 255)', 'rgb(232, 245, 233)', 'rgb(253, 236, 234)', 'rgb(255, 248, 225)']
 const row = (page: Page, name: string) => page.locator('.quiet tbody tr', { has: page.locator('th', { hasText: name }) })
 

@@ -8,6 +8,7 @@ const names = (page: Page) => page.locator('.quiet tbody th b')
 const SCREENS: [screen: string, filters: string[], search: string, total: string][] = [
   ['tasks', ['Filter by Trade', 'Filter by status', 'Filter by Subcontractor', 'Needs attention'], 'drywall', 'Tasks'],
   ['purchases', ['Filter by status', 'Needs attention'], 'barn', 'Purchases'],
+  ['selections', ['Filter by status'], 'bosch', 'Selections'],
   ['subcontractors', ['Filter by Trade'], '555-0100', 'Subcontractors'],
   ['permits', ['Filter by type'], 'dismissed', 'Permits and suggestions'],
   ['cabinets', [], 'zzz', 'Cabinet'],

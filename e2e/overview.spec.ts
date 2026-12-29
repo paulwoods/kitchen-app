@@ -172,14 +172,14 @@ test('a new Project opens on Start here, whose steps lead to their screens, unti
     await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
     await expect(page.getByRole('region')).toHaveCount(0) // none of the rest
     const steps = page.locator('main li a')
-    await expect(steps).toHaveText(['Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Purchases', 'Permits', 'Budget', 'Project Packet'])
-    expect(await steps.evaluateAll((all) => all.map((a) => getComputedStyle(a).display))).toEqual(Array(11).fill('inline')) // in their sentences
+    await expect(steps).toHaveText(['Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Project Packet'])
+    expect(await steps.evaluateAll((all) => all.map((a) => getComputedStyle(a).display))).toEqual(Array(12).fill('inline')) // in their sentences
     for (const [i, name] of (await steps.allTextContents()).entries()) {
       await steps.nth(i).click()
       if (i) await expect(page.locator('.screen-name')).toHaveText(name)
       else await expect(page).toHaveURL('/')
       await page.goBack()
-      await expect(steps).toHaveCount(11)
+      await expect(steps).toHaveCount(12)
     }
     for (const width of [390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 })

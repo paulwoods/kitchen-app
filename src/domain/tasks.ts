@@ -166,6 +166,11 @@ export function tasks(doc: ProjectDocument): Task[] {
 export const tasksIn = (phase: Phase, all: Task[]) =>
   all.filter((t) => t.phase === phase).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
 
+// The Tasks that install the Purchase of a Change: those of it in the install Phase, and the step that installs it whatever
+// its Phase (Flooring goes in during finish).
+export const installTasks = (all: Task[], changeId: string) =>
+  all.filter((t) => t.changeId === changeId && (t.phase === 'install' || t.id.startsWith(`${changeId}/Install `)))
+
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
 const asOverride = ({ name, trade, phase, status, start, end, subcontractorId, doneFor }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId, doneFor })

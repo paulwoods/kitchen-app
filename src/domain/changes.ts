@@ -1,7 +1,7 @@
 import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
-import { angleOf, asUsed, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { angleOf, asUsed, BOXES, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
@@ -25,6 +25,9 @@ export type Change = {
   replaces?: string
   differences?: Difference[]
 }
+
+// Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.
+export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring')
 
 // Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.

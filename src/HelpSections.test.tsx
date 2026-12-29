@@ -119,6 +119,7 @@ it.each(Object.entries({
     'is expected', 'rough-in inspection', 'Its accepted Quote is from',
   ],
   subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', AFFECTED_QUOTE],
+  selections: ['Add Selection', 'Add option', 'Maker', 'Link', 'Open', 'Edit', 'Type an http or https address.', 'Price ($)', 'Lead Time (days)', 'Notes', 'Choose', 'Un-choose', 'Chosen', 'Needed by', 'Decide by', 'no needed-by date', 'no option has a Lead Time', 'counts instead of the chosen option', 'No longer on the plan: its Change is gone.', 'Delete'],
   purchases: ['Item (model/SKU)', 'Open', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?', 'Unit Price ($ / sq ft)', 'Total area', 'no material set', '42.5 sq ft × $65.00', 'which buys nothing'],
   permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
   budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted', '42.5 sq ft × $65.00 = $2,762.50'],

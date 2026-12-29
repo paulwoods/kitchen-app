@@ -187,6 +187,50 @@ export const SubcontractorsHelp = () => (
   </>
 )
 
+export const SelectionsHelp = () => (
+  <>
+    <p>
+      Selections compares the options for one thing you are buying, such as three faucets, side by side. The one you choose fills in its Purchase and its price in the <To screen="budget" />. Choosing never changes your plans. <a href="#filters">Search and filter</a> them by
+      status: <b>Open</b> until you choose an option, then <b>Chosen</b>.
+    </p>
+    <h3>Add a Selection and its options</h3>
+    <ol>
+      <li>At the foot of the page, choose what it is for from the list: a Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" />. Each can have one Selection. Compare Cabinets on <To screen="cabinets" /> instead.</li>
+      <li>Press <b>Add Selection</b>.</li>
+      <li>Type an option's name, such as a model, in the box under it and press <b>Add option</b>. Do the same for each of the others.</li>
+      <li>Fill in what you know of each: its <b>Maker</b>, <b>Link</b>, <b>Price ($)</b>, <b>Lead Time (days)</b> and <b>Notes</b>. The price is for all of it, so for Flooring type the whole floor's.</li>
+    </ol>
+    <p>
+      A Link must be a web address. Once there is one, <b>Open</b> shows the page in a new tab, and <b>Edit</b> changes the address. If it can't be used, a message says “Type an http or https address.” When you print this page, the links are left out; in the <To screen="packet" /> the option's name is the link.
+    </p>
+    <h3>Choose one</h3>
+    <p>
+      Press <b>Choose</b> beside an option. It takes the place of any other. <b>Un-choose</b> goes back to none. On <To screen="purchases" /> its name, maker, price, link and Lead Time show in grey as the Item, Supplier, Price, link and Lead Time, except where you have typed your own.
+    </p>
+    <ul>
+      <li>If you typed a price on <To screen="purchases" />, it counts instead, and the Selection says so: “The price typed on its Purchase, $300.00, counts instead of the chosen option's, $320.00.”</li>
+      <li>Once the Purchase is ordered, it keeps the values it was ordered with, whatever you choose here. The Selection says that too.</li>
+      <li>Until the option you choose has a price, an Allowance or a <a href="#unit-prices">Unit Price</a> still counts.</li>
+    </ul>
+    <h3 id="decide-by">Know when to decide by</h3>
+    <p>
+      <b>Decide by</b> is the last day to choose and still have any of the options arrive in time: the day it is needed, less the longest Lead Time among the options. Needed March 30, with Lead Times of 5, 14 and 42 days, it is February 16.
+    </p>
+    <ul>
+      <li>It is needed on the day the first of the <To screen="tasks" /> that install it starts, which shows under <b>Needed by</b>. Set a date there to use your own; clear it to go back.</li>
+      <li>If there is none, it says what is missing: “no needed-by date”, “no option has a Lead Time”, or both.</li>
+      <li>From 14 days before, an open Selection is under <b>Coming up</b> on the <To screen="overview" />, and in red once the day has passed. It goes when you choose an option or order the Purchase.</li>
+    </ul>
+    <h3>Remove a Selection or an option</h3>
+    <p>
+      Press <b>Delete</b> beside an option to remove it; if it was chosen, none is. Press <b>Delete</b> beside the decide-by date to remove the whole Selection. Its Purchase stays, without the grey values unless it is already ordered. <b>Undo</b> brings either back.
+    </p>
+    <p>
+      If you take the thing itself off the <To screen="proposed" />, its Selection stays here, marked “No longer on the plan: its Change is gone.” It adds nothing to the Budget. If you press <b>Undo</b> on the plan before you leave it, the Selection works again. If you add another later, that one needs a Selection of its own, so delete this one.
+    </p>
+  </>
+)
+
 export const PurchasesHelp = () => (
   <>
     <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it. <a href="#filters">Search and filter</a> them by status, or to those that need attention.</p>
@@ -202,7 +246,7 @@ export const PurchasesHelp = () => (
       In a narrow window, or on a phone, each item is a card with its fields labelled.
     </p>
     <ol>
-      <li>When you have chosen it, fill in <b>Item (model/SKU)</b>, <b>Supplier</b> and <b>Price ($)</b>. The price goes into the <To screen="budget" />.</li>
+      <li>When you have chosen it, fill in <b>Item (model/SKU)</b>, <b>Supplier</b> and <b>Price ($)</b>. The price goes into the <To screen="budget" />. To compare a few first, use <To screen="selections" />.</li>
       <li>When you order it, change its Status from <b>Needed</b> to <b>Ordered</b> and fill in the order date under <b>Ordered</b>.</li>
       <li>
         Type its <b>Lead Time (days)</b>: how long the supplier needs from order to delivery. The app adds it to the order date and shows “due” with the day. If the supplier gives
@@ -225,6 +269,11 @@ export const PurchasesHelp = () => (
     <p>
       If you gave the SKU a <a href="#sku-link">link</a> on <To screen="cabinets" />, <b>Open</b>, beside or under the grey Item, opens the company's page in a new tab, so you can go straight there to order. The link can't be typed or changed here. Like the grey values, it stays as it
       was when you ordered. An Item you typed yourself has no link; empty the field to have it back. In the <To screen="packet" /> the Item itself is the link. When you print this page, the links are left out.
+    </p>
+
+    <h3>When you have chosen an option on Selections</h3>
+    <p>
+      The Purchase of anything but a Cabinet can have a <a href="#selections">Selection</a>. The option you choose there fills in the Item, Supplier, Price, link and Lead Time in grey, and they work as a Cabinet Line's do: type over one to use your own, and they stay as they were once you order.
     </p>
 
     <h3 id="unit-prices">Price a Countertop or Flooring by the square foot</h3>

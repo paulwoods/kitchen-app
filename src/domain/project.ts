@@ -4,6 +4,7 @@ import type { CabinetLine } from './cabinetLines.ts'
 import type { StoredRow } from './fronts.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { PurchaseDetails } from './purchases.ts'
+import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 import type { UnitPrices } from './unitPrices.ts'
@@ -105,6 +106,7 @@ export type ProjectDocument = {
   quotes?: Quote[]
   cabinetLines?: CabinetLine[]
   cabinetLineId?: string
+  selections?: Selection[]
   purchaseDetails?: Record<string, PurchaseDetails>
   permitDecisions?: Record<string, PermitDecision>
   permits?: Permit[]

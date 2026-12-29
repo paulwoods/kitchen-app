@@ -21,6 +21,9 @@ export const cents = (v?: string) => (v === undefined ? undefined : Math.max(0, 
 // Cents as a field for dollars holds them.
 export const dollarsTyped = (c?: number) => (c === undefined ? undefined : String(c / 100))
 
+// Days typed in, as a whole number of them.
+export const whole = (v?: string) => (v === undefined ? undefined : Math.max(0, Math.round(Number(v))))
+
 // An <option> for each of a list of Trades, Phases or statuses.
 export const Options = ({ of }: { of: readonly string[] }) => of.map((x) => <option key={x} value={x}>{titled(x)}</option>)
 

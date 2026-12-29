@@ -1,13 +1,14 @@
 import { Fragment, useState } from 'react'
 import { BlurInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
 import {
-  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, setStockLength, skuLink, stockLength, stockPieces, typedAddress,
+  addCabinetLine, cabinetLineName, cabinetLines, cabinetRows, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, setStockLength, skuLink, stockLength, stockPieces,
 } from './domain/cabinetLines.ts'
 import { formatLength, parseLength } from './domain/length.ts'
 import { editPlan, setBoxNotes } from './domain/project.ts'
 import { newId } from './id.ts'
+import { LinkField } from './LinkField.tsx'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
-import { cents, dollars, dollarsTyped, useScreen, WebLink, type ScreenProps } from './useScreen.tsx'
+import { cents, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
 import { leftOut, TOTAL_COVERS } from './wording.ts'
 
 // The Cabinets to buy, a row each, priced in every Cabinet Line side by side: its SKU, the company's page for it, its list
@@ -105,8 +106,8 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
                                 )}
                               </td>
                               <td className={`sku-link ${tint(l.id)}`}>
-                                <SkuLink
-                                  key={link} cell={cell} address={link} sku={sku}
+                                <LinkField
+                                  key={link} of={cell} address={link} about={sku} locked={sku ? undefined : 'Type the SKU first'}
                                   onCommit={(address) => run((d) => setSkuLink(d, l.id, r.changeId, address))}
                                 />
                               </td>
@@ -155,33 +156,6 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
           <button className="primary" disabled={!draft.company.trim() || !draft.style.trim()}>Add Cabinet Line</button>
         </form>
       </main>
-    </div>
-  )
-}
-
-// The company's page for a SKU: a field for its address until there is one, then Open and Edit. An address that can't be
-// used is refused with a message, until the cell is gone back to or the SKU changes.
-function SkuLink({ cell, address, sku, onCommit }: { cell: string; address?: string; sku?: string; onCommit: (address: string) => void }) {
-  const [editing, setEditing] = useState(false)
-  const [refused, setRefused] = useState<{ sku?: string; typed: string }>()
-  return (
-    <div onFocus={() => setRefused(undefined)} onBlur={(e) => e.target instanceof HTMLInputElement && setEditing(false)}>
-      {address && !editing ? (
-        <><WebLink href={address} label={`Open the page for ${cell}`}>Open</WebLink> <button aria-label={`Edit the link of ${cell}`} onClick={() => setEditing(true)}>Edit</button></>
-      ) : (
-        <QuietInput
-          label={`Link of ${cell}`} inputMode="url" autoFocus={editing} readOnly={!sku} title={sku ? undefined : 'Type the SKU first'} value={address}
-          onCommit={(typed = '') => {
-            if (!typed.trim() && !address) return false // only spaces: nothing to clear
-            if (typed.trim() && !typedAddress(typed)) {
-              setRefused({ sku, typed })
-              return false
-            }
-            onCommit(typed)
-          }}
-        />
-      )}
-      {refused && refused.sku === sku && <p role="alert" className="error">Link not changed: “{refused.typed}” can't be used here. Type an http or https address.</p>}
     </div>
   )
 }

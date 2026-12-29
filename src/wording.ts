@@ -7,6 +7,7 @@ import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
+import { chosenOption, decideBy, overriddenPrice, selectionChange, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
@@ -93,6 +94,25 @@ export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since chan
 export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId) ?? '?'}, ${dollars(q.price)}`
 export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
 export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
+
+// What to note about a Selection: that its Change is gone, or why its Purchase differs from the chosen option.
+export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
+  if (!selectionChange(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
+  const typed = overriddenPrice(doc, s)
+  const status = doc.purchaseDetails?.[s.changeId]?.status ?? 'needed'
+  return [
+    typed !== undefined && { tone: 'warning', text: `The price typed on its Purchase, ${dollars(typed)}, counts instead of the chosen option's, ${dollars(chosenOption(s)!.price!)}.` },
+    status !== 'needed' && { tone: 'pending', text: `Its Purchase is ${status}, and keeps the values it was ordered with.` },
+  ].filter((n): n is Note => !!n)
+}
+// Its decide-by date, or what it is missing; blank once its Change is gone.
+export function decideByText(doc: ProjectDocument, s: Selection): string {
+  if (!selectionChange(doc, s)) return ''
+  const { needed, leadTime, date } = decideBy(doc, s)
+  if (date) return date
+  if (needed && leadTime !== undefined) return 'None: the longest Lead Time is too long'
+  return `None: ${[!needed && 'no needed-by date', leadTime === undefined && 'no option has a Lead Time'].filter(Boolean).join(', and ')}`
+}
 
 // An area, and what it comes to by the Unit Price of its material, e.g. "42.5 sq ft × $65.00 = $2,762.50".
 export const area = (squareFeet: number) => `${squareFeet.toLocaleString('en-US')} sq ft`

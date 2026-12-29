@@ -20,6 +20,7 @@ export function Steps({ link }: { link: (to: Screen | 'projects', name: string) 
       <li>Check every Change on the {to('change-plan')}.</li>
       <li>Compare what your new Cabinets cost from different companies on {to('cabinets')}, and choose one.</li>
       <li>The Changes make your {to('tasks')}. Schedule them, then record {to('subcontractors')} and the Quotes they give you.</li>
+      <li>Compare options for what you are buying, such as three faucets, on {to('selections')}. Choosing one fills in its Purchase.</li>
       <li>The Changes also make your {to('purchases')} and suggest {to('permits')}. Order the one and apply for the other in good time.</li>
       <li>The accepted Quotes, prices and fees add up in the {to('budget')}. Record what you pay there. The {to('packet')} puts the whole Project in one document.</li>
     </ol>

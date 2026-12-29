@@ -4,6 +4,7 @@ import { clearanceWarnings } from './domain/clearance.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
+import { addOption, addSelection, chooseOption, editOption, setNeededBy } from './domain/selections.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
 import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
@@ -188,6 +189,30 @@ describe('Coming up', () => {
     expect(said(purchase({ status: 'ordered', ordered: '2027-01-20', leadTime: 14 }))).toEqual(['2027-02-03 Fridge Expected'])
     expect(said(purchase({ expected: '2027-01-30' }))).toEqual(['2027-01-30 Fridge Expected'])
     expect(said(purchase({ expected: '2027-01-24' }))).toEqual([])
+  })
+
+  describe('of a Selection', () => {
+    // A fridge with one option, which takes 30 days.
+    const needed = (date: string) => setNeededBy(editOption(addOption(addSelection(decided, 's', 'add:f'), 's', 'o', 'RF28'), 's', 'o', { leadTime: 30 }), 's', date)
+
+    it.each([
+      ['yesterday', '2027-02-23', ['overdue 2027-01-24 Fridge Overdue: decide by']],
+      ['today', '2027-02-24', ['2027-01-25 Fridge Decide by']],
+      ['14 days on', '2027-03-10', ['2027-02-08 Fridge Decide by']],
+      ['15 days on', '2027-03-11', []],
+    ])('has an open one to decide by %s', (_, date, lines) => {
+      expect(said(needed(date))).toEqual(lines)
+    })
+
+    it('leaves it out once an option is chosen, the Purchase is ordered or delivered, or its Change is gone', () => {
+      const overdue = needed('2027-02-01')
+      expect(comingUp(overdue, TODAY)).toMatchObject([{ screen: 'selections', search: '?q=Fridge' }])
+      expect(said(chooseOption(overdue, 's', 'o'))).toEqual([])
+      for (const status of ['ordered', 'delivered'] as const) expect(said(editPurchase(overdue, 'add:f', { status }))).toEqual([])
+      const gone = editPlan(overdue, 'proposed', (p) => deleteElement(p, 'f'))
+      expect(said(gone)).toEqual([])
+      expect(said(editPlan(gone, 'proposed', () => overdue.proposedPlan!))).toHaveLength(1)
+    })
   })
 
   it('counts 14 days across the end of a year and of a leap February', () => {

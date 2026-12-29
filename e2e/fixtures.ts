@@ -75,6 +75,7 @@ export async function editProject(request: APIRequestContext, id: string, edit: 
 
 const WALL = 'remove:1aade525-9949-435a-b13d-10cda3b7ed5c'
 const FRIDGE = 'replace:ea1ad585-900b-4824-bc84-d3b283722534'
+export const COOKTOP = 'add:87ae733d-3f48-42d3-a638-b1a704f16c37'
 const HOOD = 'modify:94272488-2c83-4b3c-b7f7-0bd753c0320c'
 const [ENGINEER, DEMO] = ['212bdf12-3c91-44bc-8351-13a7bd510964', 'fced1b29-86ea-485a-838a-6f8babdedfb4']
 export const LONG_ITEM = 'RF28R7351SR/AA_counter_depth_stainless_with_the_ice_maker_on_the_left'
@@ -111,6 +112,17 @@ export async function saveBusyProject(request: APIRequestContext, id: string) {
     p.proposedPlan.cabinets.find((c: { id: string }) => `add:${c.id}` === TALL).finish = 'Painted navy blue'
     p.cabinetLines = CABINET_LINES
     p.cabinetLineId = 'hh'
+    p.selections = [
+      {
+        id: 'cooktop', changeId: COOKTOP, name: 'Cooktop', needed: '2027-06-01',
+        options: [
+          { id: 'bosch', name: 'NGM8058UC', maker: 'Bosch', link: 'https://bosch.example/ngm8058uc', price: 129900, leadTime: 21, notes: 'Five burners' },
+          { id: 'ge', name: 'PGP7030SLSS', maker: 'GE Profile', price: 109900, leadTime: 35 },
+        ],
+      },
+      { id: 'fridge', changeId: FRIDGE, name: 'Fridge', chosenId: 'lg', options: [{ id: 'lg', name: 'LF25S6330S', maker: 'LG', price: 210000, leadTime: 14 }] },
+      { id: 'gone', changeId: 'add:gone', name: 'Sink', options: [] },
+    ]
     p.contingency = 10
     p.allowances = { [HOOD]: 40000 }
     p.payments = [

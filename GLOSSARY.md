@@ -168,11 +168,11 @@ The screen that shows how a whole Project stands: what Needs attention, the main
 _Avoid_: Dashboard, home, summary
 
 **Coming up**:
-The Tasks that start and the Purchases expected in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), or a Purchase ordered but not delivered by the date it was expected.
+The Tasks that start, the Purchases expected and the open Selections to decide by in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), a Purchase ordered but not delivered by the date it was expected, or a Selection still open after its Decide-by date. A Selection whose Purchase is ordered or delivered is not listed.
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them, Cabinet Lines, Tasks, Subcontractors, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them, Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:

@@ -6,11 +6,12 @@ import { changes } from './domain/changes.ts'
 import { PERMIT_TYPES, permitSuggestions, permits } from './domain/permits.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, purchases } from './domain/purchases.ts'
+import { SELECTION_STATUSES, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, STATUSES, TRADES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, subcontractorName, taskNotes } from './wording.ts'
+import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, coveringQuote, paidFor, paymentTargets, permitName, selectionNotes, subcontractorName, taskNotes } from './wording.ts'
 
 // What each list can be searched and filtered by, and what is set, which the address keeps.
 
@@ -52,6 +53,13 @@ function purchaseRows(doc: ProjectDocument): Row[] {
     }
   })
 }
+
+const selectionRows = (doc: ProjectDocument): Row[] =>
+  selections(doc).map((s) => ({
+    id: s.id,
+    words: [selectionName(doc, s), titled(selectionStatus(s)), ...s.options.flatMap((o) => [o.name, o.maker, o.notes]), ...selectionNotes(doc, s).map((n) => n.text)],
+    is: { status: [selectionStatus(s)] },
+  }))
 
 const subcontractorRows = (doc: ProjectDocument): Row[] => subcontractors(doc).map((s) => ({ id: s.id, words: [s.name, s.contact, ...s.trades.map(titled)], is: { trade: s.trades } }))
 
@@ -96,6 +104,7 @@ export const LISTS: Record<FilteredScreen, { one: string; many: string; rows: (d
     ],
   },
   purchases: { one: 'Purchase', many: 'Purchases', rows: purchaseRows, choices: () => [choice('status', 'status', PURCHASE_STATUSES), attentionChoice] },
+  selections: { one: 'Selection', many: 'Selections', rows: selectionRows, choices: () => [choice('status', 'status', SELECTION_STATUSES)] },
   subcontractors: { one: 'Subcontractor', many: 'Subcontractors', rows: subcontractorRows, choices: () => [choice('trade', 'Trade', HIRED)] },
   permits: { one: 'Permit or suggestion', many: 'Permits and suggestions', rows: permitRows, choices: () => [choice('type', 'type', PERMIT_TYPES)] },
   cabinets: { one: 'Cabinet', many: 'Cabinets', rows: cabinetLineRows, choices: () => [] },

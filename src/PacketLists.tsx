@@ -1,19 +1,20 @@
 import { Fragment, type ReactNode } from 'react'
 import { affectedPurchases, affectedQuotes } from './domain/affected.ts'
 import { budget, payments, type CostLine } from './domain/budget.ts'
-import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals, skuLink, stockLength, stockPieces } from './domain/cabinetLines.ts'
+import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals, skuLink, stockLength, stockPieces, webAddress } from './domain/cabinetLines.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import { formatLength } from './domain/length.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
+import { chosenOption, decideBy, selectionChange, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, coveringQuote, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -43,7 +44,7 @@ function Table({ columns, money = [], className = '', children }: { columns: str
 }
 
 const $ = (cents?: number) => cents !== undefined && dollars(cents)
-const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status.replace(' ', '-')}`}>{children}</span>
+export const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status.replace(' ', '-')}`}>{children}</span>
 const None = () => <p>None yet.</p>
 export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 
@@ -140,6 +141,37 @@ export function SubcontractorList({ project }: { project: ProjectDocument }) {
             </tbody>
           </table>
         </div>
+      ))}
+    </ListSection>
+  )
+}
+
+export function SelectionList({ project }: { project: ProjectDocument }) {
+  const all = selections(project)
+  return (
+    <ListSection screen="selections">
+      {!all.length && <None />}
+      {all.map((s) => (
+        <article key={s.id} className="permit">
+          <h3>{selectionName(project, s)}</h3>
+          <Notes notes={selectionNotes(project, s)} />
+          <p><Badge status={selectionStatus(s)} />{selectionChange(project, s) && <> Needed by: {decideBy(project, s).needed ?? 'no date'}. Decide by: {decideByText(project, s)}.</>}</p>
+          {!s.options.length ? <p>No options yet.</p> : (
+            <Table columns={['Option', 'Maker', 'Price', 'Lead Time (days)', 'Notes']} money={['Price']}>
+              <tbody>
+                {s.options.map((o) => {
+                  const link = webAddress(o.link)
+                  return (
+                    <tr key={o.id}>
+                      <th scope="row">{link ? <WebLink href={link}>{o.name}</WebLink> : o.name}{o === chosenOption(s) && <> <Badge status="done">Chosen</Badge></>}</th>
+                      <td>{o.maker}</td><td className="money">{$(o.price)}</td><td>{o.leadTime}</td><td>{o.notes}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </Table>
+          )}
+        </article>
       ))}
     </ListSection>
   )
