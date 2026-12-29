@@ -246,8 +246,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .stacked ul { margin: 0; padding: 0; list-style: none; }
 .stacked button { width: 100%; margin-bottom: 2px; padding: 4px 8px; text-align: left; font-size: 13px; }
 .stacked [aria-current] { border-color: var(--select); box-shadow: inset 3px 0 var(--select); font-weight: 600; }
-.changes { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 4px; }
-.workspace .changes { border: 0; margin: 0; padding: 0; } /* its section has a heading and edge of its own */
 .changes h3 { font-size: 0.9em; margin: 8px 0 4px; }
 .changes ul { margin: 0; padding-left: 0; list-style: none; }
 .change.add { color: var(--add); }
@@ -543,7 +541,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .packet dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .packet nav a { display: inline-block; padding: 4px 0; }
 .packet .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; }
-.packet .changes { border: 0; margin: 0; padding: 0; }
 @media screen and (min-width: 701px) { .packet .elevation-sheet { grid-template-columns: minmax(0, 1fr) 180px; } } /* so that the usual Wall needs no scrolling */
 @media screen { :is(.packet, .elevations) .scale { display: none; } }
 .packet .list-page h3 { font-size: 16px; margin: 20px 0 4px; }

@@ -181,7 +181,10 @@ test('the Change Plan has only Changes, counted, and Legend, and pressing an ele
   await expect(headings(page)).toHaveText([COUNT, 'Legend'])
   await expect(open(page)).toHaveText([`Changes (${await page.locator('aside .changes li:has(> .change)').count()})`])
   await expect(page.locator('aside .hint')).toBeVisible()
+  const wide = page.viewportSize()!.width > 700
+  if (wide) await expectStill(page)
   await openSection(page, 'Legend')
+  if (wide) await expectStill(page)
   await press(page, 'g.box.cabinets')
   await expect(open(page)).toHaveText([COUNT])
   await expect(page.locator('aside li.active')).toHaveCount(1)
@@ -253,4 +256,22 @@ test('the Changes print whichever section is open', async ({ page, projectId }) 
   await expect(page.locator('aside .legend')).toBeHidden()
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   await expect(open(page)).toHaveText(['Legend'])
+})
+
+test('Enter on a heading opens its section, and does not finish what is being drawn', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  for (const tool of ['Flooring', 'Crown molding']) {
+    await page.getByRole('button', { name: tool, exact: true }).click()
+    for (const x of [300, 900]) {
+      const at = await planToClient(page, x, 1000)
+      await page.mouse.click(at.x, at.y)
+    }
+    await summary(page, 'Legend').focus()
+    await page.keyboard.press('Enter')
+    await expect(open(page)).toHaveText(['Legend'])
+    await expect(page.getByRole('status')).toHaveCount(0)
+    await expect(headings(page)).toHaveText([COUNT, 'Legend']) // nothing was placed, so nothing is selected
+    await page.keyboard.press('Escape')
+    await openSection(page, 'Changes')
+  }
 })

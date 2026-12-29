@@ -312,6 +312,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       setPress(null)
       if (mode !== 'draw') setMode('select')
     }
+    if (e.key === 'Enter' && e.target instanceof HTMLElement && e.target.closest('summary')) return // it opens or closes that section
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
     if (e.key === 'Enter' && isAreaTool(mode) && !(typing && mode === 'countertop')) finishArea(mode) // there, it sets the Overhang
     if (isMoldingTool(mode) && !typing && corners.length && (e.key === 'Enter' || e.key === 'Backspace')) {

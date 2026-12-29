@@ -203,7 +203,7 @@ export const ExistingHelp = () => (
       If a section is too tall for the window, scroll inside it: the other headings, and the buttons at the foot of the panel, stay in view. On a phone, scroll the page.
     </p>
     <p>
-      Selecting a Plan Element opens the section of fields you last opened, or its first one if it doesn't have that. The app remembers it, even after you reload the page. <b>Legend</b>, which every plan has, explains the marks on the plan.
+      Selecting a Plan Element or a Space opens the section of fields you last opened, or its first one if it doesn't have that. The app remembers it, even after you reload the page. <b>Legend</b>, which every plan has, explains the marks on the plan.
     </p>
     <table>
       <thead>
