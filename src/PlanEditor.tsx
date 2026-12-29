@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, clearanceNote, servedName } from './wording.ts'
-import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
+import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { elevationsOf } from './domain/elevations.ts'
@@ -117,6 +117,16 @@ const readClosedGroups = (): string[] => {
   }
 }
 
+// The section of fields the Owner-Builder last opened in the side panel, kept in this browser: selecting an element that has one opens it.
+const LAST_SECTION = 'kitchen-app.panel.section'
+const readLastSection = () => {
+  try {
+    return localStorage.getItem(LAST_SECTION)
+  } catch {
+    return null
+  }
+}
+
 const PALETTE: [string, ElementKind[]][] = [
   ['Opening', ['door', 'window', 'cased-opening']],
   ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel', 'riser-molding', 'crown-molding']],
@@ -191,6 +201,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       localStorage.setItem(CLOSED_GROUPS, JSON.stringify(next))
     } catch { /* unavailable: the groups are kept until the page is reloaded */ }
   }
+  const [lastSection, setLastSection] = useState(readLastSection)
+  // The section of the side panel opened by hand while `id` was selected, null if all were closed; until then, the usual one is open.
+  const [opened, setOpened] = useState<{ id: string | null; section: string | null } | null>(null)
+  if (opened && opened.id !== selected) setOpened(null)
   const [pan, setPan] = useState<Pan | null>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
   const [printing, setPrinting] = useState(false)
@@ -442,6 +456,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const selectAt = (id: string, at: Point) => {
     setSelected(id)
+    setOpened(null)
     setSpot({ id, at })
   }
 
@@ -597,8 +612,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const rows = frontRows(plan, c)
     const last = rows.length - 1
     return (
-      <fieldset className="front-rows">
-        <legend>Front</legend>
+      <div className="front-rows">
         <label>
           Front Layout
           <select value={c.front ? (frontLayout(plan, c) ?? 'rows') : ''} onChange={(e) => record(edit(setFrontLayout, c.id, (e.target.value || undefined) as FrontLayout | undefined))}>
@@ -638,7 +652,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           )
         })}
         <button disabled={edit(addFrontRow, c.id) === project} onClick={() => record(edit(addFrontRow, c.id))}>Add row</button>
-      </fieldset>
+      </div>
     )
   }
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
@@ -714,6 +728,193 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       </button>
     </div>
   )
+
+  // What the side panel says of the selected element: its heading, what its buttons call it, and its fields by section.
+  const inspect = (): { title: string; what: string; sections: [name: string, fields: ReactNode][] } | null => {
+    if (wall)
+      return {
+        title: 'Wall',
+        what: 'Wall',
+        sections: [
+          ['Details', <>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={wall.loadBearing}
+                onChange={(e) => record(edit(setWallLoadBearing, wall.id, e.target.checked))}
+              />
+              Load-bearing
+            </label>
+            {screen === 'existing' &&
+              wallJoins(project, wall.id).map((j, _, all) => (
+                <p key={j.end}>
+                  <button
+                    disabled={!!j.refused}
+                    onClick={() => {
+                      const next = joinWalls(project, wall.id, j.end)
+                      record(next)
+                      if (!next.existingPlan.walls.some((w) => w.id === wall.id)) setSelected(j.otherId) // the other Wall was kept
+                    }}
+                  >
+                    Join with in-line Wall{all.length > 1 ? ` at ${j.end}` : ''}
+                  </button>
+                  {j.refused && <span className="hint"> {j.refused}</span>}
+                </p>
+              ))}
+            {screen !== 'change-plan' && wallElevations.length > 0 && (
+              <p>
+                Elevations:{' '}
+                {wallElevations.map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<Link href={elevationPath(project.id, screen, e.id)}>{e.name}</Link></Fragment>)}
+              </p>
+            )}
+          </>],
+          ['Size and position', <>
+            {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
+            {angleField(wall.angle, (v) => edit(setWallAngle, wall.id, v))}
+            {lengthField('Thickness', wall.thickness, (v) => edit(setWallThickness, wall.id, v))}
+            {optionalLengthField('Height', wall.height, (v) => edit(setWallHeight, wall.id, v), 'To the ceiling')}
+          </>],
+        ],
+      }
+    if (opening) {
+      const { label } = OPENINGS[opening.kind]
+      return {
+        title: label,
+        what: label,
+        sections: [
+          ['Size and position', <>
+            {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
+            {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
+            {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
+          </>],
+          ...(opening.kind === 'door' ? [['Door', <>
+            <label>
+              Door type
+              <select value={opening.doorType} onChange={(e) => record(edit(setDoorType, opening.id, e.target.value as DoorType))}>
+                {Object.entries(DOOR_TYPES).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
+              </select>
+            </label>
+            <p className="flips">
+              {(['hinge', 'side'] as const).map((which) => {
+                const flip = DOOR_TYPES[opening.doorType][which]
+                return flip && <button key={which} onClick={() => record(edit(flipDoor, opening.id, which))}>{flip}</button>
+              })}
+            </p>
+            {slideNote(opening.id)}
+          </>] satisfies [string, ReactNode]] : []),
+        ],
+      }
+    }
+    if (box)
+      return {
+        title: servedName(plan, box),
+        what: boxName(box),
+        sections: [
+          ['Details', <>
+            {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
+            {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
+            {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
+            {cabinet && isCasework(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
+              <label key={side} className="check">
+                <input
+                  type="checkbox"
+                  checked={!!cabinet[side]}
+                  onChange={(e) => record(edit(setFinishedSide, cabinet.id, side, e.target.checked))}
+                />
+                {side === 'finishedLeft' ? 'Finished left side' : 'Finished right side'}
+              </label>
+            ))}
+            {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
+            {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
+          </>],
+          ['Size and position', <>
+            {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
+            {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
+            {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
+            {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
+            {!molding && !('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
+          </>],
+          ...(cabinet && isCasework(cabinet.kind) ? [['Front', frontFields(cabinet)] satisfies [string, ReactNode]] : []),
+        ],
+      }
+    if (utilityPoint) {
+      const { label } = UTILITIES[utilityPoint.kind]
+      return {
+        title: label,
+        what: label,
+        sections: [
+          ['Details', <>
+            <label>
+              Serves
+              <select
+                value={utilityPoint.servedId ?? ''}
+                onChange={(e) => record(edit(linkUtilityPoint, utilityPoint.id, e.target.value || undefined))}
+              >
+                <option value="">Nothing (detached)</option>
+                {served.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {servedName(plan, b)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => edit(setUtilityPoint, utilityPoint.id, { rating: t }))}
+          </>],
+          ['Size and position', lengthField('Height off floor', utilityPoint.height, (v) => edit(setUtilityPoint, utilityPoint.id, { height: v }), 0)],
+        ],
+      }
+    }
+    if (countertop)
+      return {
+        title: 'Countertop',
+        what: 'Countertop',
+        sections: [
+          ['Details', <>
+            {textField('Material', countertop.material ?? '', (t) => edit(setCountertopMaterial, countertop.id, t))}
+            <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
+          </>],
+          ['Size and position', <>
+            {sideFields(countertop.id, countertop.points)}
+            {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
+          </>],
+        ],
+      }
+    if (flooring) return { title: 'Flooring', what: 'Flooring', sections: [['Details', textField('Material', flooring.material, (t) => edit(setFlooringMaterial, flooring.id, t))]] }
+    if (space)
+      return {
+        title: 'Space',
+        what: 'Space',
+        sections: [
+          ['Details', textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))],
+          ['Size and position', optionalLengthField('Ceiling height', space.ceilingHeight, (v) => edit(setCeilingHeight, space.id, v))],
+        ],
+      }
+    return null
+  }
+  const inspector = inspect()
+  const fieldSections = inspector?.sections.map(([name]) => name) ?? []
+  const usualSection = fieldSections.find((name) => name === lastSection) ?? fieldSections[0] ?? (screen === 'existing' ? null : 'Changes')
+  const openSection = opened ? opened.section : usualSection
+  const toggleSection = (name: string) => {
+    setOpened({ id: selected, section: name === openSection ? null : name })
+    setLitSide(null)
+    if (name === openSection || !fieldSections.includes(name)) return
+    setLastSection(name)
+    try {
+      localStorage.setItem(LAST_SECTION, name)
+    } catch { /* unavailable: it is kept until the page is reloaded */ }
+  }
+  // A closed section holds nothing, so its fields go away with it and report what could not be saved. The Changes always print.
+  const section = (name: string, heading: ReactNode, contents: ReactNode) => {
+    const open = name === openSection || (printing && name === 'Changes')
+    return (
+      <details key={name} open={open}>
+        {/* A field left by the press may show a notice, which would move the heading from under the pointer before the click: so it is left on the click. */}
+        <summary onMouseDown={(e) => document.activeElement?.matches('aside :is(input, textarea)') && e.preventDefault()} onClick={(e) => (e.preventDefault(), e.currentTarget.focus(), toggleSection(name))}>{heading}</summary>
+        {open && contents}
+      </details>
+    )
+  }
 
   return (
     <div className="editor">
@@ -825,211 +1026,82 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           )}
         </svg>
         <aside>
-          <details className="legend-panel">
-            <summary>Legend</summary>
-            <Legend screen={screen} />
-          </details>
-          {notice && (
-            <p role="status" className="notice">
-              {notice}
-            </p>
-          )}
-          {unsaved.map((message) => <p key={message} role="status" className="notice">{message}</p>)}
-          {stackable && stackedHere.length > 1 && stackedHere.includes(stackable) && (
-            <section className="stacked" aria-labelledby="stacked-here">
-              <p id="stacked-here">Stacked here</p>
-              <ul>
-                {stackedHere.map((e) => (
-                  <li key={e.id}>
-                    <button aria-current={e === stackable || undefined} onClick={() => (setNotice(null), selectAt(e.id, here(stackable)))}>
-                      {stackedRow(plan, e)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {wall ? (
-            <>
-              <h2>Wall</h2>
-              {spaceLine(wall.id)}
-              {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
-              {angleField(wall.angle, (v) => edit(setWallAngle, wall.id, v))}
-              {lengthField('Thickness', wall.thickness, (v) => edit(setWallThickness, wall.id, v))}
-              {optionalLengthField('Height', wall.height, (v) => edit(setWallHeight, wall.id, v), 'To the ceiling')}
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={wall.loadBearing}
-                  onChange={(e) => record(edit(setWallLoadBearing, wall.id, e.target.checked))}
-                />
-                Load-bearing
-              </label>
-              {screen === 'existing' &&
-                wallJoins(project, wall.id).map((j, _, all) => (
-                  <p key={j.end}>
-                    <button
-                      disabled={!!j.refused}
-                      onClick={() => {
-                        const next = joinWalls(project, wall.id, j.end)
-                        record(next)
-                        if (!next.existingPlan.walls.some((w) => w.id === wall.id)) setSelected(j.otherId) // the other Wall was kept
-                      }}
-                    >
-                      Join with in-line Wall{all.length > 1 ? ` at ${j.end}` : ''}
-                    </button>
-                    {j.refused && <span className="hint"> {j.refused}</span>}
-                  </p>
-                ))}
-              {screen !== 'change-plan' && wallElevations.length > 0 && (
-                <p>
-                  Elevations:{' '}
-                  {wallElevations.map((e, i) => <Fragment key={e.id}>{i > 0 && ', '}<Link href={elevationPath(project.id, screen, e.id)}>{e.name}</Link></Fragment>)}
-                </p>
-              )}
-              {elementActions('Wall')}
-            </>
-          ) : opening ? (
-            <>
-              <h2>{OPENINGS[opening.kind].label}</h2>
-              {spaceLine(opening.id)}
-              {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
-              {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
-              {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
-              {opening.kind === 'door' && (
-                <>
-                  <label>
-                    Door type
-                    <select value={opening.doorType} onChange={(e) => record(edit(setDoorType, opening.id, e.target.value as DoorType))}>
-                      {Object.entries(DOOR_TYPES).map(([type, { label }]) => <option key={type} value={type}>{label}</option>)}
-                    </select>
-                  </label>
-                  <p className="flips">
-                    {(['hinge', 'side'] as const).map((which) => {
-                      const flip = DOOR_TYPES[opening.doorType][which]
-                      return flip && <button key={which} onClick={() => record(edit(flipDoor, opening.id, which))}>{flip}</button>
-                    })}
-                  </p>
-                  {slideNote(opening.id)}
-                </>
-              )}
-              {elementActions(OPENINGS[opening.kind].label)}
-            </>
-          ) : box ? (
-            <>
-              <h2>{servedName(plan, box)}</h2>
-              {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
-              {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
-              {spaceLine(box.id)}
-              {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
-              {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
-              {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
-              {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
-              {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
-              {cabinet && isCasework(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
-                <label key={side} className="check">
-                  <input
-                    type="checkbox"
-                    checked={!!cabinet[side]}
-                    onChange={(e) => record(edit(setFinishedSide, cabinet.id, side, e.target.checked))}
-                  />
-                  {side === 'finishedLeft' ? 'Finished left side' : 'Finished right side'}
-                </label>
-              ))}
-              {cabinet && isCasework(cabinet.kind) && frontFields(cabinet)}
-              {!molding && !('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
-              {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
-              {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
-              {elementActions(boxName(box))}
-            </>
-          ) : utilityPoint ? (
-            <>
-              <h2>{UTILITIES[utilityPoint.kind].label}</h2>
-              {spaceLine(utilityPoint.id)}
-              <label>
-                Serves
-                <select
-                  value={utilityPoint.servedId ?? ''}
-                  onChange={(e) => record(edit(linkUtilityPoint, utilityPoint.id, e.target.value || undefined))}
-                >
-                  <option value="">Nothing (detached)</option>
-                  {served.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {servedName(plan, b)}
-                    </option>
+          <div className="about">
+            {notice && (
+              <p role="status" className="notice">
+                {notice}
+              </p>
+            )}
+            {unsaved.map((message) => <p key={message} role="status" className="notice">{message}</p>)}
+            {stackable && stackedHere.length > 1 && stackedHere.includes(stackable) && (
+              <section className="stacked" aria-labelledby="stacked-here">
+                <p id="stacked-here">Stacked here</p>
+                <ul>
+                  {stackedHere.map((e) => (
+                    <li key={e.id}>
+                      <button aria-current={e === stackable || undefined} onClick={() => (setNotice(null), selectAt(e.id, here(stackable)))}>
+                        {stackedRow(plan, e)}
+                      </button>
+                    </li>
                   ))}
-                </select>
-              </label>
-              {lengthField('Height off floor', utilityPoint.height, (v) => edit(setUtilityPoint, utilityPoint.id, { height: v }), 0)}
-              {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => edit(setUtilityPoint, utilityPoint.id, { rating: t }))}
-              {elementActions(UTILITIES[utilityPoint.kind].label)}
-            </>
-          ) : countertop ? (
-            <>
-              <h2>Countertop</h2>
-              {spaceLine(countertop.id)}
-              <p>Spans {cabinetsUnder(plan, countertop.id).length} Cabinet(s)</p>
-              {sideFields(countertop.id, countertop.points)}
-              {lengthField('Counter height', countertop.height, (v) => edit(setCountertopHeight, countertop.id, v))}
-              {textField('Material', countertop.material ?? '', (t) => edit(setCountertopMaterial, countertop.id, t))}
-              {elementActions('Countertop')}
-            </>
-          ) : flooring ? (
-            <>
-              <h2>Flooring</h2>
-              {spaceLine(flooring.id)}
-              {textField('Material', flooring.material, (t) => edit(setFlooringMaterial, flooring.id, t))}
-              {elementActions('Flooring')}
-            </>
-          ) : space ? (
-            <>
-              <h2>Space</h2>
-              {textField('Name', space.name, (t) => edit(setSpaceName, space.id, t))}
-              {optionalLengthField('Ceiling height', space.ceilingHeight, (v) => edit(setCeilingHeight, space.id, v))}
-              {elementActions('Space')}
-            </>
-          ) : isAreaTool(mode) ? (
-            <>
-              {mode === 'countertop' ? (
-                lengthField('Overhang', projectOverhang(project), (v) => setOverhang(project, v), 0)
-              ) : (
-                <label>
-                  {mode === 'flooring' ? 'Material' : 'Name'}
-                  <input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={mode === 'flooring' ? 'e.g. Oak strip' : 'e.g. Dining'} />
-                </label>
-              )}
+                </ul>
+              </section>
+            )}
+            {inspector ? (
+              <>
+                <h2>{inspector.title}</h2>
+                {!space && spaceLine(selected!)}
+              </>
+            ) : isAreaTool(mode) ? (
+              <>
+                {mode === 'countertop' ? (
+                  lengthField('Overhang', projectOverhang(project), (v) => setOverhang(project, v), 0)
+                ) : (
+                  <label>
+                    {mode === 'flooring' ? 'Material' : 'Name'}
+                    <input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={mode === 'flooring' ? 'e.g. Oak strip' : 'e.g. Dining'} />
+                  </label>
+                )}
+                <p className="hint">
+                  {mode === 'countertop' ? 'Drag from corner to corner for a rectangle, or click each corner' : 'Click each corner'}; click the first corner or press Enter to finish. Esc cancels.
+                </p>
+              </>
+            ) : isMoldingTool(mode) ? (
+              <>
+                <h2>{kindLabel(mode)}</h2>
+                <p>Total length, with miters: {formatLength(sketch ? moldingLength(sketch) : 0)}</p>
+                <p className="hint">
+                  Click each point along the fronts of the Cabinets; click the last point again or press Enter to finish, or click the first to close a loop. Backspace takes back a point; Esc cancels.
+                </p>
+              </>
+            ) : (
               <p className="hint">
-                {mode === 'countertop' ? 'Drag from corner to corner for a rectangle, or click each corner' : 'Click each corner'}; click the first corner or press Enter to finish. Esc cancels.
+                {readOnly
+                  ? 'Click a Plan Element to highlight its Change in the list.'
+                  : mode === 'draw'
+                  ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
+                  : mode === 'select'
+                    ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
+                    : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
               </p>
-            </>
-          ) : isMoldingTool(mode) ? (
-            <>
-              <h2>{kindLabel(mode)}</h2>
-              <p>Total length, with miters: {formatLength(sketch ? moldingLength(sketch) : 0)}</p>
-              <p className="hint">
-                Click each point along the fronts of the Cabinets; click the last point again or press Enter to finish, or click the first to close a loop. Backspace takes back a point; Esc cancels.
-              </p>
-            </>
-          ) : (
-            <p className="hint">
-              {readOnly
-                ? 'Click a Plan Element to highlight its Change in the list.'
-                : mode === 'draw'
-                ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
-                : mode === 'select'
-                  ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
-                  : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
-            </p>
-          )}
-          {screen !== 'existing' && (
-            <ChangeList
-              project={shown}
-              ghosts={readOnly}
-              active={readOnly ? selected?.split(WAS)[0] : undefined}
-              onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSpot(null), setSelected(id))}
-              restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
-            />
-          )}
+            )}
+          </div>
+          {inspector?.sections.map(([name, fields]) => section(name, name, fields))}
+          {screen !== 'existing' &&
+            section(
+              'Changes',
+              <h2>Changes <span className="count">({changes(shown).length})</span></h2>,
+              <ChangeList
+                project={shown}
+                heading={false}
+                ghosts={readOnly}
+                active={readOnly ? selected?.split(WAS)[0] : undefined}
+                onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSpot(null), setSelected(id), setOpened({ id, section: 'Changes' }))}
+                restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
+              />,
+            )}
+          {section('Legend', 'Legend', <Legend screen={screen} />)}
+          {inspector && elementActions(inspector.what)}
         </aside>
       </div>
     </div>

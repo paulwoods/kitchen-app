@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
 
 const boxes = (page: Page, kind: string) => page.locator(`.workspace > svg g.box.${kind}`)
 const selected = (page: Page) => page.locator('aside h2').first()
@@ -20,6 +20,7 @@ for (const screen of ['existing', 'proposed'])
     await doubleClick(page, ...FRIDGE)
     await expect(boxes(page, 'fridge')).toHaveCount(2)
     await expect(selected(page)).toHaveText('Fridge 2') // the copy
+    if (screen === 'proposed') await openSection(page, 'Changes')
     await expect(adds(page)).toHaveCount(screen === 'proposed' ? before + 1 : 0)
     await undo(page).click()
     await expect(boxes(page, 'fridge')).toHaveCount(1)
@@ -87,6 +88,7 @@ test('double-clicking a door or a Utility Point adds one beside it', async ({ pa
   await doubleClick(page, x, y)
   await expect(doors).toHaveCount(2)
   await expect(selected(page)).toHaveText('Door')
+  await openSection(page, 'Changes')
   await expect(adds(page)).toHaveCount(before + 1)
   await undo(page).click()
   await expect(doors).toHaveCount(1)

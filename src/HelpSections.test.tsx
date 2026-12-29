@@ -45,6 +45,11 @@ it('explains the message about a value that could not be saved', () => {
   expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
 })
 
+it("explains the sections of a plan's panel", () => {
+  for (const words of ['Open a section of the panel', 'the one that was open closes', 'Size and position', 'you last opened']) expect(text('existing')).toContain(words)
+  expect(text('proposed')).toContain('Changes (12)')
+})
+
 it("explains a Cabinet's Notes", () => {
   for (const words of ['Write Notes on a Cabinet', 'for a new line', 'never make a Change or a warning', 'starts with no Notes']) expect(text('existing')).toContain(words)
 })

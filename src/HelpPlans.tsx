@@ -31,8 +31,8 @@ export const ExistingHelp = () => (
       each Wall's length as you measured it.
     </p>
 
-    <h3>Correct a Wall</h3>
-    <p>Click the Wall with <b>Select</b> on. Its panel opens at the side of the plan (below it on a phone).</p>
+    <h3 id="correct-wall">Correct a Wall</h3>
+    <p>Click the Wall with <b>Select</b> on. Its panel opens at the side of the plan (below it on a phone). <b>Load-bearing</b> and <b>Elevations</b> are under <b>Details</b>, the rest under <b>Size and position</b>: see <a href="#sections">Open a section of the panel</a>.</p>
     <ul>
       <li><b>Length</b>: the end you drew first stays put and the other end moves. See <a href="#start">Getting started</a> for how to type lengths.</li>
       <li><b>Angle (°)</b>: 0 runs to the right, 90 runs down the page.</li>
@@ -48,7 +48,7 @@ export const ExistingHelp = () => (
 
     <h3>Join two Walls into one</h3>
     <p>
-      When two Walls meet end to end in a straight line, the panel of either one shows <b>Join with in-line Wall</b> (with “at start” and “at end” if there is one at each
+      When two Walls meet end to end in a straight line, the panel of either one shows <b>Join with in-line Wall</b> under <b>Details</b> (with “at start” and “at end” if there is one at each
       end). Press it to make them a single Wall. Doors, windows and Cabinets along them stay where they are. If the button is greyed out, the reason is beside it:
     </p>
     <ul>
@@ -144,7 +144,7 @@ export const ExistingHelp = () => (
       starts 3/4" deep and a crown 3" deep, both 3" high. It starts at the highest top of the Wall and Tall Cabinets along it, or a crown at the top of the riser, or at 84" if there is nothing.
     </p>
     <p>
-      Click a molding to change it. It has a dot at each point: drag one to move that point, or drag the molding anywhere else to move all of it. Its panel lists each line's length along the Cabinets as <b>Line 1</b>, <b>Line 2</b> and so on, numbered on the
+      Click a molding to change it. It has a dot at each point: drag one to move that point, or drag the molding anywhere else to move all of it. Under <b>Size and position</b>, its panel lists each line's length along the Cabinets as <b>Line 1</b>, <b>Line 2</b> and so on, numbered on the
       plan. Type a length and that line stretches, and the rest shifts with it. You can't add or take away points: delete the molding and draw it again.
     </p>
     <p>
@@ -192,34 +192,69 @@ export const ExistingHelp = () => (
       <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
       <li>
-        If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel instead, or go on to another Plan Element, the old value stays and a message says so, such as
+        If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel or its section instead, or go on to another Plan Element, the old value stays and a message says so, such as
         <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop may give its own reason.
       </li>
     </ul>
+
+    <h3 id="sections">Open a section of the panel</h3>
+    <p>
+      The panel's fields are in sections. Press a section's heading to open it: the one that was open closes. Press the heading of the open one to close it. With the keyboard, press <kbd>Tab</kbd> to reach a heading, then <kbd>Enter</kbd> or <kbd>Space</kbd>.
+      If a section is too tall for the window, scroll inside it: the other headings, and the buttons at the foot of the panel, stay in view. On a phone, scroll the page.
+    </p>
+    <p>
+      Selecting a Plan Element opens the section of fields you last opened, or its first one if it doesn't have that. The app remembers it, even after you reload the page. <b>Legend</b>, which every plan has, explains the marks on the plan.
+    </p>
     <table>
       <thead>
-        <tr><th scope="col">Selected</th><th scope="col">What its panel shows</th></tr>
+        <tr><th scope="col">Selected</th><th scope="col">Its sections</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Any Plan Element</th><td><b>Space</b>: the Space it stands in, or none. The app works this out.</td></tr>
-        <tr><th scope="row">Opening</th><td><b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall. A door also has its <b>Door type</b>, and buttons to flip it.</td></tr>
+        <tr><th scope="row">Any Plan Element</th><td>Above the sections, <b>Space</b>: the Space it stands in, or none. The app works this out.</td></tr>
+        <tr>
+          <th scope="row">Wall</th>
+          <td>
+            <b>Details</b>: <b>Load-bearing</b>, <b>Join with in-line Wall</b> and links to its <b>Elevations</b>.<br />
+            <b>Size and position</b>: <b>Length</b>, <b>Angle (°)</b>, <b>Thickness</b> and <b>Height</b>. See <a href="#correct-wall">Correct a Wall</a>.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Opening</th>
+          <td>
+            <b>Size and position</b>: <b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall.<br />
+            <b>Door</b>, for a door only: its <b>Door type</b>, and buttons to flip it.
+          </td>
+        </tr>
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Name</b> (your own label, such as Pantry), <b>Width</b>, <b>Depth</b>, <b>Height</b>, <b>Height off floor</b> and <b>Finish</b>. <b>Angle (°)</b> shows only
-            when it isn't against a Wall. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> and <a href="#front">Front</a> (not an End Panel or molding), and <a href="#cabinet-notes">Notes</a>. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it.<br />
+            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
+            <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
           </td>
         </tr>
         <tr>
           <th scope="row">Utility Point</th>
-          <td><b>Serves</b>, <b>Height off floor</b> and, for an electrical one, its <b>Rating</b>, such as 120 V 20 A. The Rating can't be blank.</td>
+          <td>
+            <b>Details</b>: <b>Serves</b> and, for an electrical one, its <b>Rating</b>, such as 120 V 20 A. The Rating can't be blank.<br />
+            <b>Size and position</b>: <b>Height off floor</b>.
+          </td>
         </tr>
         <tr>
           <th scope="row">Countertop</th>
-          <td>How many Cabinets it spans, a length for each <b>Side</b>, <b>Counter height</b> and <b>Material</b>.</td>
+          <td>
+            <b>Details</b>: <b>Material</b>, and how many Cabinets it spans.<br />
+            <b>Size and position</b>: a length for each <b>Side</b>, and <b>Counter height</b>.
+          </td>
         </tr>
-        <tr><th scope="row">Flooring</th><td><b>Material</b>. It can't be blank.</td></tr>
-        <tr><th scope="row">Space</th><td><b>Name</b>, which can't be blank, and <b>Ceiling height</b>. Leave that blank until you have measured it.</td></tr>
+        <tr><th scope="row">Flooring</th><td><b>Details</b>: <b>Material</b>. It can't be blank.</td></tr>
+        <tr>
+          <th scope="row">Space</th>
+          <td>
+            <b>Details</b>: <b>Name</b>, which can't be blank.<br />
+            <b>Size and position</b>: <b>Ceiling height</b>. Leave that blank until you have measured it.
+          </td>
+        </tr>
       </tbody>
     </table>
 
@@ -240,7 +275,7 @@ export const ExistingHelp = () => (
 
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
     <p>
-      A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Cabinet Code</b>, as your
+      A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Details</b>, in <b>Cabinet Code</b>, as your
       supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own; an End Panel or molding shows neither.
       So do <To screen="permits" /> and <To screen="budget" />. <To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.
     </p>
@@ -269,7 +304,7 @@ export const ExistingHelp = () => (
     </table>
     <p>The plan shows the result at once, on screen and in print. If you try another type and come back, the door opens the way it did before.</p>
     <p>
-      A Pocket or Barn door needs as much clear Wall beside it as it is wide. If there is less, its panel says why: <b>“No room to slide this way: the Wall ends 20" from the door.”</b> or <b>“there is a
+      A Pocket or Barn door needs as much clear Wall beside it as it is wide. If there is less, the <b>Door</b> section of its panel says why: <b>“No room to slide this way: the Wall ends 20" from the door.”</b> or <b>“there is a
       Window 10" from the door.”</b> It is only a warning. Press <b>Flip slide</b>, move the door or make it narrower.
     </p>
 
@@ -289,7 +324,7 @@ export const ExistingHelp = () => (
 
     <h3 id="sides">Set the Sides of a Countertop</h3>
     <p>
-      While a Countertop is selected, its Sides are numbered on the plan to match the fields in the panel, and the Side you are typing in lights up. Type a length and press <kbd>Enter</kbd>.
+      While a Countertop is selected, its Sides are numbered on the plan to match the fields under <b>Size and position</b>, and the Side you are typing in lights up. Type a length and press <kbd>Enter</kbd>.
       The other Sides keep theirs as far as the shape allows, so sometimes a length can't work:
     </p>
     <ul>
@@ -309,7 +344,7 @@ export const ExistingHelp = () => (
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
-      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <a href="#end-panels">End Panel</a>. Otherwise, click the Cabinet and tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
+      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <a href="#end-panels">End Panel</a>. Otherwise, click the Cabinet and, under <b>Details</b>, tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
       facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark them. If the Cabinet is one to buy, <To screen="cabinets" /> lists them under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
     <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>
@@ -320,7 +355,7 @@ export const ExistingHelp = () => (
       and width, with a false front under a sink or cooktop. Base, Wall and Tall Cabinets and Islands have one; End Panels and moldings don't.
     </p>
     <ol>
-      <li>Click the Cabinet. In its panel, under <b>Front</b>, choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
+      <li>Click the Cabinet. In its panel, open <b>Front</b> and choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
       <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b> or <b>Open shelf</b>. <b>Row 1</b> is the top one.</li>
       <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
       <li>Type a row's <b>height</b>. The last row has none to type: it takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
@@ -334,7 +369,7 @@ export const ExistingHelp = () => (
 
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
-      Click a Cabinet and type reminders under <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by pressing <kbd>Tab</kbd> or
+      Click a Cabinet and, under <b>Details</b>, type reminders in <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by pressing <kbd>Tab</kbd> or
       clicking anywhere else. Empty the field to remove them. If the Cabinet is one to buy, its Notes on the Proposed Plan are also on <To screen="cabinets" />, where you can edit them too, and in the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
     <Note>Notes are only for you: they never make a Change or a warning, even after the Cabinet is ordered. For real work, change the Cabinet itself or add a Task. A copy of the Cabinet, or a new one that replaces it, starts with no Notes.</Note>
@@ -382,7 +417,7 @@ export const ExistingHelp = () => (
     </ul>
 
     <h3>What the marks mean</h3>
-    <p>This is the legend. You can also open it next to any plan: press <b>Legend</b>.</p>
+    <p>This is the legend. You can also open it next to any plan: press <b>Legend</b> in the panel at the side.</p>
     <Legend screen="existing" />
 
     <h3 id="print-plan">Print a plan to scale</h3>
@@ -435,7 +470,7 @@ export const ProposedHelp = () => (
 
     <h3>See your Changes</h3>
     <p>
-      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling; a Remove has none left to select. There are five
+      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Its heading counts them, such as <b>Changes (12)</b>. The list is open while nothing is selected; otherwise, press its heading. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling, and the list stays open: press a heading above it to see the fields; a Remove has none left to select. There are five
       Change Kinds:
     </p>
     <table>

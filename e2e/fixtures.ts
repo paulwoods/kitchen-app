@@ -25,6 +25,13 @@ export async function openScreen(page: Page, title: string) {
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: title, exact: true }).click()
 }
 
+// Opens a section of a plan's side panel, unless it is open already.
+export async function openSection(page: Page, name: string) {
+  const section = page.locator('aside details').filter({ has: page.locator('summary', { hasText: name }) })
+  if (!(await section.evaluate((d: HTMLDetailsElement) => d.open))) await section.locator('summary').click()
+  await expect(section).toHaveAttribute('open')
+}
+
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
 // a plan point straight to client pixels; the app's own toSvg() does the reverse). Fonts are awaited first:
 // a late font swap shifts the header and the plan with it.

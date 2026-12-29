@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
 
 const selected = (page: Page) => page.locator('aside h2').first()
 const outline = (page: Page) => page.locator('.workspace > svg .selected-outline')
@@ -133,6 +133,7 @@ test('the lower of two moldings is held by its grip, and a press that first save
 
   await press(page, SPOT.x + 100, SPOT.y) // clear of the Wall Cabinet
   await expect(selected(page)).toHaveText('Low')
+  await openSection(page, 'Size and position')
   await page.locator('aside').getByLabel('Depth', { exact: true }).fill('20') // its back stays on the Wall, so its center moves
   await press(page, SPOT.x - 160, SPOT.y - 100)
   await expect(rows(page)).toHaveText(['Middle · 10" wide · 54" up', STACK[2]])
@@ -180,6 +181,7 @@ test('an element picked from the Changes list goes by its center, and nothing is
   await press(page, SPOT.x, SPOT.y + 180) // the range, clear of the hood
   await expect(selected(page)).toHaveText('Range')
   await expect(rows(page)).toHaveCount(0)
+  await openSection(page, 'Changes')
   await page.locator('.changes').getByRole('button', { name: 'Range', exact: true }).click()
   await expect(rows(page)).toHaveCount(2)
   await press(page, SPOT.x, SPOT.y + 640)

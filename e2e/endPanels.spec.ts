@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
 
 const PANELS = ['Base end panel', 'Wall end panel', 'Tall end panel', 'Refrigerator end panel']
 const panels = (page: Page) => page.locator('.workspace > svg g.end-panel')
@@ -26,10 +26,13 @@ test('each End Panel is placed from the palette, sized in its panel, and listed 
   await page.goto(projectPath(projectId, 'proposed'))
   for (const [i, name] of PANELS.entries()) {
     await place(page, name, 1800 + 300 * i, 1400)
-    await expect(field(page, 'Width')).toHaveValue('3/4"')
+    await expect(page.locator('aside summary')).toHaveText(['Details', 'Size and position', /^Changes/, 'Legend']) // no Front
+    await openSection(page, 'Details')
+    for (const label of ['Finish', 'Name', 'Cabinet Code', 'Notes']) await expect(field(page, label)).toBeEditable()
     await expect(page.getByLabel(/^Finished (left|right) side$/)).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Front' })).toHaveCount(0)
-    for (const label of ['Depth', 'Height', 'Height off floor', 'Finish', 'Name', 'Cabinet Code', 'Notes']) await expect(field(page, label)).toBeEditable()
+    await openSection(page, 'Size and position')
+    await expect(field(page, 'Width')).toHaveValue('3/4"')
+    for (const label of ['Depth', 'Height', 'Height off floor']) await expect(field(page, label)).toBeEditable()
   }
   await field(page, 'Height').fill('90')
   await field(page, 'Width').fill('1 1/2')
@@ -49,7 +52,7 @@ test('an End Panel between other boxes can be pressed a few pixels off, and drag
   await place(page, 'Island', 2300, 1500)
   await place(page, 'Base end panel', 2690, 1500)
   await press(page, 1700, 1800)
-  await expect(field(page, 'Width')).toHaveCount(0)
+  await expect(selected(page)).toHaveCount(0)
   for (const off of [-5, 5]) {
     const at = await middle(page)
     await page.mouse.click(at.x + off, at.y)

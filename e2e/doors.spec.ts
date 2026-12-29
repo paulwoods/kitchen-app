@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
 
 const door = (page: Page) => page.locator('.workspace > svg .opening.door')
 // How the fixture's one door is drawn: its leaf and arc.
@@ -17,17 +17,23 @@ const openOpening = async (page: Page, kind: string, title: string) => {
   await page.mouse.click(at.x, at.y)
   await expect(page.locator('aside h2').first()).toHaveText(title)
 }
-const openDoor = (page: Page) => openOpening(page, 'door', 'Door')
+const openDoor = async (page: Page) => {
+  await openOpening(page, 'door', 'Door')
+  await openSection(page, 'Door')
+}
 
 test('flipping a door on the Proposed Plan is a Modify with its Task, until it is flipped back', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   const was = await drawn(page)
   await openDoor(page)
   await page.getByRole('button', { name: 'Flip hinges' }).click()
+  await openSection(page, 'Changes')
   await expect(change(page).locator('.differences li')).toHaveText([/^hinges: (left|right|top|bottom) → (left|right|top|bottom)$/])
   const hinged = await drawn(page)
   expect(hinged).not.toBe(was)
+  await openSection(page, 'Door')
   await page.getByRole('button', { name: 'Flip side' }).click()
+  await openSection(page, 'Changes')
   await expect(change(page).locator('.differences li')).toHaveCount(2)
   await expect(change(page)).toContainText(/opens to: (left|right|top|bottom) → (left|right|top|bottom)/)
   expect(await drawn(page)).not.toBe(hinged)
@@ -43,6 +49,7 @@ test('flipping a door on the Proposed Plan is a Modify with its Task, until it i
   await openDoor(page)
   await page.getByRole('button', { name: 'Flip hinges' }).click()
   await page.getByRole('button', { name: 'Flip side' }).click()
+  await openSection(page, 'Changes')
   await expect(change(page)).toHaveCount(0)
   expect(await drawn(page)).toBe(was)
 })
@@ -55,6 +62,7 @@ test('flipping a door on the Existing Plan corrects both plans, and only doors c
   const flipped = await drawn(page)
   for (const [kind, title] of [['window', 'Window'], ['cased-opening', 'Cased opening']]) {
     await openOpening(page, kind, title)
+    await expect(page.locator('aside summary')).toHaveText(['Size and position', 'Legend']) // no Door section
     await expect(page.getByRole('button', { name: /^Flip/ })).toHaveCount(0)
   }
   await openScreen(page, 'Proposed Plan')
@@ -74,13 +82,17 @@ test('a Door Type is chosen in the panel, with only the flips it has a use for',
   for (const [name, buttons] of [
     ['Double Swing', ['Flip side']], ['Saloon', []], ['Pocket', ['Flip slide']], ['Barn', ['Flip slide', 'Flip side']],
   ] as const) {
+    await openSection(page, 'Door')
     await type.selectOption(name)
-    await expect(change(page)).toContainText(`Door type: Swing → ${name}`)
     await expect(flips).toHaveText([...buttons])
+    await openSection(page, 'Changes')
+    await expect(change(page)).toContainText(`Door type: Swing → ${name}`)
+    await openSection(page, 'Size and position')
     await expect(page.getByLabel('Width')).toHaveValue('32"')
     seen.add(await drawn(page))
   }
   expect(seen.size).toBe(5)
+  await openSection(page, 'Door')
   await type.selectOption('Saloon')
   await openScreen(page, 'Change Plan')
   await expect(page.locator('.workspace > svg .opening.door.modify path.swing')).toHaveCount(4)
@@ -90,6 +102,7 @@ test('a Door Type is chosen in the panel, with only the flips it has a use for',
   await openScreen(page, 'Proposed Plan')
   await openDoor(page)
   await type.selectOption('Swing')
+  await openSection(page, 'Changes')
   await expect(change(page)).toHaveCount(0)
 })
 
@@ -114,8 +127,10 @@ test('a sliding door with no room says why, until it is flipped, and is saved al
     await page.getByRole('button', { name: 'Flip slide' }).click()
     await expect(note).toHaveCount(1)
   }
+  await openSection(page, 'Size and position')
   await page.getByLabel('Width').fill('12')
   await page.getByLabel('Width').press('Enter')
+  await openSection(page, 'Door')
   await expect(note).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(change(page)).toContainText('Door type: Swing → Barn')

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures'
 
 const SAID = 'DW is 40" from Main sink, the nearest. The guideline is 36" at most.'
 const marker = (page: Page) => page.locator('.clearance[role=img]') // the legend has one too, without a role
@@ -169,6 +169,7 @@ test('a door that hits something, and a range under a window, are marked, said i
     await expect(mark).toBeVisible()
   }
   // The door is still selected.
+  await openSection(page, 'Door')
   await page.locator('aside').getByRole('button', { name: 'Flip side' }).click()
   await expect(marker(page)).toHaveCount(1)
   await expect(panel(page)).toHaveCount(0)

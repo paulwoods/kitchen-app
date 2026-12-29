@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
 
 const moldings = (page: Page) => page.locator('.workspace > svg g.molding')
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
@@ -18,6 +18,7 @@ const draw = async (page: Page, name: string, ...points: (readonly [number, numb
 }
 const total = (page: Page) => page.locator('aside').getByText(/^Total length, with miters: /)
 const dragTo = async (page: Page, from: readonly [number, number], to: readonly [number, number]) => {
+  await page.locator('.workspace > svg').scrollIntoViewIfNeeded() // on a phone the panel is below the plan
   const [a, b] = [await planToClient(page, ...from), await planToClient(page, ...to)]
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
@@ -54,6 +55,7 @@ test('a crown is drawn around a corner, a point of it dragged, and its total is 
   await page.keyboard.press('Enter')
 
   await expect(selected(page)).toHaveText('Crown molding')
+  await openSection(page, 'Size and position')
   for (const [label, value] of [['Line 1', '12"'], ['Line 2', '60"'], ['Depth', '3"'], ['Height', '3"'], ['Height off floor', '84"']]) await expect(field(page, label)).toHaveValue(value)
   for (const label of ['Width', 'Angle (°)', 'Left return']) await expect(field(page, label)).toHaveCount(0)
   await expect(total(page)).toContainText(/ 78"$/)
@@ -81,6 +83,7 @@ test('a line between an outside and an inside corner counts by its whole board i
   })
   await page.goto(projectPath(projectId, 'proposed'))
   await press(page, 1744, 1000)
+  await openSection(page, 'Size and position')
   await expect(field(page, 'Line 2')).toHaveValue('94"')
   await expect(total(page)).toContainText(/ 193"$/)
   await openScreen(page, 'Cabinets')
@@ -112,6 +115,7 @@ test('Backspace takes back a point, Esc cancels, the last point again or the fir
   await page.keyboard.press('Backspace')
   const end = await planToClient(page, ...AROUND[2])
   await page.mouse.dblclick(end.x, end.y)
+  await openSection(page, 'Size and position')
   await expect(field(page, 'Line 1')).toHaveValue('60"')
   await expect(field(page, 'Line 2')).toHaveCount(0)
   await expect(moldings(page)).toHaveCount(1)
@@ -146,7 +150,7 @@ test('a riser and the crown before it can each be pressed, a few pixels to its o
   await draw(page, 'Crown molding', AROUND[1], AROUND[2])
   for (const [name, y] of [['Riser molding', 1575], ['Crown molding', 1620], ['Wall', 1450]] as const) {
     await press(page, 1700, 1800)
-    await expect(field(page, 'Height')).toHaveCount(0)
+    await expect(selected(page)).toHaveCount(0)
     await press(page, 2300, y)
     await expect(selected(page)).toHaveText(name)
   }

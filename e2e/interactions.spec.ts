@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, deleteProject, editProject, openScreen, projectPath, planToClient, saveProjectWithEveryColour } from './fixtures'
+import { test, deleteProject, editProject, openScreen, projectPath, planToClient, saveProjectWithEveryColour, openSection } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -89,6 +89,7 @@ test('rotating a free-standing box rotates its label', async ({ page, projectId 
   const name = page.locator('.lettering', { hasText: 'Fridge' })
   const before = await name.getAttribute('transform')
   await box.locator('rect').click()
+  await openSection(page, 'Size and position')
   const angle = page.locator('aside label', { hasText: 'Angle (°)' }).locator('input')
   await angle.fill('45')
   await angle.press('Enter')
@@ -169,6 +170,7 @@ async function drawCountertop(page: import('@playwright/test').Page) {
   }
   await page.keyboard.press('Enter')
   await expect(page.locator('aside h2')).toHaveText('Countertop')
+  await openSection(page, 'Size and position')
 }
 
 test('typing a Countertop Side length changes no other Side; a length the next Sides can\'t reach is refused', async ({ page, projectId }) => {
@@ -261,6 +263,7 @@ for (const screen of ['existing', 'proposed'] as const)
     await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.workspace svg .preview')).toHaveCount(0)
     await expect(countertops).toHaveCount(before + 1)
+    await openSection(page, 'Size and position')
     for (const [n, length] of [[1, '24"'], [2, '26"'], [3, '24"'], [4, '26"']] as const)
       await expect(page.locator('aside label', { hasText: `Side ${n}` }).locator('input')).toHaveValue(length)
     await page.getByRole('button', { name: 'Undo' }).click()
@@ -312,6 +315,7 @@ test('a press that barely moves places a Countertop corner, and a later drag onl
   await page.mouse.click(third.x, third.y)
   await page.mouse.click(first.x, first.y) // on the first corner: finishes
   await expect(countertops).toHaveCount(1)
+  await openSection(page, 'Size and position')
   await expect(page.locator('aside label', { hasText: /^Side/ })).toHaveCount(3)
 })
 
@@ -332,6 +336,7 @@ test('a Countertop flicked out ends where it is released, even before the last m
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
   await Promise.all([page.mouse.move(b.x, b.y), page.mouse.up()])
+  await openSection(page, 'Size and position')
   await expect(page.locator('aside label', { hasText: 'Side 1' }).locator('input')).toHaveValue('24"')
   await expect(page.locator('aside label', { hasText: 'Side 2' }).locator('input')).toHaveValue('26"')
 })
@@ -402,6 +407,7 @@ test('clicked round two runs at a right angle, an L-shaped Countertop has straig
   await expect(mark).toHaveAttribute('cy', '2260')
   for (const [x, y] of [[4828, 2276], [4828, 1888], [5212, 1888], [5212, 2668], [4280, 2668], [4280, 2290]]) await click(x, y)
   await expect(page.locator('.workspace svg g.area.countertop polygon').first()).toHaveAttribute('points', /^4272,2260 4804,2260 4804,\d+ /)
+  await openSection(page, 'Size and position')
   await expect(page.locator('aside label', { hasText: /^Side/ })).toHaveCount(6)
 })
 
@@ -627,6 +633,7 @@ test("on the Change Plan a removed Wall's ghost is dashed, with gaps its line en
   await expect(wall).toHaveCount(1)
   await expect(wall).toHaveCSS('stroke-dasharray', '24px, 16px')
   await expect(wall).toHaveCSS('stroke-linecap', 'butt')
+  await openSection(page, 'Legend')
   await expect(page.locator('.legend li', { hasText: 'Faded and dashed' })).toHaveText('Faded and dashed: where a removed, replaced or relocated item stood')
 })
 
@@ -634,6 +641,7 @@ test("on the Change Plan a removed Wall's ghost is dashed, with gaps its line en
 const openKitchen = async (page: Page) => {
   await page.locator('.workspace > svg .area.space').getByText('Kitchen').last().click()
   await expect(page.locator('aside h2').first()).toHaveText('Space')
+  await openSection(page, 'Size and position')
 }
 
 test('a Ceiling Height is set, warns of what is too tall for it, and is cleared', async ({ page, projectId }) => {
@@ -681,6 +689,7 @@ const openWall = async (page: Page, x: number, y: number) => {
   const at = await planToClient(page, x, y)
   await page.mouse.click(at.x, at.y)
   await expect(page.locator('aside h2').first()).toHaveText('Wall')
+  await openSection(page, 'Size and position')
 }
 
 test('a Wall is given a height, drawn and listed as a Modify, and runs to the ceiling again once cleared', async ({ page, projectId }) => {
@@ -702,6 +711,7 @@ test('a Wall is given a height, drawn and listed as a Modify, and runs to the ce
   await expect(height).toHaveValue('42"')
   await expect(plan.locator('.short-wall')).toHaveCount(1)
   await expect(plan.locator('.dim', { hasText: ' · 42" high' })).toHaveCount(1)
+  await openSection(page, 'Changes')
   await expect(change).toHaveCount(1)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(change).toHaveCount(0)
@@ -716,6 +726,7 @@ test('a Wall is given a height, drawn and listed as a Modify, and runs to the ce
   await openWall(page, 500, 1920)
   await height.fill('')
   await height.press('Enter')
+  await openSection(page, 'Changes')
   await expect(change).toHaveCount(0)
   await expect(plan.locator('.short-wall')).toHaveCount(0)
 })
@@ -756,6 +767,7 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await openKitchen(page)
   await ceiling.fill('96')
   await ceiling.press('Enter')
+  await openSection(page, 'Changes')
   await expect(change).toContainText('ceiling height: 90" → 96"')
   await expect(change.locator('xpath=ancestor::section[1]/h3')).toHaveText('Kitchen')
 
@@ -785,6 +797,7 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await openKitchen(page)
   await ceiling.fill('90')
   await ceiling.press('Enter')
+  await openSection(page, 'Changes')
   await expect(change).toHaveCount(0)
   await openScreen(page, 'Tasks')
   await expect(page.locator('header h1')).toBeVisible()
@@ -1171,6 +1184,7 @@ test('an edit leaves the view where it is, and Reset view then fits the plan wit
   await expect(plan).toHaveAttribute('viewBox', opened)
   const at = await planToClient(page, 140 * FOOT, 22 * FOOT)
   await page.mouse.click(at.x, at.y)
+  await openSection(page, 'Size and position')
   const length = page.locator('aside label', { hasText: 'Length' }).locator('input')
   await length.fill("35'")
   await length.press('Enter')

@@ -78,7 +78,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--ink-soft); }
 input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* Colours, the phone menu and a sidebar name fade, on screen only, so that paper never catches one half way. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  a, button, input, select, textarea, .import, .palette summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+  a, button, input, select, textarea, .import, summary { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
   dialog.sidebar[open], .tip { animation: fade-in 0.15s; }
 }
 @keyframes fade-in { from { opacity: 0; } }
@@ -124,6 +124,23 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace svg.draw { cursor: crosshair; }
 .workspace aside { width: 240px; padding: 12px; overflow-y: auto; }
 .workspace aside label { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; color: var(--ink-soft); }
+/* The side panel's sections: one is open at a time. */
+.workspace aside details { border-top: 1px solid var(--rule); }
+@media screen {
+  .workspace aside summary { min-height: var(--control-h); font-weight: 600; }
+  .workspace aside summary h2 { margin: 0; font-size: inherit; }
+}
+/* The panel stays put: the open section scrolls under its own heading, and only if that is not room enough does what is above it. */
+@media screen and (min-width: 701px) {
+  .workspace aside { display: flex; flex-direction: column; }
+  .workspace aside > * { flex: none; }
+  .workspace aside > :is(.about, details, .actions) { margin-inline: -4px; padding-inline: 4px; } /* room for focus outlines, which a box that scrolls clips */
+  .workspace aside > .about { flex: 0 1 auto; min-height: 48px; overflow-y: auto; }
+  .workspace aside > details[open] { flex: 0 1000 auto; min-height: 88px; overflow-y: auto; scroll-padding-top: var(--control-h); }
+  .workspace aside details[open] > summary { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  .workspace aside summary:focus-visible { outline-offset: -2px; } /* inside, as the section clips what is outside it */
+}
+.about > :first-child { margin-top: 0; }
 .workspace aside textarea { min-height: 72px; resize: vertical; field-sizing: content; }
 .hint { color: var(--ink-soft); }
 
@@ -140,16 +157,17 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }
 
 .palette { flex: none; width: 140px; padding: 4px 8px; overflow-y: auto; }
-.palette summary { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; cursor: pointer; color: var(--ink-soft); }
-.palette summary::before { content: '▸'; }
-.palette details[open] > summary::before { rotate: 90deg; }
-.palette summary::-webkit-details-marker { display: none; }
-.palette summary:hover { color: var(--ink); }
+.workspace summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-soft); }
+.workspace summary::before { content: '▸'; }
+.workspace details[open] > summary::before { rotate: 90deg; }
+.workspace summary::-webkit-details-marker { display: none; }
+.workspace summary:hover { color: var(--ink); }
+.palette summary { margin: 8px 0 4px; }
 .palette h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; color: inherit; }
 .palette button { display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 8px; min-height: 28px; font-size: 13px; cursor: grab; }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
-.front-rows { min-width: 0; margin: 0 0 12px; padding: 8px; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.front-rows { margin-bottom: 12px; }
 .front-rows select { width: 100%; }
 .front-rows [role='group'] { margin-bottom: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .front-rows p { margin: 0 0 8px; color: var(--ink-soft); }
@@ -207,7 +225,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .side line { stroke: var(--modify); stroke-linecap: round; }
 .space-of { margin: -4px 0 10px; color: var(--ink-soft); }
 .flips { display: flex; gap: 6px; margin: 0 0 10px; }
-.workspace aside .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.workspace aside .actions { padding-top: 8px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 6px; }
 .too-tall, .no-room, .clearance-note { margin: 0 0 10px; color: var(--warn-fg); }
 .clearance-item { margin: 0 0 10px; }
 .clearance-item p { margin: 0 0 6px; }
@@ -229,6 +247,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .stacked button { width: 100%; margin-bottom: 2px; padding: 4px 8px; text-align: left; font-size: 13px; }
 .stacked [aria-current] { border-color: var(--select); box-shadow: inset 3px 0 var(--select); font-weight: 600; }
 .changes { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 4px; }
+.workspace .changes { border: 0; margin: 0; padding: 0; } /* its section has a heading and edge of its own */
 .changes h3 { font-size: 0.9em; margin: 8px 0 4px; }
 .changes ul { margin: 0; padding-left: 0; list-style: none; }
 .change.add { color: var(--add); }
@@ -566,8 +585,6 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .help tbody th { font-weight: 600; }
 
 /* The legend: each swatch a little piece of plan, drawn by the plan's own rules. */
-.legend-panel { margin-bottom: 12px; }
-.legend-panel summary { cursor: pointer; font-weight: 600; }
 .legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 .workspace .legend svg, .legend svg { flex: none; width: 27px; height: 18px; background: var(--sheet); }
@@ -639,7 +656,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .shell, .workspace { display: block; }
   .workspace svg { flex: none; background: none; }
   .workspace aside { width: auto; border: 0; padding: 0; }
-  .workspace aside > :not(.changes) { display: none; }
+  .workspace aside > :not(:has(.changes)), .workspace summary::before, .workspace .count { display: none; }
+  .workspace summary { display: block; color: inherit; }
   .tasks { overflow: visible; padding: 0; }
   .elevations { overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; }
   .elevations [role='status'] { display: none; }

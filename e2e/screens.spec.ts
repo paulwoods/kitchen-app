@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, projectPath, saveProjectWithEveryColour, stopClock } from './fixtures'
+import { test, projectPath, saveProjectWithEveryColour, stopClock, openSection } from './fixtures'
 
 // Every route, at both widths: no console errors, one screen baseline each.
 for (const screen of ['', 'overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'purchases', 'permits', 'budget']) {
@@ -30,23 +30,24 @@ for (const screen of ['existing', 'proposed', 'change-plan']) {
     const plan = page.locator('.workspace > svg')
     await expect(plan.locator('.countertop').first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
-    await page.getByText('Legend', { exact: true }).click()
+    await openSection(page, 'Legend')
+    const sheet = await plan.evaluate((svg) => getComputedStyle(svg).backgroundColor)
+    await expect(page.locator('.legend svg').first()).toHaveCSS('background-color', sheet)
     if (screen === 'existing') {
       await plan.locator('g.box.fridge rect').click() // links it to the Utility Point that serves it
       await expect(plan.locator('.link')).toHaveCount(1)
+      await openSection(page, 'Legend')
     }
     if (screen === 'proposed') {
       await plan.locator('.countertop polygon').dispatchEvent('pointerdown', { button: 0, pointerId: 1 })
+      await openSection(page, 'Size and position')
       await page.locator('aside label', { hasText: 'Side 2' }).locator('input').focus()
       await expect(plan.locator('.side.lit')).toHaveCount(1)
     }
     await plan.evaluate((svg) => svg.scrollIntoView()) // a phone scrolled to the field
     await page.mouse.move(0, 0)
 
-    const sheet = await plan.evaluate((svg) => getComputedStyle(svg).backgroundColor)
     for (const gap of await plan.locator('.opening:not(.selected) .gap').all()) await expect(gap).toHaveCSS('stroke', sheet)
-    const swatch = page.locator('.legend svg').first()
-    await expect(swatch).toHaveCSS('background-color', sheet)
     await expect(page).toHaveScreenshot()
   })
 }

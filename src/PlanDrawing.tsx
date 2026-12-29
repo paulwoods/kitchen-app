@@ -453,13 +453,13 @@ function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
 // (`active`) is highlighted). With `restore`, a Remove offers to Restore its Plan Element (the button first, so it
 // floats right of the text), or says why it can't yet.
 type Restore = { refusal: (id: string) => string | undefined; run: (id: string) => void }
-export function ChangeList({ project, onSelect, ghosts, active, restore }: { project: ProjectDocument; onSelect?: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore }) {
+export function ChangeList({ project, heading = true, onSelect, ghosts, active, restore }: { project: ProjectDocument; heading?: boolean; onSelect?: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore }) {
   const all = changes(project)
   const group = (c: Change) => c.space ?? 'No Space'
   const spaces = [...new Set(all.map(group))]
   return (
     <section className="changes">
-      <h2>Changes</h2>
+      {heading && <h2>Changes</h2>}
       {!all.length && (onSelect ? <p className="hint">None yet: edit the Proposed Plan.</p> : <p>None yet.</p>)}
       {spaces.map((space) => (
         <section key={space}>
