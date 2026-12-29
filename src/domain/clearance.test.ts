@@ -280,7 +280,7 @@ describe('an open Appliance door that hits something', () => {
   })
 })
 
-describe('a room door that hits something', () => {
+describe('a door in a Wall that hits something', () => {
   // A 32" door 44" to 76" along the centreline of a Wall 4 1/2" thick, hinged at 44" and opening down the plan.
   const room = (...edits: ((p: Plan) => Plan)[]) => [wall('w', { x: 0, y: 0 }, { x: 200, y: 0 }), (p: Plan) => placeElement(p, 'd', 'door', { x: 60 * IN, y: 0 }), ...edits]
   const type = (doorType: DoorType) => (p: Plan) => setDoorType(p, 'd', doorType)
@@ -322,7 +322,7 @@ describe('a room door that hits something', () => {
     expect([deeper(-3), deeper(0), deeper(3)]).toEqual([[], [], [3]])
   })
 
-  it('is with a door of an Appliance, or another room door, too, but not with what is over it', () => {
+  it('is with a door of an Appliance, or another door in a Wall, too, but not with what is over it', () => {
     expect(conflicts(...room(put('dw', 'dishwasher', 60, 32 + 20 + 12, 180)))).toMatchObject([{ ids: ['d', 'dw'], doors: true }])
     const second = (p: Plan) => placeElement(p, 'e', 'door', { x: 100 * IN, y: 0 })
     expect(conflicts(...room(second))).toEqual([]) // 44" to 76", and 84" to 116"

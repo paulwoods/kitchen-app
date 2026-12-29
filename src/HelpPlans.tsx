@@ -515,7 +515,7 @@ export const ProposedHelp = () => (
       </li>
       <li>
         An open door should hit no Cabinet, Appliance or other door. A warning such as <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> says how far it reaches into the
-        other. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
+        other: the least that either would have to move to clear it, in whichever direction that is. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
       </li>
       <li>
         The doors checked are those of a dishwasher, which reaches 27" out from its front, and of a range or wall oven, which reaches 20". Those are usual sizes, so check yours. A Swing, Double Swing or Saloon door in a Wall is checked over all the floor its leaves

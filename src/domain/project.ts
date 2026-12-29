@@ -1163,7 +1163,7 @@ export const COUNTER_HEIGHT = 36 * INCH
 export const UNDER_COUNTER: BoxKind[] = [...CARRIES_COUNTERTOP, 'dishwasher']
 const underCounter = (plan: Plan): Box[] => [...plan.cabinets, ...plan.appliances].filter((b) => UNDER_COUNTER.includes(b.kind))
 
-const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
+export const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
 
 // How far a Countertop reaches past what it covers, until the Owner-Builder says otherwise.
 const DEFAULT_OVERHANG = 1.5 * INCH

@@ -1,6 +1,6 @@
 import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
-import { boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH }
@@ -133,7 +133,7 @@ function narrowAisle(doc: ProjectDocument, a: Box, b: Box, standing: Box[]): Ais
   const at = unframe(a.position, a.angle, (x0 + x1) / 2, measured((x0 + x1) / 2).y)
   return {
     a, along: [strips[0][0].x, strips.at(-1)![1].x], across: [near, far((from + to) / 2)],
-    warning: { id: `work-aisle:${a.id},${b.id}`, rule: 'work-aisle', ids: [a.id, b.id], measurement, at: { x: Math.round(at.x) || 0, y: Math.round(at.y) || 0 }, counters: least.counters },
+    warning: { id: `work-aisle:${a.id},${b.id}`, rule: 'work-aisle', ids: [a.id, b.id], measurement, at: wholePoint(at), counters: least.counters },
   }
 }
 
@@ -193,28 +193,31 @@ function overlap(p: Point[], q: Point[]): { depth: number; at: Point } | undefin
     const b = q[(i + 1) % q.length]
     return (c) => way * ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
   }))
-  const { x, y } = centroid(shared)
-  return { depth: Math.round(depth), at: { x: Math.round(x) || 0, y: Math.round(y) || 0 } }
+  return { depth: Math.round(depth), at: wholePoint(centroid(shared)) }
 }
 
-// What takes up floor, as convex outlines, between two heights: an item, or all the floor a door passes over as it opens.
-type Taken = { id: string; elevation: number; height: number; parts: Point[][] }
+// The Cabinets an Appliance is in, or is over or under.
+const cabinetsHolding = (plan: Plan, a: Appliance) => plan.cabinets.filter((c) => itemsOver(plan, c, [a.kind]).includes(a))
 
-// The floor each leaf of a room door passes over, from the centreline of its Wall as the plan draws it: a quarter circle for each side it swings to.
+// What takes up floor, as convex outlines, between two heights: an item, or all the floor a door passes over as it opens.
+type Occupied = { id: string; elevation: number; height: number; parts: Point[][] }
+
+// The floor each leaf of a door in a Wall passes over, from the centreline of its Wall as the plan draws it: a quarter circle for each side it swings to,
+// its arc in 48 straight steps. A leaf hangs at `hung`, and `reach` is how far along the Wall it goes when shut, negative towards the Wall's start.
 function swept({ doorType, offset, width, hinge, side }: Door, w: Wall): Point[][] {
-  const quarter = (hung: number, r: number, to: number) => [
+  const quarter = (hung: number, reach: number, to: 1 | -1) => [
     wallPoint(w, hung),
-    ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => wallPoint(w, hung + r * Math.cos(turn), to * Math.abs(r) * Math.sin(turn))),
+    ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => wallPoint(w, hung + reach * Math.cos(turn), to * Math.abs(reach) * Math.sin(turn))),
   ]
   const end = offset + width
   if (doorType === 'swing') return [hinge === 'start' ? quarter(offset, width, side) : quarter(end, -width, side)]
-  const sides = doorType === 'double-swing' ? [side] : doorType === 'saloon' ? [1, -1] : [] // a Pocket or Barn door swings to neither
+  const sides = (doorType === 'double-swing' ? [side] : doorType === 'saloon' ? [1, -1] : []) as Door['side'][] // a Pocket or Barn door swings to neither
   return sides.flatMap((to) => [quarter(offset, width / 2, to), quarter(end, -width / 2, to)])
 }
 
 // The floor each door takes as it opens, and the ids of what the Appliance it is on is built into.
-function openDoors(plan: Plan): (Taken & { builtInto: string[] })[] {
-  const roomDoors = plan.openings.flatMap((o) => {
+function openDoors(plan: Plan): (Occupied & { builtInto: string[] })[] {
+  const wallDoors = plan.openings.flatMap((o) => {
     const w = plan.walls.find((w) => w.id === o.wallId)
     return o.kind === 'door' && w ? [{ id: o.id, elevation: o.sillHeight, height: o.height, parts: swept(o, w), builtInto: [] }] : []
   })
@@ -223,18 +226,18 @@ function openDoors(plan: Plan): (Taken & { builtInto: string[] })[] {
     if (!reach) return []
     const front = a.depth / 2
     const parts = [([[-1, front], [1, front], [1, front + reach], [-1, front + reach]] as Pair[]).map(([i, y]) => unframe(a.position, a.angle, (i * a.width) / 2, y))]
-    return [{ id: a.id, elevation: a.elevation, height: a.height, parts, builtInto: plan.cabinets.filter((c) => itemsOver(plan, c, [a.kind]).includes(a)).map((c) => c.id) }]
+    return [{ id: a.id, elevation: a.elevation, height: a.height, parts, builtInto: cabinetsHolding(plan, a).map((c) => c.id) }]
   })
-  return [...roomDoors, ...applianceDoors]
+  return [...wallDoors, ...applianceDoors]
 }
 
 // One for each two of which a door hits the other: how far it reaches into that, or if neither does, the two doors into each other.
 function doorWarnings(doc: ProjectDocument): ClearanceWarning[] {
   const plan = proposedPlan(doc)
   const doors = openDoors(plan).sort((a, b) => (a.id < b.id ? -1 : 1))
-  const items = [...plan.cabinets, ...plan.appliances].map((b): Taken => ({ id: b.id, elevation: b.elevation, height: b.height, parts: convexParts(b) }))
+  const items = [...plan.cabinets, ...plan.appliances].map((b): Occupied => ({ id: b.id, elevation: b.elevation, height: b.height, parts: convexParts(b) }))
   const found = new Map<string, ClearanceWarning>()
-  const check = (a: Taken, b: Taken, both?: { doors: true }) => {
+  const check = (a: Occupied, b: Occupied, both?: { doors: true }) => {
     if (!heightsOverlap(a, b)) return
     const id = `door-conflict:${[a.id, b.id].sort().join()}`
     for (const hit of a.parts.flatMap((p) => b.parts.flatMap((q) => overlap(p, q) ?? []))) {
@@ -250,7 +253,7 @@ function doorWarnings(doc: ProjectDocument): ClearanceWarning[] {
 
 // The Wall a range or cooktop backs onto: for a cooktop, that of the Cabinet its middle is in. Neither has one in an Island.
 function wallBehind(plan: Plan, a: Appliance): WallAttachment | undefined {
-  const under = plan.cabinets.filter((c) => (c.kind === 'island' || c.kind === 'base-cabinet') && itemsOver(plan, c, [a.kind]).includes(a))
+  const under = cabinetsHolding(plan, a).filter((c) => c.kind === 'island' || c.kind === 'base-cabinet')
   if (under.some((c) => c.kind === 'island')) return undefined
   return a.kind === 'range' ? a.wall : (under.find((c) => inside(outline(c), a.position)) ?? under[0])?.wall
 }
@@ -267,7 +270,7 @@ function windowWarnings(doc: ProjectDocument): ClearanceWarning[] {
       const [from, to] = [Math.max(o.offset, Math.min(...alongs)), Math.min(o.offset + o.width, Math.max(...alongs))]
       if (to - from <= EPS) return []
       const at = wallPoint(w, (from + to) / 2, frame(w.start, w.angle, a.position).across)
-      return [{ id: `range-window:${a.id},${o.id}`, rule: 'range-window', ids: [a.id, o.id], measurement: Math.round(to - from), at: { x: Math.round(at.x) || 0, y: Math.round(at.y) || 0 } }]
+      return [{ id: `range-window:${a.id},${o.id}`, rule: 'range-window', ids: [a.id, o.id], measurement: Math.round(to - from), at: wholePoint(at) }]
     })
   })
 }
