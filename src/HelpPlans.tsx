@@ -234,7 +234,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. What is in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
           </td>

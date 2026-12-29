@@ -317,7 +317,7 @@ describe('the sides in the Project Packet', () => {
 
   it('are not brought in by a light overhead alone, but are by a Utility Point of their own', () => {
     expect(included(point(island, 'l', 'light', 180, 120, 90))).toBe('C')
-    expect(included(point(island, 'l', 'light', 180, 103, 20))).toBe('AC') // under the counter
+    expect(included(point(island, 'l', 'light', 180, 103, 20))).toBe('AC') // under the Countertop
     expect(included(point(island, 'o', 'outlet', 157, 120, 20))).toBe('CD')
   })
 
@@ -329,12 +329,23 @@ describe('the sides in the Project Packet', () => {
     expect(included(reaching(3), 0)).toBe('ABCD')
   })
 
-  it('are measured from the Cabinets there, where a group is not a plain rectangle', () => {
+  it('are not brought in by a cooktop or hood, whichever way it is turned', () => {
+    const turned = put(room, 'i', 'island', 180, 120, { angle: 90 })
+    expect(included(put(put(turned, 'cook', 'cooktop', 180, 120), 'hood', 'hood', 180, 120))).toBe('D')
+  })
+
+  it('are not brought in by the usual Overhang of a Countertop over Cabinets of different depths', () => {
+    const p = put(island, 'dw', 'dishwasher', 216, 126) // flush in front, 12" short of the back
+    expect(included(top(p, 't', 154.5, 100.5, 75, 39))).toBe('C')
+    expect(included(top(p, 't', 154.5, 90, 75, 49.5))).toBe('AC')
+  })
+
+  it('are measured from the side as a whole, where a group is not a plain rectangle', () => {
     // An L: 72" along the north, and 24" more at its west end, all facing south.
     const L = [[156, 108], [180, 108], [204, 108], [156, 132]].reduce((p, [x, y], i) => put(p, `c${i}`, 'base-cabinet', x, y, { angle: 180 }), room)
     const along = (points: number[][]): Plan => ({ ...L, countertops: [{ id: 't', height: 36 * INCH, points: points.map(([x, y]) => at(x, y)) }] })
     expect(included(along([[142.5, 94.5], [217.5, 94.5], [217.5, 121.5], [169.5, 121.5], [169.5, 145.5], [142.5, 145.5]]))).toBe('A')
-    expect(included(along([[142.5, 94.5], [217.5, 94.5], [217.5, 145.5], [142.5, 145.5]]))).toBe('ABC') // square over the corner of the L
+    expect(included(along([[142.5, 94.5], [217.5, 94.5], [217.5, 145.5], [142.5, 145.5]]))).toBe('A') // square over the corner of the L
   })
 
   it('go by the Overhang the same on a group turned at an angle', () => {

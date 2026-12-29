@@ -242,7 +242,7 @@ function PacketHelp() {
         <li>A side of a Wall with a Cabinet, Appliance, Opening or Utility Point on it.</li>
         <li>
           A side of an <a href="#island-elevations">Island Group</a> with a Front, the front of an Appliance or a Utility Point on it, or where the Countertop reaches further past it than the Project's <b>Overhang</b>, as it does for seating. A light over the group
-          doesn't count, since it shows on every side.
+          doesn't count, since it shows on every side, nor does a hood or cooktop.
         </li>
       </ul>
       <p>

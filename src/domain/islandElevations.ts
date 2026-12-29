@@ -124,6 +124,12 @@ function touch(a: Box, b: Box): boolean {
 const under = (plan: Plan, t: Countertop): Standing[] =>
   [...cabinetsUnder(plan, t.id), ...plan.appliances.filter((a) => topOfBox(a) <= t.height && inside(t.points, a.position))]
 
+// The Countertops over a group, each with the `others` it covers, attached to a Wall.
+const topsOver = (plan: Plan, e: GroupElevation) => plan.countertops.flatMap((t) => {
+  const covered = under(plan, t)
+  return covered.some((b) => e.itemIds.includes(b.id)) ? [{ t, others: covered.filter((b) => !e.itemIds.includes(b.id)) }] : []
+})
+
 // How far towards you each edge of an area is at `x`, from its farthest: it lies between the first and second, the third and fourth, and so on.
 const slice = (points: Point[], x: number): number[] =>
   points.flatMap((a, i) => {
@@ -174,10 +180,7 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
     const points = outline(b).map(see)
     return { ...across(spanOf(points.map((p) => p.x))), bottom: b.elevation, top: topOfBox(b), near: Math.max(...points.map((p) => p.y)) }
   }
-  const tops = plan.countertops.flatMap((t) => {
-    const covered = under(plan, t)
-    return covered.some((b) => e.itemIds.includes(b.id)) ? [{ t, others: covered.filter((b) => !e.itemIds.includes(b.id)) }] : []
-  })
+  const tops = topsOver(plan, e)
   const isOver = (p: Point) => items.some((b) => holds(b, p)) || tops.some(({ t, others }) => inside(t.points, p) && partOver(e, others)(p))
 
   const countertops = tops.flatMap(({ t, others }) => countertopSpans(e, t, items, others).map((span) => ({ id: t.id, name: 'Countertop', ...across(span), bottom: Math.max(0, t.height - COUNTERTOP), top: t.height })))
@@ -215,8 +218,8 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
   const sides = islandGroupElevations(plan).filter((o) => o.groupId === e.groupId)
   const utilityPoints = plan.utilityPoints.flatMap((u) => {
     const lit = u.kind === 'light' && isOver(u.position) && [...items.filter((b) => holds(b, u.position)).map(topOfBox), ...tops.filter(({ t }) => inside(t.points, u.position)).map(({ t }) => t.height)].every((top) => u.height >= top)
-    const place = lit ? { angle: e.angle, behind: false, everySide: true as const } : sideOf(plan, items, sides, u)
-    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind, ...('everySide' in place && { everySide: place.everySide }) }] : []
+    const place = lit ? { angle: e.angle, behind: false } : sideOf(plan, items, sides, u)
+    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind, everySide: lit }] : []
   })
 
   const drawnCabinets = shown.filter((s) => isCaseworkBox(s.b) || (isEndPanel(s.b.kind) && !isEdgeOn(s))).map((s): DrawnCabinet =>
@@ -238,29 +241,26 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
 // Appliance's front faces it, it has a Utility Point that is not on every side, or a Countertop reaches past it for seating.
 export function belongsInPacket(plan: Plan, e: AnyElevation, overhang: number): boolean {
   if (!isOfGroup(e)) return hasSomethingOn(plan, e)
-  const { cabinets, appliances, inCounter, utilityPoints } = groupDrawing(plan, e)
-  const shown = new Set([...appliances, ...inCounter].map((a) => a.id))
-  return cabinets.some((c) => c.rows.length) || plan.appliances.some((a) => shown.has(a.id) && apart(a.angle, e.angle) < 45)
+  const { cabinets, appliances, utilityPoints } = groupDrawing(plan, e)
+  // A cooktop or hood is much the same from every side, and seldom turned to match the Cabinet it is in or over.
+  const faces = (a: Appliance) => a.kind !== 'cooktop' && a.kind !== 'hood' && apart(a.angle, e.angle) < 45
+  return cabinets.some((c) => c.rows.length) || plan.appliances.some((a) => faces(a) && appliances.some((d) => d.id === a.id))
     || utilityPoints.some((u) => !u.everySide) || reachesPast(plan, e, overhang)
 }
 
-// Whether a Countertop goes further than `overhang` past what stands on a side: in front of it, and as far from all else it covers.
+// Whether a Countertop goes further than `overhang` past a side: not where it only runs on over what is attached to a Wall.
 function reachesPast(plan: Plan, e: GroupElevation, overhang: number): boolean {
   const see = facing(e.angle)
-  const items = [...plan.cabinets, ...plan.appliances].filter((b) => e.itemIds.includes(b.id))
-  const outlines = items.map((b) => outline(b).map(see))
-  return plan.countertops.some((t) => {
-    const covered = under(plan, t)
-    if (!covered.some((b) => e.itemIds.includes(b.id))) return false
-    const others = covered.filter((b) => !e.itemIds.includes(b.id))
+  const furthest = overhang + TOUCHING
+  return topsOver(plan, e).some(({ t, others }) => {
     const [shape, isPart] = [t.points.map(see), partOver(e, others)]
     // Every inch along, a little off the sixteenths that corners are on.
     for (let x = e.from + 0.3; x < e.to; x += INCH) {
-      const [face, edge] = [nearestAt(outlines, x), nearestAt([shape], x)]
+      const edge = nearestAt([shape], x)
       const p = unframe(ORIGIN, e.angle, x, edge)
-      if (face > -Infinity && edge > face && isPart(p) && [...items, ...others].every((b) => {
+      if (edge > e.front + furthest && isPart(p) && others.every((b) => {
         const { along, across } = frame(b.position, b.angle, p)
-        return Math.max(Math.abs(along) - b.width / 2, Math.abs(across) - b.depth / 2) > overhang + TOUCHING
+        return Math.max(Math.abs(along) - b.width / 2, Math.abs(across) - b.depth / 2) > furthest
       })) return true
     }
     return false

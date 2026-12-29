@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
-import { allElevations, belongsInPacket } from './domain/islandElevations.ts'
+import { allElevations, belongsInPacket, type AnyElevation } from './domain/islandElevations.ts'
 import { printLayout } from './domain/print.ts'
 import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
@@ -29,7 +29,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const { total } = budget(project)
   const plan = proposedPlan(project)
   const drawn = allElevations(plan)
-  const belongs = (e: (typeof drawn)[number]) => belongsInPacket(plan, e, projectOverhang(project))
+  const belongs = (e: AnyElevation) => belongsInPacket(plan, e, projectOverhang(project))
   const [shown, bare] = [drawn.filter(belongs), drawn.filter((e) => !belongs(e))]
   const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
   const figures = [
