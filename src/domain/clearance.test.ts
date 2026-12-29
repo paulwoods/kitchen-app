@@ -133,6 +133,23 @@ describe('a work aisle too narrow', () => {
     expect(aisles(...rooms, wall('w', { x: 30, y: -20 }, { x: 30, y: 90 })).map((w) => w.ids)).toEqual([['a', 'b'], ['c', 'd']])
   })
 
+  it('is a separate one past a wide break in the runs, or a partition drawn as several Walls', () => {
+    const pair = (n: number, x: number, gap: number) => [put(`a${n}`, 'base-cabinet', x, 0), put(`b${n}`, 'base-cabinet', x, 24 + gap, 180)]
+    const ids = (...edits: ((p: Plan) => Plan)[]) => aisles(...edits).map((w) => w.ids[0])
+    expect(ids(...pair(1, 0, 41), ...pair(2, 66, 40))).toEqual(['a2']) // 42" between them
+    expect(ids(...pair(1, 0, 41), ...pair(2, 67, 40))).toEqual(['a2', 'a1'])
+    const partition = [wall('w1', { x: 30, y: -20 }, { x: 30, y: 32 }), wall('w2', { x: 30, y: 32 }, { x: 30, y: 90 })]
+    expect(ids(...pair(1, 0, 41), ...pair(2, 60, 41), ...partition)).toEqual(['a1', 'a2'])
+    expect(ids(...pair(1, 0, 41), ...pair(2, 60, 41), partition[0])).toEqual(['a1']) // open at one side
+  })
+
+  it('goes by both Countertops where two meet part way along an item', () => {
+    const items = [put('a', 'base-cabinet', 0, 0, 0, { width: 36 * IN }), put('c', 'base-cabinet', 30, 0), put('b', 'base-cabinet', 13, 68, 180, { width: 9 * IN })]
+    const whole = aisles(...items, counter('t', -18, -12, 42, 13.5))
+    expect(whole).toMatchObject([{ measurement: 41 * IN }])
+    expect(aisles(...items, counter('t', -18, -12, 8, 13.5), counter('u', 8, -12, 42, 13.5))).toEqual(whole)
+  })
+
   it('is checked at every side of an Island, however it is turned', () => {
     // 48" wide and 36" deep: the Cabinet faces its front, its back, then each end.
     for (const [turn, reach] of [[180, 18], [0, 18], [90, 24], [270, 24]]) {

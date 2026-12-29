@@ -503,7 +503,7 @@ export const ProposedHelp = () => (
       <li>Each dishwasher should be 36" or less from the sink nearest it. That is the shortest straight line between the two, and the mark is half way along it. With no sink on the plan there is nothing to check.</li>
       <li>
         A work aisle, the floor between two runs that face each other, should be 42" wide or more. A warning such as <b>“Work aisle too narrow: Island and Base Cabinet are 38" apart between counter edges. The guideline is 42" at least.”</b> names the two items
-        closest together, so each aisle has one warning however many Cabinets are along it. The mark is in the aisle, where it is narrowest.
+        closest together, so each aisle has one warning however many Cabinets are along it. Past a Wall across it, or a break in the runs wider than 42", it counts as another aisle. The mark is in the aisle, where it is narrowest.
       </li>
       <li>
         An aisle is narrower than the space between the Cabinets, because it is measured from the edges of the Countertops, and those reach past the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41".
