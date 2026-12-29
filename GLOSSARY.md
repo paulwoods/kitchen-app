@@ -65,6 +65,10 @@ _Avoid_: Door style, double door (say Double Swing or Saloon)
 A box of casework: Base, Wall, Tall, or an Island. An End Panel or a Molding counts as one too, though it is no box.
 _Avoid_: Unit, cupboard
 
+**Island Group**:
+The Cabinets, End Panels and floor-standing Appliances that stand away from the Walls and touch each other or share a Countertop, such as Base Cabinets back to back with a dishwasher among them, or a single Island. A peninsula is one too, without whatever is attached to the Wall it runs out from. It is worked out from a plan, never entered. An Island is only a kind of Cabinet.
+_Avoid_: Island (for the whole group), run, assembly
+
 **End Panel**:
 A thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge: a Base, Wall, Tall or Refrigerator end panel. It is a Cabinet with a place of its own on the plan, where it takes up room in the run. It is not a Finished Side, which is a Cabinet's own side and takes up none, and it has no Finished Sides itself. A Refrigerator end panel starts as high as its Wall, if that has a height of its own, or else the Ceiling Height, or else 84"; once placed, its height is only what the Owner-Builder makes it.
 _Avoid_: Side panel (the plan editor's), decorative panel, skin, gable
@@ -146,7 +150,7 @@ A view of the Proposed Plan in three dimensions, worked out from it and only to 
 _Avoid_: Render, 3D plan, walkthrough
 
 **Elevation**:
-A to-scale drawing of one side of one Wall as you stand in the room facing it, between the Walls that meet it there. It shows what belongs to that side, with widths and heights off the floor. It is worked out from a plan and only to read.
+A to-scale drawing of one side of one Wall, or of one Island Group, as you stand in the room facing it. A Wall's runs between the Walls that meet it there. It shows what belongs to that side, with widths and heights off the floor. It is worked out from a plan and only to read.
 _Avoid_: Wall view, side view, front view, height (say height off the floor)
 
 **Change Kind**:
