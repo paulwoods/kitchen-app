@@ -833,7 +833,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
           </>],
           ['Size and position', <>
-            {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => edit(setBoxSize, box.id, { width: v }))}
+            {molding ? lineFields(molding) : lengthField('Width', box.width, (v) => {
+              const next = edit(setBoxSize, box.id, { width: v })
+              if (isEndPanel(box.kind)) setNotice(next === project ? NO_ROOM_FOR_PANEL : null)
+              return next
+            })}
             {lengthField('Depth', box.depth, (v) => edit(setBoxSize, box.id, { depth: v }))}
             {lengthField('Height', box.height, (v) => edit(setBoxSize, box.id, { height: v }))}
             {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}

@@ -157,4 +157,17 @@ test('an End Panel goes past the open end of a Wall, and is refused where there 
     const rows = await (await request.get('/api/projects')).json()
     return rows.find((r: { project: { id: string } }) => r.project.id === projectId).project.existingPlan.cabinets.find((c: { id: string }) => c.id === 'one').position.x
   }).toBe(2308)
+
+  // with both sides covered, it can be made no wider
+  await press(page, 1700, 1800) // off the Cabinet just dragged, which is in front while it is selected
+  await press(page, 2506, 1428)
+  await expect(selected(page)).toHaveText('Base end panel')
+  await openSection(page, 'Size and position')
+  await field(page, 'Width').fill('3')
+  await field(page, 'Width').press('Enter')
+  await expect(notice).toBeVisible()
+  await field(page, 'Width').fill('1/2')
+  await field(page, 'Width').press('Enter')
+  await expect(notice).toHaveCount(0)
+  await expect.poll(async () => (await saved())[1][1] - (await saved())[1][0]).toBe(8)
 })

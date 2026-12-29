@@ -117,8 +117,8 @@ export const ExistingHelp = () => (
       A Countertop runs over a Base end panel as it does over a Base Cabinet.
     </p>
     <p>
-      <b>“No room for an End Panel here: move the Cabinets apart first.”</b> means it would overlap a Cabinet or an Appliance, such as where two of them touch, or run into another Wall at the end of its own. A new End Panel is not placed, and one you
-      dragged goes back to where it was. To put one between two that touch, drag one of them more than 3" away, drop the End Panel beside the other,
+      <b>“No room for an End Panel here: move the Cabinets apart first.”</b> means it would overlap a Cabinet or an Appliance, such as where two of them touch, or run into another Wall at the end of its own. A new End Panel is not placed, one you
+      dragged goes back to where it was, and one you made wider keeps its width. To put one between two that touch, drag one of them more than 3" away, drop the End Panel beside the other,
       then drag the first back until it touches the End Panel.
     </p>
     <p>
@@ -667,7 +667,7 @@ export const ElevationsHelp = () => (
     <ul>
       <li>Two rows of widths run from one end of the Wall to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
       <li>Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom. A row with nothing in it is left out.</li>
-      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings and Countertops.</li>
+      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings and Countertops, or an End Panel past the end of the Wall.</li>
       <li>
         Up the left side are heights off the floor, each written once: the top of a Countertop, the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods, the tops of Tall Cabinets, other Appliances, moldings, doors and windows, window sills, and the top of
         the Wall. End Panels count with the Cabinets they are for.

@@ -195,4 +195,36 @@ describe('An End Panel at the end of a run', () => {
     const corrected = editPlan(doc, 'existing', (p) => placeElement(p, 'new', 'base-cabinet', at(80, 20)))
     expect(ends(corrected.proposedPlan!, 'e')).toEqual([160, 160.75])
   })
+
+  it('keeps touching what it covers on the Proposed Plan when a Correction shortens the Wall', () => {
+    const existing = editPlan(createProject('p', 'k'), 'existing', () => run(room))
+    const placed = editPlan(existing, 'proposed', (p) => outside(161, 'base-end-panel', 20, p))
+    const both = editPlan(createProject('p', 'k'), 'existing', () => outside(161))
+    const widened = editPlan(both, 'proposed', (p) => setBoxSize(p, 'e', { width: 1.5 * INCH }))
+    for (const [doc, width] of [[placed, 0.75], [widened, 1.5]] as const)
+      for (const length of [150, 159.5]) {
+        const { proposedPlan } = editPlan(doc, 'existing', (p) => setWallLength(p, 'w', length * INCH))
+        expect([ends(proposedPlan!, 'z')[1], ends(proposedPlan!, 'e')]).toEqual([length, [length, length + width]])
+      }
+  })
+
+  it('is not left past the end by a shorter Wall when it covers nothing', () => {
+    const alone = outside(162, 'base-end-panel', 20, room)
+    expect(ends(setWallLength(alone, 'w', 159.5 * INCH), 'e')).toEqual([158.75, 159.5])
+    const orphan = deleteElement(outside(161), 'z')
+    expect(ends(setWallLength(orphan, 'w', 150 * INCH), 'e')).toEqual([150, 150.75])
+  })
+
+  it('can be as thin as 1/16"', () => {
+    const thin = setBoxSize(outside(161), 'e', { width: 1 })
+    expect(get(deleteElement(thin, 'z'), 'e').wall!.along).toBe(160 * INCH + 0.5)
+  })
+
+  it('can be made narrower even where a saved plan has it inside a Cabinet', () => {
+    const joint = placeElement(placeElement(room, 'a', 'base-cabinet', at(40, 20)), 'b', 'base-cabinet', at(64, 20))
+    const inside = outside(120, 'base-end-panel', 20, joint)
+    const saved = { ...inside, cabinets: inside.cabinets.map((c) => (c.id === 'e' ? { ...c, position: { ...c.position, x: 52 * INCH }, wall: { ...c.wall!, along: 52 * INCH } } : c)) }
+    expect(get(setBoxSize(saved, 'e', { width: 0.5 * INCH }), 'e').width).toBe(8)
+    expect(setBoxSize(saved, 'e', { width: 2 * INCH })).toBe(saved)
+  })
 })
