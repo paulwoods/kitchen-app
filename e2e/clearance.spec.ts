@@ -101,3 +101,32 @@ test('the mark prints with the Proposed Plan, and in the Project Packet', async 
   await expect(page.locator('#proposed').locator(marker(page))).toBeVisible()
   await expect(marker(page)).toHaveCount(1)
 })
+
+test('a work aisle too narrow is marked, said in the panel of both items, and can be accepted', async ({ page, request, projectId }) => {
+  const AISLE = 'Work aisle too narrow: Prep and Range are 38" apart between the counter edge of one and the front of the other. The guideline is 42" at least.'
+  // Clear of everything else: an Island whose back faces a range, 39 1/2" from it.
+  const ISLAND = { x: 0, y: -1000 }
+  const RANGE = { x: 0, y: ISLAND.y - (18 + 39.5 + 13) * 16 }
+  await editProject(request, projectId, (p) => {
+    p.proposedPlan.fixtures = []
+    p.proposedPlan.cabinets.push({ id: 'aisle-a', kind: 'island', name: 'Prep', position: ISLAND, angle: 0, width: 768, depth: 576, height: 552, elevation: 0 })
+    p.proposedPlan.appliances.push({ id: 'aisle-b', kind: 'range', position: RANGE, angle: 0, width: 480, depth: 416, height: 576, elevation: 0 })
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(page.getByRole('img', { name: AISLE })).toBeVisible()
+  const select = async (at: { x: number; y: number }) => {
+    const { x, y } = await planToClient(page, at.x, at.y)
+    await page.mouse.click(x, y)
+  }
+  for (const at of [ISLAND, RANGE]) {
+    await select(at)
+    await expect(panel(page)).toHaveText(AISLE)
+  }
+  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await expect(marker(page)).toHaveCount(0)
+  await select(ISLAND)
+  await expect(page.locator('aside').getByText('Accepted: work aisle too narrow, 38"', { exact: true })).toBeVisible()
+  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await expect(marker(page)).toHaveCount(1)
+  await expect(panel(page)).toHaveText(AISLE)
+})

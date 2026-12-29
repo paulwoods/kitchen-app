@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addPayment } from './domain/budget.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
@@ -90,6 +90,16 @@ describe('each line of Needs attention', () => {
     expect(said(far([60]))).toEqual([])
     expect(said(far([69]))).toEqual([{ serious: false, name: 'Dishwasher too far from sink', text: 'Dishwasher is 40 1/2" from Sink, the nearest. The guideline is 36" at most.', screen: 'proposed', search: '' }])
     expect(said(far([200, 69]))[0].text).toBe('Dishwasher is 40 1/2" from Sink 2, the nearest. The guideline is 36" at most.')
+  })
+
+  it('says how a work aisle too narrow was measured, naming a Cabinet by its name, code or kind', () => {
+    const facing = (kind: ElementKind, edit = (p: Plan) => p) => {
+      const doc = editPlan(decided, 'proposed', (p) => edit(setBoxSize(placeElement(placeElement(p, 'a', 'range', { x: 0, y: 400 * IN }), 'b', kind, { x: 0, y: 460 * IN }), 'b', { angle: 180 })))
+      return attentionLines(doc).filter((l) => l.screen === 'proposed').map((l) => `${l.name}: ${l.text}`)
+    }
+    expect(facing('tall-cabinet')).toEqual(['Work aisle too narrow: Range and Tall Cabinet are 35" apart between fronts. The guideline is 42" at least.'])
+    expect(facing('base-cabinet', (p) => setBoxCode(p, 'b', 'B24'))).toEqual(['Work aisle too narrow: Range and B24 are 33 1/2" apart between the counter edge of one and the front of the other. The guideline is 42" at least.'])
+    expect(facing('base-cabinet', (p) => setBoxName(placeElement(deleteElement(p, 'a'), 'a', 'island', { x: 0, y: 400 * IN }), 'b', 'Spices'))).toEqual(['Work aisle too narrow: Island and Spices are 27" apart between counter edges. The guideline is 42" at least.'])
   })
 
   it('names a Blocked Task and an undecided suggestion, after anything serious', () => {

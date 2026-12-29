@@ -494,14 +494,26 @@ export const ProposedHelp = () => (
       it belongs in is removed too: restore that Wall, and the door or window comes back with it.
     </p>
 
-    <h3 id="clearance">When things are too far apart</h3>
+    <h3 id="clearance">When things are too far apart, or too close</h3>
     <p>
       The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the items it is about, and its panel says what is wrong, such as <b>“Dishwasher
       too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
     </p>
     <ul>
       <li>Each dishwasher should be 36" or less from the sink nearest it. That is the shortest straight line between the two, and the mark is half way along it. With no sink on the plan there is nothing to check.</li>
-      <li>It is only a warning: nothing is refused. Move either item closer to the other and it goes.</li>
+      <li>
+        A work aisle, the floor between two runs that face each other, should be 42" wide or more. A warning such as <b>“Work aisle too narrow: Island and Base Cabinet are 38" apart between counter edges. The guideline is 42" at least.”</b> names the two items
+        closest together, so each aisle has one warning however many Cabinets are along it. The mark is in the aisle, where it is narrowest.
+      </li>
+      <li>
+        An aisle is narrower than the space between the Cabinets, because it is measured from the edges of the Countertops, and those reach past the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41".
+        Where you haven't drawn a Countertop yet, the Project's Overhang is used for a Base Cabinet, an Island and a dishwasher. A range, fridge or Tall Cabinet is measured from its own front.
+      </li>
+      <li>
+        Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor are checked, by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't. Things that touch, or have
+        a Wall between them, have no aisle.
+      </li>
+      <li>These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, or the two sides of an aisle further apart, and the warning goes.</li>
       <li>
         If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
         that to bring the warning back.

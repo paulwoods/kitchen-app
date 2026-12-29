@@ -1,12 +1,13 @@
 import { INCH } from './length.ts'
-import { boxCorner, clamp, clip, CORNERS, frame, proposedPlan, unframe, type Box, type Point, type ProjectDocument } from './project.ts'
+import { boxCorner, clamp, clip, CORNERS, EPS, frame, inside, projectOverhang, proposedPlan, topOfBox, UNDER_COUNTER, unframe, wallCorners, type Box, type BoxKind, type Pair, type Point, type ProjectDocument } from './project.ts'
 
 // Each rule's guideline, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
-export const GUIDELINES = { 'dishwasher-sink': 36 * INCH }
+export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH }
 
 // Two items of the Proposed Plan too close, too far apart or in each other's way: the `rule`, the items' `ids`, the
 // `measurement` to the nearest 1/16", and where its marker goes. `id`, its rule and items, tells it from every other.
-export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES; ids: [string, string]; measurement: number; at: Point }
+// `counters`, on a work aisle: how many of the two are measured from the edge of a counter, not from their front.
+export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES; ids: [string, string]; measurement: number; at: Point; counters?: number }
 
 // The shortest straight line between two boxes' footprints: its length, 0 if they overlap, and its middle. Where there
 // are many, as between parallel sides, it is the middle one.
@@ -41,8 +42,124 @@ function dishwasherWarnings(doc: ProjectDocument): ClearanceWarning[] {
   })
 }
 
+// What has a work aisle in front of it: what stands on the floor.
+const AT_AISLE: BoxKind[] = ['base-cabinet', 'tall-cabinet', 'island', 'range', 'fridge', 'dishwasher']
+const atAisle = (b: Box) => AT_AISLE.includes(b.kind) || (b.kind === 'wall-oven' && b.elevation === 0)
+
+// A box once for each side that counts as a front, turned so that side is its front: all four of an Island's.
+const fronts = (b: Box): Box[] =>
+  (b.kind === 'island' ? [0, 90, 180, 270] : [0]).map((turn) => ({ ...b, angle: b.angle + turn, ...(turn % 180 && { width: b.depth, depth: b.width }) }))
+
+// Whether b is turned this far from a, or as good as.
+const turnedBy = (a: Box, b: Box, turn: number) => Math.abs(((((b.angle - a.angle - turn + 180) % 360) + 360) % 360) - 180) <= 0.5 + 1e-6
+const parallel = (a: Box, b: Box) => turnedBy(a, b, 0) || turnedBy(a, b, 180)
+// Points as `b` has them: x along its width, y out towards its front.
+const seenFrom = (b: Box, pts: Point[]): Point[] => pts.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
+const outline = (b: Box) => CORNERS.map((c) => boxCorner(b, c))
+
+// The aisle between two fronts: where it is as `a` has it, `along` its width and `across` from one front to the other, and what to warn of.
+type Aisle = { a: Box; along: Pair; across: Pair; warning: ClearanceWarning }
+
+// The aisle between the fronts of `a` and `b` if they face each other and it is too narrow. It is only where their widths overlap and
+// nothing stands between, and is looked at in strips along it, in each of which both edges run straight.
+function narrowAisle(doc: ProjectDocument, a: Box, b: Box, standing: Box[]): Aisle | undefined {
+  if (!turnedBy(a, b, 180)) return undefined
+  const plan = proposedPlan(doc)
+  const overhang = projectOverhang(doc)
+  const near = a.depth / 2
+  const [p, q] = seenFrom(a, [boxCorner(b, [1, 1]), boxCorner(b, [-1, 1])])
+  const [middle] = seenFrom(a, [b.position])
+  const far = (x: number) => p.y + ((x - p.x) * (q.y - p.y)) / (q.x - p.x)
+  const [from, to] = [Math.max(-a.width / 2, p.x), Math.min(a.width / 2, q.x)]
+  if (to - from <= EPS || far((from + to) / 2) - near <= EPS) return undefined
+
+  // An item beside the aisle, round a corner, has a counter that reaches into it.
+  const reaching = (o: Box) => fronts(o).map((f) => CORNERS.map((c) => boxCorner(f, c, { end: 0, face: c[1] > 0 && !parallel(a, f) && UNDER_COUNTER.includes(o.kind) ? overhang : 0 })))
+  const inTheWay = [...plan.walls.map(wallCorners), ...standing.filter((o) => o.id !== a.id && o.id !== b.id).flatMap(reaching)].map((pts) => seenFrom(a, pts))
+  const topsOver = (o: Box) => plan.countertops.filter((t) => inside(t.points, o.position) && (UNDER_COUNTER.includes(o.kind) || topOfBox(o) <= t.height)).map((t) => seenFrom(a, t.points))
+  const [topsA, topsB] = [topsOver(a), topsOver(b)]
+
+  // How far out an item reaches at x, `way` being the way it faces: to where the Countertop over it first ends, or without one, its Overhang.
+  const edge = (o: Box, tops: Point[][], x: number, middle: number, front: number, way: 1 | -1) => {
+    const ends = tops.flatMap((pts) => {
+      const crossed = pts.flatMap((s, i) => {
+        const t = pts[(i + 1) % pts.length]
+        return s.x > x !== t.x > x ? [way * (s.y + ((x - s.x) * (t.y - s.y)) / (t.x - s.x) - middle)] : []
+      }).filter((d) => d > 0)
+      return crossed.length % 2 ? [Math.min(...crossed)] : [] // an even number: x is off its end
+    })
+    if (ends.length) return { y: middle + way * Math.max(...ends), counter: 1 }
+    return !tops.length && UNDER_COUNTER.includes(o.kind) ? { y: front + way * overhang, counter: 1 } : { y: front, counter: 0 }
+  }
+  const measured = (x: number) => {
+    const [ea, eb] = [edge(a, topsA, x, 0, near, 1), edge(b, topsB, x, middle.y, far(x), -1)]
+    // A counter that reaches the other item leaves no aisle.
+    return { x, gap: Math.max(0, eb.y - ea.y), y: (ea.y + eb.y) / 2, counters: ea.counter + eb.counter, joined: ea.y >= far(x) - EPS || eb.y <= near + EPS }
+  }
+
+  const bends = [from, to, ...[...inTheWay, ...topsA, ...topsB].flat().map((s) => s.x).filter((x) => x > from && x < to)].sort((x, y) => x - y)
+  const strips = bends.slice(1).flatMap((x1, i) => {
+    const x0 = bends[i]
+    if (x1 - x0 <= EPS || inTheWay.some((pts) => clip(pts, [x0 + EPS / 2, x1 - EPS / 2], [near + EPS, far((x0 + x1) / 2) - EPS]).length)) return []
+    const ends = [measured(x0 + 0.01), measured(x1 - 0.01)]
+    return ends.some((e) => e.joined) ? [] : [ends]
+  })
+  if (!strips.length) return undefined
+  const least = strips.flat().reduce((m, e) => (e.gap < m.gap ? e : m))
+  const measurement = Math.round(least.gap)
+  if (measurement >= GUIDELINES['work-aisle']) return undefined
+
+  // Its narrowest part, the longest if there are several.
+  const narrowest: Pair[] = []
+  for (const strip of strips) {
+    const xs = strip.filter((e) => e.gap <= least.gap + 0.5).map((e) => e.x)
+    if (!xs.length) continue
+    const last = narrowest.at(-1)
+    if (last && xs[0] - last[1] <= EPS) last[1] = xs.at(-1)!
+    else narrowest.push([xs[0], xs.at(-1)!])
+  }
+  const [x0, x1] = narrowest.reduce((m, r) => (r[1] - r[0] > m[1] - m[0] ? r : m))
+  const at = unframe(a.position, a.angle, (x0 + x1) / 2, measured((x0 + x1) / 2).y)
+  return {
+    a, along: [strips[0][0].x, strips.at(-1)![1].x], across: [near, far((from + to) / 2)],
+    warning: { id: `work-aisle:${a.id},${b.id}`, rule: 'work-aisle', ids: [a.id, b.id], measurement, at: { x: Math.round(at.x) || 0, y: Math.round(at.y) || 0 }, counters: least.counters },
+  }
+}
+
+// Whether two are parts of one aisle: in line with each other, with nothing right across it between them.
+function sameAisle(p: Aisle, q: Aisle, obstacles: Point[][]): boolean {
+  if (!parallel(p.a, q.a)) return false
+  const corners = seenFrom(p.a, q.along.flatMap((x) => q.across.map((y) => unframe(q.a.position, q.a.angle, x, y))))
+  const [xs, ys] = [corners.map((c) => c.x), corners.map((c) => c.y)]
+  const across: Pair = [Math.max(p.across[0], Math.min(...ys)), Math.min(p.across[1], Math.max(...ys))]
+  if (across[1] - across[0] <= EPS) return false
+  const gap: Pair = [Math.min(p.along[1], Math.max(...xs)), Math.max(p.along[0], Math.min(...xs))]
+  return gap[1] - gap[0] <= EPS || !obstacles.some((pts) => {
+    const inIt = clip(seenFrom(p.a, pts), gap, across).map((c) => c.y)
+    return inIt.length > 0 && Math.max(...inIt) - Math.min(...inIt) >= across[1] - across[0] - EPS
+  })
+}
+
+// The narrowest pair of each work aisle that is too narrow; of those equally narrow, the first by id, so it is always the same one.
+function aisleWarnings(doc: ProjectDocument): ClearanceWarning[] {
+  const plan = proposedPlan(doc)
+  const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1)
+  const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle).sort(byId)
+  const left = standing
+    .flatMap((a, i) => standing.slice(i + 1).flatMap((b) => fronts(a).flatMap((fa) => fronts(b).flatMap((fb) => narrowAisle(doc, fa, fb, standing) ?? []))))
+    .sort((p, q) => p.warning.measurement - q.warning.measurement || byId(p.warning, q.warning))
+  const obstacles = [...plan.walls.map(wallCorners), ...standing.map(outline)]
+  const warnings: ClearanceWarning[] = []
+  while (left.length) {
+    const aisle = [left.shift()!]
+    warnings.push(aisle[0].warning)
+    for (const p of aisle) for (const q of left.filter((q) => sameAisle(p, q, obstacles))) aisle.push(...left.splice(left.indexOf(q), 1)) // grows as it goes
+  }
+  return warnings
+}
+
 // Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
-const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => dishwasherWarnings(doc)
+const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc)]
 // One is accepted at its measurement: at any other it is a warning again.
 const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => doc.acceptedClearances?.[w.id] === w.measurement
 

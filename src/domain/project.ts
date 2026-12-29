@@ -1159,7 +1159,7 @@ export function cabinetsUnder(plan: Plan, countertopId: string): Cabinet[] {
 export const COUNTER_HEIGHT = 36 * INCH
 
 // What a Countertop's corners snap to: what it can lie on.
-const UNDER_COUNTER: BoxKind[] = [...CARRIES_COUNTERTOP, 'dishwasher']
+export const UNDER_COUNTER: BoxKind[] = [...CARRIES_COUNTERTOP, 'dishwasher']
 const underCounter = (plan: Plan): Box[] => [...plan.cabinets, ...plan.appliances].filter((b) => UNDER_COUNTER.includes(b.kind))
 
 const wholePoint = (p: Point): Point => ({ x: Math.round(p.x) || 0, y: Math.round(p.y) || 0 })
@@ -1176,12 +1176,12 @@ export function setOverhang(doc: ProjectDocument, overhang: number): ProjectDocu
 // What stands at counter height, so an Overhang can run into it; everything else hangs above the counter or sits in it.
 const AT_COUNTER: BoxKind[] = [...UNDER_COUNTER, 'tall-cabinet', 'tall-end-panel', 'refrigerator-end-panel', 'range', 'fridge', 'wall-oven']
 
-type Pair = [number, number]
+export type Pair = [number, number]
 // The four corners of a box, as signs: -1 or 1 along its width, then -1 (back) or 1 (front) across its depth.
 export const CORNERS: Pair[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
 export const boxCorner = (b: Pick<Box, 'position' | 'angle' | 'width' | 'depth'>, [i, j]: Pair, past = { end: 0, face: 0 }) =>
   unframe(b.position, b.angle, i * (b.width / 2 + past.end), j * (b.depth / 2 + past.face))
-const wallCorners = (w: Wall) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? 0 : w.length, (j * w.thickness) / 2))
+export const wallCorners = (w: Wall) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? 0 : w.length, (j * w.thickness) / 2))
 
 // The part of a convex outline within x `x0`..`x1` and y `y0`..`y1`; empty if none is.
 export function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
@@ -1198,7 +1198,7 @@ export function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
   )
 }
 
-const EPS = 2 // what only touches, to within rounding, is not run into
+export const EPS = 2 // what only touches, to within rounding, is not run into
 // The distances out from an edge at which something is in its Overhang; none when there is no Overhang.
 const inOverhang = (overhang: number): Pair => {
   const touching = overhang ? Math.min(EPS, overhang / 2) : EPS

@@ -92,7 +92,7 @@ it('explains every Door Type and its buttons', () => {
 })
 
 it('explains Clearance Warnings, on the Proposed Plan and the Overview', () => {
-  for (const words of ['exclamation mark in a triangle', 'Dishwasher too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.', 'only a warning', 'press Accept', 'Accepted: dishwasher too far from sink, 40"', 'press Undo']) expect(text('proposed').replace(/\s+/g, ' ')).toContain(words)
+  for (const words of ['exclamation mark in a triangle', 'Dishwasher too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.', 'Work aisle too narrow: Island and Base Cabinet are 38" apart between counter edges. The guideline is 42" at least.', 'narrower than the space between the Cabinets', 'only warnings', 'press Accept', 'Accepted: dishwasher too far from sink, 40"', 'press Undo']) expect(text('proposed').replace(/\s+/g, ' ')).toContain(words)
   expect(text('overview')).toContain('Clearance Warning')
 })
 

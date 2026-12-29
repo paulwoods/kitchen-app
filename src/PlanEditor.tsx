@@ -4,7 +4,7 @@ import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
-import { acceptedNote, clearanceNote, servedName } from './wording.ts'
+import { acceptedNote, boxKindLabel, clearanceNote, servedName } from './wording.ts'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
@@ -131,7 +131,7 @@ const isMoldingTool = (m: string): m is MoldingKind => m in BOXES && isMolding(m
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
 
 // A kind in full where it stands alone: "Wall Cabinet", not "Wall".
-const fullKindLabel = (k: ElementKind) => `${kindLabel(k)}${k in BOXES && BOXES[k as Box['kind']].group === 'cabinets' && k !== 'island' && isCasework(k as Cabinet['kind']) ? ' Cabinet' : ''}`
+const fullKindLabel = (k: ElementKind) => (k in BOXES ? boxKindLabel(k as Box['kind']) : kindLabel(k))
 
 // What a row of the Stacked here list says, such as `Wall Cabinet · 30" wide · 54" up · W3030`; a molding has its total length.
 function stackedRow(plan: Plan, e: Box | Countertop) {
