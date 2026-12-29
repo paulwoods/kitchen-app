@@ -5,8 +5,8 @@ import type { ProjectDocument } from './project.ts'
 import { deliveryWarnings } from './purchases.ts'
 import { INSPECTIONS, inspectionTaskId, phaseOrderWarnings, tasks } from './tasks.ts'
 
-// One thing wrong with a Project: what it is `on`, by id (a Purchase or Permit suggestion by its Change's, items on the Proposed Plan by their Clearance Warning's), and why.
-// `affected`: done, accepted or ordered for a Change that has since changed or gone. An Inspection is a Task.
+// One thing wrong with a Project: what it is `on`, by id (a Permit suggestion by its Change's, items on the Proposed Plan by their Clearance Warning's), and why.
+// `affected`: done, accepted or ordered for a Change that has since changed or gone, or for a Selection since deleted. An Inspection is a Task.
 export type Problem = { serious: boolean; on: 'task' | 'quote' | 'purchase' | 'suggestion' | 'plan'; id: string; why: 'affected' | 'failed' | 'early' | 'orphaned' | 'blocked' | 'undecided' | 'clearance' }
 
 // Everything that needs the Owner-Builder's attention, the serious first. Derived, never stored.

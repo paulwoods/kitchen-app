@@ -199,15 +199,15 @@ A Subcontractor's priced offer to do a specific set of Tasks. The Owner-Builder 
 _Avoid_: Bid, estimate, proposal
 
 **Purchase**:
-A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
+A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. Each comes from a Change that adds or replaces something, or from a Selection tied to no Change, such as one for paint. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
 _Avoid_: Order, material, line item
 
 **Selection**:
-One decision about what to buy, such as "Faucet" or "Cabinet hardware", with the options the Owner-Builder is comparing and at most one of them chosen. It is for exactly one Purchase, and a Purchase has at most one: the Purchase of an added or replaced Plan Element, or else one of its own, for a finish that is on no plan, such as paint. Cabinets are compared by Cabinet Line instead. Choosing an option prices the Purchase and never touches a plan. A Selection whose Change is gone is kept, and marked as no longer on the plan, until the Owner-Builder deletes it.
+One decision about what to buy, such as "Faucet" or "Cabinet hardware", with the options the Owner-Builder is comparing and at most one of them chosen. It is for exactly one Purchase, and a Purchase has at most one: the Purchase of an added or replaced Plan Element, or else one of its own, for a finish that is on no plan, such as paint. Cabinets are compared by Cabinet Line instead. Choosing an option prices the Purchase and never touches a plan. A Selection whose Change is gone is kept, and marked as no longer on the plan, until the Owner-Builder deletes it. One with a Purchase of its own takes that Purchase with it when deleted, unless it is ordered or delivered.
 _Avoid_: Choice, pick, finish (what a Cabinet looks like, or a Phase)
 
 **Decide-by date**:
-The last day to choose an option of an open Selection and still have any of them arrive in time: the day it is needed less the longest Lead Time among its options. It is needed when the first Task that installs it is planned to start, or on the date the Owner-Builder gives instead. Without a day needed or a Lead Time there is none.
+The last day to choose an option of an open Selection and still have any of them arrive in time: the day it is needed less the longest Lead Time among its options. It is needed when the first Task that installs it is planned to start, or on the date the Owner-Builder gives instead, which is the only one a Selection tied to no Change can have. Without a day needed or a Lead Time there is none.
 _Avoid_: Deadline, due date, order-by date
 
 **Lead Time**:
@@ -225,7 +225,7 @@ A photo or PDF the Owner-Builder keeps with a Task, Permit, Inspection, Quote, P
 _Avoid_: Document, file, upload
 
 **Needs attention**:
-Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning that is not accepted. It is worked out from the Project, never entered.
+Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, an ordered Purchase whose Selection was deleted, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning that is not accepted. It is worked out from the Project, never entered.
 _Avoid_: Issue, alert, error
 
 ## Money
@@ -239,7 +239,7 @@ Two Projects' Budgets set side by side, with what each Plan Element's Changes co
 _Avoid_: Version, diff
 
 **Allowance**:
-A rough placeholder cost the Owner-Builder sets for a Change, or for a Selection that has a Purchase of its own, before any Quote or Purchase price exists. It is superseded once a real price arrives, or once the Change has a quantity cost, and counts again if that goes away.
+A rough placeholder cost the Owner-Builder sets for a Change, or for a Selection that has a Purchase of its own, before any Quote or Purchase price exists. It is superseded once a real price arrives, an accepted Quote covers the Selection's Purchase, or the Change has a quantity cost, and counts again if that goes away.
 _Avoid_: Placeholder, guess
 
 **Unit Price**:

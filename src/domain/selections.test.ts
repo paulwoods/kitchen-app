@@ -23,7 +23,7 @@ open = editOption(addOption(open, 's', 'arbor', 'Arbor'), 's', 'arbor', { maker:
 open = editOption(addOption(open, 's', 'simplice', 'Simplice'), 's', 'simplice', { leadTime: 14 })
 const chosen = chooseOption(open, 's', 'trinsic')
 const selection = (doc: typeof start) => selections(doc)[0]
-const faucet = (doc: typeof start) => purchases(doc).find((p) => p.changeId === FAUCET)
+const faucet = (doc: typeof start) => purchases(doc).find((p) => p.id === FAUCET)
 const expected = (doc: typeof start) => budget(doc).total.expected
 
 describe('what can have a Selection', () => {
@@ -59,7 +59,7 @@ describe('what can have a Selection', () => {
     const replaced = (doc: typeof start, id: string) => editPlan(doc, 'proposed', (p) => replaceElement(p, 'f1', id))
     const doc = chooseOption(addOption(addSelection(replaced(kitchen, 'f2'), 's', 'replace:f1'), 's', 'o', 'RF28'), 's', 'o')
     const again = replaced({ ...doc, proposedPlan: kitchen.proposedPlan }, 'f3')
-    expect(purchases(again)).toMatchObject([{ changeId: 'replace:f1', item: 'RF28' }])
+    expect(purchases(again)).toMatchObject([{ id: 'replace:f1', item: 'RF28' }])
   })
 
   it('is never a Remove, or a Change that is not there', () => {
@@ -93,7 +93,7 @@ describe('the options of a Selection', () => {
 
 describe('the Purchase of a Selection', () => {
   it('takes what the chosen option says, and so does the Budget, following another choice', () => {
-    expect(faucet(open)).toEqual({ changeId: FAUCET, name: 'Faucet', status: 'needed' })
+    expect(faucet(open)).toEqual({ id: FAUCET, name: 'Faucet', status: 'needed' })
     expect(faucet(chosen)).toMatchObject({ item: 'Trinsic', supplier: 'Delta', price: 32000, link: 'https://delta.example/trinsic', leadTime: 5 })
     expect(expected(chosen)).toBe(32000)
     const other = chooseOption(chosen, 's', 'arbor')

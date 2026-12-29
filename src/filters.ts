@@ -48,9 +48,9 @@ function purchaseRows(doc: ProjectDocument): Row[] {
   return purchases(doc).map((p) => {
     const quote = quotes(doc).find((q) => q.id === p.quoteId)
     return {
-      id: p.changeId,
-      words: [p.name, p.item, p.supplier, titled(p.status), quote && coveringQuote(doc, quote), affected.has(p.changeId) ? affectedPurchase(p) : undefined],
-      is: { status: [p.status], attention: flagged(p.changeId) },
+      id: p.id,
+      words: [p.name, p.item, p.supplier, titled(p.status), quote && coveringQuote(doc, quote), affected.has(p.id) ? affectedPurchase(p) : undefined],
+      is: { status: [p.status], attention: flagged(p.id) },
     }
   })
 }

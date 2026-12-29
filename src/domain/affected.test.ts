@@ -34,7 +34,7 @@ describe('flags when a mid-Project edit affects work', () => {
   it('work whose Change disappeared is flagged, and the ordered Purchase stays listed', () => {
     const undone = editPlan(started, 'proposed', (d) => deleteElement(moveElement(d, 'dw', { x: -30 * IN, y: 0 }), 'c1'))
     expect(flags(undone)).toEqual({ tasks: [ROUGH_IN], quotes: ['q1'], purchases: ['add:c1'] })
-    expect(purchases(undone)).toEqual([expect.objectContaining({ changeId: 'add:c1', item: 'B30', status: 'ordered', orphaned: true })])
+    expect(purchases(undone)).toEqual([expect.objectContaining({ id: 'add:c1', item: 'B30', status: 'ordered', orphaned: true })])
   })
 
   it('a Task not done, a Purchase not yet ordered and an unaccepted Quote are not flagged', () => {
@@ -46,7 +46,7 @@ describe('flags when a mid-Project edit affects work', () => {
 
   it('a new Change from the edit generates Tasks and Purchases as usual, and the flagged work is left as it was', () => {
     const doc = editPlan(started, 'proposed', (d) => placeElement(moveElement(d, 'dw', { x: 30 * IN, y: 0 }), 'f1', 'fridge', { x: 130 * IN, y: 60 * IN }))
-    expect(purchases(doc).map((p) => p.changeId)).toEqual(['add:c1', 'add:f1'])
+    expect(purchases(doc).map((p) => p.id)).toEqual(['add:c1', 'add:f1'])
     expect(tasks(doc).find((t) => t.id === 'add:f1/Install Fridge')).toBeDefined()
     expect(tasks(doc).find((t) => t.id === ROUGH_IN)?.status).toBe('done')
     expect(doc.quotes).toEqual(started.quotes)

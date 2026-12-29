@@ -96,7 +96,7 @@ describe('End Panels', () => {
     const names = ['Base end panel', 'Wall end panel', 'Tall end panel', 'Refrigerator end panel']
     expect(cabinetRows(doc).map((r) => [r.name, r.finishedSides])).toEqual(names.map((n) => [n, undefined]))
     const ofPanels = (id: string) => PANELS.some((k) => id === `add:${k}`)
-    expect(purchases(doc).filter((p) => ofPanels(p.changeId)).map((p) => p.name)).toEqual(names)
+    expect(purchases(doc).filter((p) => ofPanels(p.id)).map((p) => p.name)).toEqual(names)
     expect(tasks(doc).filter((t) => ofPanels(t.changeId ?? '')).map((t) => [t.name, t.trade])).toEqual(names.map((n) => [`Install ${n}`, 'cabinet installer']))
     for (const c of doc.proposedPlan!.cabinets) expect(cabinetCodeHint({ ...c, width: INCH })).toBeUndefined()
 

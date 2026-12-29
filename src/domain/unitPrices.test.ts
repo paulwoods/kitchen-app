@@ -17,7 +17,7 @@ const empty = createProject('p', 'k')
 const proposed = (edit: (p: Plan) => Plan, doc = empty) => editPlan(doc, 'proposed', edit)
 const quartz = setUnitPrice(proposed((p) => counter(p, 't1')), 'countertop', 'Quartz', 6500)
 const T1 = 'add:t1'
-const quantity = (doc: ProjectDocument, id: string) => purchases(doc).find((p) => p.changeId === id)?.quantity
+const quantity = (doc: ProjectDocument, id: string) => purchases(doc).find((p) => p.id === id)?.quantity
 const line = (expected: number, committed = 0): CostLine => ({ expected, committed, actual: 0, owed: committed })
 const costOf = (doc: ProjectDocument, id = T1) => budget(doc).byChange.get(id)
 
@@ -46,7 +46,7 @@ describe('the quantity cost of a Purchase', () => {
 
   it('is its area times the Unit Price of its material, to the cent, and is not a price', () => {
     expect(quantity(quartz, T1)).toEqual({ squareFeet: 42.5, unitPrice: 6500, cost: 276250 })
-    expect(purchases(quartz).find((p) => p.changeId === T1)).not.toHaveProperty('price')
+    expect(purchases(quartz).find((p) => p.id === T1)).not.toHaveProperty('price')
     expect(quantity(setUnitPrice(quartz, 'countertop', 'Quartz', 333), T1)?.cost).toBe(14153) // 14152.5
   })
 
@@ -77,7 +77,7 @@ describe('the quantity cost of a Purchase', () => {
       expect(budget(doc).total).toEqual(line(0))
     }
     const gone = proposed((p) => deleteElement(p, 't1'), editPurchase(quartz, T1, { status: 'ordered' }))
-    expect(purchases(gone).find((p) => p.changeId === T1)).toMatchObject({ orphaned: true })
+    expect(purchases(gone).find((p) => p.id === T1)).toMatchObject({ orphaned: true })
     expect(quantity(gone, T1)).toBeUndefined()
   })
 })

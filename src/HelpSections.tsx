@@ -203,7 +203,7 @@ function OverviewHelp() {
         the whole list. When there is nothing to put right, it says “Nothing needs attention.”
       </p>
       <ul>
-        <li><b>Red</b> lines come first and are serious: a Task done or a Purchase ordered for a Change you have since edited or undone, an accepted Quote that covers such a Task, or a failed Inspection.</li>
+        <li><b>Red</b> lines come first and are serious: a Task done or a Purchase ordered for a Change you have since edited or undone, a Purchase ordered for a <a href="#off-plan">Selection</a> you have since deleted, an accepted Quote that covers such a Task, or a failed Inspection.</li>
         <li><b>Amber</b> lines come after: a Task that starts too early, is Blocked or has lost its Change, a Permit suggestion you haven't decided on, or a <a href="#clearance">Clearance Warning</a> on the Proposed Plan that you haven't accepted.</li>
       </ul>
       <p>A line goes once you put right what it points out. For a Task, see <a href="#warnings">what the warnings mean</a> and <a href="#orphaned">when its Change is gone</a>; one that is Blocked needs only another status.</p>

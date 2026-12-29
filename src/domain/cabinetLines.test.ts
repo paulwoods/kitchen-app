@@ -151,7 +151,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
   d = setLinePrice(setSku(d, 'co', 'add:u1', 'CO-W'), 'co', 'add:u1', { list: 50000 })
   d = chooseCabinetLine(d, 'hh')
   const bought = (x: typeof doc, id = 'add:u1') => {
-    const { item, supplier, price } = purchases(x).find((p) => p.changeId === id)!
+    const { item, supplier, price } = purchases(x).find((p) => p.id === id)!
     return [item, supplier, price]
   }
   const HH = ['HH-W', 'RTA, Haven Harbor', 23654]
@@ -201,7 +201,7 @@ describe('Purchases with a chosen Cabinet Line', () => {
   describe('and its link', () => {
     const PAGE = 'https://rta.example/hh-w'
     const linked = setSkuLink(d, 'hh', 'add:u1', PAGE)
-    const link = (x: typeof doc) => purchases(x).find((p) => p.changeId === 'add:u1')?.link
+    const link = (x: typeof doc) => purchases(x).find((p) => p.id === 'add:u1')?.link
 
     it('follow the chosen Cabinet Line until ordered', () => {
       expect(link(d)).toBeUndefined()

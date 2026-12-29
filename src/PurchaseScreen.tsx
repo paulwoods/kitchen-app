@@ -11,9 +11,9 @@ import { useFilters } from './useFilters.tsx'
 import { cents, dollarsTyped, Options, titled, useScreen, WebLink, whole, type ScreenProps } from './useScreen.tsx'
 import { NO_MATERIAL, affectedPurchase, area, coveringQuote, quantityText } from './wording.ts'
 
-// The Purchases the Changes call for, each tracked from needed through ordered to delivered (or returned): what it
+// The Purchases the Changes and Selections call for, each tracked from needed through ordered to delivered (or returned): what it
 // is, where from, its price, when ordered, its Lead Time and when it is expected and arrived. Leaving Expected empty
-// works it out from the order date and Lead Time. One ordered for a Change since altered or gone is flagged, and
+// works it out from the order date and Lead Time. One ordered for a Change or Selection since altered or gone is flagged, and
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
 // Cabinet Line says of a Cabinet, or the chosen option of its Selection of anything else, shows as a placeholder, which
 // typing replaces; its Item has the link beside it.
@@ -22,8 +22,8 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const { bar, shows } = useFilters('purchases', shown, run)
   const all = purchases(shown)
-  const listed = all.filter((p) => shows(p.changeId))
-  const set = (changeId: string, details: PurchaseDetails) => run((d) => editPurchase(d, changeId, details))
+  const listed = all.filter((p) => shows(p.id))
+  const set = (id: string, details: PurchaseDetails) => run((d) => editPurchase(d, id, details))
   const affected = affectedPurchases(shown)
   const chosen = chosenLine(shown)
   const typed = (id: string) => shown.purchaseDetails?.[id]
@@ -39,7 +39,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
       {header}
       <main className="tasks">
         {bar}
-        {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase.</p>}
+        {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase, and so does a Selection for something on no plan.</p>}
         {chosen && <p className="hint">A Cabinet's values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {selections(shown).some(chosenOption) && <p className="hint">For anything but a Cabinet, the Item, Supplier, Price and Lead Time in grey come from the option you chose on Selections. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {listed.length > 0 && (
@@ -52,8 +52,8 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
               </thead>
               <tbody>
                 {listed.map((p) => (
-                  <tr key={p.changeId} className={affected.has(p.changeId) ? 'affected' : undefined}>
-                    <th scope="row"><div className="named"><b>{p.name}</b><AttachmentsButton projectId={project.id} record={`purchase:${p.changeId}`} name={p.name} /></div>{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                  <tr key={p.id} className={affected.has(p.id) ? 'affected' : undefined}>
+                    <th scope="row"><div className="named"><b>{p.name}</b><AttachmentsButton projectId={project.id} record={`purchase:${p.id}`} name={p.name} /></div>{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                     <td
                       data-label="Item (model/SKU)"
                       onBlur={(e) => {
@@ -65,31 +65,31 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
                     >
                       {/* Pressing Open leaves an Item being typed as it is, so the link is still there to be clicked. */}
                       <div className="item" onMouseDown={(e) => e.target instanceof HTMLAnchorElement && e.preventDefault()}>
-                        <QuietInput label={`Item for ${p.name}`} value={typed(p.changeId)?.item} placeholder={p.item} onCommit={(item) => set(p.changeId, { item })} />
+                        <QuietInput label={`Item for ${p.name}`} value={typed(p.id)?.item} placeholder={p.item} onCommit={(item) => set(p.id, { item })} />
                         {p.link && <WebLink href={p.link} label={`Open the page for ${p.name}`}>Open</WebLink>}
                       </div>
                     </td>
-                    <td data-label="Supplier"><QuietInput label={`Supplier for ${p.name}`} value={typed(p.changeId)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.changeId, { supplier })} /></td>
+                    <td data-label="Supplier"><QuietInput label={`Supplier for ${p.name}`} value={typed(p.id)?.supplier} placeholder={p.supplier} onCommit={(supplier) => set(p.id, { supplier })} /></td>
                     <td data-label="Price ($)" className="money">
-                      <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.changeId)?.price)} placeholder={dollarsTyped(p.price ?? p.quantity?.cost)} onCommit={(v) => set(p.changeId, { price: cents(v) })} />
+                      <QuietInput label={`Price of ${p.name}`} type="number" min="0" step="0.01" value={dollarsTyped(typed(p.id)?.price)} placeholder={dollarsTyped(p.price ?? p.quantity?.cost)} onCommit={(v) => set(p.id, { price: cents(v) })} />
                       {p.quantity && <small>{quantityText(p.quantity)}</small>}
                     </td>
                     <td data-label="Status">
-                      <select className={`badge ${p.status}`} aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.changeId, { status: e.target.value as PurchaseStatus })}>
+                      <select className={`badge ${p.status}`} aria-label={`Status of ${p.name}`} value={p.status} onChange={(e) => set(p.id, { status: e.target.value as PurchaseStatus })}>
                         <Options of={PURCHASE_STATUSES} />
                       </select>
                     </td>
-                    <td data-label="Ordered"><DateInput label={`Order date of ${p.name}`} value={p.ordered} onCommit={(ordered) => set(p.changeId, { ordered })} /></td>
+                    <td data-label="Ordered"><DateInput label={`Order date of ${p.name}`} value={p.ordered} onCommit={(ordered) => set(p.id, { ordered })} /></td>
                     <td data-label="Lead Time (days)">
-                      <QuietInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={typed(p.changeId)?.leadTime?.toString()} placeholder={p.leadTime?.toString()} onCommit={(v) => set(p.changeId, { leadTime: whole(v) })} />
+                      <QuietInput label={`Lead Time of ${p.name}`} type="number" min="0" step="1" value={typed(p.id)?.leadTime?.toString()} placeholder={p.leadTime?.toString()} onCommit={(v) => set(p.id, { leadTime: whole(v) })} />
                     </td>
                     <td data-label="Expected">
-                      <DateInput label={`Expected delivery of ${p.name}`} value={p.expected} onCommit={(expected) => set(p.changeId, { expected })} />
+                      <DateInput label={`Expected delivery of ${p.name}`} value={p.expected} onCommit={(expected) => set(p.id, { expected })} />
                       {!p.expected && expectedDelivery(p) && <small> due {expectedDelivery(p)}</small>}
                     </td>
-                    <td data-label="Delivered"><DateInput label={`Delivery of ${p.name}`} value={p.delivered} onCommit={(delivered) => set(p.changeId, { delivered })} /></td>
+                    <td data-label="Delivered"><DateInput label={`Delivery of ${p.name}`} value={p.delivered} onCommit={(delivered) => set(p.id, { delivered })} /></td>
                     <td data-label="Covered by Quote">
-                      <select aria-label={`Quote covering ${p.name}`} value={p.quoteId ?? ''} onChange={(e) => set(p.changeId, { quoteId: e.target.value || undefined })}>
+                      <select aria-label={`Quote covering ${p.name}`} value={p.quoteId ?? ''} onChange={(e) => set(p.id, { quoteId: e.target.value || undefined })}>
                         <option value="">None</option>
                         {quotes(shown).map((q) => (
                           <option key={q.id} value={q.id}>

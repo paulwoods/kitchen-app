@@ -36,9 +36,9 @@ export function affectedQuotes(doc: ProjectDocument): Set<string> {
   return new Set(quotes(doc).filter((q) => q.accepted && q.taskIds.some((id) => affected.has(id))).map((q) => q.id))
 }
 
-// The Purchases at or past ordered, by Change id, whose Change has disappeared or been altered since: to cancel or
-// return.
+// The Purchases at or past ordered, by id, whose Change has disappeared or been altered since, or whose Selection was deleted: to
+// cancel or return.
 export function affectedPurchases(doc: ProjectDocument): Set<string> {
   const now = changeSnapshots(doc)
-  return new Set(purchases(doc).filter((p) => isOrdered(p) && (p.orphaned || (p.orderedFor && altered(p.orderedFor, now.get(p.changeId))))).map((p) => p.changeId))
+  return new Set(purchases(doc).filter((p) => isOrdered(p) && (p.orphaned || (p.orderedFor && altered(p.orderedFor, now.get(p.id))))).map((p) => p.id))
 }

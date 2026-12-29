@@ -9,7 +9,7 @@ import { permitSuggestions, permits } from './domain/permits.ts'
 import { formatLength } from './domain/length.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
-import { chosenOption, decideBy, selectionChange, selectionName, selectionStatus, selections } from './domain/selections.ts'
+import { chosenOption, decideBy, isOffPlan, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
@@ -157,7 +157,7 @@ export function SelectionList({ project }: { project: ProjectDocument }) {
         <article key={s.id} className="permit">
           <h3>{selectionName(project, s)}</h3>
           <Notes notes={selectionNotes(project, s)} />
-          <p><Badge status={selectionStatus(s)} />{selectionChange(project, s) && <> Needed by: {decideBy(project, s).needed ?? 'no date'}. Decide by: {decideByText(project, s)}.</>}</p>
+          <p><Badge status={selectionStatus(s)} />{s.allowance !== undefined && <> Allowance: {$(s.allowance)}.</>}{!isOffPlan(project, s) && <> Needed by: {decideBy(project, s).needed ?? 'no date'}. Decide by: {decideByText(project, s)}.</>}</p>
           {!s.options.length ? <p>No options yet.</p> : (
             <Table columns={['Option', 'Maker', 'Price', 'Lead Time (days)', 'Notes']} money={['Price']}>
               <tbody>
@@ -192,8 +192,8 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
               const due = expectedDelivery(p)
               const quote = quotes(project).find((q) => q.id === p.quoteId)
               return (
-                <tr key={p.changeId}>
-                  <th scope="row">{p.name}{affected.has(p.changeId) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                <tr key={p.id}>
+                  <th scope="row">{p.name}{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                   <td>{p.link ? <WebLink href={p.link}>{p.item}</WebLink> : p.item}</td><td>{p.supplier}</td><td className="money">{p.quantity ? <small>{quantitySum(p.quantity)}</small> : $(p.price)}</td><td><Badge status={p.status} /></td>
                   <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
                   <td>{quote && coveringQuote(project, quote)}</td>

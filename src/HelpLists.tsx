@@ -197,7 +197,7 @@ export const SelectionsHelp = () => (
     </p>
     <h3>Add a Selection and its options</h3>
     <ol>
-      <li>At the foot of the page, choose what it is for from the list: a Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" />. Each can have one Selection. Compare Cabinets on <To screen="cabinets" /> instead.</li>
+      <li>At the foot of the page, choose what it is for from the list: a Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" />. Each can have one Selection. Compare Cabinets on <To screen="cabinets" /> instead. For something you don't draw, see <a href="#off-plan">below</a>.</li>
       <li>Press <b>Add Selection</b>.</li>
       <li>Type an option's name, such as a model, in the box under it and press <b>Add option</b>. Do the same for each of the others.</li>
       <li>Fill in what you know of each: its <b>Maker</b>, <b>Link</b>, <b>Price ($)</b>, <b>Lead Time (days)</b> and <b>Notes</b>. The price is for all of it, so for Flooring type the whole floor's.</li>
@@ -205,6 +205,15 @@ export const SelectionsHelp = () => (
     <p>
       A Link must be a web address. Once there is one, <b>Open</b> shows the page in a new tab, and <b>Edit</b> changes the address. If it can't be used, a message says “Type an http or https address.” When you print this page, the links are left out; in the <To screen="packet" /> the option's name is the link.
     </p>
+    <h3 id="off-plan">Add one for paint, hardware or lighting</h3>
+    <p>
+      In the list at the foot of the page, choose <b>Something on no plan</b>, type a name such as “Cabinet hardware” and press <b>Add Selection</b>. It has one Purchase of its own on <To screen="purchases" />, for the whole lot, which is Needed from the start. Add and choose options as for any other.
+    </p>
+    <ul>
+      <li>Type a rough cost under <b>Allowance ($)</b> to count it as Expected in the <To screen="budget" /> until its Purchase has a price, or an accepted Quote covers it. Only these Selections have an Allowance here: for anything on the plan, type it on the Budget.</li>
+      <li>No Task installs it, so set the date yourself under <b>Needed by</b> to get a Decide-by date.</li>
+      <li>In the Budget, its cost and Payments are under <b>Not tied to a Change</b>.</li>
+    </ul>
     <h3>Choose one</h3>
     <p>
       Press <b>Choose</b> beside an option. It takes the place of any other. <b>Un-choose</b> goes back to none. On <To screen="purchases" /> its name, maker, price, link and Lead Time show in grey as the Item, Supplier, Price, link and Lead Time, except where you have typed your own.
@@ -225,7 +234,10 @@ export const SelectionsHelp = () => (
     </ul>
     <h3>Remove a Selection or an option</h3>
     <p>
-      Press <b>Delete</b> beside an option to remove it; if it was chosen, none is. Press <b>Delete</b> beside the Decide-by date to remove the whole Selection. Its Purchase stays, without the grey values unless it is already ordered. <b>Undo</b> brings either back.
+      Press <b>Delete</b> beside an option to remove it; if it was chosen, none is. Press <b>Delete</b> in the row with the Decide-by date to remove the whole Selection. The Purchase of something on the plan stays, without the grey values unless it is already ordered. <b>Undo</b> brings either back.
+    </p>
+    <p>
+      A Selection for something on no plan takes its Purchase with it. If that is Ordered or Delivered, it stays on <To screen="purchases" />, marked “Its Selection was deleted since it was ordered: cancel or return it?” Payments you recorded for it still count as paid.
     </p>
     <p>
       If you take the thing itself off the <To screen="proposed" />, its Selection stays here, marked “No longer on the plan: its Change is gone.” It adds nothing to the Budget. If you press <b>Undo</b> on the plan before you leave it, the Selection works again. It also works again if you had replaced something, and replace the same thing again. Anything you add afresh needs a Selection of its own; delete this one if you don't need it.
@@ -238,7 +250,7 @@ export const PurchasesHelp = () => (
     <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it. <a href="#filters">Search and filter</a> them by status, or to those that need attention.</p>
     <h3>Where Purchases come from</h3>
     <p>
-      Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. You can't add one here by hand. Small materials, such
+      Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. So does a <a href="#off-plan">Selection for something on no plan</a>, such as paint. You can't add one here by hand. Small materials, such
       as pipe, wire and drywall, are not listed. A Cabinet with a <a href="#cabinet-code">Cabinet Code</a> is listed with it, such as “Base B24”. Until there is something to buy, the page says so.
     </p>
 
@@ -259,7 +271,7 @@ export const PurchasesHelp = () => (
     </ol>
     <p>The expected date is checked against your <To screen="tasks" />: one that installs the item too early gets a warning.</p>
     <Note>
-      The dates don't change the Status, and the Status doesn't fill in the dates. A returned item's price still counts in the Budget while its Change is there; if you got
+      The dates don't change the Status, and the Status doesn't fill in the dates. A returned item's price still counts in the Budget while its Change or Selection is there; if you got
       your money back, clear the price, or type 0 over a grey one.
     </Note>
 
@@ -310,6 +322,7 @@ export const PurchasesHelp = () => (
         order and set it to Needed, or send the item back and set it to Returned.
       </li>
       <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>
+      <li><b>“Its Selection was deleted since it was ordered: cancel or return it?”</b> The same goes for something on no plan whose <a href="#off-plan">Selection</a> you deleted.</li>
     </ul>
     <p>To keep a receipt or photo with a Purchase, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
@@ -400,7 +413,7 @@ export const BudgetHelp = () => (
     </p>
     <h3>Set aside money before you have prices</h3>
     <ol>
-      <li>For each Change you have no price for yet, type a rough cost under <b>Allowance ($)</b>.</li>
+      <li>For each Change you have no price for yet, type a rough cost under <b>Allowance ($)</b>. For paint, hardware or anything else on no plan, type it on its <a href="#off-plan">Selection</a>.</li>
       <li>Type a <b>Contingency (%)</b>, such as 10: something extra for surprises, added to everything you expect to spend.</li>
     </ol>
     <p>
@@ -425,7 +438,7 @@ export const BudgetHelp = () => (
     </p>
     <p>
       A Quote for several Changes is shared between them by how many of its Tasks each one has, and a Permit fee equally. <b>Not tied to a Change</b> is money for
-      something no Change calls for, such as a Task you added by hand.
+      something no Change calls for, such as a Task you added by hand or a <a href="#off-plan">Selection for something on no plan</a>.
     </p>
 
     <h3>Record a Payment</h3>

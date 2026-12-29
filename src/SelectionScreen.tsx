@@ -3,7 +3,7 @@ import { DateInput, QuietInput } from './BlurInput.tsx'
 import { webAddress } from './domain/cabinetLines.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import {
-  addOption, addSelection, chooseOption, chosenOption, decideBy, deleteOption, deleteSelection, editOption, purchasesToSelect, selectionChange, selectionName, selectionStatus, selections, setNeededBy, type Selection, type SelectionOption,
+  addOption, addOwnSelection, addSelection, chooseOption, chosenOption, decideBy, deleteOption, deleteSelection, editOption, isOffPlan, purchasesToSelect, selectionName, selectionStatus, selections, setNeededBy, setSelectionAllowance, type Selection, type SelectionOption,
 } from './domain/selections.ts'
 import { newId } from './id.ts'
 import { LinkField } from './LinkField.tsx'
@@ -13,35 +13,41 @@ import { cents, changeName, dollarsTyped, useScreen, whole, type ScreenProps } f
 import { decideByText, selectionNotes } from './wording.ts'
 
 // The Selections: for each, the options for one Purchase side by side, which is chosen, and when to decide by. The Purchase
-// and the Budget follow the chosen option until the Purchase is ordered.
+// and the Budget follow the chosen option until the Purchase is ordered. One for something on no plan is named here, and can
+// have an Allowance.
+const OFF_PLAN = 'off-plan'
 export function SelectionScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'selections')
   const { bar, shows, add } = useFilters('selections', shown, run)
   const [changeId, setChangeId] = useState('')
   const all = selections(shown)
   const free = purchasesToSelect(shown)
-  const next = free.find((c) => c.id === changeId) ?? free[0]
+  const next = changeId === OFF_PLAN ? undefined : (free.find((c) => c.id === changeId) ?? free[0])
 
   return (
     <div className="editor">
       {header}
       <main className="tasks">
         {bar}
-        {!all.length && <p className="hint">{free.length ? 'No Selections yet: add one below to compare options for something you are buying.' : 'Nothing to select yet: adding or replacing a Countertop, Appliance, Fixture or Flooring on the Proposed Plan gives you something to choose.'}</p>}
+        {!all.length && <p className="hint">No Selections yet: add one below to compare options for something you are buying.</p>}
         {all.filter((s) => shows(s.id)).map((s) => <SelectionArticle key={s.id} doc={shown} selection={s} run={run} />)}
-        {next && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              add((d) => addSelection(d, newId(), next.id))
-            }}
-          >
-            <select aria-label="Purchase of the new Selection" value={next.id} onChange={(e) => setChangeId(e.target.value)}>
-              {free.map((c) => <option key={c.id} value={c.id}>{changeName(c)}</option>)}
-            </select>
-            <button className="primary">Add Selection</button>
-          </form>
-        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (next) return add((d) => addSelection(d, newId(), next.id))
+            const name = String(new FormData(e.currentTarget).get('name'))
+            if (!name.trim()) return
+            add((d) => addOwnSelection(d, newId(), name))
+            e.currentTarget.reset()
+          }}
+        >
+          <select aria-label="Purchase of the new Selection" value={next?.id ?? OFF_PLAN} onChange={(e) => setChangeId(e.target.value)}>
+            {free.map((c) => <option key={c.id} value={c.id}>{changeName(c)}</option>)}
+            <option value={OFF_PLAN}>Something on no plan</option>
+          </select>
+          {!next && <input name="name" required aria-label="Name of the new Selection" placeholder="Name, such as Cabinet hardware" />}
+          <button className="primary">Add Selection</button>
+        </form>
       </main>
     </div>
   )
@@ -50,6 +56,7 @@ export function SelectionScreen({ project, onChange }: ScreenProps) {
 function SelectionArticle({ doc, selection: s, run }: { doc: ProjectDocument; selection: Selection; run: (cmd: (d: ProjectDocument) => ProjectDocument) => void }) {
   const name = selectionName(doc, s)
   const status = selectionStatus(s)
+  const own = s.changeId === undefined
   const { needed } = decideBy(doc, s)
   const chosen = chosenOption(s)
   // An edit that is refused puts the field back as it was.
@@ -64,16 +71,21 @@ function SelectionArticle({ doc, selection: s, run }: { doc: ProjectDocument; se
       <Notes notes={selectionNotes(doc, s)} />
       <table className="purchases quiet selection-table" aria-labelledby={s.id}>
         <thead>
-          <tr><th>Status</th><th>Needed by</th><th>Decide by</th><th className="actions">Actions</th></tr>
+          <tr><th>Status</th><th>Needed by</th><th>Decide by</th>{own && <th className="money">Allowance ($)</th>}<th className="actions">Actions</th></tr>
         </thead>
         <tbody>
           <tr>
             <td data-label="Status"><Badge status={status} /></td>
             <td data-label="Needed by">
               <DateInput label={`Date ${name} is needed by`} value={s.needed} onCommit={(date) => run((d) => setNeededBy(d, s.id, date))} />
-              {!s.needed && needed && selectionChange(doc, s) && <small>{needed}, from its Tasks</small>}
+              {!s.needed && needed && !isOffPlan(doc, s) && <small>{needed}, from its Tasks</small>}
             </td>
             <td data-label="Decide by">{decideByText(doc, s)}</td>
+            {own && (
+              <td data-label="Allowance ($)" className="money">
+                <QuietInput label={`Allowance for ${name}`} type="number" min="0" step="0.01" value={dollarsTyped(s.allowance)} onCommit={(v) => run((d) => setSelectionAllowance(d, s.id, cents(v)))} />
+              </td>
+            )}
             <td className="actions"><button className="danger" aria-label={`Delete the Selection for ${name}`} onClick={() => run((d) => deleteSelection(d, s.id))}>Delete</button></td>
           </tr>
         </tbody>

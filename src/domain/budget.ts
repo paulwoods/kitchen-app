@@ -2,11 +2,12 @@ import { changes } from './changes.ts'
 import { permits } from './permits.ts'
 import type { ProjectDocument } from './project.ts'
 import { purchases } from './purchases.ts'
+import { ownSelections, purchaseId } from './selections.ts'
 import { quotes } from './subcontractors.ts'
 import { tasks } from './tasks.ts'
 import type { QuantityCost } from './unitPrices.ts'
 
-// Money actually paid, in cents, on `date` (`YYYY-MM-DD`), against a Quote, a Purchase (by its Change id) or a Permit.
+// Money actually paid, in cents, on `date` (`YYYY-MM-DD`), against a Quote, a Purchase (by its id) or a Permit.
 export type Payment = { id: string; date: string; amount: number; payee: string; for: { quoteId: string } | { purchaseId: string } | { permitId: string } }
 
 // What one Change costs, or the whole Project, in cents. Expected: accepted Quotes, Purchase prices not covered by an
@@ -14,7 +15,7 @@ export type Payment = { id: string; date: string; amount: number; payee: string;
 // nothing has superseded, plus Contingency. Committed: the same without quantity costs, Allowances or Contingency. Actual: the Payments. Owed: committed less actual.
 export type CostLine = { expected: number; committed: number; actual: number; owed: number }
 // `unlinked` is money tied to no Change of the Project as it stands: a Quote for Tasks added by hand, a Permit covering
-// none, or one whose Change is gone. `quantities` are the quantity costs being counted, by Change id.
+// none, a Selection's own Purchase or Allowance, or one whose Change is gone. `quantities` are the quantity costs being counted, by Change id.
 export type Budget = { total: CostLine; byChange: Map<string, CostLine>; unlinked: CostLine; quantities: Map<string, QuantityCost> }
 
 export const payments = (doc: ProjectDocument): Payment[] => doc.payments ?? []
@@ -50,21 +51,27 @@ export function budget(doc: ProjectDocument): Budget {
   const quoted = new Set(accepted.flatMap((q) => quoteKeys(q.taskIds)))
   for (const q of accepted) add(q.price, quoteKeys(q.taskIds), ['base', 'committed'])
   const priced = new Set<string>()
+  const covered = new Set<string>()
   const quantities = new Map<string, QuantityCost>()
   for (const p of purchases(doc)) {
+    const quote = accepted.some((q) => q.id === p.quoteId)
+    if (quote) covered.add(p.id)
     if (p.price === undefined && !p.quantity) continue
-    priced.add(p.changeId)
-    if (accepted.some((q) => q.id === p.quoteId)) continue
-    if (p.price !== undefined) add(p.price, [p.changeId], ['base', 'committed'])
+    priced.add(p.id)
+    if (quote) continue
+    if (p.price !== undefined) add(p.price, [p.id], ['base', 'committed'])
     else if (p.quantity) {
-      add(p.quantity.cost, [p.changeId], ['base'])
-      quantities.set(p.changeId, p.quantity)
+      add(p.quantity.cost, [p.id], ['base'])
+      quantities.set(p.id, p.quantity)
     }
   }
   for (const p of permits(doc)) if (p.fee) add(p.fee, p.changeIds, ['base', 'committed'])
   for (const id of current) {
     const allowance = doc.allowances?.[id]
     if (allowance && !quoted.has(id) && !priced.has(id)) add(allowance, [id], ['base'])
+  }
+  for (const s of ownSelections(doc)) {
+    if (s.allowance && !covered.has(purchaseId(s)) && !priced.has(purchaseId(s))) add(s.allowance, [], ['base'])
   }
   for (const pay of payments(doc)) {
     const f = pay.for
@@ -101,7 +108,7 @@ export function addPayment(doc: ProjectDocument, payment: Payment): ProjectDocum
   const f = payment.for
   const known =
     'quoteId' in f ? quotes(doc).some((q) => q.id === f.quoteId)
-    : 'purchaseId' in f ? purchases(doc).some((p) => p.changeId === f.purchaseId)
+    : 'purchaseId' in f ? purchases(doc).some((p) => p.id === f.purchaseId)
     : permits(doc).some((p) => p.id === f.permitId)
   return known && isAmount(payment.amount) ? { ...doc, payments: [...payments(doc), payment] } : doc
 }

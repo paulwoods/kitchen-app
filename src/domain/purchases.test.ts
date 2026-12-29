@@ -10,7 +10,7 @@ let existing = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 
 existing = editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }))
 existing = editPlan(existing, 'existing', (p) => placeElement(p, 's1', 'sink', { x: 60 * IN, y: 60 * IN }))
 existing = editPlan(existing, 'existing', (p) => placeElement(p, 'd1', 'drain', { x: 60 * IN, y: 50 * IN }))
-const listed = (doc: typeof existing) => purchases(doc).map((p) => `${p.changeId}: ${p.name} (${p.status})`)
+const listed = (doc: typeof existing) => purchases(doc).map((p) => `${p.id}: ${p.name} (${p.status})`)
 
 describe('Purchases generated from Changes', () => {
   it('every buyable Plan Element added or replaced needs buying', () => {
@@ -42,7 +42,7 @@ describe("the Owner-Builder's details of a Purchase", () => {
     const doc = editPurchase(fridge, 'replace:f1', { item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21 })
     const later = editPlan(doc, 'proposed', (d) => drawWall(d, 'w2', { x: 0, y: 80 * IN }, { x: 80 * IN, y: 80 * IN }))
     expect(purchases(later)).toEqual([
-      { changeId: 'replace:f1', name: 'Fridge', item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21, orderedFor: expect.any(String) },
+      { id: 'replace:f1', name: 'Fridge', item: 'RF28', supplier: 'Best Buy', price: 189900, status: 'ordered', ordered: '2027-02-01', leadTime: 21, orderedFor: expect.any(String) },
     ])
     expect(purchases(editPurchase(later, 'replace:f1', { status: 'delivered', delivered: '2027-02-20' }))[0]).toMatchObject({ item: 'RF28', status: 'delivered', delivered: '2027-02-20' })
   })
@@ -91,6 +91,6 @@ describe('the delivery warning', () => {
 
 describe('the expected delivery', () => {
   it('is unknown when a Lead Time runs past any real date', () => {
-    expect(expectedDelivery({ changeId: 'x', name: 'Fridge', status: 'ordered', ordered: '2027-02-01', leadTime: 1e9 })).toBeUndefined()
+    expect(expectedDelivery({ id: 'x', name: 'Fridge', status: 'ordered', ordered: '2027-02-01', leadTime: 1e9 })).toBeUndefined()
   })
 })

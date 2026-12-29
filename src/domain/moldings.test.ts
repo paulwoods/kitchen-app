@@ -331,7 +331,7 @@ describe('buying moldings', () => {
   it('multiplies totals and the Purchase price by the count, but never a price typed by hand', () => {
     expect(lineTotals(doc, line(doc))).toMatchObject({ list: 1000 + 2 * 2000 + 5000, toPay: 500 + 2 * 1000 + 2500 })
     const chosen = chooseCabinetLine(doc, 'l')
-    const price = (d: typeof doc) => purchases(d).find((p) => p.changeId === 'add:c')!.price
+    const price = (d: typeof doc) => purchases(d).find((p) => p.id === 'add:c')!.price
     expect(price(chosen)).toBe(2000)
     expect(price(editPurchase(chosen, 'add:c', { price: 1500 }))).toBe(1500)
   })

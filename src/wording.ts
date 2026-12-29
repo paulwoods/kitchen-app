@@ -8,7 +8,7 @@ import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
-import { chosenOption, decideBy, overriddenPrice, selectionChange, type Selection } from './domain/selections.ts'
+import { chosenOption, decideBy, isOffPlan, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { INSPECTIONS, inspectionTaskId, lastingId, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
@@ -94,13 +94,14 @@ export const AFFECTED_QUOTE = 'Covers done work the Proposed Plan has since chan
 
 export const quoteName = (doc: ProjectDocument, q: Quote) => `${subcontractorName(doc, q.subcontractorId) ?? '?'}, ${dollars(q.price)}`
 export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(doc, q)}${q.accepted ? ' (accepted)' : ''}`
-export const affectedPurchase = (p: Purchase) => `${p.orphaned ? 'Its Change is gone' : 'Its Change has changed'} since it was ordered: cancel or return it?`
+const whatHappened = (p: Purchase) => (!p.orphaned ? 'Its Change has changed' : isOwnPurchase(p.id) ? 'Its Selection was deleted' : 'Its Change is gone')
+export const affectedPurchase = (p: Purchase) => `${whatHappened(p)} since it was ordered: cancel or return it?`
 
 // What to note about a Selection: that its Change is gone, or why its Purchase differs from the chosen option.
 export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
-  if (!selectionChange(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
+  if (isOffPlan(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
   const typed = overriddenPrice(doc, s)
-  const status = doc.purchaseDetails?.[s.changeId]?.status ?? 'needed'
+  const status = doc.purchaseDetails?.[purchaseId(s)]?.status ?? 'needed'
   return [
     typed !== undefined && { tone: 'warning', text: `The price typed on its Purchase, ${dollars(typed)}, counts instead of the chosen option's, ${dollars(chosenOption(s)!.price!)}.` },
     status !== 'needed' && { tone: 'pending', text: `Its Purchase is ${status}, and keeps the values it was ordered with.` },
@@ -108,7 +109,7 @@ export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
 }
 // Its decide-by date, or what it is missing; blank once its Change is gone.
 export function decideByText(doc: ProjectDocument, s: Selection): string {
-  if (!selectionChange(doc, s)) return ''
+  if (isOffPlan(doc, s)) return ''
   const { needed, leadTime, date } = decideBy(doc, s)
   if (date) return date
   if (needed && leadTime !== undefined) return 'None: the longest Lead Time is too long'
@@ -139,7 +140,7 @@ export const UNLINKED = 'Not tied to a Change'
 export const paymentTargets = (doc: ProjectDocument) =>
   new Map<string, [string, Payment['for']]>([
     ...quotes(doc).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [`Quote: ${quoteName(doc, q)}`, { quoteId: q.id }]]),
-    ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.changeId}`, [`Purchase: ${p.name}${p.item ? ` (${p.item})` : ''}`, { purchaseId: p.changeId }]]),
+    ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.id}`, [`Purchase: ${p.name}${p.item ? ` (${p.item})` : ''}`, { purchaseId: p.id }]]),
     ...permits(doc).map((p): [string, [string, Payment['for']]] => [`permit:${p.id}`, [`Permit: ${titled(p.type)}${p.number ? ` ${p.number}` : ''}`, { permitId: p.id }]]),
   ])
 export const paidFor = (targets: ReturnType<typeof paymentTargets>, f: Payment['for']) =>
