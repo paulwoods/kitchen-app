@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { needsAttention } from './attention.ts'
 import { budget, setAllowance } from './budget.ts'
 import { changes } from './changes.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawWall, duplicateProject, editPlan, placeElement, replaceElement, type ElementKind } from './project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawWall, duplicateProject, editPlan, placeElement, replaceElement, type ElementKind } from './project.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 import { deliveryWarnings, editPurchase, purchases } from './purchases.ts'
 import { addOption, addSelection, chooseOption, decideBy, deleteOption, deleteSelection, editOption, overriddenPrice, purchasesToSelect, selectionName, selections, setNeededBy } from './selections.ts'
@@ -41,6 +41,25 @@ describe('what can have a Selection', () => {
     const doc = place(kitchen, 'x', kind)
     expect(purchasesToSelect(doc)).toEqual([])
     expect(addSelection(doc, 's', 'add:x')).toBe(doc)
+  })
+
+  it('is never a molding', () => {
+    const doc = editPlan(kitchen, 'proposed', (p) => drawMolding(p, 'm', 'crown-molding', [{ x: 0, y: 0 }, { x: 60 * IN, y: 0 }]))
+    expect(changes(doc).map((c) => c.id)).toContain('add:m')
+    expect(addSelection(doc, 's', 'add:m')).toBe(doc)
+  })
+
+  it('is never a Cabinet, even in a Project file that gives it one', () => {
+    const doc = { ...place(kitchen, 'x', 'base-cabinet'), selections: [{ id: 's', changeId: 'add:x', name: 'Base cabinet', options: [{ id: 'o', name: 'X', price: 777 }], chosenId: 'o' }] }
+    expect(purchases(doc)[0].price).toBeUndefined()
+    expect(expected(doc)).toBe(0)
+  })
+
+  it('is the same Purchase again when the same thing is replaced again', () => {
+    const replaced = (doc: typeof start, id: string) => editPlan(doc, 'proposed', (p) => replaceElement(p, 'f1', id))
+    const doc = chooseOption(addOption(addSelection(replaced(kitchen, 'f2'), 's', 'replace:f1'), 's', 'o', 'RF28'), 's', 'o')
+    const again = replaced({ ...doc, proposedPlan: kitchen.proposedPlan }, 'f3')
+    expect(purchases(again)).toMatchObject([{ changeId: 'replace:f1', item: 'RF28' }])
   })
 
   it('is never a Remove, or a Change that is not there', () => {
@@ -181,7 +200,7 @@ describe('in a saved Project', () => {
   })
 
   it('damaged ones are refused', () => {
-    for (const selections of [{}, [{ id: 's' }], [{ id: 's', changeId: FAUCET, name: 'Faucet', options: [{}] }], [{ id: 's', changeId: 1, name: 'Faucet', options: [] }]]) expect(() => checkProject({ ...start, selections })).toThrow('damaged')
+    for (const selections of [{}, [{ id: 's' }], [{ id: 's', changeId: FAUCET, options: [] }], [{ id: 's', changeId: FAUCET, name: 'Faucet', options: [{}] }], [{ id: 's', changeId: 1, name: 'Faucet', options: [] }]]) expect(() => checkProject({ ...start, selections })).toThrow('damaged')
   })
 
   it('a link that is no web address is not used', () => {

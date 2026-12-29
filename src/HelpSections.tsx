@@ -220,7 +220,7 @@ function OverviewHelp() {
         “Nothing is overdue, starts or is expected in the next 14 days.”
       </p>
       <ul>
-        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its decide-by date.</li>
+        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its Decide-by date.</li>
         <li>To clear a red line, set the Task to Done or the Purchase to Delivered, choose an option for the Selection, or give it a new date.</li>
         <li>Only what has a date is listed. A Task already under way, with its end still to come, is not.</li>
       </ul>

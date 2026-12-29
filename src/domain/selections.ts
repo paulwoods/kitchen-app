@@ -23,9 +23,11 @@ export function selectionName(doc: ProjectDocument, s: Selection): string {
   return c ? label(c.elementKind) : s.name
 }
 
-// The Changes whose Purchase can be given a Selection: any but a Cabinet's, which Cabinet Lines price, that has none yet.
+// Whether the Purchase of a Change can have a Selection: any but a Cabinet's, which Cabinet Lines price.
+const canSelect = (c: Change) => isBought(c) && !(c.elementKind in BOXES && BOXES[c.elementKind as keyof typeof BOXES].group === 'cabinets')
+// The Changes whose Purchase can be given a Selection, and has none yet.
 export const purchasesToSelect = (doc: ProjectDocument): Change[] =>
-  changes(doc).filter((c) => isBought(c) && !(c.elementKind in BOXES && BOXES[c.elementKind as keyof typeof BOXES].group === 'cabinets') && !selections(doc).some((s) => s.changeId === c.id))
+  changes(doc).filter((c) => canSelect(c) && !selections(doc).some((s) => s.changeId === c.id))
 
 // Starts a Selection for the Purchase of a Change; refused for one that can't have one.
 export function addSelection(doc: ProjectDocument, id: string, changeId: string): ProjectDocument {
@@ -62,11 +64,13 @@ export const deleteOption = (doc: ProjectDocument, id: string, optionId: string)
 export const chooseOption = (doc: ProjectDocument, id: string, optionId: string | undefined): ProjectDocument =>
   optionId === undefined || selections(doc).some((s) => s.id === id && s.options.some((o) => o.id === optionId)) ? update(doc, id, (s) => ({ ...s, chosenId: optionId })) : doc
 
-// What the chosen option says of a Purchase, as the chosen Cabinet Line does of a Cabinet's.
+// What the chosen option says of a Purchase, as the chosen Cabinet Line does of a Cabinet's. Checked again that it can have
+// a Selection, as a Project file can hold one for any Change.
 export function fromChosenOption(doc: ProjectDocument, changeId: string): FromLine | undefined {
   const s = selections(doc).find((s) => s.changeId === changeId)
   const o = s && chosenOption(s)
-  return o && { item: o.name, supplier: o.maker, price: o.price, link: o.link, leadTime: o.leadTime }
+  const c = o && selectionChange(doc, s)
+  return c && canSelect(c) ? { item: o.name, supplier: o.maker, price: o.price, link: o.link, leadTime: o.leadTime } : undefined
 }
 
 // The price typed on the Purchase, if it counts in place of another from the chosen option.

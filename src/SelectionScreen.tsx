@@ -17,10 +17,10 @@ import { decideByText, selectionNotes } from './wording.ts'
 export function SelectionScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'selections')
   const { bar, shows, add } = useFilters('selections', shown, run)
-  const [picked, setPicked] = useState('')
+  const [changeId, setChangeId] = useState('')
   const all = selections(shown)
   const free = purchasesToSelect(shown)
-  const next = free.find((c) => c.id === picked) ?? free[0]
+  const next = free.find((c) => c.id === changeId) ?? free[0]
 
   return (
     <div className="editor">
@@ -36,7 +36,7 @@ export function SelectionScreen({ project, onChange }: ScreenProps) {
               add((d) => addSelection(d, newId(), next.id))
             }}
           >
-            <select aria-label="Purchase of the new Selection" value={next.id} onChange={(e) => setPicked(e.target.value)}>
+            <select aria-label="Purchase of the new Selection" value={next.id} onChange={(e) => setChangeId(e.target.value)}>
               {free.map((c) => <option key={c.id} value={c.id}>{changeName(c)}</option>)}
             </select>
             <button className="primary">Add Selection</button>

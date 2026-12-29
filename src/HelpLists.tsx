@@ -223,10 +223,10 @@ export const SelectionsHelp = () => (
     </ul>
     <h3>Remove a Selection or an option</h3>
     <p>
-      Press <b>Delete</b> beside an option to remove it; if it was chosen, none is. Press <b>Delete</b> beside the decide-by date to remove the whole Selection. Its Purchase stays, without the grey values unless it is already ordered. <b>Undo</b> brings either back.
+      Press <b>Delete</b> beside an option to remove it; if it was chosen, none is. Press <b>Delete</b> beside the Decide-by date to remove the whole Selection. Its Purchase stays, without the grey values unless it is already ordered. <b>Undo</b> brings either back.
     </p>
     <p>
-      If you take the thing itself off the <To screen="proposed" />, its Selection stays here, marked “No longer on the plan: its Change is gone.” It adds nothing to the Budget. If you press <b>Undo</b> on the plan before you leave it, the Selection works again. If you add another later, that one needs a Selection of its own, so delete this one.
+      If you take the thing itself off the <To screen="proposed" />, its Selection stays here, marked “No longer on the plan: its Change is gone.” It adds nothing to the Budget. If you press <b>Undo</b> on the plan before you leave it, the Selection works again. It also works again if you had replaced something, and replace the same thing again. Anything you add afresh needs a Selection of its own; delete this one if you don't need it.
     </p>
   </>
 )

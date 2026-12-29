@@ -93,7 +93,7 @@ const isProject = (v: unknown): v is ProjectDocument =>
   ['taskOverrides', 'purchaseDetails', 'permitDecisions', 'allowances'].every((k) => optional(v[k], isObject)) &&
   optional(v.unitPrices, (prices) => isObject(prices) && Object.values(prices).every((n) => typeof n === 'number' && n >= 0)) &&
   optional(v.acceptedClearances, (accepted) => isObject(accepted) && Object.values(accepted).every((n) => typeof n === 'number')) &&
-  optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => typeof s.changeId === 'string' && isList(s.options))) &&
+  optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => typeof s.changeId === 'string' && typeof s.name === 'string' && isList(s.options))) &&
   optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
   optional(v.overhang, (n) => Number.isInteger(n) && (n as number) >= 0)
