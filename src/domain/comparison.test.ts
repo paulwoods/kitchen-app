@@ -94,6 +94,13 @@ describe('the Comparison', () => {
     expect(table(priced, b).map((r) => r[2])).toEqual([100000, -60000, 40000, 0])
   })
 
+  it("keeps rows that differ by the same in both Budgets' order, whichever side they are on", () => {
+    const a = propose(kitchen, (p) => placeElement(p, 'i1', 'island', { x: 200 * IN, y: 200 * IN }))
+    const b = propose(duplicate(a), (p) => deleteElement(p, 'f1'))
+    expect(table(a, b)).toEqual([[null, 'remove:f1', 0], ['add:i1', 'add:i1', 0]])
+    expect(table(b, a)).toEqual([['remove:f1', null, 0], ['add:i1', 'add:i1', 0]])
+  })
+
   it('says when the Projects share no Changes', () => {
     const other = propose(createProject('z', 'other'), (p) => placeElement(p, 'x1', 'range', { x: 0, y: 0 }))
     expect(comparison(priced, other).unshared).toBe(true)

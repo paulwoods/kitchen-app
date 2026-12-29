@@ -24,13 +24,25 @@ function byElement(doc: ProjectDocument, costs: Map<string, CostLine>) {
   return sides
 }
 
+// The first Project's keys in order, each of the second's own put before the next one they share, or last if there is none.
+function inBothOrders(first: string[], second: string[]): string[] {
+  const order = [...first]
+  let next = order.length
+  for (const id of second.toReversed()) {
+    const at = order.indexOf(id)
+    if (at < 0) order.splice(next, 0, id)
+    else next = at
+  }
+  return order
+}
+
 // The Comparison of two Projects' Budgets: the largest difference first, whether up or down, and rows that differ by
 // the same in the Budget's order. Derived, never stored.
 export function comparison(first: ProjectDocument, second: ProjectDocument): Comparison {
   const [a, b] = [budget(first), budget(second)]
   const [left, right] = [byElement(first, a.byChange), byElement(second, b.byChange)]
   const row = (id: string | undefined, one: ComparisonSide | null, two: ComparisonSide | null): ComparisonRow => ({ id, sides: [one, two], difference: (two?.expected ?? 0) - (one?.expected ?? 0) })
-  const rows = [...new Set([...left.keys(), ...right.keys()])].map((id) => row(id, left.get(id) ?? null, right.get(id) ?? null))
+  const rows = inBothOrders([...left.keys()], [...right.keys()]).map((id) => row(id, left.get(id) ?? null, right.get(id) ?? null))
   const unshared = !rows.some((r) => r.sides.every(Boolean))
   // Shown when the Budget screen shows it.
   if ([a, b].some((x) => Object.values(x.unlinked).some(Boolean))) rows.push(row(undefined, { changes: [], expected: a.unlinked.expected }, { changes: [], expected: b.unlinked.expected }))

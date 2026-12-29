@@ -117,21 +117,22 @@ export default function App() {
     </p>
   )
 
+  const notFound = (why: string) => (
+    <Shell missing>
+      {banner}
+      <Page title="Project not found">
+        <p>{why}</p>
+        <p><Link href="/">All Projects</Link></p>
+      </Page>
+    </Shell>
+  )
+
   if (redirectTo) return null
   if (route.name === 'help') return <Shell><HelpScreen /></Shell>
   if (projects === null) return <Shell><Page><p>Loading…</p></Page></Shell>
 
   if (route.name === 'project') {
-    if (!project)
-      return (
-        <Shell missing>
-          {banner}
-          <Page title="Project not found">
-            <p>This Project has been deleted, or the link is wrong.</p>
-            <p><Link href="/">All Projects</Link></p>
-          </Page>
-        </Shell>
-      )
+    if (!project) return notFound('This Project has been deleted, or the link is wrong.')
     const { screen } = route
     return (
       <Shell>
@@ -145,21 +146,15 @@ export default function App() {
     )
   }
 
-  if (route.name === 'compare')
-    return first && second ? (
+  if (route.name === 'compare') {
+    if (!first || !second) return notFound('A Project in this Comparison has been deleted, or the link is wrong.')
+    return (
       <Shell>
         {banner}
         <ComparisonScreen projects={[first, second]} />
       </Shell>
-    ) : (
-      <Shell missing>
-        {banner}
-        <Page title="Project not found">
-          <p>A Project in this Comparison has been deleted, or the link is wrong.</p>
-          <p><Link href="/">All Projects</Link></p>
-        </Page>
-      </Shell>
     )
+  }
 
   const actions = (
     <>
