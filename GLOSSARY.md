@@ -218,6 +218,10 @@ _Avoid_: Estimate, cost sheet
 A rough placeholder cost the Owner-Builder sets for a Change before any Quote or Purchase price exists. It is superseded once a real price arrives.
 _Avoid_: Placeholder, guess
 
+**Unit Price**:
+What one square foot of a Countertop or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's and a Flooring's are separate even if their materials have the same name.
+_Avoid_: Rate, price list, square foot price
+
 **Contingency**:
 A percentage of the expected cost held back for surprises.
 _Avoid_: Buffer, reserve
