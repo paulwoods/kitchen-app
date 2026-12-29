@@ -1,0 +1,65 @@
+import { expect, type Page } from '@playwright/test'
+import { editProject, openScreen, planToClient, projectPath, test } from './fixtures'
+
+const SAID = 'DW is 40" from Main sink, the nearest. The guideline is 36" at most.'
+const marker = (page: Page) => page.locator('.clearance[role=img]') // the legend has one too, without a role
+const panel = (page: Page) => page.locator('aside .too-tall')
+// Where the test puts the two, clear of everything else: the dishwasher 24" by 24", the sink 33" by 22", 40" to its right.
+const DW = { x: 1000, y: -1000 }
+const SINK = { x: DW.x + (12 + 40 + 16.5) * 16, y: DW.y }
+
+test.beforeEach(async ({ request, projectId }) => {
+  await editProject(request, projectId, (p) => {
+    const plan = p.proposedPlan
+    const [{ wall: _, ...dishwasher }] = plan.appliances.filter((a: { kind: string }) => a.kind === 'dishwasher')
+    plan.appliances = [...plan.appliances.filter((a: { kind: string }) => a.kind !== 'dishwasher'), { ...dishwasher, position: DW, angle: 0, name: 'DW' }]
+    plan.fixtures = [{ ...plan.fixtures[0], position: SINK, name: 'Main sink' }]
+  })
+})
+
+test('a dishwasher too far from the sink is marked on the Proposed Plan, said in the panel of each, and listed on the Overview', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'overview'))
+  const line = page.getByRole('list', { name: 'Less serious' }).getByRole('link').filter({ hasText: 'Dishwasher too far from sink' })
+  await expect(line).toContainText(SAID)
+  await line.click()
+  await expect(page).toHaveURL(/\/proposed$/)
+  await expect(page.getByRole('img', { name: `Dishwasher too far from sink: ${SAID}` })).toBeVisible()
+  const size = (await marker(page).boundingBox())!
+  expect(Math.min(size.width, size.height)).toBeGreaterThan(20) // whatever the width of the screen
+  await expect(panel(page)).toHaveCount(0)
+  for (const at of [DW, SINK]) {
+    const { x, y } = await planToClient(page, at.x, at.y)
+    await page.mouse.click(x, y)
+    await expect(panel(page)).toHaveText(`Dishwasher too far from sink: ${SAID}`)
+  }
+
+  // Closer, and it goes; Undo brings it back.
+  const from = await planToClient(page, SINK.x, SINK.y)
+  const to = await planToClient(page, SINK.x - 20 * 16, SINK.y)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+  await expect(marker(page)).toHaveCount(0)
+  await expect(panel(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(marker(page)).toHaveCount(1)
+
+  for (const title of ['Existing Plan', 'Change Plan']) {
+    await openScreen(page, title)
+    await expect(page.locator('.workspace svg').first()).toBeVisible()
+    await expect(marker(page)).toHaveCount(0)
+  }
+})
+
+test('the mark prints with the Proposed Plan, and in the Project Packet', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(marker(page)).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.scale')).toBeVisible()
+  await expect(marker(page)).toBeVisible()
+  await page.goto(projectPath(projectId, 'packet'))
+  await expect(page.locator('#proposed').locator(marker(page))).toBeVisible()
+  await expect(marker(page)).toHaveCount(1)
+})

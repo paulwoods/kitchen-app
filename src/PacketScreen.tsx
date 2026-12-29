@@ -76,7 +76,7 @@ function PlanSection({ project, screen }: { project: ProjectDocument; screen: Pl
     <section id={screen} className={`plan-page ${layout.orientation}`}>
       <h2>{SCREEN_TITLES[screen]}</h2>
       <ScaleLine layout={layout} />
-      <Legend changePlan={screen === 'change-plan'} />
+      <Legend screen={screen} />
       <PlanDrawing project={project} screen={screen} />
     </section>
   )

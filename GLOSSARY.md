@@ -153,6 +153,10 @@ _Avoid_: Wall view, side view, front view, height (say height off the floor)
 Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** (in the Existing Plan only), **Relocate** (the same item in a new position), **Replace** (the Owner-Builder swaps an existing item for a new one in the same role) or **Modify** (the same item in the same place with different properties, such as refaced cabinets or an upgraded circuit). An item keeps its identity across both plans, so a moved sink is a Relocate, not a Remove plus an Add. A kept item may have both a Relocate and a Modify, such as a Countertop both dragged and given a new Side length (a new Side length alone is only a Modify); Add, Remove and Replace always stand alone. A Wall is never replaced, only removed or modified.
 _Avoid_: Demo (for Remove), move, swap
 
+**Clearance Warning**:
+A note that two items on the Proposed Plan are too close, too far apart or in each other's way, by a guideline for kitchens such as a 42" work aisle. It names the items and the distance. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until its measurement changes.
+_Avoid_: Violation, error, code check, clash
+
 ## Running the Project
 
 **Overview**:
@@ -205,7 +209,7 @@ A Task in which the building authority checks work under a Permit, with a result
 _Avoid_: Check, review, sign-off
 
 **Needs attention**:
-Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, and a Permit suggestion not decided on. It is worked out from the Project, never entered.
+Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning that is not accepted. It is worked out from the Project, never entered.
 _Avoid_: Issue, alert, error
 
 ## Money

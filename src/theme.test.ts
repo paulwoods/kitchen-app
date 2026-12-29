@@ -74,8 +74,9 @@ const DRAWN: { names: string[]; least: number; on: string[]; under?: string; gho
   { names: ['plan-plumbing', 'plan-electrical', 'plan-gas', 'plan-hvac'], least: 4.5, on: UTILITIES, ghost: true },
   { names: ['plan-stroke', 'plan-load-bearing', ...CHANGE_KINDS], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill', ghost: true },
   { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-flooring'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
+  { names: ['warn-fg'], least: 3, on: [...BOXES, ...UTILITIES, 'warn-bg'], under: 'plan-countertop-fill' }, // a Clearance Warning's marker
 ]
-const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft']
+const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft', 'warn-bg']
 
 it('gives every colour the plan draws with a contrast to meet', () => {
   // Only drawings are stroked and filled, so these are all the plan's colours. --change stands for each Change Kind.

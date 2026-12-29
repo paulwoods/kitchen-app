@@ -25,6 +25,7 @@ import {
   type Wall,
 } from './domain/project.ts'
 import { label } from './domain/tasks.ts'
+import { clearanceNote } from './wording.ts'
 
 // What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
@@ -37,6 +38,8 @@ export const UtilityMark = ({ kind, x, y, r = UTILITY_R }: { kind: UtilityKind; 
     </text>
   </g>
 )
+// Where a Clearance Warning is: an exclamation mark in a triangle, about 24 across.
+const WARNING_SIGN = <><path d="M 0 -12 L 13 10 H -13 Z" /><path d="M 0 -5 V 3 M 0 6.5 V 7" /></>
 const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 
 // A plan of a Project as a still picture: nothing in it can be selected, moved, panned or zoomed. It is the whole plan as
@@ -82,7 +85,7 @@ type PlanContentsProps = {
   holds?: boolean
   children?: ReactNode
 }
-export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idPrefix = '', selected, linked, grab, holds, children }: PlanContentsProps) {
+export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet, upp, idPrefix = '', selected, linked, grab, holds, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   // From the lowest off the floor to the highest, so a click on a stack takes the highest, unless one lower is selected and `holds` it (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
@@ -190,6 +193,11 @@ export function PlanContents({ drawing: { plan, marks, arrows }, sheet, upp, idP
       {arrows.map((a) => (
         <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
       ))}
+      {/* over everything, at a fixed on-screen size at any zoom */}
+      {warnings.map((w) => {
+        const { name, text } = clearanceNote(plan, w)
+        return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
+      })}
     </>
   )
 }
@@ -344,8 +352,9 @@ export function DimLabel({ from, to, angle, thickness, upp, children }: { from: 
 }
 
 // How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
-// Change Kinds and ghosts only mean something on the Change Plan.
-export function Legend({ changePlan }: { changePlan: boolean }) {
+// Change Kinds and ghosts only mean something on the Change Plan, and a Clearance Warning's marker on the Proposed Plan.
+export function Legend({ screen }: { screen: PlanScreen }) {
+  const changePlan = screen === 'change-plan'
   const idPrefix = useId()
   const box = (className: string) => (
     <svg viewBox="0 0 240 160" aria-hidden className={changePlan ? 'change-plan' : undefined}>
@@ -401,6 +410,14 @@ export function Legend({ changePlan }: { changePlan: boolean }) {
           {UTILITIES[k].label}{UTILITIES[k].group === 'gas' ? '' : ` (${UTILITIES[k].group === 'hvac' ? 'HVAC' : UTILITIES[k].group})`}
         </li>
       ))}
+      {screen === 'proposed' && (
+        <li>
+          <svg viewBox="-21 -15 42 28" aria-hidden>
+            <g className="clearance">{WARNING_SIGN}</g>
+          </svg>
+          Exclamation mark: a Clearance Warning
+        </li>
+      )}
       {changePlan && (
         <>
           {Object.entries(CHANGE_KINDS).map(([k, name]) => <li key={k}>{box(`cabinets ${k}`)} {name}</li>)}

@@ -67,6 +67,11 @@ describe('what needs attention', () => {
     expect(needsAttention(decidePermit(start, 'remove:w2', undefined))).toEqual([{ serious: minor, on: 'suggestion', id: 'remove:w2', why: 'undecided' }])
   })
 
+  it('is, less seriously, a Clearance Warning on the Proposed Plan', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(placeElement(p, 'dw', 'dishwasher', { x: 0, y: 0 }), 's', 'sink', { x: 100 * IN, y: 0 }))
+    expect(needsAttention(doc)).toEqual([{ serious: minor, on: 'plan', id: 'dishwasher-sink:dw,s', why: 'clearance' }])
+  })
+
   it('puts the serious ones first', () => {
     const doc = moveFridge(editTask(editTask(start, REMOVE, { status: 'blocked' }), INSTALL, { status: 'done' }))
     expect(needsAttention(doc).map((p) => p.serious)).toEqual([true, false])

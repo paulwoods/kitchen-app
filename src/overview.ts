@@ -1,15 +1,16 @@
 import { needsAttention } from './domain/attention.ts'
 import { payments } from './domain/budget.ts'
+import { clearanceWarnings } from './domain/clearance.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
-import type { ProjectDocument } from './domain/project.ts'
+import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { PURCHASE_STATUSES, daysAfter, expectedDelivery, purchases } from './domain/purchases.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import { writeFilters } from './filters.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, permitName, quoteName, taskNotes } from './wording.ts'
+import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, clearanceNote, inspectionNote, permitName, quoteName, taskNotes } from './wording.ts'
 
 // What the Overview says of a Project, worked out from it.
 
@@ -31,6 +32,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   const names = new Map(changes(doc).map((c) => [c.id, changeName(c)]))
   const bought = purchases(doc)
   const suggestions = permitSuggestions(doc)
+  const clearances = clearanceWarnings(doc)
   // By its Task's id, which a deleted Task's result keeps.
   const inspections = new Map(permits(doc).flatMap((p) => INSPECTIONS.map((kind) => [inspectionTaskId(p.id, kind), { permit: p, kind }] as const)))
   return needsAttention(doc).map(({ serious, on, id, why }): AttentionLine => {
@@ -43,6 +45,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
       const { type } = suggestions.find((s) => s.changeId === id)!
       return { serious, name: names.get(id)!, text: `${titled(type)} Permit suggested: ${PERMIT_DECISIONS.undecided}`, screen: 'permits', search: writeFilters({ type }) }
     }
+    if (on === 'plan') return { serious, ...clearanceNote(proposedPlan(doc), clearances.find((w) => w.id === id)!), screen: 'proposed', search: '' }
     if (why === 'failed') { // recorded on Permits, so put right there
       const { permit, kind } = inspections.get(id)!
       return { serious, name: `${permitName(permit)}, ${titled(kind)}`, text: inspectionNote(permit.inspections![kind]!), screen: 'permits', search: writeFilters({ type: permit.type }) }

@@ -2,8 +2,10 @@ import { affectedTasks } from './domain/affected.ts'
 import type { Problem } from './domain/attention.ts'
 import type { Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
+import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
+import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
-import type { ProjectDocument } from './domain/project.ts'
+import { BOXES, boxName, servedElements, type Box, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
@@ -13,6 +15,20 @@ import { dollars, titled } from './useScreen.tsx'
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
 
 export const subcontractorName = (doc: ProjectDocument, id?: string) => subcontractors(doc).find((s) => s.id === id)?.name
+
+// A box's own name if it has one; a Cabinet's code; otherwise a Served Element's kind, numbered when the plan has more than one of its
+// kind ("Sink 2"), counting named ones too so numbers never shift on a rename.
+export function servedName(plan: Plan, b: Box) {
+  if (b.name) return b.name
+  const same = servedElements(plan).filter((o) => o.kind === b.kind)
+  return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : boxName(b)
+}
+
+// What a Clearance Warning says: its rule, then the items, the distance between them and the guideline.
+export function clearanceNote(plan: Plan, { rule, ids, measurement }: ClearanceWarning): { name: string; text: string } {
+  const [dishwasher, sink] = ids.map((id) => servedName(plan, servedElements(plan).find((b) => b.id === id)!))
+  return { name: 'Dishwasher too far from sink', text: `${dishwasher} is ${formatLength(measurement)} from ${sink}, the nearest. The guideline is ${formatLength(GUIDELINES[rule])} at most.` }
+}
 
 // Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in, and
 // `why` the problem it tells of, on one that needs attention.

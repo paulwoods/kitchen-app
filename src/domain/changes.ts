@@ -1,3 +1,4 @@
+import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
 import { angleOf, asUsed, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
@@ -186,7 +187,7 @@ export const WAS = '@was'
 export const openingWall = (plan: Plan, o: Opening) =>
   (o.id.endsWith(WAS) ? plan.walls.find((w) => w.id === o.wallId + WAS) : undefined) ?? plan.walls.find((w) => w.id === o.wallId)
 export type Arrow = { id: string; from: Point; to: Point }
-export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[] }
+export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: ClearanceWarning[] }
 
 export function changePlan(doc: ProjectDocument): DrawnPlan {
   const proposed = proposedPlan(doc)
@@ -219,13 +220,13 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
   for (const c of all) {
     for (const id of [c.elementId, ...(c.replaces ? [c.replaces] : []), ...(c.kind === 'relocate' ? [c.elementId + WAS] : [])]) marks.set(id, `${c.kind} ${marks.get(id) ?? ''}`.trim())
   }
-  return { plan, marks, arrows }
+  return { plan, marks, arrows, warnings: [] }
 }
 
-// What each plan's screen draws; only the Change Plan has marks and arrows.
+// What each plan's screen draws; only the Change Plan has marks and arrows, and only the Proposed Plan Clearance Warnings.
 export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
 export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
-  screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [] }
+  screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [], warnings: screen === 'proposed' ? clearanceWarnings(doc) : [] }
 
 const doorBuilt = (door: Door) => {
   const used = asUsed(door)

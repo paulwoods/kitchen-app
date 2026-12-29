@@ -1,12 +1,13 @@
 import { affectedPurchases, affectedQuotes, affectedTasks } from './affected.ts'
+import { clearanceWarnings } from './clearance.ts'
 import { gateWarnings, permitSuggestions, permits } from './permits.ts'
 import type { ProjectDocument } from './project.ts'
 import { deliveryWarnings } from './purchases.ts'
 import { INSPECTIONS, inspectionTaskId, phaseOrderWarnings, tasks } from './tasks.ts'
 
-// One thing wrong with a Project: what it is `on`, by id (a Purchase or Permit suggestion by its Change's), and why.
+// One thing wrong with a Project: what it is `on`, by id (a Purchase or Permit suggestion by its Change's, items on the Proposed Plan by their Clearance Warning's), and why.
 // `affected`: done, accepted or ordered for a Change that has since changed or gone. An Inspection is a Task.
-export type Problem = { serious: boolean; on: 'task' | 'quote' | 'purchase' | 'suggestion'; id: string; why: 'affected' | 'failed' | 'early' | 'orphaned' | 'blocked' | 'undecided' }
+export type Problem = { serious: boolean; on: 'task' | 'quote' | 'purchase' | 'suggestion' | 'plan'; id: string; why: 'affected' | 'failed' | 'early' | 'orphaned' | 'blocked' | 'undecided' | 'clearance' }
 
 // Everything that needs the Owner-Builder's attention, the serious first. Derived, never stored.
 export function needsAttention(doc: ProjectDocument): Problem[] {
@@ -22,5 +23,6 @@ export function needsAttention(doc: ProjectDocument): Problem[] {
     ...problems(false, 'task', 'orphaned', all.filter((t) => t.orphaned).map((t) => t.id)),
     ...problems(false, 'task', 'blocked', all.filter((t) => t.status === 'blocked').map((t) => t.id)),
     ...problems(false, 'suggestion', 'undecided', permitSuggestions(doc).filter((s) => !s.decision).map((s) => s.changeId)),
+    ...problems(false, 'plan', 'clearance', clearanceWarnings(doc).map((w) => w.id)),
   ]
 }

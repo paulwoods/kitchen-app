@@ -383,7 +383,7 @@ export const ExistingHelp = () => (
 
     <h3>What the marks mean</h3>
     <p>This is the legend. You can also open it next to any plan: press <b>Legend</b>.</p>
-    <Legend changePlan={false} />
+    <Legend screen="existing" />
 
     <h3 id="print-plan">Print a plan to scale</h3>
     <ol>
@@ -494,8 +494,19 @@ export const ProposedHelp = () => (
       it belongs in is removed too: restore that Wall, and the door or window comes back with it.
     </p>
 
+    <h3 id="clearance">When things are too far apart</h3>
+    <p>
+      The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the items it is about, and its panel says what is wrong, such as <b>“Dishwasher
+      too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
+    </p>
+    <ul>
+      <li>Each dishwasher should be 36" or less from the sink nearest it. That is the shortest straight line between the two, and the mark is half way along it. With no sink on the plan there is nothing to check.</li>
+      <li>It is only a warning: nothing is refused. Move either item closer to the other and it goes.</li>
+      <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
+    </ul>
+
     <h3>Print it</h3>
-    <p>Press <b>Print</b>. The Changes list is printed with the plan. See <a href="#print-plan">printing a plan to scale</a>.</p>
+    <p>Press <b>Print</b>. The Changes list is printed with the plan, and any Clearance Warnings are marked on it. See <a href="#print-plan">printing a plan to scale</a>.</p>
   </>
 )
 

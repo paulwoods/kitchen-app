@@ -57,15 +57,18 @@ test('each thing that needs attention is a line, serious first, that leads to wh
     href: a.getAttribute('href')!, name: a.querySelector('b')!.textContent!, text: a.querySelector('span')!.textContent!, list: a.closest('ul')!.getAttribute('aria-label'),
   })))
   expect(all.map((l) => l.list)).toEqual(all.map((l) => l.list).sort().reverse()) // Serious, then Less serious
-  for (const words of ['Done, but', 'renegotiate?', 'since it was ordered', 'Failed: Header too short', 'Starts before', 'Orphaned:', 'Blocked', 'Undecided']) expect(all.map((l) => l.text).join('\n'), words).toContain(words)
+  for (const words of ['Done, but', 'renegotiate?', 'since it was ordered', 'Failed: Header too short', 'Starts before', 'Orphaned:', 'Blocked', 'Undecided', 'the nearest']) expect(all.map((l) => l.text).join('\n'), words).toContain(words)
   for (const [i, { href, name, text }] of all.entries()) {
     await lines(page).nth(i).click()
     await expect(page).toHaveURL(href)
     // The screen says the same, a sentence at a time, of the same thing.
     const found = page.locator('main')
-    const said = text.replace(/^.* suggested: /, '')
-    if (text !== 'Blocked' && !text.startsWith('Failed')) await expect(found, href).toContainText(said.split(/(?<=\.) (?=Starts)/)[0])
-    await expect(found, href).toContainText(name.replace(/^Quote: |, \$.*|, Rough-in$/g, ''))
+    if (href.endsWith('/proposed')) await expect(page.getByRole('img', { name: `${name}: ${text}` })).toBeVisible() // on the plan, until an item is selected
+    else {
+      const said = text.replace(/^.* suggested: /, '')
+      if (text !== 'Blocked' && !text.startsWith('Failed')) await expect(found, href).toContainText(said.split(/(?<=\.) (?=Starts)/)[0])
+      await expect(found, href).toContainText(name.replace(/^Quote: |, \$.*|, Rough-in$/g, ''))
+    }
     await page.goBack()
     await expect(lines(page)).toHaveCount(all.length)
   }

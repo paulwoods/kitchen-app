@@ -4,6 +4,7 @@ import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { ScreenHeader, useUndo } from './useScreen.tsx'
+import { clearanceNote, servedName } from './wording.ts'
 import { drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { elevationsOf } from './domain/elevations.ts'
@@ -127,14 +128,6 @@ const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in 
 // A molding is drawn point by point, like an area, but may be left open.
 const isMoldingTool = (m: string): m is MoldingKind => m in BOXES && isMolding(m as Box['kind'])
 const kindLabel = (k: ElementKind) => (isOpeningKind(k) ? OPENINGS[k] : k in UTILITIES ? UTILITIES[k as keyof typeof UTILITIES] : BOXES[k as Box['kind']]).label
-
-// A box's own name if it has one; a Cabinet's code; otherwise a Served Element's kind, numbered when the plan has more than one of its
-// kind ("Sink 2"), counting named ones too so numbers never shift on a rename.
-function servedName(plan: Plan, b: Box) {
-  if (b.name) return b.name
-  const same = servedElements(plan).filter((o) => o.kind === b.kind)
-  return same.length > 1 ? `${BOXES[b.kind].label} ${same.findIndex((o) => o.id === b.id) + 1}` : boxName(b)
-}
 
 // A kind in full where it stands alone: "Wall Cabinet", not "Wall".
 const fullKindLabel = (k: ElementKind) => `${kindLabel(k)}${k in BOXES && BOXES[k as Box['kind']].group === 'cabinets' && k !== 'island' && isCasework(k as Cabinet['kind']) ? ' Cabinet' : ''}`
@@ -678,11 +671,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const spaceLine = (id: string) => {
     const tall = tooTall(plan, id)
     const overWall = tooTallForWall(plan, id)
+    const clearances = drawing.warnings.filter((w) => w.ids.includes(id)).map((w) => ({ id: w.id, ...clearanceNote(plan, w) }))
     return (
       <>
         <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
         {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
         {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wallHeight)} high.</p>}
+        {clearances.map((c) => <p key={c.id} className="too-tall">{c.name}: {c.text}</p>)}
       </>
     )
   }
@@ -729,7 +724,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       </ScreenHeader>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
       {layout && <ScaleLine layout={layout} />}
-      {layout && <Legend changePlan={readOnly} />}
+      {layout && <Legend screen={screen} />}
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
@@ -820,7 +815,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         <aside>
           <details className="legend-panel">
             <summary>Legend</summary>
-            <Legend changePlan={readOnly} />
+            <Legend screen={screen} />
           </details>
           {notice && (
             <p role="status" className="notice">

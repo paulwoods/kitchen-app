@@ -84,6 +84,14 @@ describe('each line of Needs attention', () => {
     }])
   })
 
+  it('names both items of a Clearance Warning, the distance and the guideline, and links to the Proposed Plan', () => {
+    const far = (sinks: number[]) => editPlan(decided, 'proposed', (p) => sinks.reduce((q, x, i) => placeElement(q, `s${i}`, 'sink', { x: x * IN, y: 400 * IN }), placeElement(p, 'dw', 'dishwasher', { x: 0, y: 400 * IN })))
+    const said = (doc: typeof decided) => attentionLines(doc).filter((l) => l.screen === 'proposed')
+    expect(said(far([60]))).toEqual([])
+    expect(said(far([69]))).toEqual([{ serious: false, name: 'Dishwasher too far from sink', text: 'Dishwasher is 40 1/2" from Sink, the nearest. The guideline is 36" at most.', screen: 'proposed', search: '' }])
+    expect(said(far([200, 69]))[0].text).toBe('Dishwasher is 40 1/2" from Sink 2, the nearest. The guideline is 36" at most.')
+  })
+
   it('names a Blocked Task and an undecided suggestion, after anything serious', () => {
     expect(attentionLines(recordInspection(editTask(addPermit(start, { id: 'pm', type: 'plumbing', changeIds: [] }), REMOVE, { status: 'blocked' }), 'pm', 'final', { result: 'failed' }))).toEqual([
       { serious: true, name: 'Plumbing Permit, Final', text: 'Failed', screen: 'permits', search: '?type=plumbing' },

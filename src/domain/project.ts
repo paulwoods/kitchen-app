@@ -393,7 +393,7 @@ function nearestWall(plan: Plan, p: Point, prefer: (w: Wall) => boolean = () => 
 // The plan point `along` a Wall from its start and `across` its centreline: the inverse of wallFrame.
 export const wallPoint = (w: Wall, along: number, across = 0): Point => unframe(w.start, w.angle, along, across)
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 // The stretch of a Wall clear of the Walls meeting its ends (ends within 1/16" touch): from `start` to `end` along it.
 function clearSpan(plan: Plan, w: Wall) {
@@ -1182,7 +1182,7 @@ export const boxCorner = (b: Pick<Box, 'position' | 'angle' | 'width' | 'depth'>
 const wallCorners = (w: Wall) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? 0 : w.length, (j * w.thickness) / 2))
 
 // The part of a convex outline within x `x0`..`x1` and y `y0`..`y1`; empty if none is.
-function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
+export function clip(pts: Point[], [x0, x1]: Pair, [y0, y1]: Pair): Point[] {
   const within = [(p: Point) => p.x - x0, (p: Point) => x1 - p.x, (p: Point) => p.y - y0, (p: Point) => y1 - p.y]
   return within.reduce(
     (poly, inside) =>

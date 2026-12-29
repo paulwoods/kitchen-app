@@ -33,6 +33,13 @@ it('draws each plan of a Project', () => {
   }
 })
 
+it("marks a Clearance Warning on the Proposed Plan alone, and in its legend", () => {
+  const project = editPlan(room, 'proposed', (p) => placeElement(placeElement(p, 'dw', 'dishwasher', { x: 3 * FOOT, y: 6 * FOOT }), 's2', 'sink', { x: 17 * FOOT, y: 6 * FOOT }))
+  const marked = (['existing', 'proposed', 'change-plan'] as const).map((screen) =>
+    [<PlanDrawing project={project} screen={screen} />, <Legend screen={screen} />].map((drawn) => renderToStaticMarkup(drawn).includes('class="clearance"')))
+  expect(marked).toEqual([[false, false], [true, true], [false, false]])
+})
+
 it('lays a plan out to scale on paper, whole', () => {
   // At 1/4" = 1', with 2 feet to spare all round.
   const svg = renderToStaticMarkup(<PlanDrawing project={room} screen="existing" />).match(/<svg[^>]*>/)![0]
@@ -46,7 +53,7 @@ it('keeps the definitions of every drawing and legend on a page apart', () => {
       <PlanDrawing project={room} screen="existing" />
       <PlanDrawing project={room} screen="change-plan" />
       <PlanDrawing project={room} screen="change-plan" />
-      <Legend changePlan />
+      <Legend screen="change-plan" />
     </>,
   )
   const ids = (s: string) => [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
@@ -166,7 +173,7 @@ it('draws moldings as strips without lettering, round their corners, with a lege
   expect(html).toContain('points="0,0 1536,0 1536,-192 1524,-192 1524,-12 0,-12"')
   expect(html).toContain('points="0,1600 1536,1600 1536,1408 1584,1408 1584,1648 0,1648"')
   expect(html).not.toContain('<text')
-  const legend = renderToStaticMarkup(<Legend changePlan={false} />)
+  const legend = renderToStaticMarkup(<Legend screen="existing" />)
   for (const line of ['Dark strip along the fronts: Riser molding', 'Pale strip in front of them: Crown molding']) expect(legend).toContain(line)
 })
 
@@ -178,7 +185,7 @@ it('draws End Panels as strips without lettering, which the legend explains', ()
   expect(html).toContain('Tall')
   expect(html).not.toContain('Base end panel')
   expect(html).not.toContain('3/4')
-  expect(renderToStaticMarkup(<Legend changePlan={false} />)).toContain('Narrow strip: an End Panel, dashed if overhead')
+  expect(renderToStaticMarkup(<Legend screen="existing" />)).toContain('Narrow strip: an End Panel, dashed if overhead')
 })
 
 it('draws the lettering over every item, faded for a ghost', () => {
