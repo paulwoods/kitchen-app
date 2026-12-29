@@ -60,7 +60,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
           </nav>
         </section>
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
-        {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} today={today} />)}
+        {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} all={drawn} today={today} />)}
         <div id="changes"><ChangeList project={project} /></div>
         {LISTS.map(({ id, List }) => <List key={id} project={project} />)}
       </main>

@@ -622,18 +622,18 @@ export const ChangePlanHelp = () => (
 export const ElevationsHelp = () => (
   <>
     <p>
-      An Elevation shows one side of one Wall as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. It is worked out from a
+      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. It is worked out from a
       plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
     </p>
 
     <h3>Choose an Elevation</h3>
     <ul>
       <li>Choose the Existing or the Proposed Plan in <b>Plan</b>. It opens on the Proposed Plan.</li>
-      <li>Choose from the <b>Elevation</b> list, which is grouped by Space.</li>
-      <li>Or click a side of a Wall on the small plan, the key plan, beside the drawing (below it on a phone). It has a letter at each side you can choose, and the Wall you are looking at is highlighted.</li>
+      <li>Choose from the <b>Elevation</b> list, which is grouped by Space. A Space's Island Groups come after its Walls.</li>
+      <li>Or click a side of a Wall or Island Group on the small plan, the key plan, beside the drawing (below it on a phone). It has a letter at each side you can choose, and the Wall or Island Group you are looking at is highlighted. Point at a letter to see its whole name.</li>
       <li>Or click a Wall on the Existing or Proposed Plan with <b>Select</b> on, and follow a link beside <b>Elevations</b> in its panel.</li>
     </ul>
-    <p>The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side of the Wall is gone since, the page says so and shows another.</p>
+    <p>The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side is gone since, the page says so and shows another.</p>
 
     <h3>Which Elevations there are</h3>
     <ul>
@@ -647,32 +647,55 @@ export const ElevationsHelp = () => (
       Walls 4 1/2" thick is 11' 7 1/2" wide.
     </Note>
 
+    <h3 id="island-elevations">Elevations of an Island Group</h3>
+    <p>
+      An Island Group is the Cabinets, End Panels and Appliances that stand on the floor away from the Walls and touch each other, or are under one Countertop: a single Island, or Base Cabinets back to back with a dishwasher among them. It needs at least one
+      Cabinet, so a fridge or range alone has no Elevations. Two that stand apart are two groups, until one Countertop is over both.
+    </p>
+    <ul>
+      <li>
+        It has one Elevation for each of its four sides, lettered clockwise from the side nearest the top of the plan: <b>Kitchen Island A</b> to <b>Kitchen Island D</b>. Two groups in one Space are <b>Kitchen Island 1 A</b>, <b>Kitchen Island 2 A</b> and so on.
+        With no Spaces drawn, they are <b>Island A</b> and so on. Once you draw a Space, a group in none has no Elevations.
+      </li>
+      <li>A peninsula has three: the end against the Wall, or against a Cabinet attached to it, has none. That Cabinet is on its Wall's Elevation, with its part of a Countertop they share.</li>
+      <li>A side shows the Fronts that face it. A back, an end, or an item turned to another angle is a plain outline. What is completely hidden behind something nearer isn't drawn.</li>
+      <li>Hoods, Wall Cabinets with their moldings, and lights over the group or its Countertop show at their heights, a light on every side.</li>
+      <li>
+        Any other Utility Point is on one side only: the nearest, if it is within 6" of it. One further in is dashed, on the side that the front of its Cabinet or Appliance faces. If that side has no Elevation, it is on the nearest that has.
+      </li>
+      <li>
+        An Island Group is measured from the ends of what stands on the floor, not from the edges of its Countertop. That is where <b>“from left”</b> starts, and what the widths add up to. How far the Countertop reaches past each end has its own figure, at either end of the
+        whole width: <b>1 1/2"</b>, <b>96"</b> and <b>1 1/2"</b> for 96" of Cabinets under a 99" Countertop. A light over that reach can be <b>“past the left end”</b>.
+      </li>
+      <li>There is no Wall behind it, so no Wall height and no line about a Ceiling Height.</li>
+    </ul>
+
     <h3>Read the drawing</h3>
     <ul>
       <li>Each Cabinet has its name or Cabinet Code, and its <a href="#front">Front</a>, as you set it or else the usual one for its kind and width. The line near the floor is its toe kick.</li>
       <li>The dashed V on a Cabinet door points to the side its hinges are on.</li>
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
-      <li>Only what is against the Wall shows. An Island, or a Cabinet or Appliance standing free, doesn't.</li>
-      <li>Sinks, faucets and cooktops show when they are over one of the Wall's Cabinets.</li>
+      <li>On a Wall's Elevation, only what is against the Wall shows. What stands away from it is on the Elevations of its <a href="#island-elevations">Island Group</a>, if it is in one.</li>
+      <li>Sinks, faucets and cooktops show when they are over one of the Cabinets on the Elevation.</li>
       <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
       <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
       <li>
         A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas and <b>H</b> HVAC register. A dashed circle is behind a Cabinet or
         Appliance. Point at one to see its name.
       </li>
-      <li>A Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
+      <li>On a Wall's Elevation, a Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
     </ul>
 
     <h3>Read the dimensions</h3>
     <ul>
-      <li>Two rows of widths run from one end of the Wall to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
+      <li>Two rows of widths run from one end of the Wall or Island Group to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
       <li>Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom. A row with nothing in it is left out.</li>
       <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings and Countertops, or an End Panel past the end of the Wall.</li>
       <li>
         Up the left side are heights off the floor, each written once: the top of a Countertop, the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods, the tops of Tall Cabinets, other Appliances, moldings, doors and windows, window sills, and the top of
         the Wall. End Panels count with the Cabinets they are for.
       </li>
-      <li>Each Utility Point, sink and cooktop says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or cooktop is its bottom.</li>
+      <li>Each Utility Point, sink and cooktop says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall or Island Group to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or cooktop is its bottom.</li>
       <li>Where those would run into each other, as a drain and two water supplies under a sink do, each has a number on the drawing instead, and the list below says where each number is.</li>
     </ul>
     <p>
@@ -688,7 +711,7 @@ export const ElevationsHelp = () => (
     </ol>
     <p>
       It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper with a ruler. The Project's
-      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Proposed Plan's Elevations that have something on them, a page each.
+      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Elevations of the Proposed Plan's Walls that have something on them, a page each, but none of an Island Group: print those here.
     </p>
   </>
 )

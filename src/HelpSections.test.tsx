@@ -86,6 +86,10 @@ it('explains Elevations: how to choose one, their letters, their dimensions, and
   for (const words of ['the Elevations of the Proposed Plan', 'Nothing on Kitchen B']) expect(text('packet').replace(/\s+/g, ' ')).toContain(words)
 })
 
+it('explains the Elevations of an Island Group, and where it is measured from', () => {
+  for (const words of ['Kitchen Island A', 'Kitchen Island 2 A', 'Island A', 'one Countertop is over both', 'A peninsula has three', 'a light on every side', 'not from the edges of its Countertop', '96" of Cabinets under a 99" Countertop']) expect(text('elevations').replace(/\s+/g, ' ')).toContain(words)
+})
+
 it('explains how to look round the 3D Model, and what it goes by', () => {
   for (const words of ['Reset view', 'Facing', 'Down', 'Away', 'Appliances', 'right mouse button', 'one finger', 'Ceiling Height not measured', 'false front', '“Painted navy blue” is navy', '“Natural” with no other known word is light wood', 'one page on its side', 'click it again to close it', 'A pair of doors opens one door at a time', 'its name and size', 'open doors included', 'Lights', 'Hide walls', 'not water, drains or gas', 'a pair of doors over its freezer drawer', 'Moldings follow their whole line']) expect(text('3d-model').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
 })

@@ -201,3 +201,76 @@ test('an Elevation in dark mode', async ({ page, projectId }) => {
   await page.evaluate(() => document.fonts.ready)
   await expect(page).toHaveScreenshot()
 })
+
+const box = (id: string, kind: string, x: number, y: number, angle: number, more = {}) => ({ id, kind, position: { x, y }, angle, width: 384, depth: 384, height: 552, elevation: 0, ...more })
+// In place of what stands free on the Proposed Plan: 72" of Base Cabinets facing south and two facing north with a dishwasher
+// between, under a Countertop 1 1/2" past them, with an outlet in the west end, a drain in the middle and a light over it.
+const withIsland = (request: Parameters<typeof editProject>[0], projectId: string) => editProject(request, projectId, ({ proposedPlan: p }) => {
+  for (const key of ['cabinets', 'appliances'] as const) p[key] = p[key].filter((b: { wall?: object }) => b.wall)
+  p.fixtures = []
+  p.cabinets.push(box('s1', 'base-cabinet', 2600, 1900, 0), box('s2', 'base-cabinet', 2984, 1900, 0), box('s3', 'base-cabinet', 3368, 1900, 0), box('n1', 'base-cabinet', 2600, 1516, 180), box('n3', 'base-cabinet', 3368, 1516, 180))
+  p.appliances.push(box('dw', 'dishwasher', 2984, 1516, 180, { height: 544 }))
+  p.countertops.push({ id: 'top', height: 576, points: [[2384, 1300], [3584, 1300], [3584, 2116], [2384, 2116]].map(([x, y]) => ({ x, y })) })
+  p.utilityPoints.push(
+    { id: 'outlet', kind: 'outlet', position: { x: 2408, y: 1900 }, height: 20 * 16 },
+    { id: 'drain', kind: 'drain', position: { x: 2984, y: 1880 }, height: 18 * 16 },
+    { id: 'light', kind: 'light', position: { x: 2984, y: 1700 }, height: 90 * 16 },
+  )
+})
+
+test("an Island Group's Elevations open from the key plan and the list, and the address keeps the choice", async ({ page, projectId, request }) => {
+  await withIsland(request, projectId)
+  await page.goto(projectPath(projectId, 'elevations'))
+  await expect(title(page)).toHaveText('Kitchen A')
+  const names = await choice(page, 'Elevation').locator('option').allTextContents()
+  expect(names.slice(-4)).toEqual(['Kitchen Island A', 'Kitchen Island B', 'Kitchen Island C', 'Kitchen Island D'])
+  await expect(keyPlan(page).locator('.box.selected')).toHaveCount(0)
+
+  const letter = (await keyPlan(page).getByRole('link', { name: 'Kitchen Island C' }).locator('text').boundingBox())!
+  await page.mouse.click(letter.x + letter.width / 2, letter.y + letter.height / 2)
+  await expect(title(page)).toHaveText('Kitchen Island C')
+  await expect(page).toHaveURL(/elevations\?plan=proposed&elevation=s1\.i0$/)
+  await expect(keyPlan(page).locator('.box.selected')).toHaveCount(6)
+  await expect(keyPlan(page).locator('.wall.selected')).toHaveCount(0)
+  await expect(drawing(page)).toHaveAccessibleName('Kitchen Island C: Countertop, Base, Base, Drain (hidden), Light, Base')
+  await expect(drawing(page).locator('.wall-face')).toHaveCount(0)
+  await expect(drawing(page).locator('.floor-line')).toHaveCount(1)
+  await expect(page.locator('.unmeasured')).toHaveCount(0)
+  await expect(drawing(page).locator('.dimensions.total text')).toHaveText(['1 1/2"', '72"', '1 1/2"'])
+  await expect(drawing(page).locator('.dimensions.heights text')).toHaveText(['36"'])
+
+  await choice(page, 'Elevation').selectOption('Kitchen Island D')
+  await expect(drawing(page)).toHaveAccessibleName('Kitchen Island D: Countertop, Base, Light, Base, Outlet')
+  await expect(drawing(page).locator('.row')).toHaveCount(0) // two ends
+  await page.reload()
+  await expect(title(page)).toHaveText('Kitchen Island D')
+  await page.goBack()
+  await expect(title(page)).toHaveText('Kitchen Island C')
+
+  await choice(page, 'Plan').selectOption('existing') // which has no such group
+  await expect(title(page)).toHaveText('Kitchen A')
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=existing&elevation=s1.i0`)
+  await expect(page.getByRole('status')).toHaveText('The Elevation you asked for is not on the Existing Plan. This is Kitchen A.')
+})
+
+test('every letter on the key plan opens its own Elevation, with two Island Groups close together', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'elevations'))
+  await expect(title(page)).toHaveText('Kitchen A')
+  const names = await choice(page, 'Elevation').locator('option').allTextContents()
+  expect(names.filter((n) => n.includes('Island'))).toEqual([1, 2].flatMap((n) => ['A', 'B', 'C', 'D'].map((l) => `Kitchen Island ${n} ${l}`)))
+  for (const name of names) {
+    await keyPlan(page).scrollIntoViewIfNeeded()
+    const letter = (await keyPlan(page).getByRole('link', { name, exact: true }).locator('text').boundingBox())!
+    await page.mouse.click(letter.x + letter.width / 2, letter.y + letter.height / 2)
+    await expect(title(page)).toHaveText(name)
+  }
+})
+
+test("an Island Group's Elevation prints to scale on one page", async ({ page, projectId, request }) => {
+  await withIsland(request, projectId)
+  await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=s1.i0`)
+  await expect(title(page)).toHaveText('Kitchen Island C')
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({ width: 960, height: 720 })
+  await expectToScale(page, `1/2" = 1'-0"`, 0.5, LANDSCAPE)
+})

@@ -1,7 +1,7 @@
 import { frontRows, itemsOver, toeKick, type FrontRow } from './fronts.ts'
 import { INCH } from './length.ts'
 import { alongFace, ceilingNote, COUNTERTOP, roomSides, wallHeights, type Span } from './model.ts'
-import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallEnd, wallPoint, type Box, type BoxKind, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
+import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallEnd, wallPoint, type Box, type BoxKind, type Cabinet, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
 
 // Elevations, worked out from a Plan: which there are, and what each shows, without knowing what draws it.
 
@@ -39,7 +39,7 @@ export function elevations(plan: Plan): Elevation[] {
 export const elevationsOf = (plan: Plan, wallId: string) => elevations(plan).filter((e) => e.wallId === wallId)
 
 // A to Z, then AA, AB and so on.
-const letters = (i: number): string => (i < 26 ? '' : letters(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26))
+export const letters = (i: number): string => (i < 26 ? '' : letters(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26))
 
 // How far round a room each place is, clockwise: along a Space's outline to where it is nearest, so that a room of any
 // shape is gone round as you would walk it, or, with no Space, round the middle of the Walls.
@@ -183,10 +183,12 @@ function reaches(w: Wall, side: 1 | -1, points: Point[], depth: number, least: n
 }
 
 // Where something is on an Elevation: from its left end, and off the floor.
-type Placed = { id: string; name: string; left: number; right: number; bottom: number; top: number }
+// `near` is how near to you its front is, on an Elevation where some things stand in front of others.
+type Placed = { id: string; name: string; left: number; right: number; bottom: number; top: number; near?: number }
 export type DrawnRow = Pick<FrontRow, 'kind' | 'glass'> & { bottom: number; top: number; doors: { hinge: 'left' | 'right'; left: number; right: number }[] }
 export type DrawnCabinet = Placed & { kind: BoxKind; kick: number; rows: DrawnRow[] } // kick: how high its toe kick is, if it has any
 export type ElevationDrawing = {
+  island?: true // of an Island Group: no Wall behind, its `width` is what stands on the floor's, and its `height` that of the highest thing on it
   width: number
   height: number
   note?: string
@@ -279,25 +281,27 @@ export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevati
       id: o.id, kind: o.kind, name: OPENINGS[o.kind].label, ...across(o.offset, o.offset + o.width), bottom: o.sillHeight, top: o.sillHeight + o.height,
       leaves: o.kind !== 'door' ? 0 : o.doorType === 'double-swing' || o.doorType === 'saloon' ? 2 : 1,
     })),
-    cabinets: cabinets.map((c) => {
-      const { left, right } = across(c.wall!.along - c.width / 2, c.wall!.along + c.width / 2)
-      const kick = toeKick(c)
-      let top = topOfBox(c)
-      const rows = frontRows(plan, c).map(({ kind, glass, hinge, height }): DrawnRow => {
-        const row = { kind, ...(glass && { glass }), top, bottom: Math.max(top - height, c.elevation + kick) }
-        top -= height
-        const middle = (left + right) / 2
-        const doors: DrawnRow['doors'] =
-          kind === 'door' ? [{ hinge: hinge ?? 'left', left, right }]
-          : kind === 'doors' ? [{ hinge: 'left', left, right: middle }, { hinge: 'right', left: middle, right }]
-          : []
-        return { ...row, doors }
-      }).filter((r) => r.top - r.bottom >= INCH / 2) // or nothing of it shows above the toe kick
-      return { id: c.id, kind: c.kind, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
-    }),
+    cabinets: cabinets.map((c) => drawnCabinet(plan, c, across(c.wall!.along - c.width / 2, c.wall!.along + c.width / 2))),
     endPanels: hung.filter((c) => isEndPanel(c.kind)).map((c) => ({ ...placed(c), kind: c.kind })),
     appliances: appliances.map(placed),
     inCounter: [...inCounter].map((b) => ({ ...placed(b), kind: b.kind })),
     countertops, moldings, corners: corners.map(placed), utilityPoints,
   }
+}
+
+// A Cabinet with its Front to you, `left` to `right` on an Elevation.
+export function drawnCabinet(plan: Plan, c: Cabinet, { left, right }: { left: number; right: number }): DrawnCabinet {
+  const kick = toeKick(c)
+  let top = topOfBox(c)
+  const rows = frontRows(plan, c).map(({ kind, glass, hinge, height }): DrawnRow => {
+    const row = { kind, ...(glass && { glass }), top, bottom: Math.max(top - height, c.elevation + kick) }
+    top -= height
+    const middle = (left + right) / 2
+    const doors: DrawnRow['doors'] =
+      kind === 'door' ? [{ hinge: hinge ?? 'left', left, right }]
+      : kind === 'doors' ? [{ hinge: 'left', left, right: middle }, { hinge: 'right', left: middle, right }]
+      : []
+    return { ...row, doors }
+  }).filter((r) => r.top - r.bottom >= INCH / 2) // or nothing of it shows above the toe kick
+  return { id: c.id, kind: c.kind, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
 }
