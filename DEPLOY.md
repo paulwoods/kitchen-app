@@ -152,7 +152,7 @@ services:
 
 ## 6. Continuous deployment (one-time setup)
 
-Releasing is pushing a new `package.json` version to `develop` (see the README). `.github/workflows/release.yml` then builds and pushes `paulwoods/kitchen-app:<version>` and SSHes to the droplet with a key that can only run the deploy script.
+Releasing is pushing a new `package.json` version to `develop` (see the README). Once the unit and browser tests pass, `.github/workflows/ci.yml` builds and pushes `paulwoods/kitchen-app:<version>` and SSHes to the droplet with a key that can only run the deploy script.
 
 **On the droplet**, install the script beside the compose file (the user needs to be in the `docker` group):
 
