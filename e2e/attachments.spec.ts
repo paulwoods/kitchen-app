@@ -243,6 +243,20 @@ test('an Attachment is renamed, and found by its new name', async ({ page, proje
   await expect(page.getByRole('status')).toHaveText('0 of 1 Attachment')
 })
 
+test('pressing outside the panel closes it, but selecting text out of it does not', async ({ page, projectId, request }) => {
+  await attach(request, projectId, `permit:${await permitId(request, projectId)}`, 'approval.pdf')
+  await page.goto(projectPath(projectId, 'permits'))
+  await clip(page, 'Building Permit').click()
+  const name = (await panel(page).getByLabel('Name of approval.pdf').boundingBox())!
+  await page.mouse.move(name.x + 40, name.y + name.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(3, 3, { steps: 4 })
+  await page.mouse.up()
+  await expect(panel(page)).toBeVisible()
+  await page.mouse.click(3, 3)
+  await expect(panel(page)).toHaveCount(0)
+})
+
 test('Ctrl+Z in the panel leaves the screen behind it alone', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'permits'))
   await page.getByRole('button', { name: 'Add Permit' }).click()

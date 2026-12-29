@@ -56,9 +56,19 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
         return send(res, 400, { error: (error as Error).message })
       }
       if (project.id !== id || !Number.isInteger(body.version)) return send(res, 400, { error: 'bad request' })
+      // A duplicate names the Project it is a `copyOf`, and is saved with copies of its Attachments or not at all.
+      const create: pg.QueryConfig & { query_timeout: number } = {
+        text: `WITH saved AS (
+            INSERT INTO projects (id, name, version, document) VALUES ($1, $2, 1, $3) ON CONFLICT DO NOTHING RETURNING id, version
+          ), copied AS (
+            INSERT INTO attachments (id, project_id, record, name, type, added, bytes)
+            SELECT gen_random_uuid(), saved.id, record, a.name, type, added, bytes FROM attachments a, saved WHERE project_id = $4
+          ) SELECT version FROM saved`,
+        values: [id, project.name, project, body.copyOf],
+        query_timeout: 120_000, // there is no limit on how much there is to copy
+      }
       const { rows } = body.version === 0
-        ? await pool.query('INSERT INTO projects (id, name, version, document) VALUES ($1, $2, 1, $3) ON CONFLICT DO NOTHING RETURNING version',
-          [id, project.name, project])
+        ? await pool.query(create)
         : await pool.query('UPDATE projects SET name = $2, document = $3, version = version + 1, updated_at = now() WHERE id = $1 AND version = $4 RETURNING version',
           [id, project.name, project, body.version])
       return rows.length ? send(res, 200, rows[0]) : send(res, 409, { error: 'changed elsewhere' })
@@ -81,18 +91,6 @@ async function handleAttachments(req: IncomingMessage, res: ServerResponse, url:
   if (!id && req.method === 'GET') {
     const { rows } = await pool.query('SELECT id, record, name, type, added FROM attachments WHERE project_id = $1 ORDER BY added, id', [project])
     return send(res, 200, rows)
-  }
-  // Copies another Project's to this one, a duplicate of it. Each copy's id comes from the two it is made from, so asking again adds none twice.
-  const from = url.searchParams.get('from')
-  if (!id && from && req.method === 'POST') {
-    const copy: pg.QueryConfig & { query_timeout: number } = {
-      text: `INSERT INTO attachments (id, project_id, record, name, type, added, bytes)
-        SELECT md5($1 || '/' || id), $1, record, name, type, added, bytes FROM attachments WHERE project_id = $2 ON CONFLICT DO NOTHING`,
-      values: [project, from],
-      query_timeout: 120_000, // there is no limit on how much there is to copy
-    }
-    await pool.query(copy)
-    return send(res, 204)
   }
   if (id && req.method === 'GET') return sendAttachment(req, res, project, id)
   // The browser makes the id, so trying again an upload whose answer was lost doesn't add it twice.

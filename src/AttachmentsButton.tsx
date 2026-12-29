@@ -93,7 +93,7 @@ function AttachmentsPanel({ projectId, record, name, onClose }: Of & { onClose: 
       ref={dialog}
       className="attachments"
       aria-label={`Attachments of ${name}`}
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()} // outside it, which lands on the dialog itself
+      onMouseDown={(e) => e.target === e.currentTarget && e.currentTarget.close()} // outside it, which lands on the dialog itself; not a click, which selecting a name's text may end there
       onKeyDown={(e) => e.stopPropagation()} // Ctrl+Z here must not undo an edit to the screen behind
       onClose={onClose}
     >

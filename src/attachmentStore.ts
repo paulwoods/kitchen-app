@@ -93,14 +93,18 @@ async function upload(project: string, { id, record, file }: Upload) {
   }
 }
 
-const rename = (project: string, id: string, name: string) => set(project, { list: of(project).list?.map((a) => (a.id === id ? { ...a, name } : a)) })
-// Whether it was renamed: if not, the old name is put back.
-export async function renameAttachment(project: string, a: Attachment, name: string): Promise<boolean> {
-  rename(project, a.id, name)
-  const response = await fetch(address(project, a.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => undefined)
-  if (response?.ok) edits++
-  rename(project, a.id, response?.ok ? name : a.name)
-  return !!response?.ok
+const rename = (project: string, id: string, from: string, to: string) =>
+  set(project, { list: of(project).list?.map((a) => (a.id === id && a.name === from ? { ...a, name: to } : a)) })
+// Whether it was renamed: if not, the old name is put back, unless there is a newer one. One at a time, so the last one typed is the last one saved.
+let renames = Promise.resolve(true)
+export function renameAttachment(project: string, a: Attachment, name: string): Promise<boolean> {
+  rename(project, a.id, a.name, name)
+  return (renames = renames.then(async () => {
+    const response = await fetch(address(project, a.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => undefined)
+    if (response?.ok) edits++
+    else rename(project, a.id, name, a.name)
+    return !!response?.ok
+  }))
 }
 
 // Whether it was deleted, which is for good.
