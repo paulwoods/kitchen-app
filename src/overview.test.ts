@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addPayment } from './domain/budget.ts'
-import { clearanceWarnings } from './domain/clearance.ts'
+import { acceptClearance, clearanceWarnings } from './domain/clearance.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, setHookups, type ElementKind, type Plan } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setApplianceDoors, setBoxCode, setBoxName, setBoxSize, setHookups, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addOption, addSelection, chooseOption, editOption, setNeededBy } from './domain/selections.ts'
 import { acceptQuote, addQuote, addSubcontractor, withdrawQuote } from './domain/subcontractors.ts'
@@ -12,9 +12,10 @@ import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
 import { acceptedNote, clearanceNote } from './wording.ts'
 
 const IN = 16
-// The Proposed Plan removes a Wall and adds a fridge.
+// The Proposed Plan removes a Wall and adds a fridge, accepted with no counter near it.
 let start = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 'w', { x: 0, y: 0 }, { x: 160 * IN, y: 0 }))
 start = editPlan(start, 'proposed', (p) => placeElement(deleteElement(p, 'w'), 'f', 'fridge', { x: 40 * IN, y: 40 * IN }))
+start = acceptClearance(start, 'landing-area:f', true)
 const decided = decidePermit(start, 'remove:w', 'dismissed')
 const [INSTALL, REMOVE, CLOSE_UP] = ['add:f/Install Fridge', 'remove:w/Remove Wall', 'remove:w/Close up']
 const permitted = addPermit(decided, { id: 'pm', type: 'building', number: 'B-17', changeIds: ['remove:w'] })
@@ -130,6 +131,25 @@ describe('each line of Needs attention', () => {
     const [warning] = clearanceWarnings(doc)
     expect(clearanceNote(doc.existingPlan, warning)).toEqual({ name: 'Too little landing area', text: 'Range: 18" of counter on the left and 0" on the right; it needs 15" on one side and 12" on the other.' })
     expect(acceptedNote(doc.existingPlan, warning)).toBe('Accepted: too little landing area, 18" on the left and 0" on the right')
+  })
+
+  it('says how much counter is beside a fridge, microwave or wall oven, and where it could be', () => {
+    const said = (kind: ElementKind, doors?: 'left') => {
+      const doc = editPlan(createProject('p', 'k'), 'existing', (p) => {
+        // A 30" item with 6" of counter on its right, where placing one would snap elsewhere.
+        const placed = setBoxSize(placeElement(setBoxSize(placeElement(p, 'a', kind, { x: 0, y: 0 }), 'a', { width: 30 * IN }), 'c', 'base-cabinet', { x: 60 * IN, y: 0 }), 'c', { width: 6 * IN })
+        const beside = { ...placed, cabinets: placed.cabinets.map((c) => ({ ...c, position: { x: 18 * IN, y: 0 } })) }
+        return doors ? setApplianceDoors(beside, 'a', doors) : beside
+      })
+      const warning = clearanceWarnings(doc).find((w) => w.id === 'landing-area:a')!
+      const { name, text } = clearanceNote(doc.existingPlan, warning)
+      expect(name).toBe('Too little landing area')
+      return [text, acceptedNote(doc.existingPlan, warning)]
+    }
+    expect(said('fridge', 'left')).toEqual(['Fridge: 6" of counter beside its handle; it needs 15" there or across from it.', 'Accepted: too little landing area, 6" beside its handle'])
+    expect(said('fridge')).toEqual(['Fridge: 6" of counter beside it; it needs 15" on one side or across from it.', 'Accepted: too little landing area, 6" beside it'])
+    expect(said('microwave')).toEqual(['Microwave: 6" of counter beside its handle; it needs 15" there or above or below it.', 'Accepted: too little landing area, 6" beside its handle'])
+    expect(said('wall-oven')[0]).toBe('Wall oven: 6" of counter beside it; it needs 15" on one side, across from it, or above or below it.')
   })
 
   it('says how a work aisle too narrow was measured, naming a Cabinet by its name, code or kind', () => {

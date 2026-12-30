@@ -8,7 +8,8 @@ const GAP = 3 * INCH // the widest that doesn't break it, and the least counter 
 // How much further out than the item's own counter, past the Overhang, another reaches to make an inside corner with it by its shape alone,
 // not just be a deeper one in the same run. Where a Cabinet turned a quarter from the run is under it, more than GAP is enough.
 const STEP_OUT = 9 * INCH
-const ENDS_IT: BoxKind[] = ['tall-cabinet', 'fridge', 'range', 'cooktop', 'sink']
+const ACROSS = 48 * INCH // the furthest from an item's front to the edge of counter across from it
+export const ENDS_IT: BoxKind[] = ['tall-cabinet', 'fridge', 'range', 'cooktop', 'sink']
 
 // A Landing Area on one side of an item: how far it runs `straight` from it, and how far in all if it may go on `around` an inside corner.
 export type LandingArea = { straight: number; around: number }
@@ -18,10 +19,11 @@ export type LandingArea = { straight: number; around: number }
 type Outlines = { counters: Point[][]; ends: Point[][]; panels: Point[][]; fronts: Point[][] }
 
 // A Countertop counts, or what one can lie on where none is drawn over its middle, with its Overhang: on all four sides of an Island.
-function outlines(doc: ProjectDocument, item: Box): Outlines {
+// Only one whose top is at a height that `fits`, if given.
+function outlines(doc: ProjectDocument, item: Box, fits: (top: number) => boolean = () => true): Outlines {
   const plan: Plan = proposedPlan(doc)
   const overhang = projectOverhang(doc)
-  const usable = (top: number) => top >= HEIGHTS[0] && top <= HEIGHTS[1]
+  const usable = (top: number) => top >= HEIGHTS[0] && top <= HEIGHTS[1] && fits(top)
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => b.id !== item.id)
   const outline = (b: Box, face = 0, end = 0) => CORNERS.map((c) => boxCorner(b, c, { end, face: c[1] > 0 || end ? face : 0 }))
   const bare = boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && !isEndPanel(b.kind) && usable(topOfBox(b)) && !plan.countertops.some((t) => inside(t.points, b.position)))
@@ -56,6 +58,25 @@ function placed(o: Outlines, to: (p: Point) => Point): Outlines {
   return { counters: each(o.counters), ends: each(o.ends), panels: each(o.panels), fronts: each(o.fronts) }
 }
 
+// What there is `at` each x from the first of these bends to the last, in strips: what, from where and to where.
+function* strips<T>(xs: number[], at: (x: number) => T): Generator<[T, number, number]> {
+  const bends = [...xs].sort((a, b) => a - b)
+  for (const [i, x1] of bends.slice(1).entries()) {
+    const x0 = bends[i]
+    if (x1 - x0 <= 0.02) continue
+    const [first, last] = [at(x0 + 0.01), at(x1 - 0.01)]
+    // Where one turns into the other, as at a slanted edge.
+    let [from, to] = [x0, x1]
+    while (first !== last && to - from > 0.1) {
+      const mid = (from + to) / 2
+      if (at(mid) === first) from = mid
+      else to = mid
+    }
+    if (first === last) yield [first, x0, x1]
+    else yield* [[first, x0, to], [last, to, x1]] as [T, number, number][]
+  }
+}
+
 // How far counter runs along x from 0, its front at about y = `front` and what is in front of it further on; and where, if it ends at an inside corner.
 function counterRun({ counters, ends, panels, fronts }: Outlines, front: number, overhang: number): { length: number; corner?: number } {
   const turned = fronts.filter(([p, q]) => Math.abs(q.y - p.y) > Math.abs(q.x - p.x))
@@ -71,27 +92,15 @@ function counterRun({ counters, ends, panels, fronts }: Outlines, front: number,
     if (counter && on(ends, counter[1])) return 'end'
     return on(panels, front) ? 'panel' : counter ? 'counter' : 'gap'
   }
-  const bends = [0, ...[...counters, ...ends, ...panels, ...turned].flat().map((p) => p.x).filter((x) => x > 0)].sort((a, b) => a - b)
+  const bends = [0, ...[...counters, ...ends, ...panels, ...turned].flat().map((p) => p.x).filter((x) => x > 0)]
   let length = 0
   let gap = 0
-  for (const [i, x1] of bends.slice(1).entries()) {
-    const x0 = bends[i]
-    if (x1 - x0 <= 0.02) continue
-    const [first, last] = [at(x0 + 0.01), at(x1 - 0.01)]
-    // Where one turns into the other, as at a slanted edge.
-    let [from, to] = [x0, x1]
-    while (first !== last && to - from > 0.1) {
-      const mid = (from + to) / 2
-      if (at(mid) === first) from = mid
-      else to = mid
-    }
-    for (const [what, start, end] of first === last ? [[first, x0, x1] as const] : [[first, x0, to] as const, [last, to, x1] as const]) {
-      if (what === 'corner') return { length, corner: start }
-      if (what === 'end') return { length }
-      if (what === 'counter') [length, gap] = [length + end - start, 0]
-      if (what === 'gap') gap += end - start
-      if (gap > GAP + EPS) return { length }
-    }
+  for (const [what, start, end] of strips(bends, at)) {
+    if (what === 'corner') return { length, corner: start }
+    if (what === 'end') return { length }
+    if (what === 'counter') [length, gap] = [length + end - start, 0]
+    if (what === 'gap') gap += end - start
+    if (gap > GAP + EPS) return { length }
   }
   return { length }
 }
@@ -113,4 +122,47 @@ export function landingAreas(doc: ProjectDocument, item: Box): [LandingArea, Lan
     return { straight: Math.round(length), around: Math.round(length + beyond) }
   }
   return [side(-1), side(1)]
+}
+
+// The most counter in one run within an item's width, of what is counter `at` each x; `all` is every outline that tells.
+function longestWithin(item: Box, all: Point[][], at: (x: number) => boolean): number {
+  const half = item.width / 2
+  let [longest, length, gap] = [0, 0, 0]
+  for (const [counter, start, end] of strips([-half, half, ...all.flat().map((p) => p.x).filter((x) => x > -half && x < half)], at)) {
+    if (counter) [length, gap] = [(gap > GAP + EPS ? 0 : length) + end - start, 0]
+    else gap += end - start
+    longest = Math.max(longest, length)
+  }
+  return Math.round(longest)
+}
+const seenFrom = (item: Box) => (p: Point): Point => {
+  const { along, across } = frame(item.position, item.angle, p)
+  return { x: along, y: across }
+}
+const deep = ([from, to]: Pair) => to - from >= DEPTH - 0.5
+
+// How much of an item's width has counter across from it, near enough and with none of `standing`, nor a Wall, between.
+export function landingAcross(doc: ProjectDocument, item: Box, standing: Box[]): number {
+  const { counters, ends } = placed(outlines(doc, item), seenFrom(item))
+  // What a counter can lie on may stick out from under it.
+  const between = [
+    ...proposedPlan(doc).walls.map((w) => ({ pts: wallCorners(w), under: false })),
+    ...standing.filter((b) => b.id !== item.id).map((b) => ({ pts: CORNERS.map((c) => boxCorner(b, c)), under: UNDER_COUNTER.includes(b.kind) })),
+  ].map(({ pts, under }) => ({ pts: pts.map(seenFrom(item)), under }))
+  const furthest = item.depth / 2 + ACROSS + (item.angle % 90 ? EPS : 0.5)
+  return longestWithin(item, [...counters, ...ends, ...between.map((b) => b.pts)], (x) => {
+    const counter = joined(counters.flatMap((pts) => spansAt(pts, x))).find(([from]) => from > 0)
+    if (!counter || !deep(counter) || counter[0] > furthest) return false
+    const [edge] = counter
+    return !ends.some((pts) => spansAt(pts, x).some(([from, to]) => from < edge + DEPTH - EPS && to > edge + EPS))
+      && !between.some(({ pts, under }) => spansAt(pts, x).some(([from, to]) => from > 0 && from < edge - EPS && !(under && to > edge + EPS)))
+  })
+}
+
+// How much of an item's width has counter running over or under it.
+export function landingOver(doc: ProjectDocument, item: Box): number {
+  const { counters, ends } = placed(outlines(doc, item, (top) => top <= item.elevation + EPS || top >= topOfBox(item) - EPS), seenFrom(item))
+  const onIt = ([from, to]: Pair) => Math.min(to, item.depth / 2) - Math.max(from, -item.depth / 2) > GAP
+  return longestWithin(item, [...counters, ...ends], (x) =>
+    joined(counters.flatMap((pts) => spansAt(pts, x))).some((span) => deep(span) && onIt(span)) && !ends.some((pts) => spansAt(pts, x).some(onIt)))
 }

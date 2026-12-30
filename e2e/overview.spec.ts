@@ -91,6 +91,7 @@ test('a link low on the page opens its screen at the top, and a filter there lea
 test('with nothing wrong and nothing dated, it says so', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const key of Object.keys(p)) if (!['id', 'name', 'schemaVersion', 'existingPlan'].includes(key)) delete p[key]
+    p.existingPlan.appliances = [] // its fridge and microwave have no counter near them
     p.proposedPlan = structuredClone(p.existingPlan)
     p.proposedPlan.cabinets.pop() // its one Change
   })
@@ -199,6 +200,7 @@ test('a new Project opens on Start here, whose steps lead to their screens, unti
 test('with every Change undone, it still shows a Purchase already ordered, and Start here only with nothing recorded', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const recorded of RECORDED) delete p[recorded]
+    p.existingPlan.appliances = [] // its fridge and microwave have no counter near them
     const fridge = { id: 'f', kind: 'fridge', position: { x: 1600, y: 1600 }, width: 576, depth: 480, height: 1120, rotation: 0 }
     p.proposedPlan = { ...p.existingPlan, appliances: [...p.existingPlan.appliances, fridge] }
   })

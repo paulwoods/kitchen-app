@@ -178,11 +178,11 @@ Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** 
 _Avoid_: Demo (for Remove), move, swap
 
 **Clearance Warning**:
-A note that two items on the Proposed Plan are too close, too far apart or in each other's way, or that one has too little counter beside it, by a guideline for kitchens such as a 42" work aisle. It names what it is about and the distance. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until its measurement changes.
+A note that two items on the Proposed Plan are too close, too far apart or in each other's way, or that one has too little counter near it, by a guideline for kitchens such as a 42" work aisle. It names what it is about and the distance. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until its measurement changes.
 _Avoid_: Violation, error, code check, clash
 
 **Landing Area**:
-Counter beside an Appliance or a sink to set things down on, such as 15" beside a range. It is worked out from the plan, never entered, and runs along the front of the counter from the item to the first thing that interrupts it.
+Counter beside an Appliance or a sink to set things down on, such as 15" beside a range. For a fridge or wall oven it may be across from it instead, and for a microwave or wall oven above or below it. It is worked out from the plan, never entered, and beside an item runs along the front of the counter from it to the first thing that interrupts it.
 _Avoid_: Landing zone, landing space, prep area
 
 ## Running the Project

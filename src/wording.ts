@@ -3,7 +3,7 @@ import type { Problem } from './domain/attention.ts'
 import type { Attachment } from './domain/attachments.ts'
 import { payments, type Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
-import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
+import { GUIDELINES, type ClearanceWarning, type LandingPlace } from './domain/clearance.ts'
 import { changes, type PlanWarning } from './domain/changes.ts'
 import { outletsOf, type HookupWarning } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
@@ -70,6 +70,7 @@ export function stillOwes(doc: ProjectDocument, subcontractorId?: string): strin
 
 // What a Clearance Warning says: its rule, then the items, the distance it measures and the guideline.
 const AISLE_BETWEEN = ['between fronts', 'between the counter edge of one and the front of the other', 'between counter edges']
+const LANDING_PLACE_WORDS: Record<LandingPlace, string> = { across: 'across from it', over: 'above or below it' }
 export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: string; text: string } {
   const [one, other] = warning.ids.map((id) => {
     const opening = plan.openings.find((o) => o.id === id)
@@ -77,6 +78,11 @@ export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: st
     const cabinet = plan.cabinets.find((c) => c.id === id)
     return cabinet ? (cabinet.name ?? cabinet.code ?? boxKindLabel(cabinet.kind)) : servedName(plan, servedElements(plan).find((b) => b.id === id)!)
   })
+  if ('or' in warning) {
+    const { measurement, needs, handle, or } = warning
+    const places = [handle ? 'there' : 'on one side', ...or.map((place) => LANDING_PLACE_WORDS[place])]
+    return { name: 'Too little landing area', text: `${one}: ${formatLength(measurement)} of counter beside ${handle ? 'its handle' : 'it'}; it needs ${formatLength(needs)} ${new Intl.ListFormat('en', { type: 'disjunction' }).format(places)}.` }
+  }
   if (warning.rule === 'landing-area') {
     const { measurement: [left, right], needs } = warning
     return { name: 'Too little landing area', text: `${one}: ${formatLength(left)} of counter on the left and ${formatLength(right)} on the right; it needs ${formatLength(needs[0])} on one side and ${formatLength(needs[1])} on the other.` }
@@ -125,7 +131,7 @@ export const warningNote = (plan: Plan, w: PlanWarning) => (w.rule === 'hookup' 
 export function acceptedNote(plan: Plan, w: PlanWarning) {
   const { name, text } = warningNote(plan, w)
   if (w.rule === 'hookup') return `Accepted: ${text}`
-  const measured = w.rule === 'landing-area' ? `${formatLength(w.measurement[0])} on the left and ${formatLength(w.measurement[1])} on the right` : formatLength(w.measurement)
+  const measured = 'or' in w ? `${formatLength(w.measurement)} beside ${w.handle ? 'its handle' : 'it'}` : w.rule === 'landing-area' ? `${formatLength(w.measurement[0])} on the left and ${formatLength(w.measurement[1])} on the right` : formatLength(w.measurement)
   return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${measured}`
 }
 

@@ -152,9 +152,9 @@ export function frontDifference(before: Plan, was: Cabinet, after: Plan, now: Ca
 
 export const isUnder = (plan: Plan, c: Cabinet, kinds: Box['kind'][]) => itemsOver(plan, c, kinds).length > 0
 
-// Which of these are over a Cabinet, at whatever height: by more than 3" each way, as one over the Cabinet beside it may reach a little past;
+// Which of these are over a Cabinet, or another box, at whatever height: by more than 3" each way, as one over the Cabinet beside it may reach a little past;
 // or half of one too small for that, as a faucet is.
-export function itemsOver(plan: Plan, c: Cabinet, kinds: Box['kind'][]): Box[] {
+export function itemsOver(plan: Plan, c: Box, kinds: Box['kind'][]): Box[] {
   return [...plan.appliances, ...plan.fixtures].filter((b) => kinds.includes(b.kind)).filter((b) => {
     const corners = CORNERS.map((k) => frame(c.position, c.angle, boxCorner(b, k)))
     const shared = (values: number[], size: number) => {

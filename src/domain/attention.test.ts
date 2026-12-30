@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { needsAttention } from './attention.ts'
+import { acceptClearance } from './clearance.ts'
 import { addPermit, decidePermit, recordInspection } from './permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement } from './project.ts'
 import { editPurchase } from './purchases.ts'
@@ -7,11 +8,11 @@ import { acceptQuote, addQuote, addSubcontractor } from './subcontractors.ts'
 import { deleteTask, editTask, inspectionTaskId, keepTask } from './tasks.ts'
 
 const IN = 16
-// The Existing Plan: two Walls. The Proposed Plan removes one and adds a fridge.
+// The Existing Plan: two Walls. The Proposed Plan removes one and adds a fridge, accepted with no counter near it.
 let start = editPlan(createProject('p', 'k'), 'existing', (p) => drawWall(p, 'w1', { x: 0, y: 0 }, { x: 160 * IN, y: 0 }))
 start = editPlan(start, 'existing', (p) => drawWall(p, 'w2', { x: 0, y: 160 * IN }, { x: 160 * IN, y: 160 * IN }))
 start = editPlan(start, 'proposed', (p) => placeElement(deleteElement(p, 'w2'), 'f1', 'fridge', { x: 40 * IN, y: 40 * IN }))
-start = decidePermit(start, 'remove:w2', 'dismissed')
+start = acceptClearance(decidePermit(start, 'remove:w2', 'dismissed'), 'landing-area:f1', true)
 const INSTALL = 'add:f1/Install Fridge'
 const [REMOVE, CLOSE_UP] = ['remove:w2/Remove Wall', 'remove:w2/Close up']
 const moveFridge = (doc: typeof start) => editPlan(doc, 'proposed', (p) => moveElement(p, 'f1', { x: 24 * IN, y: 0 }))

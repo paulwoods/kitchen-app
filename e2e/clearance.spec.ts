@@ -244,3 +244,42 @@ test('too little landing area beside a range is marked, said in its panel and on
   await aside.getByLabel('Width').press('Enter')
   await expect(page.getByRole('img', { name: new RegExp(`^${LANDING}: Stove: 17`) })).toBeVisible()
 })
+
+test('too little landing area for a fridge, microwave and wall oven is marked, said in the panel of each, and can be accepted', async ({ page, request, projectId }) => {
+  // Clear of everything else, and far enough apart: a fridge with 6" of counter on its handle side, and two Tall Cabinets with nothing beside them.
+  const Y = -2400
+  const box = (id: string, kind: string, x: number, width: number, height: number, more = {}) =>
+    ({ id, kind, position: { x: x * 16, y: Y }, angle: 0, width: width * 16, depth: 384, height: height * 16, elevation: 0, ...more })
+  await editProject(request, projectId, (p) => {
+    p.proposedPlan.cabinets.push(box('c', 'base-cabinet', 17, 6, 34.5), box('t1', 'tall-cabinet', 80, 33, 84), box('t2', 'tall-cabinet', 160, 33, 84))
+    p.proposedPlan.appliances.push(box('f', 'fridge', 0, 28, 70, { name: 'Icebox' }), box('m', 'microwave', 80, 30, 17, { name: 'Zapper', elevation: 640 }), box('o', 'wall-oven', 160, 30, 50, { name: 'Baker', elevation: 320 }))
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  const select = async (x: number) => {
+    await page.evaluate(() => window.scrollTo(0, 0)) // the buttons are below the plan on a phone
+    const at = await planToClient(page, x * 16, Y)
+    await page.mouse.click(at.x, at.y)
+  }
+  const aside = page.locator('aside')
+  for (const [x, said, accepted] of [
+    [0, 'Icebox: 6" of counter beside its handle; it needs 15" there or across from it.', '6" beside its handle'],
+    [80, 'Zapper: 0" of counter beside its handle; it needs 15" there or above or below it.', '0" beside its handle'],
+    [160, 'Baker: 0" of counter beside it; it needs 15" on one side, across from it, or above or below it.', '0" beside it'],
+  ] as const) {
+    const mark = page.getByRole('img', { name: `${LANDING}: ${said}` })
+    await expect(mark).toBeVisible()
+    await select(x + (x ? 0 : -8)) // off the mark
+    await expect(aside.locator('.clearance-note')).toHaveText(`${LANDING}: ${said}`)
+    await aside.getByRole('button', { name: 'Accept' }).click()
+    await expect(mark).toHaveCount(0)
+    await expect(aside.getByText(`Accepted: too little landing area, ${accepted}`, { exact: true })).toBeVisible()
+    await aside.locator('.clearance-item').getByRole('button', { name: 'Undo' }).click()
+    await expect(mark).toBeVisible()
+  }
+
+  // Hinged on the other side, its handle has no counter beside it.
+  await select(-8)
+  await openSection(page, 'Details')
+  await aside.getByLabel('Doors').selectOption({ label: 'Hinged right' })
+  await expect(page.getByRole('img', { name: `${LANDING}: Icebox: 0" of counter beside its handle` })).toBeVisible()
+})

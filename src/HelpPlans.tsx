@@ -676,21 +676,30 @@ export const ProposedHelp = () => (
         short, or on the item if both are.
       </li>
       <li>
-        A Landing Area runs straight out from the item along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink, but not at a dishwasher under the counter. An End
+        A fridge, microwave or wall oven needs 15" of counter in any one place: beside it, across from a fridge or wall oven, or above or below a microwave or wall oven. Beside a microwave, or a fridge with a single door, only the side its handle is on counts,
+        opposite the hinges its <a href="#appliance-doors">doors</a> have. A warning such as <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven or a fridge with a pair of doors, that is the longer of the two sides. The mark is
+        on the side of the handle, or on the item if either side would do.
+      </li>
+      <li>
+        Beside an item in a Tall Cabinet, counter is measured from the side of that Cabinet, and beside a microwave over a range or cooktop, from the side of that. Counter across from an item counts if its edge is 48" or less from the item's front, 15" of it is within the item's width, and no Wall, or Cabinet or Appliance that stands on the floor, is
+        between. Counter above or below also has to run across 15" of the item's width. Where a sink or cooktop is in the counter, it doesn't count.
+      </li>
+      <li>
+        A Landing Area beside an item runs straight out from it along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink, but not at a dishwasher under the counter. An End
         Panel, or a gap of up to 3", doesn't end it but adds nothing to it. Only the 24" side of a sink may go on around an inside corner, if there is 3" or more of counter before the corner. Counter between two items counts in full for both.
       </li>
       <li>
         The counter has to be 16" deep or more, and 28" to 45" off the floor. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter, with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
-        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink or range, and the warning goes. For a door in a
+        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink, range or fridge, and the warning goes. For a door in a
         Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough.
       </li>
       <li>
         If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item it is about still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
         that to bring the warning back.
       </li>
-      <li>You accept the distance, reach or width as it is, or for a Landing Area the length on both sides. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
+      <li>You accept the distance, reach or width as it is, or for a Landing Area the length on both sides, or the one length it gives. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
       <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
     </ul>
 
