@@ -627,6 +627,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
+  // A positive number that may be blank, which clears it.
+  const numberField = (label: string, value: number | undefined, set: (v: number | undefined) => ProjectDocument) => (
+    <Field
+      key={`${selected}-${label}-${value}`}
+      label={label}
+      value={value === undefined ? '' : String(value)}
+      reportUnsaved={reportUnsaved}
+      commit={(t) => {
+        const v = t.trim() ? Number(t) : undefined
+        return v === value || apply(set(v))
+      }}
+    />
+  )
   const angleField = (value: number, set: (v: number) => ProjectDocument) => (
     <Field
       key={`${selected}-angle-${value}`}
@@ -909,7 +922,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 ))}
               </select>
             </label>
-            {utilityPoint.rating !== undefined && textField('Rating', utilityPoint.rating, (t) => edit(setUtilityPoint, utilityPoint.id, { rating: t }))}
+            {UTILITIES[utilityPoint.kind].group === 'electrical' && <>
+              {numberField('Volts', utilityPoint.volts, (volts) => edit(setUtilityPoint, utilityPoint.id, { volts }))}
+              {numberField('Amps', utilityPoint.amps, (amps) => edit(setUtilityPoint, utilityPoint.id, { amps }))}
+              {utilityPoint.oldRating !== undefined && <p>Was: {utilityPoint.oldRating}</p>}
+            </>}
           </>],
           ['Size and position', lengthField('Height off floor', utilityPoint.height, (v) => edit(setUtilityPoint, utilityPoint.id, { height: v }), 0)],
         ],

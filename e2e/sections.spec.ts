@@ -51,7 +51,7 @@ const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Reco
   }],
   ['Range', (page) => place(page, 'Range'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE }],
   ['Sink', (page) => place(page, 'Sink'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE }],
-  ['Outlet', (page) => place(page, 'Outlet'), { Details: ['Serves', 'Rating'], 'Size and position': ['Height off floor'] }],
+  ['Outlet', (page) => place(page, 'Outlet'), { Details: ['Serves', 'Volts', 'Amps'], 'Size and position': ['Height off floor'] }],
   ['Wall', async (page) => {
     const at = await planToClient(page, 512, 1920)
     await page.mouse.click(at.x, at.y)

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { addPermit } from './permits.ts'
-import { editPlan, createProject, drawSpace, drawWall, duplicateProject, moveElement, placeElement, renameProject, setCeilingHeight } from './project.ts'
+import { addPermit, permitSuggestions } from './permits.ts'
+import { affectedTasks } from './affected.ts'
+import { changes } from './changes.ts'
+import { editPlan, createProject, drawSpace, drawWall, duplicateProject, moveElement, placeElement, renameProject, setCeilingHeight, setUtilityPoint, type Plan, type ProjectDocument } from './project.ts'
 import { addPunchItem, addTask, editTask } from './tasks.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 
@@ -100,4 +102,103 @@ it('keeps Punch Items, in a file and a duplicate, and refuses damaged ones', () 
   expect(() => checkProject({ ...punched, taskOverrides: { 'relocate:s1/Plumber finish': saved } })).toThrow('damaged') // never from a Change
   const deleted = addTask({ ...doc, taskOverrides: { 'relocate:s1/Inspection': null } }, 'b', { name: 'Paint', trade: 'painter', phase: 'demo', status: 'blocked', start: '2027-01-01' })
   expect(checkProject(deleted)).toEqual(deleted)
+})
+
+describe('a Rating saved before Utility Points had volts and amps', () => {
+  // An outlet as it was saved then, on the Existing Plan and, if given, the Proposed Plan.
+  const outlet = (rating: string, id = 'o1') => ({ id, kind: 'outlet', position: { x: 160, y: 0 }, height: 704, rating })
+  const saved = (rating: string, proposed?: string) => {
+    const { proposedPlan: _, ...rest } = doc
+    const withOutlet = (r: string) => ({ ...doc.existingPlan, utilityPoints: [outlet(r)] })
+    return { ...rest, taskOverrides: {}, existingPlan: withOutlet(rating), ...(proposed !== undefined && { proposedPlan: withOutlet(proposed) }) } as ProjectDocument
+  }
+  const point = (plan: Plan) => plan.utilityPoints[0]
+  const read = (rating: string) => {
+    const { volts, amps, oldRating, ...rest } = point(importProject(JSON.stringify(saved(rating))).project.existingPlan)
+    expect(rest).toEqual({ id: 'o1', kind: 'outlet', position: { x: 160, y: 0 }, height: 704 }) // no `rating` left
+    return [volts, amps, oldRating]
+  }
+
+  it.each([
+    ['120 V 20 A', 120, 20],
+    ['240V/50A', 240, 50],
+    ['20 amp, 120 volt', 120, 20],
+    ['20 amp,120 volt', 120, 20],
+    ['50AMPS 240VOLTS', 240, 50],
+    ['240V50A', 240, 50],
+    ['120VAC, 15 amperes', 120, 15],
+    ['20-amp 120-volt', 120, 20],
+    ['120 V - 20 A GFCI', 120, 20],
+    ['2-pole 240 V 30 A', 240, 30],
+    ['120 V 12.5 A', 120, 12.5],
+  ])('"%s" is read in full, and its text dropped', (rating, volts, amps) => expect(read(rating)).toEqual([volts, amps, undefined]))
+
+  it.each([
+    ['20 amp', undefined, 20],
+    ['240 V', 240, undefined],
+    ['dedicated', undefined, undefined],
+    ['120', undefined, undefined],
+    ['0 V 20 A', undefined, 20],
+    ['1500 VA', undefined, undefined],
+    // More than one figure it could be
+    ['120/240 V 50 A', undefined, 50],
+    ['110-120V 20A', undefined, 20],
+    ['120 V 15/20 A', 120, undefined],
+    ['120 V 15 or 20 A', 120, undefined],
+    ['120V/240V 30A', undefined, 30],
+    ['120V or 240', undefined, undefined],
+    ['1,200 V 20 A', undefined, 20],
+    // Units ahead of their figures
+    ['Volts: 120 Amps: 20', undefined, undefined],
+    ['V 120 A 20', undefined, undefined],
+    ['A: 20 V: 120', undefined, undefined],
+  ])('what can\'t be read of "%s" is left blank, and its text kept', (rating, volts, amps) => expect(read(rating)).toEqual([volts, amps, rating]))
+
+  it('is dropped once both volts and amps are filled in, and not before', () => {
+    const { existingPlan } = checkProject(saved('dedicated'))
+    const half = setUtilityPoint(existingPlan, 'o1', { volts: 240 })
+    expect(point(half)).toMatchObject({ volts: 240, oldRating: 'dedicated' })
+    const full = setUtilityPoint(half, 'o1', { amps: 50 })
+    expect(point(full).oldRating).toBeUndefined()
+    expect(point(setUtilityPoint(full, 'o1', { amps: undefined })).oldRating).toBeUndefined()
+  })
+
+  it('goes from the Proposed Plan as a Correction fills in what is blank there, and only then', () => {
+    const both = checkProject(saved('dedicated', 'dedicated'))
+    const correct = (d: ProjectDocument, settings: object) => editPlan(d, 'existing', (p) => setUtilityPoint(p, 'o1', settings))
+    const volts = editPlan(both, 'proposed', (p) => setUtilityPoint(p, 'o1', { volts: 240 }))
+    expect(point(correct(volts, { amps: 50 }).proposedPlan!)).toEqual({ ...point(both.existingPlan), oldRating: undefined, volts: 240, amps: 50 })
+    const cleared = editPlan(checkProject(saved('20 amp', '20 amp')), 'proposed', (p) => setUtilityPoint(p, 'o1', { amps: undefined }))
+    expect(point(correct(cleared, { volts: 120 }).proposedPlan!)).toMatchObject({ volts: 120, oldRating: '20 amp' })
+  })
+
+  it('makes no Change or Permit suggestion by being converted, or by its text going', () => {
+    for (const [was, now] of [['120 V 20 A', '120 V 20 A'], ['240V/50A', '240 V 50 A'], ['dedicated', 'dedicated'], ['dedicated', 'GFCI'], ['20 amp', '20 A']]) {
+      const converted = checkProject(saved(was, now))
+      expect(changes(converted)).toEqual([])
+      expect(permitSuggestions(converted)).toEqual([])
+    }
+    const blank = (d: ProjectDocument) => editPlan(d, 'proposed', (p) => setUtilityPoint(setUtilityPoint(p, 'o1', { volts: 1, amps: 1 }), 'o1', { volts: undefined, amps: undefined }))
+    expect(changes(blank(checkProject(saved('dedicated', 'dedicated'))))).toEqual([])
+  })
+
+  it('a converted Project converts no further', () => {
+    const once = checkProject(saved('20 amp', '240V/50A'))
+    expect(checkProject(JSON.parse(JSON.stringify(once)))).toEqual(once)
+  })
+
+  it.each(['240V/50A', '50 amp', 'dedicated'])('work done or ordered for a Change to "%s" stays unflagged, and is flagged by a later edit but not by its text going', (rating) => {
+    const old = saved('120 V 20 A', rating)
+    const snapshot = JSON.stringify(['modify', outlet(rating)])
+    const id = 'modify:o1'
+    const done = checkProject({ ...old, taskOverrides: { [`${id}/Change Outlet`]: { name: 'Change Outlet', trade: 'electrician', phase: 'rough-in', status: 'done', doneFor: snapshot } }, purchaseDetails: { [id]: { status: 'ordered', orderedFor: snapshot } } })
+    expect(changes(done).map((c) => c.id)).toEqual([id])
+    expect(affectedTasks(done).size).toBe(0)
+    expect(done.purchaseDetails![id].orderedFor).toBe(done.taskOverrides![`${id}/Change Outlet`]!.doneFor)
+    expect(done.purchaseDetails![id].orderedFor).not.toContain('ating')
+    const edited = editPlan(done, 'proposed', (p) => setUtilityPoint(p, 'o1', { amps: 60 }))
+    expect(affectedTasks(edited).size).toBe(1)
+    const { oldRating: _, ...bare } = point(done.proposedPlan!)
+    expect(affectedTasks({ ...done, proposedPlan: { ...done.proposedPlan!, utilityPoints: [bare] } }).size).toBe(0)
+  })
 })

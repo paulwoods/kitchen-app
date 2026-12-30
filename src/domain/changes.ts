@@ -1,7 +1,7 @@
 import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
-import { angleOf, asUsed, BOXES, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { angleOf, asUsed, BOXES, circuitText, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type UtilityPoint, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'backsplash' | 'flooring'
@@ -29,15 +29,16 @@ export type Change = {
 // Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring.
 export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || ['countertop', 'backsplash', 'flooring'].includes(c.elementKind))
 
-// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`), rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedId', 'replaces', 'name', 'code', 'notes'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedId', 'replaces', 'name', 'code', 'notes', 'oldRating'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
 // middle of its back, so a deeper one is a Modify, not a Relocate. A Countertop's Side lengths are properties too, named
 // "Side 1", "Side 2", …, so a resized one is a Modify; its `movedBy` tells whether it is a Relocate too.
+// An electrical point's volts and amps are one property, its `circuit`, in words.
 // A Backsplash's `stretch` of its Wall tells that: one with an end where it was, or within the other, was only resized.
 type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; stretch?: Pair; props: Record<string, unknown>; replaces?: string; name?: string; code?: string }
 function elements(plan: Plan): Located[] {
@@ -63,9 +64,11 @@ function elements(plan: Plan): Located[] {
     ...plan.countertops.map((a) => ({ ...el(withSides(a), 'countertop', a.points), movedBy: JSON.stringify(a.movedBy) })),
     ...plan.backsplashes.map(({ side: _, ...b }) => ({ ...el(b, 'backsplash', b.offset), stretch: [b.offset, b.offset + b.width] as Pair })),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
-    ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),
+    ...plan.utilityPoints.map((u) => el(withCircuitText(u), u.kind, u.position)),
   ]
 }
+
+const withCircuitText = ({ volts, amps, ...u }: UtilityPoint) => ({ ...u, circuit: circuitText({ volts, amps }) })
 
 const SIDE = 'Side '
 // A Countertop with its Side lengths as properties: "Side 1", "Side 2", ….
@@ -253,9 +256,9 @@ export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename or a note alters nothing done or ordered (a new Cabinet Code does: it may be another Cabinet); nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
-  // A Front is left out while it is the usual one.
+  // A Front is left out while it is the usual one, and the text of an old Rating always.
   const asBuilt = (plan: Plan, e?: { id: string; name?: string; kind?: string }) =>
-    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
+    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, oldRating: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
   const now = (c: Change) => {
     const plan = c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc)
     return c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(plan, find(plan, c.elementId))

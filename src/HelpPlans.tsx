@@ -260,7 +260,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Utility Point</th>
           <td>
-            <b>Details</b>: <b>Serves</b> and, for an electrical one, its <b>Rating</b>, such as 120 V 20 A. The Rating can't be blank.<br />
+            <b>Details</b>: <b>Serves</b> and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
             <b>Size and position</b>: <b>Height off floor</b>.
           </td>
         </tr>

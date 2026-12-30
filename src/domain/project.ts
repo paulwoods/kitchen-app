@@ -78,8 +78,9 @@ export type Space = { id: string; points: Point[]; name: string; ceilingHeight?:
 export type Backsplash = { id: string; replaces?: string; wallId: string; side: 1 | -1; offset: number; width: number; elevation: number; height: number; material?: string }
 
 export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register' | 'exhaust-vent'
-// `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
-export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
+// `height` is off the floor; `volts` and `amps`, only on electrical points, are absent while not known; `servedId` links its Served
+// Element. `oldRating` is the text the two were read from, kept until both are filled in: only a label, never a Change.
+export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; volts?: number; amps?: number; oldRating?: string; servedId?: string }
 
 export type Plan = {
   walls: Wall[]
@@ -777,16 +778,16 @@ export function setLineLength(plan: Plan, id: string, line: number, length: numb
 export const flipMolding = (plan: Plan, id: string): Plan =>
   plan.cabinets.some((c) => c.id === id && c.path) ? patch(plan, 'cabinets', id, (c) => ({ ...c, roomSide: c.roomSide === 1 ? -1 : 1 })) : plan
 
-const utility = (group: UtilityGroup, label: string, height: number, rating?: string) => ({ group, label, height: height * INCH, rating })
+const utility = (group: UtilityGroup, label: string, height: number, circuit?: { volts: number; amps: number }) => ({ group, label, height: height * INCH, circuit })
 type UtilityGroup = 'plumbing' | 'electrical' | 'gas' | 'hvac'
 
-// Starting heights (off the floor) and ratings for each kind of Utility Point; every one is editable once placed.
+// Starting heights (off the floor) and circuits for each kind of Utility Point; every one is editable once placed.
 export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
   'water-supply': utility('plumbing', 'Water supply', 20),
   drain: utility('plumbing', 'Drain', 18),
-  outlet: utility('electrical', 'Outlet', 44, '120 V 20 A'),
-  switch: utility('electrical', 'Switch', 48, '120 V 15 A'),
-  light: utility('electrical', 'Light', 96, '120 V 15 A'),
+  outlet: utility('electrical', 'Outlet', 44, { volts: 120, amps: 20 }),
+  switch: utility('electrical', 'Switch', 48, { volts: 120, amps: 15 }),
+  light: utility('electrical', 'Light', 96, { volts: 120, amps: 15 }),
   gas: utility('gas', 'Gas', 6),
   'hvac-register': utility('hvac', 'HVAC register', 0),
   'exhaust-vent': utility('hvac', 'Exhaust vent', 90), // clear of the top of a hood at its starting height, and under an 8' ceiling
@@ -799,8 +800,8 @@ export type ElementKind = OpeningKind | BoxKind | UtilityKind
 export function placeElement(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
   if (isMolding(kind as BoxKind)) return plan
   if (kind in UTILITIES) {
-    const { group: _, label: __, rating, ...rest } = UTILITIES[kind as UtilityKind]
-    const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...(rating && { rating }) }
+    const { group: _, label: __, circuit, ...rest } = UTILITIES[kind as UtilityKind]
+    const u: UtilityPoint = { id, kind: kind as UtilityKind, position: snapPoint(at), ...rest, ...circuit }
     return { ...plan, utilityPoints: [...plan.utilityPoints, u] }
   }
   if (kind in OPENINGS) {
@@ -875,13 +876,13 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
     ...merged,
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
     backsplashes: keptApart({ ...merged, backsplashes }, proposed),
-    utilityPoints: merged.utilityPoints.map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)),
+    utilityPoints: merged.utilityPoints.map((u) => withOldRating(u.servedId && !served.has(u.servedId) ? detached(u) : u, (proposed.utilityPoints.find((p) => p.id === u.id) ?? u).oldRating)),
   }, proposed)
 }
 
 function untouched(...entries: [before: Entry, proposed: Entry]) {
   const [before, proposed] = entries.map((e) => (e.kind === 'door' ? (asUsed(e as Door) as Entry) : e))
-  return [...new Set([...Object.keys(before), ...Object.keys(proposed)])].every((f) => same(proposed[f], before[f]))
+  return [...new Set([...Object.keys(before), ...Object.keys(proposed)])].every((f) => f === 'oldRating' || same(proposed[f], before[f]))
 }
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
@@ -1796,13 +1797,23 @@ export const servedElements = (plan: Plan): (Appliance | Fixture)[] => [...plan.
 
 export const utilityPointsOf = (plan: Plan, servedId: string) => plan.utilityPoints.filter((u) => u.servedId === servedId)
 
-export type UtilitySettings = { height?: number; rating?: string }
+// A Utility Point with the text of its old Rating, unless it needs none: both volts and amps are known.
+export const withOldRating = ({ oldRating: _, ...u }: UtilityPoint, oldRating?: string): UtilityPoint => ({
+  ...u, ...(oldRating !== undefined && (u.volts === undefined || u.amps === undefined) && { oldRating }),
+})
 
-// A rating is trimmed, never blank, and only for electrical points.
-export function setUtilityPoint(plan: Plan, id: string, { height, rating }: UtilitySettings): Plan {
+// What is known of an electrical point's circuit, e.g. "120 V 20 A" or "20 A"; undefined if nothing is.
+export const circuitText = ({ volts, amps }: Pick<UtilityPoint, 'volts' | 'amps'>): string | undefined =>
+  [volts && `${volts} V`, amps && `${amps} A`].filter(Boolean).join(' ') || undefined
+
+export type UtilitySettings = { height?: number; volts?: number; amps?: number }
+
+// Volts and amps are positive, and only for electrical points; one given as undefined is cleared.
+export function setUtilityPoint(plan: Plan, id: string, { height, ...circuit }: UtilitySettings): Plan {
   const u = plan.utilityPoints.find((u) => u.id === id)
   if (!u || (height !== undefined && !isHeight(height))) return plan
-  const r = rating === undefined ? u.rating : label(rating)
-  if (rating !== undefined && (!r || u.rating === undefined)) return plan
-  return patch(plan, 'utilityPoints', id, (u) => ({ ...u, height: height ?? u.height, ...(r && { rating: r }) }))
+  const given = Object.values(circuit)
+  if (given.length && UTILITIES[u.kind].group !== 'electrical') return plan
+  if (given.some((v) => v !== undefined && !(v > 0 && Number.isFinite(v)))) return plan
+  return patch(plan, 'utilityPoints', id, () => withOldRating({ ...u, height: height ?? u.height, ...circuit }, u.oldRating))
 }

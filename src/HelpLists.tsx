@@ -373,7 +373,7 @@ export const PermitsHelp = () => (
     </p>
     <h3>Decide on the suggestions</h3>
     <p>
-      The app suggests a Permit when you remove a Wall (Building), add or move a Utility Point (Plumbing, which includes gas, Electrical or Mechanical), or change an outlet's, switch's or light's Rating
+      The app suggests a Permit when you remove a Wall (Building), add or move a Utility Point (Plumbing, which includes gas, Electrical or Mechanical), or change an outlet's, switch's or light's Volts or Amps
       (Electrical).
     </p>
     <ol>

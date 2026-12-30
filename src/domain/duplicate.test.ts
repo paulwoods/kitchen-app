@@ -168,10 +168,10 @@ describe('a duplicate of a Utility Point', () => {
     expect(copyOf(outlet(outlet(walled, 'a', 10), 'o', 16, 6)).position).toEqual({ x: 16 * IN, y: 0 })
   })
 
-  it('has its height and rating, but serves nothing', () => {
-    const set = setUtilityPoint(outlet(placeElement(walled, 'f', 'fridge', { x: 60 * IN, y: 20 * IN }), 'a', 60), 'a', { height: 20 * IN, rating: '240 V 50 A' })
+  it('has its height, volts and amps, but serves nothing', () => {
+    const set = setUtilityPoint(outlet(placeElement(walled, 'f', 'fridge', { x: 60 * IN, y: 20 * IN }), 'a', 60), 'a', { height: 20 * IN, volts: 240, amps: 50 })
     const b = copyOf(linkUtilityPoint(set, 'a', 'f'))
-    expect(b).toEqual({ id: 'b', kind: 'outlet', position: { x: 66 * IN, y: 0 }, height: 20 * IN, rating: '240 V 50 A' })
+    expect(b).toEqual({ id: 'b', kind: 'outlet', position: { x: 66 * IN, y: 0 }, height: 20 * IN, volts: 240, amps: 50 })
   })
 })
 

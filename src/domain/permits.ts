@@ -30,7 +30,7 @@ function suggestedType(c: Change): PermitType | undefined {
   if (c.kind === 'remove' && c.elementKind === 'wall') return 'building'
   if (!(c.elementKind in UTILITIES)) return undefined
   if (c.kind === 'add' || c.kind === 'relocate') return UTILITY_PERMITS[UTILITIES[c.elementKind as UtilityKind].group]
-  if (c.kind === 'modify' && c.differences?.some((d) => d.property === 'rating')) return 'electrical'
+  if (c.kind === 'modify' && c.differences?.some((d) => d.property === 'circuit')) return 'electrical'
 }
 
 // Every Permit suggestion: derived from the Changes, never stored, with the Owner-Builder's decision on top.

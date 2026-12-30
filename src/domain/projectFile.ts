@@ -1,7 +1,7 @@
 import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
-import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, UTILITIES, withOldRating, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument, type UtilityPoint } from './project.ts'
 
 // A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
@@ -32,7 +32,7 @@ export function checkProject(v: unknown, damaged = 'This Project document is dam
   const existing = v.existingPlan.cabinets ?? []
   return {
     ...v, existingPlan: withDefaults(v.existingPlan, existing), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan, existing) }),
-    ...(v.taskOverrides && { taskOverrides: withPathsIn(v.taskOverrides, 'doneFor', existing) }), ...(v.purchaseDetails && { purchaseDetails: withPathsIn(v.purchaseDetails, 'orderedFor', existing) }),
+    ...(v.taskOverrides && { taskOverrides: convertedIn(v.taskOverrides, 'doneFor', existing) }), ...(v.purchaseDetails && { purchaseDetails: convertedIn(v.purchaseDetails, 'orderedFor', existing) }),
   }
 }
 
@@ -51,12 +51,38 @@ function withPath(c: Cabinet, existing: Cabinet[]): Cabinet {
   return { ...m, width: 0, path: path.map(({ x, y }) => ({ x: Math.round(x) || 0, y: Math.round(y) || 0 })), roomSide: 1 }
 }
 
-// The same for what a molding was when it was ordered or installed (see `changeSnapshots`), or it would look altered since.
-function withPathsIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor', existing: Cabinet[]): R {
+// The figures in a Rating with this unit after them. Undefined, never a guess, if there is none or it could be more than one, as in
+// "120/240 V" or "15 or 20 A", or if the units come first, as in "Volts: 120 Amps: 20".
+const RATING_FIGURE = /(\d*\.?\d+)(?:[\s-]*(v(?:olts?|ac|dc)?|a(?:mp(?:ere)?s?)?)(?![a-z]))?/gi
+function readRating(text: string, unit: 'v' | 'a'): number | undefined {
+  if (/^\D*\b(v|volts?|amps?|amperes?)\W*\d|^\W*a\W*\d/i.test(text)) return undefined
+  const all = [...text.matchAll(RATING_FIGURE)].map((m) => ({ value: Number(m[1]), unit: m[2]?.[0].toLowerCase(), start: m.index, end: m.index + m[0].length }))
+  const between = (i: number) => text.slice(all[i]?.end, all[i + 1]?.start).trim()
+  const found = all.flatMap((f, i) => {
+    if (f.unit !== unit) return []
+    const joined = (i > 0 && !all[i - 1].unit && /^([-–—/.,&+x×]|or|to|and)$/i.test(between(i - 1))) || (i + 1 < all.length && !all[i + 1].unit && /^(\/|or|to)$/i.test(between(i)))
+    return [joined ? NaN : f.value]
+  })
+  return new Set(found).size === 1 && found[0] > 0 ? found[0] : undefined
+}
+
+// A Utility Point saved with a Rating, text such as "120 V 20 A", with the volts and amps that can be read from it, and the text itself
+// if either can't. The same text gives the same figures in every plan, so this is no Change.
+function withCircuit(u: UtilityPoint & { rating?: string }): UtilityPoint {
+  if (typeof u.rating !== 'string') return u
+  const { rating, ...rest } = u
+  const [volts, amps] = [readRating(rating, 'v'), readRating(rating, 'a')]
+  return withOldRating({ ...rest, ...(volts && { volts }), ...(amps && { amps }) }, rating)
+}
+
+// The same for what a molding or Utility Point was when it was ordered or its work done (see `changeSnapshots`), or it would look altered since.
+function convertedIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor', existing: Cabinet[]): R {
   const convert = (snapshot: unknown) => {
     try {
       const [kind, e] = JSON.parse(snapshot as string)
-      return e?.kind && isMolding(e.kind) ? JSON.stringify([kind, withPath(e, existing)]) : snapshot
+      if (e?.kind && isMolding(e.kind)) return JSON.stringify([kind, withPath(e, existing)])
+      if (e?.kind in UTILITIES && 'rating' in e) return JSON.stringify([kind, { ...withCircuit(e), oldRating: undefined }])
+      return snapshot
     } catch {
       return snapshot // none, or not one this app recorded
     }
@@ -71,6 +97,7 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
   return {
     ...plan,
     cabinets: plan.cabinets.map((c) => withPath(c, existing)),
+    utilityPoints: plan.utilityPoints.map(withCircuit),
     walls: plan.walls.map((w) => ({ ...w, loadBearing: w.loadBearing ?? false })),
     openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, doorType: o.doorType ?? DOOR_DEFAULTS.doorType, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
   }

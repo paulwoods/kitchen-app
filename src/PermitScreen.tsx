@@ -40,7 +40,7 @@ export function PermitScreen({ project, onChange }: ScreenProps) {
         <section className="few-columns">
           <h2 id="suggested">Suggested</h2>
           <p className="hint">{PERMIT_REMINDER}</p>
-          {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's rating suggests one.</p> : !listed.suggestions.length ? <p>None match.</p> : (
+          {!suggestions.length ? <p className="hint">None: removing a Wall, adding or moving a Utility Point or changing a circuit's volts or amps suggests one.</p> : !listed.suggestions.length ? <p>None match.</p> : (
             <table className="purchases quiet suggestion-table" aria-labelledby="suggested">
               <thead>
                 <tr><th>Change</th><th>Permit</th><th>Decision</th><th className="actions">Actions</th></tr>

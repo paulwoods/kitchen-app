@@ -1142,6 +1142,47 @@ test('a Utility Point is detached from what it serves, and Undo links it again',
   await expect(serves).toHaveValue(fridge)
 })
 
+test("an outlet's volts and amps are typed and cleared separately, and what an old Rating said shows until both are known", async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const outlet = { id: 'old', kind: 'outlet', position: { x: 3424, y: 1312 }, height: 704, rating: '20 amp' }
+    p.existingPlan.utilityPoints.push(outlet)
+    p.proposedPlan.utilityPoints.push(outlet)
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  const at = await planToClient(page, 3424, 1312)
+  await page.mouse.click(at.x, at.y)
+  await openSection(page, 'Details')
+  const [volts, amps, was] = [page.getByLabel('Volts'), page.getByLabel('Amps'), page.locator('aside p', { hasText: 'Was:' })]
+  const change = page.locator('.differences li', { hasText: 'circuit:' })
+  await expect(volts).toHaveValue('')
+  await expect(amps).toHaveValue('20')
+  await expect(was).toHaveText('Was: 20 amp')
+  await openSection(page, 'Changes')
+  await expect(change).toHaveCount(0)
+  await openSection(page, 'Details')
+  for (const bad of ['0', '-120', 'lots']) {
+    await volts.fill(bad)
+    await volts.press('Enter')
+    await expect(volts).toHaveAttribute('aria-invalid', 'true')
+  }
+  await volts.fill('240')
+  await volts.press('Enter')
+  await expect(volts).toHaveAttribute('aria-invalid', 'false')
+  await expect(was).toHaveCount(0)
+  await openSection(page, 'Changes')
+  await expect(change).toHaveText('circuit: 20 A → 240 V 20 A')
+  await openSection(page, 'Details')
+  await amps.fill('')
+  await amps.press('Enter')
+  await expect(volts).toHaveValue('240')
+  await expect(was).toHaveCount(0)
+  await openSection(page, 'Changes')
+  await expect(change).toHaveText('circuit: 20 A → 240 V')
+  await openScreen(page, 'Permits')
+  await expect(page.getByRole('row', { name: /Modify Outlet/ })).toContainText('Electrical')
+})
+
 for (const screen of ['existing', 'proposed'] as const)
   test(`an exhaust vent placed on the ${screen} screen serves a hood and moves with it`, async ({ page, projectId }) => {
     const hood = '94272488-2c83-4b3c-b7f7-0bd753c0320c'
@@ -1154,7 +1195,7 @@ for (const screen of ['existing', 'proposed'] as const)
     await expect(page.getByLabel('Height off floor')).toHaveValue('90"')
     await openSection(page, 'Details')
     await page.getByLabel('Serves').selectOption(hood)
-    await expect(page.getByLabel('Rating')).toHaveCount(0)
+    await expect(page.getByLabel('Volts')).toHaveCount(0)
     const vent = page.locator('.workspace > svg g.utility.hvac', { hasText: 'V' })
     await expect(vent).toHaveCount(1)
     const x = () => vent.locator('circle').evaluate((c: SVGCircleElement) => c.cx.baseVal.value)

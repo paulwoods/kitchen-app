@@ -135,7 +135,7 @@ A range, cooktop, wall oven, fridge, dishwasher, microwave or hood.
 A sink or faucet.
 
 **Utility Point**:
-A point where a utility service reaches the kitchen: a plumbing supply or drain, an electrical outlet, switch or light, a gas line, an HVAC register, or an exhaust vent, where a hood's duct leaves through a Wall or the ceiling. A register blows air in and an exhaust vent takes it out, so neither stands in for the other.
+A point where a utility service reaches the kitchen: a plumbing supply or drain, an electrical outlet, switch or light, a gas line, an HVAC register, or an exhaust vent, where a hood's duct leaves through a Wall or the ceiling. A register blows air in and an exhaust vent takes it out, so neither stands in for the other. An outlet, switch or light has the volts and amps of its circuit, each blank while it isn't known.
 _Avoid_: MEP, rough-in point, connection
 
 **Served Element**:

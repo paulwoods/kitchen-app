@@ -14,10 +14,10 @@ existing = editPlan(existing, 'existing', (p) => placeElement(p, 'f1', 'fridge',
 const suggested = (doc: typeof existing) => permitSuggestions(doc).map((s) => `${s.changeId}: ${s.type}${s.decision ? ` (${s.decision})` : ''}`)
 
 describe('Permit suggestions', () => {
-  it('Wall removal, Utility Point Add or Relocate and a circuit-rating Modify each suggest a Permit type', () => {
+  it('Wall removal, Utility Point Add or Relocate and a circuit Modify each suggest a Permit type', () => {
     const doc = editPlan(existing, 'proposed', (d) => {
       let x = deleteElement(d, 'w1')
-      x = setUtilityPoint(x, 'o1', { rating: '240 V 30 A' })
+      x = setUtilityPoint(x, 'o1', { volts: 240, amps: 30 })
       x = moveElement(x, 'd1', { x: 16 * IN, y: 0 })
       x = moveElement(x, 'g1', { x: 16 * IN, y: 0 })
       x = moveElement(x, 'h1', { x: 16 * IN, y: 0 })
@@ -37,6 +37,10 @@ describe('Permit suggestions', () => {
     const vented = editPlan(existing, 'existing', (p) => placeElement(p, 'v1', 'exhaust-vent', { x: 20 * IN, y: 0 }))
     const doc = editPlan(vented, 'proposed', (d) => placeElement(moveElement(d, 'v1', { x: 16 * IN, y: 0 }), 'v2', 'exhaust-vent', { x: 60 * IN, y: 0 }))
     expect(suggested(doc)).toEqual(['relocate:v1: mechanical', 'add:v2: mechanical'])
+  })
+
+  it('volts or amps alone suggests an Electrical one, blank included', () => {
+    for (const settings of [{ volts: 240 }, { amps: 30 }, { amps: undefined }]) expect(suggested(editPlan(existing, 'proposed', (d) => setUtilityPoint(d, 'o1', settings)))).toEqual(['modify:o1: electrical'])
   })
 
   it('other Changes suggest none', () => {

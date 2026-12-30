@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type Plan, type ProjectDocument, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
+import { editPlan, type Plan, type ProjectDocument, type UtilitySettings, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
 import { changes, changePlan, changeSnapshots } from './changes.ts'
 
 const IN = 16
@@ -203,14 +203,22 @@ describe('Modify: the same Plan Element with different properties', () => {
     expect(changes(p).map((c) => c.id)).toEqual(['modify:f1'])
   })
 
-  it('an upgraded circuit rating and a new Flooring material are Modifies', () => {
+  it('an upgraded circuit and a new Flooring material are Modifies', () => {
     const square = [{ x: 0, y: 0 }, { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 120 * IN }]
     const base = editPlan(existing, 'existing', (p) => drawFlooring(placeElement(p, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }), 'fl', square, 'Vinyl'))
-    const p = editPlan(base, 'proposed', (d) => setFlooringMaterial(setUtilityPoint(d, 'u1', { rating: '240 V 30 A' }), 'fl', 'Oak'))
+    const p = editPlan(base, 'proposed', (d) => setFlooringMaterial(setUtilityPoint(d, 'u1', { volts: 240, amps: 30 }), 'fl', 'Oak'))
     expect(changes(p).map((c) => [c.id, c.differences])).toEqual([
       ['modify:fl', [{ property: 'material', before: 'Vinyl', after: 'Oak' }]],
-      ['modify:u1', [{ property: 'rating', before: '120 V 20 A', after: '240 V 30 A' }]],
+      ['modify:u1', [{ property: 'circuit', before: '120 V 20 A', after: '240 V 30 A' }]],
     ])
+  })
+
+  it('a circuit reads as only the part that is known', () => {
+    const base = editPlan(existing, 'existing', (p) => placeElement(p, 'u1', 'outlet', { x: 10 * IN, y: 10 * IN }))
+    const after = (settings: UtilitySettings) => changes(editPlan(base, 'proposed', (d) => setUtilityPoint(d, 'u1', settings)))[0].differences![0].after
+    expect(after({ volts: undefined })).toBe('20 A')
+    expect(after({ amps: undefined })).toBe('120 V')
+    expect(after({ volts: undefined, amps: undefined })).toBeUndefined()
   })
 })
 

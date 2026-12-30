@@ -1141,10 +1141,13 @@ describe('Utility Points', () => {
     expect(point(withDrain).servedId).toBeUndefined()
   })
 
-  it('electrical points carry a rating; others do not', () => {
-    const q = placeElement(withDrain, 'o1', 'outlet', { x: 0, y: 0 })
-    expect(point(q, 'o1').rating).toBe('120 V 20 A')
-    expect(point(q).rating).toBeUndefined()
+  it('electrical points start with volts and amps; others have none', () => {
+    const q = (['outlet', 'switch', 'light'] as const).reduce((plan, kind) => placeElement(plan, kind, kind, { x: 0, y: 0 }), withDrain)
+    expect(point(q, 'outlet')).toMatchObject({ volts: 120, amps: 20 })
+    expect(point(q, 'switch')).toMatchObject({ volts: 120, amps: 15 })
+    expect(point(q, 'light')).toMatchObject({ volts: 120, amps: 15 })
+    expect(point(q)).not.toHaveProperty('volts')
+    expect(point(q)).not.toHaveProperty('amps')
   })
 
   it('link to one Served Element and detach again', () => {
@@ -1175,12 +1178,20 @@ describe('Utility Points', () => {
     expect(deleteElement(withDrain, 'd1').utilityPoints).toEqual([])
   })
 
-  it('take a typed height and rating', () => {
+  it('take a typed height, volts and amps, each on its own', () => {
     const q = placeElement(withDrain, 'o1', 'outlet', { x: 0, y: 0 })
-    expect(point(setUtilityPoint(q, 'o1', { height: 42 * IN, rating: ' 240 V 50 A ' }), 'o1')).toMatchObject({ height: 42 * IN, rating: '240 V 50 A' })
+    expect(point(setUtilityPoint(q, 'o1', { height: 42 * IN }), 'o1')).toMatchObject({ height: 42 * IN, volts: 120, amps: 20 })
+    expect(point(setUtilityPoint(q, 'o1', { volts: 240 }), 'o1')).toMatchObject({ height: 44 * IN, volts: 240, amps: 20 })
+    const cleared = setUtilityPoint(q, 'o1', { volts: undefined })
+    expect(point(cleared, 'o1').volts).toBeUndefined()
+    expect(point(cleared, 'o1').amps).toBe(20)
+    expect(point(setUtilityPoint(cleared, 'o1', { amps: undefined }), 'o1').amps).toBeUndefined()
     expect(setUtilityPoint(q, 'o1', { height: -1 })).toBe(q)
-    expect(setUtilityPoint(q, 'o1', { rating: '  ' })).toBe(q)
-    expect(setUtilityPoint(q, 'd1', { rating: '120 V' })).toBe(q) // a drain has no rating
+    for (const bad of [0, -120, NaN, Infinity]) {
+      expect(setUtilityPoint(q, 'o1', { volts: bad })).toBe(q)
+      expect(setUtilityPoint(q, 'o1', { amps: bad })).toBe(q)
+    }
+    expect(setUtilityPoint(q, 'd1', { volts: 120 })).toBe(q) // a drain has no circuit
   })
 
   it('move with their Served Element; detached points stay put', () => {
