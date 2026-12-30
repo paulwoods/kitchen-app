@@ -30,7 +30,7 @@ export type Change = {
 // Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring.
 export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || ['countertop', 'backsplash', 'flooring'].includes(c.elementKind))
 
-// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`) or say what it takes (`hookups`), fits into (`cutout`) or how its `doors` are hinged, rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`) or say what it takes (`hookups`), what it fits into (`cutout`) or how its doors are hinged (`doors`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
 const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedIds', 'replaces', 'name', 'code', 'notes', 'oldRating', 'hookups', 'cutout', 'doors'])
 

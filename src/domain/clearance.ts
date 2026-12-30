@@ -203,7 +203,7 @@ const cabinetsHolding = (plan: Plan, a: Appliance) => plan.cabinets.filter((c) =
 type Occupied = { id: string; elevation: number; height: number; parts: Point[][] }
 
 // The quarter circle a leaf passes over, its arc in 48 straight steps. `place` gives a point by how far along the line it shuts on and how
-// far out; it hangs at `hung`, and `reach` is how far along it goes when shut, negative towards the start.
+// far out; it hangs at `hung`, and `reach` is how far along it goes when shut, negative towards the start. `to` is the side it opens to.
 const quarter = (place: (along: number, out: number) => Point, hung: number, reach: number, to: 1 | -1 = 1) => [
   place(hung, 0),
   ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => place(hung + reach * Math.cos(turn), to * Math.abs(reach) * Math.sin(turn))),
@@ -232,16 +232,16 @@ function sweptBy(a: Appliance): Point[][] {
 
 // The floor each door takes as it opens, and the ids of what the Appliance it is on is built into.
 function openDoors(plan: Plan): (Occupied & { builtInto: string[] })[] {
-  const wallDoors = plan.openings.flatMap((o) => {
+  const inWalls = plan.openings.flatMap((o) => {
     const w = plan.walls.find((w) => w.id === o.wallId)
     return o.kind === 'door' && w ? [{ id: o.id, elevation: o.sillHeight, height: o.height, parts: swept(o, w), builtInto: [] }] : []
   })
-  const applianceDoors = plan.appliances.flatMap((a) => {
+  const onAppliances = plan.appliances.flatMap((a) => {
     const parts = sweptBy(a)
     if (!parts.length) return []
     return [{ id: a.id, elevation: a.elevation, height: a.height, parts, builtInto: cabinetsHolding(plan, a).map((c) => c.id) }]
   })
-  return [...wallDoors, ...applianceDoors]
+  return [...inWalls, ...onAppliances]
 }
 
 // One for each two of which a door hits the other: how far it reaches into that, or if neither does, the two doors into each other.
