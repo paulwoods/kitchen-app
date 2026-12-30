@@ -98,9 +98,9 @@ test('a Hookup Warning is on the Overview and in the packet, and accepted leaves
 
   await openScreen(page, 'Project Packet')
   await expect(page.getByRole('navigation', { name: 'Contents' }).getByRole('link', { name: 'Appliances and Fixtures' })).toHaveAttribute('href', '#hookups')
-  await expect(page.locator('#hookups thead th')).toHaveText(['Item', 'Hookups', 'Utility Points', 'Hookup Warnings'])
+  await expect(page.locator('#hookups thead th')).toHaveText(['Item', 'Cutout', 'Hookups', 'Utility Points', 'Hookup Warnings'])
   await expect(page.locator('#hookups tbody tr')).toHaveCount(1)
-  await expect(page.locator('#hookups tbody :is(th, td)')).toHaveText(['Stove', '240 V 40 A', 'Outlet 120 V 20 A', `Accepted: ${SAID}`])
+  await expect(page.locator('#hookups tbody :is(th, td)')).toHaveText(['Stove', '', '240 V 40 A', 'Outlet 120 V 20 A', `Accepted: ${SAID}`])
   await page.emulateMedia({ media: 'print' })
   await page.setViewportSize({ width: 720, height: 900 })
   await expect(page.locator('#hookups')).toHaveCSS('break-before', 'page')

@@ -90,7 +90,10 @@ import {
   UTILITIES,
   linkUtilityPoint,
   SERVICES,
+  setCutout,
   setHookups,
+  CUTOUT_KINDS,
+  CUTOUT_LENGTHS,
   USUAL_HOOKUPS,
   setUtilityPoint,
   utilityPointsOf,
@@ -734,6 +737,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       </>
     )
   }
+  const cutoutFields = (b: Appliance | Fixture) => (
+    <>
+      <p className="hint">The opening it fits into, from the maker's instructions. It is drawn at its overall size.</p>
+      {CUTOUT_LENGTHS.map((k) => <Fragment key={k}>{optionalLengthField(`Cutout ${k}`, b.cutout?.[k], (v) => edit(setCutout, b.id, { ...b.cutout, [k]: v }))}</Fragment>)}
+    </>
+  )
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
   const sideFields = (id: string, points: Point[]) =>
@@ -930,6 +939,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {!molding && !('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
           </>],
           ...(served.includes(box as Appliance | Fixture) ? [['Hookups', hookupFields(box as Appliance | Fixture)] satisfies [string, ReactNode]] : []),
+          ...(CUTOUT_KINDS.includes(box.kind) ? [['Cutout', cutoutFields(box as Appliance | Fixture)] satisfies [string, ReactNode]] : []),
           ...(cabinet && isCasework(cabinet.kind) ? [['Front', frontFields(cabinet)] satisfies [string, ReactNode]] : []),
         ],
       }

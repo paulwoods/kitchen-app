@@ -1,7 +1,7 @@
 import { fromChosenLine, webAddress, type FromLine } from './cabinetLines.ts'
 import { changeSnapshots, changes, isBought } from './changes.ts'
 import { daysAfter } from './dates.ts'
-import type { ProjectDocument } from './project.ts'
+import { proposedPlan, servedElements, type Cutout, type ProjectDocument } from './project.ts'
 import { fromChosenOption, ownSelections, purchaseId } from './selections.ts'
 import { installTasks, label, tasks } from './tasks.ts'
 import { quantityCostOf, type QuantityCost } from './unitPrices.ts'
@@ -33,8 +33,8 @@ export type PurchaseDetails = {
 // Selection tied to no Change. Its `id` is its Change's, or else made from its Selection's (see `purchaseId`).
 // `link` is the company's page for an Item that comes from a Cabinet Line or an option of its Selection. An `orphaned` one was ordered for a Change or
 // Selection that no longer exists. `quantity` is what its area comes to by the Unit Price of its material, only while it has no `price`: it
-// follows the plan and the Unit Price even once ordered, and is never Committed.
-export type Purchase = PurchaseDetails & { id: string; name: string; status: PurchaseStatus; link?: string; quantity?: QuantityCost; orphaned?: true }
+// follows the plan and the Unit Price even once ordered, and is never Committed. `cutout` is its item's, as the plan has it now.
+export type Purchase = PurchaseDetails & { id: string; name: string; status: PurchaseStatus; link?: string; quantity?: QuantityCost; cutout?: Cutout; orphaned?: true }
 
 const isNeeded = (p: PurchaseDetails) => (p.status ?? 'needed') === 'needed'
 // At or past ordered, and not sent back.
@@ -58,10 +58,11 @@ const withLineValues = (doc: ProjectDocument, id: string): PurchaseDetails & { l
 // Owner-Builder's details on top; then those ordered for a Change or Selection since gone, so they can be cancelled or returned. Small materials (wire, pipe,
 // drywall) are never Purchases: Walls, Openings and Utility Points buy nothing.
 export function purchases(doc: ProjectDocument): Purchase[] {
+  const cutouts = new Map(servedElements(proposedPlan(doc)).map((b) => [b.id, b.cutout]))
   const current = changes(doc)
     .filter(isBought)
     .map((c): Purchase => {
-      const p: Purchase = { id: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...withLineValues(doc, c.id) }
+      const p: Purchase = { id: c.id, name: [label(c.elementKind), c.code].filter(Boolean).join(' '), status: 'needed', ...withLineValues(doc, c.id), cutout: cutouts.get(c.elementId) }
       const quantity = p.price === undefined ? quantityCostOf(doc, c) : undefined
       return quantity ? { ...p, quantity } : p
     })

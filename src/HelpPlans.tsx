@@ -255,6 +255,7 @@ export const ExistingHelp = () => (
             <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <a href="#hookups">what it takes</a>, such as a circuit or gas.<br />
+            <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <a href="#cutout">the opening it fits into</a>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
           </td>
         </tr>
@@ -406,6 +407,19 @@ export const ExistingHelp = () => (
       On the <To screen="proposed" />, the app then <a href="#hookup-warnings">checks them</a> against the Utility Points that serve the item. The <To screen="packet" /> lists them too.
     </p>
     <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
+
+    <h3 id="cutout">Record the cutout an Appliance or sink takes</h3>
+    <p>
+      The cutout is the opening it fits into, which your cabinet installer and countertop fabricator work from. A cooktop, wall oven, microwave, dishwasher, fridge or sink can have one. A range, hood or faucet can't.
+    </p>
+    <ol>
+      <li>Click the item, and open <b>Cutout</b> in its panel.</li>
+      <li>Type its <b>Cutout width</b>, <b>Cutout height</b> and <b>Cutout depth</b> from the maker's instructions, such as <b>28 1/2</b>. Leave blank any you don't know, and empty one to clear it.</li>
+    </ol>
+    <p>
+      The lengths you give are listed on the <To screen="purchases" />, under the name of an item you are buying, and in the <To screen="packet" />, such as “28 1/2" wide, 20 1/2" deep”.
+    </p>
+    <Note>A cutout is only for information. The item is still drawn at its overall size, and a cutout never makes a Change, a Task or a warning, even after the item is ordered. The app doesn't check that it fits the Cabinet. A copy of the item keeps its cutout, but a new one that replaces it starts with none, as another model may need a different one.</Note>
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
@@ -591,7 +605,7 @@ export const ProposedHelp = () => (
     <h3>Replace something with a new one</h3>
     <ol>
       <li>Select what you will replace, such as the old fridge.</li>
-      <li>Press <b>Replace</b> in its panel. A new one takes its place, the same in every way but without a Cabinet's Notes, and is selected.</li>
+      <li>Press <b>Replace</b> in its panel. A new one takes its place, the same in every way but without a Cabinet's Notes or an item's <a href="#cutout">cutout</a>, and is selected.</li>
       <li>Type the new one's sizes and finish, and move it if you like.</li>
     </ol>
     <p>

@@ -134,6 +134,13 @@ it('explains Hookups and their usual ones, and Hookup Warnings', () => {
   expect(said('packet')).toContain('Hookup Warnings, accepted or not')
 })
 
+it('explains cutouts, and where they are listed', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['Record the cutout an Appliance or sink takes', 'Cutout width', "A range, hood or faucet can't", 'still drawn at its overall size', "a new one that replaces it starts with none"]) expect(said('existing')).toContain(words)
+  expect(said('purchases')).toContain('Cutout: 28 1/2')
+  expect(said('packet')).toContain('cutouts')
+})
+
 it('explains every Change Kind on the Proposed Plan and the Change Plan', () => {
   for (const kind of ['Add', 'Remove', 'Relocate', 'Replace', 'Modify']) {
     expect(text('proposed')).toContain(kind)

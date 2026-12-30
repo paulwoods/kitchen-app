@@ -64,8 +64,10 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // to its first point; `roomSide`, the side of the path its room is on (+1 is clockwise of its direction).
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; path?: Point[]; closed?: true; roomSide?: 1 | -1 }
 // `hookups` are absent until the Owner-Builder gives some: they say what it takes, not work to be done, so are never a Change.
-export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment; hookups?: Hookups }
-export type Fixture = BoxOf<FixtureKind> & { hookups?: Hookups }
+// `cutout`, only on those in `CUTOUT_KINDS`, is the opening it fits into, absent until any of it is given: it never changes the size
+// drawn, nor is a Change. It is one model's, so a duplicate takes it but a replacement doesn't.
+export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment; hookups?: Hookups; cutout?: Cutout }
+export type Fixture = BoxOf<FixtureKind> & { hookups?: Hookups; cutout?: Cutout }
 export type Box = Cabinet | Appliance | Fixture
 
 // Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
@@ -89,6 +91,10 @@ export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; p
 export const SERVICES = ['gas', 'water-supply', 'drain', 'exhaust-vent'] as const satisfies UtilityKind[]
 export type Service = (typeof SERVICES)[number]
 export type Hookups = { volts?: number; amps?: number } & Partial<Record<Service, true>>
+
+export const CUTOUT_KINDS: readonly BoxKind[] = ['cooktop', 'wall-oven', 'microwave', 'dishwasher', 'fridge', 'sink']
+export const CUTOUT_LENGTHS = ['width', 'height', 'depth'] as const
+export type Cutout = Partial<Record<(typeof CUTOUT_LENGTHS)[number], number>>
 
 export type Plan = {
   walls: Wall[]
@@ -293,7 +299,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotesOrHookups)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutItsOwnOrHookups)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -849,19 +855,19 @@ type Entry = { id: string } & Record<string, unknown>
 // The lists of what is part of a Wall, or on it, and goes when it does.
 const ON_WALL: readonly (typeof PLAN_KEYS)[number][] = ['openings', 'backsplashes']
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-// A Cabinet but for its notes, which belong to it alone and are no change to it; anything else has none, and is as it was.
-const withoutNotes = <E extends object>(e: E): E => {
-  const { notes: _, ...rest } = e as E & { notes?: string }
+// A Plan Element but for its notes and cutout, which belong to it alone and are no change to it.
+const withoutItsOwn = <E extends object>(e: E): E => {
+  const { notes: _, cutout: __, ...rest } = e as E & { notes?: string; cutout?: Cutout }
   return rest as unknown as E
 }
 // The same less an Appliance's Hookups, which don't place it either.
-const withoutNotesOrHookups = <E extends object>(e: E): E => {
-  const { hookups: _, ...rest } = withoutNotes(e) as E & { hookups?: Hookups }
+const withoutItsOwnOrHookups = <E extends object>(e: E): E => {
+  const { hookups: _, ...rest } = withoutItsOwn(e) as E & { hookups?: Hookups }
   return rest as unknown as E
 }
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
-// value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
+// value from `after`; a replacement is merged against the original it `replaces`, but for its notes and cutout. A new Plan Element or Space is
 // always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point loses its link to a Served Element that is gone. The
 // text of an old Rating isn't carried: it goes once its own Utility Point has both volts and amps.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
@@ -875,7 +881,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
         if (!b) {
           // a replacement stands in for its original; one whose original is deleted stays, as an Add
           const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
-          return [ob && oa ? merge(withoutNotes(ob), withoutNotes(oa), e) : e]
+          return [ob && oa ? merge(withoutItsOwn(ob), withoutItsOwn(oa), e) : e]
         }
         if (a) return [merge(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
@@ -958,11 +964,11 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     const back = Object.fromEntries(
       PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (ON_WALL.includes(k) && e.wallId === id)))]]),
     ) as unknown as Plan
-    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes and Hookups it has now.
+    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes, cutout and Hookups it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(withoutNotesOrHookups(b), withoutNotesOrHookups(freeStanding(old)))) return b
-      return { ...withoutNotesOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('hookups' in b && { hookups: b.hookups }) }
+      if (old?.wall?.wallId !== id || !same(withoutItsOwnOrHookups(b), withoutItsOwnOrHookups(freeStanding(old)))) return b
+      return { ...withoutItsOwnOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
     const replacements = new Map([...originals].map(([now, original]) => [original, now]))
@@ -988,13 +994,13 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
 const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'backsplashes', 'flooring', 'utilityPoints'] as const
 
 // Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
-// same place but without its notes, carrying a "replaced by" link (`replaces`) back to the original, and takes over its
+// same place but without its notes or cutout, carrying a "replaced by" link (`replaces`) back to the original, and takes over its
 // Utility Points.
 // Replacing a replacement keeps the link to the original. Walls are removed or modified, never replaced.
 export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
   if (!key) return plan
-  const swap = (e: Entry) => (e.id === id ? { ...withoutNotes(e), id: newId, replaces: e.replaces ?? id } : e)
+  const swap = (e: Entry) => (e.id === id ? { ...withoutItsOwn(e), id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
   return { ...next, utilityPoints: next.utilityPoints.map((u) => relinked(u, (ids) => ids.map((s) => (s === id ? newId : s)))) }
 }
@@ -1075,7 +1081,7 @@ function boxRound(m: Cabinet): Cabinet {
 }
 
 function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
-  const { replaces: _, name: __, finishedLeft: _left, finishedRight: _right, ...copy } = withoutNotes(b) as Cabinet
+  const { replaces: _, name: __, notes: _notes, finishedLeft: _left, finishedRight: _right, ...copy } = b as Cabinet
   const wall = 'wall' in b ? b.wall : undefined
   const on = wall && plan.walls.find((w) => w.id === wall.wallId)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
@@ -1314,6 +1320,13 @@ function tidyHookups(all: Hookups): Hookups | undefined {
 export function setHookups(plan: Plan, id: string, hookups: Hookups): Plan {
   if (!servedElements(plan).some((b) => b.id === id) || [hookups.volts, hookups.amps].some((v) => v !== undefined && !isPositive(v))) return plan
   return updateBox(plan, id, (b) => ({ ...b, hookups: tidyHookups(hookups) }) as Box)
+}
+
+// Sets the cutout of an item that has one; the lengths not given are cleared. Always in the same order, so that the same one compares as the same.
+export function setCutout(plan: Plan, id: string, cutout: Cutout): Plan {
+  const given = CUTOUT_LENGTHS.filter((k) => cutout[k] !== undefined).map((k) => [k, cutout[k]!] as const)
+  if (!given.every(([, v]) => isPositive(v))) return plan
+  return updateBox(plan, id, (b) => (CUTOUT_KINDS.includes(b.kind) ? ({ ...b, cutout: given.length ? Object.fromEntries(given) : undefined } as Box) : undefined))
 }
 
 // What each kind usually takes, to fill in and then correct: only typical, never assumed. A faucet has none, as the sink's cover its water.

@@ -6,7 +6,7 @@ import { affectedPurchases } from './domain/affected.ts'
 import { chosenOption, selections } from './domain/selections.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { setUnitPrice, unitPriceRows, type UnitPriceRow } from './domain/unitPrices.ts'
-import { Notes } from './PacketLists.tsx'
+import { CutoutLine, Notes } from './PacketLists.tsx'
 import { useFilters } from './useFilters.tsx'
 import { cents, dollarsTyped, Options, titled, useScreen, WebLink, whole, type ScreenProps } from './useScreen.tsx'
 import { NO_MATERIAL, affectedPurchase, area, coveringQuote, quantityText } from './wording.ts'
@@ -53,7 +53,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {listed.map((p) => (
                   <tr key={p.id} className={affected.has(p.id) ? 'affected' : undefined}>
-                    <th scope="row"><div className="named"><b>{p.name}</b><AttachmentsButton projectId={project.id} record={`purchase:${p.id}`} name={p.name} /></div>{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                    <th scope="row"><div className="named"><b>{p.name}</b><AttachmentsButton projectId={project.id} record={`purchase:${p.id}`} name={p.name} /></div><CutoutLine cutout={p.cutout} />{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                     <td
                       data-label="Item (model/SKU)"
                       onBlur={(e) => {

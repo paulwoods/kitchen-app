@@ -1,7 +1,7 @@
 import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
-import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, SERVICES, UTILITIES, withOldRating, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument, type UtilityPoint } from './project.ts'
+import { createProject, CUTOUT_KINDS, CUTOUT_LENGTHS, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, SERVICES, UTILITIES, withOldRating, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument, type UtilityPoint } from './project.ts'
 
 // A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
 
@@ -118,7 +118,7 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's, a Backsplash's, a Front's, a molding's path and a Utility Point's links, which the drawing depends on, and Hookups, which warnings do); check deeper if damaged files ever get through.
+// door's, a Backsplash's, a Front's, a molding's path and a Utility Point's links, which the drawing depends on, Hookups, which warnings do, and a cutout); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
@@ -139,9 +139,11 @@ const isBacksplash = (b: Json, walls: unknown) =>
   Array.isArray(walls) && walls.some((w) => w.id === b.wallId) && oneOf(1, -1)(b.side) && isSize(b.offset) && isSize(b.elevation) && isSize(b.width, 1) && isSize(b.height, 1) && optional(b.material, (m) => typeof m === 'string')
 const hasValidHookups = ({ hookups }: Json) =>
   optional(hookups, (h) => isObject(h) && [h.volts, h.amps].every((v) => optional(v, (n) => isSize(n) && n !== 0)) && SERVICES.every((s) => optional(h[s], (v) => v === true)))
+const hasValidCutout = ({ kind, cutout }: Json) =>
+  optional(cutout, (c) => isObject(c) && CUTOUT_KINDS.includes(kind as BoxKind) && CUTOUT_LENGTHS.every((k) => optional(c[k], (n) => isSize(n, 1))))
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet)) &&
-  [v.appliances, v.fixtures].every((l) => optional(l, (l) => (l as Json[]).every(hasValidHookups))) &&
+  [v.appliances, v.fixtures].every((l) => optional(l, (l) => (l as Json[]).every((b) => hasValidHookups(b) && hasValidCutout(b)))) &&
   optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls))) &&
   optional(v.utilityPoints, (l) => (l as Json[]).every((u) => optional(u.servedIds, (ids) => Array.isArray(ids) && ids.every(isText))))
 // What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.

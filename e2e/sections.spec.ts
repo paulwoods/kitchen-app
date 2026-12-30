@@ -52,7 +52,7 @@ const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Reco
     'Size and position': ['Line 1', /^Total length, with miters: /, 'Flip side', 'Depth', 'Height', 'Height off floor'],
   }],
   ['Range', (page) => place(page, 'Range'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE, Hookups: ['Usual for electricUsual for gas', TYPICAL, ...HOOKUPS] }],
-  ['Sink', (page) => place(page, 'Sink'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE, Hookups: ['Fill in usual hookups', TYPICAL, ...HOOKUPS] }],
+  ['Sink', (page) => place(page, 'Sink'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE, Hookups: ['Fill in usual hookups', TYPICAL, ...HOOKUPS], Cutout: [/^The opening it fits into/, 'Cutout width', 'Cutout height', 'Cutout depth'] }],
   ['Outlet', (page) => place(page, 'Outlet'), { Details: ['Serves', 'Volts', 'Amps'], 'Size and position': ['Height off floor'] }],
   ['Wall', async (page) => {
     const at = await planToClient(page, 512, 1920)

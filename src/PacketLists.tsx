@@ -8,7 +8,7 @@ import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
 import { acceptedHookups, hookupWarnings } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
-import { proposedPlan, servedElements, utilityPointsOf, type ProjectDocument } from './domain/project.ts'
+import { proposedPlan, servedElements, utilityPointsOf, type Cutout, type ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
@@ -17,7 +17,7 @@ import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNotes, utilityPointText, type Note,
+  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, cutoutText, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNotes, utilityPointText, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -51,20 +51,23 @@ export const Badge = ({ status, children = titled(status) }: { status: string; c
 const None = () => <p>None yet.</p>
 export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
 
-// Each Appliance and Fixture on the Proposed Plan with Hookups; the packet leaves this out if there are none.
-const withHookups = (doc: ProjectDocument) => servedElements(proposedPlan(doc)).filter((b) => hookupsText(b.hookups))
-export const hasHookups = (doc: ProjectDocument) => withHookups(doc).length > 0
-export function HookupList({ project }: { project: ProjectDocument }) {
+// The cutout of a Purchase's item, under its name.
+export const CutoutLine = ({ cutout }: { cutout?: Cutout }) => cutoutText(cutout) && <small className="cutout">Cutout: {cutoutText(cutout)}</small>
+
+// Each Appliance and Fixture on the Proposed Plan with Hookups or a cutout; the packet leaves this out if there are none.
+const specified = (doc: ProjectDocument) => servedElements(proposedPlan(doc)).filter((b) => hookupsText(b.hookups) || cutoutText(b.cutout))
+export const hasSpecified = (doc: ProjectDocument) => specified(doc).length > 0
+export function SpecifiedList({ project }: { project: ProjectDocument }) {
   const plan = proposedPlan(project)
   const warnings = [...hookupWarnings(project).map((w) => ({ w, tone: 'warning', text: hookupNote(plan, w).text })), ...acceptedHookups(project).map((w) => ({ w, tone: 'pending', text: acceptedNote(plan, w) }))]
   return (
     <section id="hookups" className="list-page">
       <h2>Appliances and Fixtures</h2>
-      <Table columns={['Item', 'Hookups', 'Utility Points', 'Hookup Warnings']}>
+      <Table columns={['Item', 'Cutout', 'Hookups', 'Utility Points', 'Hookup Warnings']}>
         <tbody>
-          {withHookups(project).map((b) => (
+          {specified(project).map((b) => (
             <tr key={b.id}>
-              <th scope="row">{servedName(plan, b)}</th><td>{hookupsText(b.hookups)}</td><td>{utilityPointsOf(plan, b.id).map(utilityPointText).join(', ')}</td><td><Notes notes={warnings.filter(({ w }) => w.ids[0] === b.id)} /></td>
+              <th scope="row">{servedName(plan, b)}</th><td>{cutoutText(b.cutout)}</td><td>{hookupsText(b.hookups)}</td><td>{utilityPointsOf(plan, b.id).map(utilityPointText).join(', ')}</td><td><Notes notes={warnings.filter(({ w }) => w.ids[0] === b.id)} /></td>
             </tr>
           ))}
         </tbody>
@@ -234,7 +237,7 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
               const quote = quotes(project).find((q) => q.id === p.quoteId)
               return (
                 <tr key={p.id}>
-                  <th scope="row">{p.name}{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
+                  <th scope="row">{p.name}<CutoutLine cutout={p.cutout} />{affected.has(p.id) && <Notes notes={[{ tone: 'affected', text: affectedPurchase(p) }]} />}</th>
                   <td>{p.link ? <WebLink href={p.link}>{p.item}</WebLink> : p.item}</td><td>{p.supplier}</td><td className="money">{p.quantity ? <small>{quantitySum(p.quantity)}</small> : $(p.price)}</td><td><Badge status={p.status} /></td>
                   <td className="whole">{p.ordered}</td><td>{p.leadTime}</td><td className="whole">{p.expected || (due && `due ${due}`)}</td><td className="whole">{p.delivered}</td>
                   <td>{quote && coveringQuote(project, quote)}</td>

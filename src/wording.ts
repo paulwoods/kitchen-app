@@ -8,7 +8,7 @@ import type { PlanWarning } from './domain/changes.ts'
 import { outletsOf, type HookupWarning } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
-import { BOXES, OPENINGS, SERVICES, UTILITIES, boxName, circuitText, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Hookups, type Plan, type ProjectDocument, type UtilityKind, type UtilityPoint } from './domain/project.ts'
+import { BOXES, CUTOUT_LENGTHS, OPENINGS, SERVICES, UTILITIES, boxName, circuitText, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Cutout, type Hookups, type Plan, type ProjectDocument, type UtilityKind, type UtilityPoint } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
@@ -90,6 +90,9 @@ const SERVICE_WORDS: Record<UtilityKind, string> = { gas: 'gas', 'water-supply':
 const listed = (words: string[]) => new Intl.ListFormat('en').format(words)
 // All an item takes, such as "120 V 15 A, water supply, drain"; blank if nothing.
 export const hookupsText = (hookups: Hookups = {}) => [circuitText(hookups), ...SERVICES.filter((s) => hookups[s]).map((s) => UTILITIES[s].label.toLowerCase())].filter(Boolean).join(', ')
+// The lengths given of a cutout, such as `28 1/2" wide, 20 1/2" deep`; blank if none. No length breaks across lines, where 20 1/2" could be read as 20.
+const CUTOUT_WORDS = { width: 'wide', height: 'high', depth: 'deep' }
+export const cutoutText = (cutout: Cutout = {}) => CUTOUT_LENGTHS.flatMap((k) => (cutout[k] === undefined ? [] : [`${formatLength(cutout[k])} ${CUTOUT_WORDS[k]}`.replaceAll(' ', '\u00a0')])).join(', ')
 // A Utility Point with what is known of its circuit, such as "Outlet 120 V 20 A".
 export const utilityPointText = (u: UtilityPoint) => [UTILITIES[u.kind].label, circuitText(u)].filter(Boolean).join(' ')
 
