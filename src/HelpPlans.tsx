@@ -833,7 +833,7 @@ export const ElevationsHelp = () => (
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
       <li>On a Wall's Elevation, only what is against the Wall shows. What stands away from it is on the Elevations of its <a href="#island-elevations">Island Group</a>, if it is in one.</li>
       <li>Sinks, faucets and cooktops show when they are over one of the Cabinets on the Elevation.</li>
-      <li>A Backsplash is a green rectangle on the Wall, behind everything else, with any door or window it meets cut out. It says its material, or “Backsplash” if it has none, and how high it is from bottom to top, such as <b>“Zellige 18" high”</b>. It is only on the Elevation of the side of the Wall it is on.</li>
+      <li>A Backsplash is a green rectangle on the Wall, behind everything else, with any door or window it meets cut out. It says its material, or “Backsplash” if it has none, and how high it is from bottom to top, such as <b>“Zellige 18" high”</b>. One that is hidden completely says nothing. It is only on Elevations of its own side of the Wall: one that runs on behind a Wall meeting that side has a part on each.</li>
       <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
       <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
       <li>

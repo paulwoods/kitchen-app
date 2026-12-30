@@ -213,4 +213,15 @@ describe('what a Backsplash says on an Elevation', () => {
     expect(numbers.map((n) => [n.text, n.says])).toEqual([['1', 'Backsplash, Handmade zellige, 18" high']])
     expect([numbers[0].left >= 10 * INCH, numbers[0].right <= 22 * INCH]).toEqual([true, true])
   })
+
+  it('has its number where it shows, though it is too low to hold one', () => {
+    const { numbers } = written(splash(put(room, 'fridge', 'fridge', 0, 36, 17), 'b', 0, 120, 3))
+    expect(numbers).toHaveLength(1)
+    expect([numbers[0].left >= 36 * INCH, numbers[0].right <= 120 * INCH]).toEqual([true, true])
+  })
+
+  it('is nothing where something hides all of it', () => {
+    const { labels, numbers } = written(splash(put(room, 'fridge', 'fridge', 0, 36, 17), 'b', 2, 30))
+    expect([labels, numbers]).toEqual([[], []])
+  })
 })

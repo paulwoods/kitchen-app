@@ -84,6 +84,7 @@ test('an Elevation shows what is over its Cabinets, dashes what they hide, and o
   await choice(page, 'Elevation').selectOption('Kitchen E') // 3 3/4" from the end of the run
   await expect(drawing(page)).toHaveAccessibleName('Kitchen E: DW (in the corner)')
   await expect(drawing(page).locator('.corner')).toHaveCount(1)
+  await expect(drawing(page).locator('.corner rect')).not.toHaveCSS('fill', 'none') // or a Backsplash would show through it
 })
 
 test('an Elevation has its widths, heights, and where its Utility Points are, in a list where they crowd', async ({ page, projectId, request }) => {

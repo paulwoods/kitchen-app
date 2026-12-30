@@ -166,7 +166,7 @@ export function ceilingNote(plan: Plan): string | undefined {
 
 // What is left of a stretch of a Wall, `bottom` to `height` off the floor, with its Openings cut out: it is cut into lengths at
 // each side of every Opening, and each of those into what is below, between and above the Openings there.
-function roundOpenings([start, end]: Span, [bottom, height]: Span, openings: Opening[]): { along: Span; up: Span }[] {
+function cutOutOpenings([start, end]: Span, [bottom, height]: Span, openings: Opening[]): { along: Span; up: Span }[] {
   const cuts = [...new Set([start, end, ...openings.flatMap((o) => [o.offset, o.offset + o.width]).filter((c) => c > start && c < end)])].sort((a, b) => a - b)
   return cuts.slice(1).flatMap((to, i) => {
     const from = cuts[i]
@@ -184,16 +184,16 @@ function roundOpenings([start, end]: Span, [bottom, height]: Span, openings: Ope
 
 // A Wall as boxes. Its ends reach half its thickness further, as on the plan.
 const wallSolids = (w: Wall, height: number, openings: Opening[]): Solid[] =>
-  roundOpenings([-w.thickness / 2, w.length + w.thickness / 2], [0, height], openings).map(({ along, up }) =>
+  cutOutOpenings([-w.thickness / 2, w.length + w.thickness / 2], [0, height], openings).map(({ along, up }) =>
     ({ id: w.id, of: 'wall', wallId: w.id, color: COLORS.wall, shape: { kind: 'box', origin: w.start, angle: w.angle, along, across: [-w.thickness / 2, w.thickness / 2], up } }))
 
-const TILE = INCH / 8 // how thick a Backsplash is drawn: a plate over it has to stand out from it
+const BACKSPLASH_THICK = INCH / 8 // how thick a Backsplash is drawn: a plate over it has to stand out from it
 
 // Each piece goes from one end to the other as a loft, whose pattern goes by its place in the model, so that the pieces match.
 const backsplashSolids = (b: Backsplash, w: Wall, openings: Opening[]): Solid[] =>
-  roundOpenings([b.offset, b.offset + b.width], [b.elevation, b.elevation + b.height], openings).map(({ along, up: [low, high] }) => {
+  cutOutOpenings([b.offset, b.offset + b.width], [b.elevation, b.elevation + b.height], openings).map(({ along, up: [low, high] }) => {
     const face = w.thickness / 2
-    const outlines = along.map((at) => ([[face, low], [face + TILE, low], [face + TILE, high], [face, high]] as const).map(([off, up]): Point3 => ({ ...wallPoint(w, at, b.side * off), up })))
+    const outlines = along.map((at) => ([[face, low], [face + BACKSPLASH_THICK, low], [face + BACKSPLASH_THICK, high], [face, high]] as const).map(([off, up]): Point3 => ({ ...wallPoint(w, at, b.side * off), up })))
     return { id: b.id, of: 'backsplash', wallId: w.id, ...look(b.material, 'backsplash'), shape: { kind: 'loft', outlines } }
   })
 

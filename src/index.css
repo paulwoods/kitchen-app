@@ -651,7 +651,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .elevation .appliance rect { fill: var(--plan-appliance-fill); stroke: var(--plan-appliance); }
 .elevation .countertop rect { fill: var(--plan-countertop-fill); stroke: var(--plan-countertop); }
 .elevation .fixture rect { stroke: var(--plan-fixture); }
-.elevation .corner rect { stroke-width: 4; }
+.elevation .corner rect { fill: var(--sheet); stroke-width: 4; } /* it hides the Wall, and a Backsplash on it */
 .elevation .behind circle { stroke-dasharray: 32 20; }
 .elevation .opening rect { fill: var(--sheet); }
 .elevation .backsplash rect { fill: var(--plan-backsplash-fill); stroke: var(--plan-backsplash); }

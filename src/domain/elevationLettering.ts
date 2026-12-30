@@ -21,6 +21,7 @@ const AWAY = 5 * INCH // from the drawing out to a line of dimensions, or from o
 const MARGIN = 3 * INCH // round it all
 const LOW = 36 * INCH // the lower row of widths has what starts below this
 const HIGH = 48 * INCH // and the upper one what ends above this
+const FLOOR: Area = { left: -Infinity, right: Infinity, bottom: -PAD, top: PAD } // its line is too heavy to read a number on
 
 const about = (x: number, y: number, width: number, height: number): Area => ({ left: x - width / 2, right: x + width / 2, bottom: y - height / 2, top: y + height / 2 })
 const line = (text: string, x: number, y: number): Text => ({ text, ...about(x, y, textWidth(text, SIZE), ROW) })
@@ -30,12 +31,15 @@ const reachOf = (all: Area[]): Area => ({
   left: Math.min(...all.map((a) => a.left)), right: Math.max(...all.map((a) => a.right)), bottom: Math.min(...all.map((a) => a.bottom)), top: Math.max(...all.map((a) => a.top)),
 })
 
+// All that is drawn over the Wall and its Backsplashes, but for Utility Points.
+const inFront = (d: ElevationDrawing): Area[] => [...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners]
+
 export function elevationLettering(d: ElevationDrawing) {
   const marks = d.utilityPoints.map((u) => ({ ...u, ...about(u.at, u.height, MARK * 2, MARK * 2) }))
   const located = withBacksplashes(d, marks, locate(d, marks, namesOn(d, marks)))
   const all = reachOf([
     { left: 0, right: d.width, bottom: 0, top: d.height },
-    ...d.backsplashes, ...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...located.names, ...located.labels, ...located.numbers,
+    ...d.backsplashes, ...inFront(d), ...marks, ...located.names, ...located.labels, ...located.numbers,
   ])
   const rows = widthRows(d)
   const heights = heightLine(heightsOn(d), all.left - AWAY)
@@ -122,11 +126,10 @@ function locate(d: ElevationDrawing, marks: (Area & ElevationDrawing['utilityPoi
   const labelled = new Set(labels.map((l) => l.id))
   const kept = names.filter((n) => !labelled.has(n.id))
 
-  const floor: Area = { left: -Infinity, right: Infinity, bottom: -PAD, top: PAD } // its line is too heavy to read a number on
   const numbers: Numbered[] = []
   items.filter((i) => !labelled.has(i.id)).forEach((item, i) => {
     const text = String(i + 1)
-    const others = [...inTheWay.filter((o) => o.id !== item.id), ...kept, ...labels, ...numbers, floor]
+    const others = [...inTheWay.filter((o) => o.id !== item.id), ...kept, ...labels, ...numbers, FLOOR]
     numbers.push({ id: item.id, says: item.text, ...numberSpot(item, text, others) })
   })
   return { names: kept, labels, numbers }
@@ -157,13 +160,17 @@ function numberSpot(item: Area & { mark: boolean }, text: string, others: Area[]
   return spot
 }
 
-// What each Backsplash is of and its height, on a part of it that shows and clear of all the other lettering, which is placed
-// first and doesn't move for it. One with no room for that is numbered after the rest.
+// Backsplashes
+
+// What each one is of and its height, on a part of it that shows and clear of all the other lettering, which is placed
+// first and doesn't move for it. One with no room for that is numbered after the rest,
+// and one that nothing shows of says nothing.
 function withBacksplashes(d: ElevationDrawing, marks: Area[], { names, labels, numbers }: ReturnType<typeof locate>): ReturnType<typeof locate> {
-  const over = [...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...names, ...labels, ...numbers]
-  const all = d.backsplashes.map((b) => {
-    const [of, high] = [b.material ?? b.name, `${formatLength(b.top - b.bottom)} high`]
-    const label = [[of, high], [`${of}, ${high}`]].flatMap((lines): Label[] => {
+  const hiding = inFront(d)
+  const over = [...hiding, ...marks, ...names, ...labels, ...numbers]
+  const all = d.backsplashes.filter((b) => spotOn(b, JOINT, JOINT, hiding)).map((b) => {
+    const [what, high] = [b.material ?? b.name, `${formatLength(b.top - b.bottom)} high`]
+    const label = [[what, high], [`${what}, ${high}`]].flatMap((lines): Label[] => {
       const spot = spotOn(b, Math.max(...lines.map((l) => textWidth(l, SIZE))), lines.length > 1 ? ROW * lines.length : SIZE, over)
       return spot ? [{ id: b.id, text: lines.join(' '), lines, ...spot }] : []
     })[0]
@@ -175,7 +182,7 @@ function withBacksplashes(d: ElevationDrawing, marks: Area[], { names, labels, n
     const text = String(allNumbers.length + 1)
     const others = [...over, ...allLabels, ...allNumbers]
     const spot = spotOn(b, textWidth(text, SIZE), SIZE, others)
-    allNumbers.push({ id: b.id, says, ...(spot ? { text, ...spot } : numberSpot({ ...b, mark: false }, text, [...marks, ...names, ...allLabels, ...allNumbers])) })
+    allNumbers.push({ id: b.id, says, ...(spot ? { text, ...spot } : numberSpot({ ...widestClear<Area>(b, hiding), mark: false }, text, [...marks, ...names, ...allLabels, ...allNumbers, FLOOR])) })
   }
   return { names, labels: allLabels, numbers: allNumbers }
 }
