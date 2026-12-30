@@ -128,6 +128,10 @@ An area of the plan covered by one floor material.
 A single rectangle of wall covering, such as tile, on one side of one Wall, usually above a Countertop. A taller stretch, such as behind a range, is a second Backsplash. It is a Plan Element of its own and no part of the Countertop below it, so one can be added over a Countertop that is kept.
 _Avoid_: Splashback, wall tile
 
+**Backsplash**:
+A single rectangle of wall covering, such as tile, on one side of one Wall, usually above a Countertop. A taller stretch, such as behind a range, is a second Backsplash. It is a Plan Element of its own and no part of the Countertop below it, so one can be added over a Countertop that is kept.
+_Avoid_: Splashback, wall tile
+
 **Appliance**:
 A range, cooktop, wall oven, fridge, dishwasher, microwave or hood.
 
