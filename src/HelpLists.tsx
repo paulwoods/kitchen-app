@@ -95,7 +95,30 @@ export const TasksHelp = () => (
       <li>If the app chose the wrong Phase or Trade, choose another. If you change the Phase, the Task moves to that Phase's group.</li>
       <li>As the work goes on, change its <b>Status</b>: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
       <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
+      <li>If you change the start of a Task that has both dates, its end moves by as many days, so it takes as long as before. To make it longer or shorter, change its end.</li>
     </ol>
+
+    <h3 id="waits">Say what a Task waits on</h3>
+    <p>
+      Under each Task's name is what it <b>Waits on</b>: the Tasks that should end before it starts. The app fills in the obvious ones. Each Task of a Change waits on the one before it, and once a <To screen="permits" /> entry covers
+      a Change, its rough-in Inspection waits on that Change's rough-in, and the close-up waits on that Inspection.
+    </p>
+    <ul>
+      <li>To add one, press <b>Add</b> under the Task's name and choose the other Task. One from another Change is listed with its Change, such as “Close up for Remove Wall (Kitchen)”. A Task that already waits on this one, even through others, isn't listed, as neither could then start.</li>
+      <li>To remove one, press the <b>×</b> beside it. One the app filled in stays removed.</li>
+      <li>If you delete a Task, those that waited on it wait on whatever it waited on.</li>
+      <li><a href="#punch-items">Punch Items</a> wait on nothing, and nothing waits on them.</li>
+    </ul>
+    <h3 id="move-waiting">Move the Tasks that wait on one</h3>
+    <p>
+      When you move a Task's end, or its start if it has no end, a box at the foot of the window offers to move the Tasks that wait on it: “2 Tasks wait on this. Move them 5 days later too?” Your own change is saved already.
+    </p>
+    <ul>
+      <li><b>Move them</b> moves each by that many days, earlier or later, and so on down the line to those that wait on them. Weekends count as days. One press of <b>Undo</b> puts them all back.</li>
+      <li><b>Leave them</b> changes nothing else. The box also goes if you make another change instead.</li>
+      <li>A Task that is In progress or Done stays where it is, but those that wait on it still move. The dates of your <To screen="purchases" /> never move.</li>
+      <li>There is no offer when you set a date for the first time or clear one, or when no Task that waits has dates to move.</li>
+    </ul>
 
     <h3 id="timeline">See the Tasks on a Timeline</h3>
     <p>
@@ -155,13 +178,16 @@ export const TasksHelp = () => (
     <h3 id="orphaned">When a Task's Change is gone</h3>
     <p>
       If you undo a Change on the Proposed Plan, its Tasks go too. One that you had already edited stays, with <b>“Orphaned: its Change is gone.”</b>, so you don't lose what you recorded.
-      Press <b>Keep</b> to make it a Task in its own right, or <b>Discard</b> to delete it.
+      Press <b>Keep</b> to make it a Task in its own right, with whatever it waits on and whatever waits on it, or <b>Discard</b> to delete it.
     </p>
 
     <h3 id="warnings">What the warnings mean</h3>
     <p>A warning never stops you. It shows under the Task's name until you put right what it points out.</p>
     <ul>
-      <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task. Change one of the two dates.</li>
+      <li>
+        <b>“Starts before Plumber rough-in ends, which it waits on.”</b> (or “starts”, if that Task has no end). Start this Task later, or, if it needn't <a href="#waits">wait</a>, press the <b>×</b> beside that Task under its name. Starting on the day the other ends is fine.
+      </li>
+      <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task, though it doesn't wait on it directly. Change one of the two dates.</li>
       <li>
         <b>“Starts before its Sink is expected (2027-03-21).”</b> The item won't be here in time. Start later, or correct its dates on <To screen="purchases" />. Set it to Delivered there
         once it arrives.

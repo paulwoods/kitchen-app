@@ -782,7 +782,7 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
   await expect(outline).toHaveCSS('stroke', 'rgb(178, 106, 0)')
 
   await openScreen(page, 'Tasks')
-  const task = page.locator('.task', { hasText: 'Change ceiling' })
+  const task = page.locator('.task').filter({ has: page.locator('b', { hasText: 'Change ceiling' }) })
   await expect(task).toHaveCount(1)
   await openScreen(page, 'Permits')
   await page.getByLabel('Modify Ceiling (Kitchen)').check()

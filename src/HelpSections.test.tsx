@@ -46,6 +46,11 @@ it('explains the Timeline, on the Tasks screen and in the packet', () => {
   expect(text('packet')).toContain('punch list, done or not, after the Tasks, then a Timeline')
 })
 
+it('explains what a Task waits on, and the offer to move those that wait', () => {
+  const said = text('tasks').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['Say what a Task waits on', 'press Add', 'its end moves by as many days', '2 Tasks wait on this. Move them 5 days later too?', 'Leave them', 'Starts before Plumber rough-in ends, which it waits on.']) expect(said).toContain(words)
+})
+
 it('explains Punch Items, wherever they show', () => {
   const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
   for (const words of ['Keep a punch list', 'About…', 'Fix by', 'Add Punch Item', 'Tick Done', 'no Quote covers it', 'Outlet (Kitchen) #2']) expect(said('tasks')).toContain(words)

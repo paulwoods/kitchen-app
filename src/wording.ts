@@ -4,7 +4,7 @@ import type { Attachment } from './domain/attachments.ts'
 import { payments, type Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
-import type { PlanWarning } from './domain/changes.ts'
+import { changes, type PlanWarning } from './domain/changes.ts'
 import { outletsOf, type HookupWarning } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
@@ -12,9 +12,9 @@ import { BOXES, CUTOUT_LENGTHS, OPENINGS, SERVICES, UTILITIES, boxName, circuitT
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
-import { INSPECTIONS, inspectionTaskId, lastingId, owedBy, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
+import { INSPECTIONS, inspectionTaskId, lastingId, owedBy, phaseOrderWarnings, tasks, waitWarnings, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
-import { dollars, titled } from './useScreen.tsx'
+import { changeName, dollars, titled } from './useScreen.tsx'
 
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
 
@@ -121,12 +121,26 @@ export function acceptedNote(plan: Plan, w: PlanWarning) {
   return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${formatLength(w.measurement)}`
 }
 
+// Names a Task where it is told of `beside` another: with its Change, unless that is the other's too, as in "Close up for
+// Remove Wall (Kitchen)".
+export type TaskNamer = (t: Task, beside: Task) => string
+export function taskNamer(doc: ProjectDocument): TaskNamer {
+  const names = new Map(changes(doc).map((c) => [c.id, changeName(c)]))
+  return (t, beside) => {
+    const change = t.changeId === beside.changeId ? undefined : names.get(t.changeId ?? '')
+    if (!change) return t.name
+    return change.startsWith(t.name) ? change : `${t.name} for ${change}`
+  }
+}
+
 // Everything to note about each Task: its warnings, and an Inspection's result. `tone` is the class it is shown in, and
 // `why` the problem it tells of, on one that needs attention.
 export type Note = { text: string; tone: string; why?: Problem['why'] }
 export const inspectionNote = ({ result, notes }: InspectionRecord) => `${titled(result)}${notes ? `: ${notes}` : ''}`
 export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
   const warnings = phaseOrderWarnings(doc)
+  const waited = waitWarnings(doc)
+  const named = taskNamer(doc)
   const mismatches = quoteMismatches(doc)
   const late = deliveryWarnings(doc)
   const gated = gateWarnings(doc)
@@ -139,6 +153,7 @@ export function taskNotes(doc: ProjectDocument): (t: Task) => Note[] {
     return [
       t.orphaned && { tone: 'warning', why: 'orphaned', text: 'Orphaned: its Change is gone.' },
       affected.has(t.id) && { tone: 'affected', why: 'affected', text: `Done, but its Change has ${t.orphaned ? 'gone' : 'changed'} since: this work may be wrong now.` },
+      ...(waited.get(t.id) ?? []).map((on) => ({ tone: 'warning', why: 'early', text: `Starts before ${named(on, t)} ${on.end ? 'ends' : 'starts'}, which it waits on.` })),
       before && { tone: 'warning', why: 'early', text: `Starts before ${before.name} (${titled(before.phase)}).` },
       purchase && { tone: 'warning', why: 'early', text: `Starts before its ${purchase.name} is expected (${expectedDelivery(purchase)}).` },
       permit && { tone: 'warning', why: 'early', text: `Starts before the rough-in inspection of its ${titled(permit.type)} Permit has passed.` },

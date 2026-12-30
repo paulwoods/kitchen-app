@@ -257,7 +257,7 @@ A photo or PDF the Owner-Builder keeps with a Task, Permit, Inspection, Quote, P
 _Avoid_: Document, file, upload
 
 **Needs attention**:
-Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, an ordered Purchase whose Selection was deleted, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning or Hookup Warning that is not accepted. It is worked out from the Project, never entered.
+Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, an ordered Purchase whose Selection was deleted, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before a Task it Waits on ends, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning or Hookup Warning that is not accepted. It is worked out from the Project, never entered.
 _Avoid_: Issue, alert, error
 
 ## Money

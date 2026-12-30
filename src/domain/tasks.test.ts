@@ -164,8 +164,8 @@ describe('the Phase-order warning', () => {
   const warned = (doc: ProjectDocument) => [...phaseOrderWarnings(doc)].map(([id, before]) => `${id} < ${before.name}`)
 
   it("flags a Task scheduled before a Task of an earlier Phase for the same Change", () => {
-    const doc = on(on(on(removed, 'Remove Wall', '2027-03-10'), 'Framing', '2027-03-08'), 'Permit', '2027-03-01')
-    expect(warned(doc)).toEqual(['remove:w1/Framing < Remove Wall'])
+    const doc = on(on(on(removed, 'Remove Wall', '2027-03-10'), 'Inspection', '2027-03-08'), 'Permit', '2027-03-01')
+    expect(warned(doc)).toEqual(['remove:w1/Inspection < Remove Wall'])
   })
 
   it('is silent while Tasks are in Phase order, on the same day, or not yet scheduled', () => {

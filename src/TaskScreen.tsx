@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { newId } from './id.ts'
-import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, tasksIn, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
+import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, moveOffer, moveWaiting, tasks, tasksIn, waitsOn, type Phase, type Status, type Task, type TaskOverride, type Trade } from './domain/tasks.ts'
+import type { ProjectDocument } from './domain/project.ts'
 import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput } from './BlurInput.tsx'
 import { Notes } from './PacketLists.tsx'
@@ -8,15 +9,21 @@ import { affectedTasks } from './domain/affected.ts'
 import { timeline } from './domain/timeline.ts'
 import { PunchList, SubcontractorOptions } from './PunchList.tsx'
 import { TimelineDrawing } from './TimelineDrawing.tsx'
+import { WaitsOn } from './WaitsOn.tsx'
 import { useFilters } from './useFilters.tsx'
 import { localDay, Options, titled, useScreen, useToday, type ScreenProps } from './useScreen.tsx'
-import { taskNotes, taskRecord } from './wording.ts'
+import { taskNamer, taskNotes, taskRecord } from './wording.ts'
+
+// e.g. "2 Tasks wait on this. Move them 5 days later too?"
+const offerText = ({ days, count }: { days: number; count: number }) =>
+  `${count === 1 ? '1 Task waits on this. Move it' : `${count} Tasks wait on this. Move them`} ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ${days > 0 ? 'later' : 'earlier'} too?`
 
 // The Tasks of the Project, a table for each Phase in order, by planned start within a Phase: every Task can be
 // scheduled, assigned a Subcontractor (offered those of its Trade), have its status, Trade and Phase changed or be deleted, Tasks can be added by hand, and an Orphaned Task
 // can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
 // Inspection it waits on has passed is flagged, never refused. An Inspection shows its result. A done Task whose
-// Change has changed or gone since is flagged prominently. The search and filters choose which Tasks are listed.
+// Change has changed or gone since is flagged prominently. Under its name is what it waits on; moving its end offers to move
+// the Tasks that wait on it. The search and filters choose which Tasks are listed.
 // The punch list has a table and a form of its own, below them all. The Timeline shows the same Tasks by date, less the
 // Punch Items, only to read: picking a bar goes to that Task's row in the table.
 export function TaskScreen({ project, onChange }: ScreenProps) {
@@ -35,11 +42,32 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
     setView(next)
     setPicked(pick)
   }
+  // The offer to move the Tasks that wait on the one just moved. It is about the Project as that edit left it, so any other edit ends it.
+  const [offer, setOffer] = useState<{ doc: ProjectDocument; id: string; name: string; days: number; count: number }>()
+  const offered = offer?.doc === shown ? offer : undefined
+  const offerBox = useRef<HTMLDivElement>(null)
+  const movedRow = useRef<HTMLTableRowElement>(null)
+  useEffect(() => {
+    if (offered && document.activeElement === document.body) offerBox.current?.focus() // Enter saved the date, and left nothing with the focus
+  }, [offered])
+  const setDates = (t: Task, change: { start?: string; end?: string }) => {
+    const next = editTask(shown, t.id, change)
+    const found = moveOffer(shown, next, t.id)
+    run(() => next)
+    setOffer(found && { doc: next, id: t.id, name: t.name, ...found })
+  }
+  const answer = (move: boolean) => {
+    movedRow.current?.querySelector<HTMLInputElement>('[type=date]')?.focus({ preventScroll: true }) // the button pressed goes
+    if (move) run((d) => moveWaiting(d, offered!.id, offered!.days))
+    setOffer(undefined)
+  }
   const today = localDay(useToday())
   const all = tasks(shown)
   const ordinary = all.filter((t) => !t.punch)
   const onTimeline = view === 'timeline' && ordinary.length > 0 // Undo can take the last Task away
   const notes = taskNotes(shown)
+  const waits = waitsOn(shown)
+  const named = taskNamer(shown)
   const affected = affectedTasks(shown)
 
   return (
@@ -73,8 +101,11 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                   </thead>
                   <tbody>
                     {group.map((t) => (
-                      <tr key={t.id} {...(t.id === picked && { ref: pickedRow, tabIndex: -1 })} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
-                        <th scope="row"><div className="named"><b>{t.name}</b><AttachmentsButton projectId={project.id} record={taskRecord(t.id)} name={t.name} /></div><Notes notes={notes(t)} /></th>
+                      <tr key={t.id} ref={(row) => {
+                        if (t.id === picked) pickedRow.current = row
+                        if (t.id === offered?.id) movedRow.current = row
+                      }} tabIndex={t.id === picked ? -1 : undefined} className={`task${t.orphaned ? ' orphaned' : ''}${affected.has(t.id) ? ' affected' : ''}`}>
+                        <th scope="row"><div className="named"><b>{t.name}</b><AttachmentsButton projectId={project.id} record={taskRecord(t.id)} name={t.name} /></div><WaitsOn project={shown} task={t} on={waits.get(t.id) ?? []} named={named} run={run} /><Notes notes={notes(t)} /></th>
                         <td data-label="Phase">
                           <select aria-label={`Phase for ${t.name}`} value={t.phase} onChange={(e) => run((d) => editTask(d, t.id, { phase: e.target.value as Phase }))}>
                             <Options of={PHASES} />
@@ -95,8 +126,8 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                             <Options of={STATUSES} />
                           </select>
                         </td>
-                        <td data-label="Start"><DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => run((d) => editTask(d, t.id, { start }))} /></td>
-                        <td data-label="End"><DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => run((d) => editTask(d, t.id, { end }))} /></td>
+                        <td data-label="Start"><DateInput label={`Start of ${t.name}`} value={t.start} onCommit={(start) => setDates(t, { start })} /></td>
+                        <td data-label="End"><DateInput label={`End of ${t.name}`} value={t.end} onCommit={(end) => setDates(t, { end })} /></td>
                         <td className="actions">
                           {t.orphaned && (
                             <button aria-label={`Keep ${t.name}`} onClick={() => run((d) => keepTask(d, t.id))} title="Keep it as a Task in its own right">
@@ -135,6 +166,13 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
           </form>
         )}
         {!onTimeline && <PunchList project={shown} run={run} add={add} shows={shows} />}
+        {offered && (
+          <div ref={offerBox} className="notice offer" role="alert" tabIndex={-1}>
+            <span><b>{offered.name}:</b> {offerText(offered)}</span>
+            <button className="primary" onClick={() => answer(true)}>Move {offered.count === 1 ? 'it' : 'them'}</button>
+            <button onClick={() => answer(false)}>Leave {offered.count === 1 ? 'it' : 'them'}</button>
+          </div>
+        )}
       </main>
     </div>
   )

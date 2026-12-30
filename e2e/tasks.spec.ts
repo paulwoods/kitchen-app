@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { editProject, test, projectPath } from './fixtures'
 
 const COLUMNS = ['Task', 'Phase', 'Trade', 'Subcontractor', 'Status', 'Start', 'End', 'Actions']
@@ -124,4 +124,76 @@ test('the Tasks print whole on a letter page', async ({ page, projectId }) => {
   expect(await setDate(page.getByLabel('Start of Remove Drain'))).toBe('none')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(720)
   await expect(page).toHaveScreenshot()
+})
+
+const WALL = 'remove:1aade525-9949-435a-b13d-10cda3b7ed5c'
+const rowOf = (page: Page, name: string) => page.locator('.task', { has: page.getByLabel(`Status of ${name}`, { exact: true }) })
+const waits = (page: Page, name: string) => rowOf(page, name).locator('.wait')
+
+test('what a Task waits on is added and removed under its name, and a removed automatic link stays removed', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'tasks'))
+  await expect(waits(page, 'Close up')).toHaveText(['Remove Wall×', 'Building rough-in inspection×'])
+  await expect(waits(page, 'Finish')).toHaveText(['Close up×'])
+  await expect(rowOf(page, 'Remove Drain').locator('.waits')).toContainText('Waits on nothing')
+
+  const add = rowOf(page, 'Close up').getByLabel('Add a Task for Close up to wait on')
+  await add.click()
+  const choices = rowOf(page, 'Close up').getByRole('group', { name: 'Tasks Close up could wait on' })
+  await expect(choices.getByRole('button', { name: /^Remove Drain/ })).toBeVisible()
+  await expect(choices.getByRole('button', { name: /^(Finish|Close up)/ })).toHaveCount(0) // Finish waits on it: a loop
+  await choices.getByRole('button', { name: /^Remove Drain/ }).click()
+  await expect(choices).toHaveCount(0)
+  await expect(add).toBeFocused()
+  await expect(waits(page, 'Close up')).toHaveText([/^Remove Wall×$/, /^Remove Drain/, /^Building rough-in inspection×$/])
+
+  await rowOf(page, 'Close up').getByRole('button', { name: 'Stop Close up waiting on Remove Wall' }).click()
+  await expect(waits(page, 'Close up')).toHaveText([/^Remove Drain/, /^Building rough-in inspection/])
+  await expect(add).toBeFocused()
+  await expect(async () => {
+    await page.reload()
+    await expect(waits(page, 'Close up')).toHaveText([/^Remove Drain/, /^Building rough-in inspection/], { timeout: 1000 })
+  }).toPass()
+})
+
+test('moving a Task offers to move those that wait on it, as one Undo step', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    p.taskOverrides[`${WALL}/Close up`] = { name: 'Close up', trade: 'drywall', phase: 'close-up', start: '2027-01-04', end: '2027-01-05' }
+    p.taskOverrides[`${WALL}/Finish`] = { name: 'Finish', trade: 'painter', phase: 'finish', start: '2027-01-06', end: '2027-01-08' }
+  })
+  await page.goto(projectPath(projectId, 'tasks'))
+  const date = (name: string, which: 'Start' | 'End') => page.getByLabel(`${which} of ${name}`, { exact: true })
+  const offer = page.locator('.offer')
+  const move = async (to: string) => {
+    await date('Remove Wall', 'Start').fill(to)
+    await date('Remove Wall', 'Start').press('Enter')
+  }
+  await move('2027-01-06')
+  await expect(date('Remove Wall', 'End')).toHaveValue('2027-01-07') // as long as before
+  await expect(offer).toContainText('Remove Wall: 2 Tasks wait on this. Move them 5 days later too?')
+  await expect(offer).toBeFocused()
+  await expect(offer).toBeInViewport({ ratio: 1 })
+  await expect(rowOf(page, 'Close up').locator('.note').first()).toHaveText('Starts before Remove Wall ends, which it waits on.')
+  await expect(rowOf(page, 'Close up').getByText('Starts before Remove Wall (Demo).')).toHaveCount(0)
+  await offer.getByRole('button', { name: 'Move them' }).click()
+  await expect(offer).toHaveCount(0)
+  await expect(date('Remove Wall', 'Start')).toBeFocused()
+  await expect(date('Close up', 'Start')).toHaveValue('2027-01-09')
+  await expect(date('Finish', 'End')).toHaveValue('2027-01-13')
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(date('Close up', 'Start')).toHaveValue('2027-01-04')
+  await expect(date('Finish', 'End')).toHaveValue('2027-01-08')
+  await expect(date('Remove Wall', 'Start')).toHaveValue('2027-01-06') // its own move was a step before
+  await expect(offer).toHaveCount(0)
+
+  await move('2027-01-05')
+  await expect(offer).toContainText('Move them 1 day earlier too?')
+  await offer.getByRole('button', { name: 'Leave them' }).click()
+  await expect(offer).toHaveCount(0)
+  await expect(date('Close up', 'Start')).toHaveValue('2027-01-04')
+
+  await move('2027-01-04')
+  await expect(offer).toBeVisible()
+  await page.getByLabel('Status of Finish', { exact: true }).selectOption('done') // any other change ends the offer
+  await expect(offer).toHaveCount(0)
 })

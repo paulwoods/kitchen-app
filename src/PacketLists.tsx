@@ -12,12 +12,12 @@ import { proposedPlan, servedElements, utilityPointsOf, type Cutout, type Projec
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
-import { INSPECTIONS, PHASES, inspectionTaskId, punchList, tasks, tasksIn } from './domain/tasks.ts'
+import { INSPECTIONS, PHASES, inspectionTaskId, punchList, tasks, tasksIn, waitsOn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, cutoutText, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNotes, utilityPointText, type Note,
+  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, cutoutText, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNamer, taskNotes, utilityPointText, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -115,6 +115,8 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
 export function TaskList({ project }: { project: ProjectDocument }) {
   const all = tasks(project)
   const notes = taskNotes(project)
+  const waits = waitsOn(project)
+  const named = taskNamer(project)
   const punch = punchList(all)
   const names = planNames(project)
   return (
@@ -127,7 +129,7 @@ export function TaskList({ project }: { project: ProjectDocument }) {
               <tr><th colSpan={6} scope="rowgroup" className="group">{titled(phase)}</th></tr>
               {group.map((t) => (
                 <tr key={t.id}>
-                  <th scope="row"><b>{t.name}</b><Notes notes={notes(t)} /></th>
+                  <th scope="row"><b>{t.name}</b>{!!waits.get(t.id)?.length && <small className="waits">Waits on {waits.get(t.id)!.map((on) => named(on, t)).join(', ')}</small>}<Notes notes={notes(t)} /></th>
                   <td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td><td><Badge status={t.status} /></td><td className="whole">{t.start}</td><td className="whole">{t.end}</td>
                 </tr>
               ))}

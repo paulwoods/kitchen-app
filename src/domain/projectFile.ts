@@ -146,10 +146,11 @@ const isPlan = (v: unknown) =>
   [v.appliances, v.fixtures].every((l) => optional(l, (l) => (l as Json[]).every((b) => hasValidHookups(b) && hasValidCutout(b)))) &&
   optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls))) &&
   optional(v.utilityPoints, (l) => (l as Json[]).every((u) => optional(u.servedIds, (ids) => Array.isArray(ids) && ids.every(isText))))
-// What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.
+// What was made of a Task may say what it is about, and which links to other Tasks were added or removed; a Punch Item is only ever added by hand, in the finish Phase, and open or done.
 const isTask = ([id, t]: [string, unknown]) =>
   !isObject(t) ||
   (optional(t.about, (all) => Array.isArray(all) && all.every((e) => typeof e === 'string')) &&
+    optional(t.waits, (w) => isObject(w) && Object.values(w).every((v) => typeof v === 'boolean')) &&
     optional(t.punch, (v) => v === true && id.startsWith(HAND_ADDED) && t.phase === 'finish' && t.start === undefined && optional(t.end, isText) && optional(t.status, oneOf('not started', 'done'))))
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&

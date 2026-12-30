@@ -7,3 +7,6 @@ export function daysAfter(date: string, days: number): string | undefined {
   const [day] = d.toISOString().split('T')
   return day.length === 10 ? day : undefined // a year of more than four digits has a sign too
 }
+
+// How many days after the date `from` the date `to` is: negative if it is before it, NaN if either can't be read.
+export const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000

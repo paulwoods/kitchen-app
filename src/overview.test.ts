@@ -83,7 +83,7 @@ describe('each line of Needs attention', () => {
     const doc = editTask(editTask(permitted, REMOVE, { start: '2027-03-10' }), CLOSE_UP, { start: '2027-03-01' })
     expect(attentionLines(doc)).toEqual([{
       serious: false, name: 'Close up', screen: 'tasks', search: '?attention=yes',
-      text: 'Starts before Remove Wall (Demo). Starts before the rough-in inspection of its Building Permit has passed.',
+      text: 'Starts before Remove Wall starts, which it waits on. Starts before the rough-in inspection of its Building Permit has passed.',
     }])
   })
 
