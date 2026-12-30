@@ -28,6 +28,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false # a failing shard leaves the others to finish, so every failure shows
       matrix:
         shard: [1, 2, 3, 4, 5] # the browser tests, split between machines
     services:

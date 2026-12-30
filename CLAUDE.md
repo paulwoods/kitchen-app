@@ -33,6 +33,11 @@ Stop:
 - Dev server: Ctrl+C, or stop the background task if Claude started it.
 - Postgres: `docker compose -f ../room-layout/docker-compose.yml stop postgres`. Room-layout uses it too, so leave it running unless asked. Use `stop`, not `down -v`, which deletes the data.
 
+## Before pushing
+
+- The pre-push hook (`.githooks/pre-push`, turned on by `npm install`) runs `npm run typecheck`, `npm test` and the whole `npm run e2e`. Start Postgres first. Never push with `--no-verify`, and never push while any of them fails.
+- When a change alters what a screenshot shows, update the baselines across the whole suite (`npm run e2e -- --update-snapshots=changed`), not only the tests you ran, and look at every image it rewrote, at both widths and in both colour schemes.
+
 ## Help page
 
 - A change to what the Owner-Builder can see or do (a screen, button, field, message or shortcut) updates the Help page (`src/HelpSections.tsx`, `src/HelpPlans.tsx`, `src/HelpLists.tsx`) in the same commit. Try each instruction in the running app before writing it.
