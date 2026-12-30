@@ -7,7 +7,7 @@ import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/pr
 import { tasks } from './domain/tasks.ts'
 import { timeline } from './domain/timeline.ts'
 import { ElevationSheet } from './ElevationDrawing.tsx'
-import { AttachmentList, BudgetList, SpecifiedList, hasSpecified, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
+import { AttachmentList, BudgetList, ServedList, hasServedList, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { TimelineDrawing } from './TimelineDrawing.tsx'
@@ -35,8 +35,8 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const drawn = allElevations(plan)
   const belongs = (e: AnyElevation) => belongsInPacket(plan, e, projectOverhang(project))
   const [shown, bare] = [drawn.filter(belongs), drawn.filter((e) => !belongs(e))]
-  const specified = hasSpecified(project)
-  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...(specified ? [{ id: 'hookups', title: 'Appliances and Fixtures' }] : []), ...LISTS.flatMap(({ id }) => [...titles([id]), ...(id === 'tasks' && hasTimeline ? [{ id: 'timeline', title: 'Timeline' }] : [])])]
+  const hasServed = hasServedList(project)
+  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...(hasServed ? [{ id: 'hookups', title: 'Appliances and Fixtures' }] : []), ...LISTS.flatMap(({ id }) => [...titles([id]), ...(id === 'tasks' && hasTimeline ? [{ id: 'timeline', title: 'Timeline' }] : [])])]
   const figures = [
     ['Changes', changes(project).length],
     ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
@@ -68,7 +68,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
         {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} all={drawn} today={today} />)}
         <div id="changes"><ChangeList project={project} /></div>
-        {specified && <SpecifiedList project={project} />}
+        {hasServed && <ServedList project={project} />}
         {LISTS.map(({ id, List }) => (
           <Fragment key={id}>
             <List project={project} />

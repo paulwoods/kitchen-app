@@ -65,6 +65,15 @@ describe('a cutout', () => {
     expect(item(correct(editPlan(replaced, 'proposed', (p) => setCutout(p, 'new', OTHER))), 'new').cutout).toEqual(OTHER)
   })
 
+  // Postgres keeps a saved Project's fields in an order of its own, shorter names first.
+  it('carries once saved and typed again', () => {
+    const saved = (p: Plan) => ({ ...p, appliances: p.appliances.map((a) => ({ ...a, cutout: { depth: CUTOUT.depth, width: CUTOUT.width, height: CUTOUT.height } })) })
+    const plan = saved(given('cooktop'))
+    const retyped = editPlan({ ...project('cooktop'), existingPlan: plan, proposedPlan: plan }, 'proposed', (p) => setCutout(setCutout(p, 'item', OTHER), 'item', CUTOUT))
+    expect(item(proposedPlan(editPlan(retyped, 'existing', (p) => setCutout(p, 'item', OTHER)))).cutout).toEqual(OTHER)
+    expect(proposedPlan(editPlan(retyped, 'existing', (p) => deleteElement(p, 'item'))).appliances).toEqual([])
+  })
+
   it("doesn't stop what is on a Wall from being put back on it, or two Walls from being joined", () => {
     const doc = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(drawWall(drawWall(p, 'w', at, { x: 100 * IN, y: 0 }), 'w2', { x: 100 * IN, y: 0 }, { x: 200 * IN, y: 0 }), 'item', 'dishwasher', { x: 150 * IN, y: 15 * IN }))
     const edited = editPlan(doc, 'proposed', (p) => setCutout(p, 'item', CUTOUT))

@@ -299,7 +299,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutItsOwnOrHookups)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotesCutoutOrHookups)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -854,15 +854,18 @@ export const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtur
 type Entry = { id: string } & Record<string, unknown>
 // The lists of what is part of a Wall, or on it, and goes when it does.
 const ON_WALL: readonly (typeof PLAN_KEYS)[number][] = ['openings', 'backsplashes']
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-// A Plan Element but for its notes and cutout, which belong to it alone and are no change to it.
-const withoutItsOwn = <E extends object>(e: E): E => {
+// As text, field by field, whatever their order: Postgres keeps a saved Project's fields in an order of its own.
+const inOrder = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
+export const canonical = (v: unknown) => JSON.stringify(v, inOrder)
+const same = (a: unknown, b: unknown) => canonical(a) === canonical(b)
+// A Plan Element but for its notes and cutout, which its replacement doesn't take and are no change to it.
+const withoutNotesOrCutout = <E extends object>(e: E): E => {
   const { notes: _, cutout: __, ...rest } = e as E & { notes?: string; cutout?: Cutout }
   return rest as unknown as E
 }
 // The same less an Appliance's Hookups, which don't place it either.
-const withoutItsOwnOrHookups = <E extends object>(e: E): E => {
-  const { hookups: _, ...rest } = withoutItsOwn(e) as E & { hookups?: Hookups }
+const withoutNotesCutoutOrHookups = <E extends object>(e: E): E => {
+  const { hookups: _, ...rest } = withoutNotesOrCutout(e) as E & { hookups?: Hookups }
   return rest as unknown as E
 }
 
@@ -881,7 +884,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
         if (!b) {
           // a replacement stands in for its original; one whose original is deleted stays, as an Add
           const [ob, oa] = [was.get(e.replaces as string), now.get(e.replaces as string)]
-          return [ob && oa ? merge(withoutItsOwn(ob), withoutItsOwn(oa), e) : e]
+          return [ob && oa ? merge(withoutNotesOrCutout(ob), withoutNotesOrCutout(oa), e) : e]
         }
         if (a) return [merge(b, a, e)]
         return untouched(b, e) ? [] : [e] // deleted: gone if untouched, kept (now an Add) if edited
@@ -967,8 +970,8 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes, cutout and Hookups it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(withoutItsOwnOrHookups(b), withoutItsOwnOrHookups(freeStanding(old)))) return b
-      return { ...withoutItsOwnOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }) }
+      if (old?.wall?.wallId !== id || !same(withoutNotesCutoutOrHookups(b), withoutNotesCutoutOrHookups(freeStanding(old)))) return b
+      return { ...withoutNotesCutoutOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
     const replacements = new Map([...originals].map(([now, original]) => [original, now]))
@@ -1000,7 +1003,7 @@ const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'counterto
 export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   const key = REPLACEABLE.find((k) => plan[k].some((e) => e.id === id))
   if (!key) return plan
-  const swap = (e: Entry) => (e.id === id ? { ...withoutItsOwn(e), id: newId, replaces: e.replaces ?? id } : e)
+  const swap = (e: Entry) => (e.id === id ? { ...withoutNotesOrCutout(e), id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
   return { ...next, utilityPoints: next.utilityPoints.map((u) => relinked(u, (ids) => ids.map((s) => (s === id ? newId : s)))) }
 }
@@ -1310,7 +1313,7 @@ export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText
 export const setFinishedSide = (plan: Plan, id: string, side: 'finishedLeft' | 'finishedRight', finished: boolean) =>
   updateBox(plan, id, (b) => ({ ...b, [side]: finished || undefined }))
 
-// Hookups with only those there are, always in the same order so that the same ones compare as the same; undefined if none.
+// Hookups with only those there are; undefined if none.
 function tidyHookups(all: Hookups): Hookups | undefined {
   const kept = (['volts', 'amps', ...SERVICES] as const).filter((k) => all[k]).map((k) => [k, all[k]])
   return kept.length ? Object.fromEntries(kept) : undefined
@@ -1322,7 +1325,7 @@ export function setHookups(plan: Plan, id: string, hookups: Hookups): Plan {
   return updateBox(plan, id, (b) => ({ ...b, hookups: tidyHookups(hookups) }) as Box)
 }
 
-// Sets the cutout of an item that has one; the lengths not given are cleared. Always in the same order, so that the same one compares as the same.
+// Sets the cutout of an item that has one; the lengths not given are cleared.
 export function setCutout(plan: Plan, id: string, cutout: Cutout): Plan {
   const given = CUTOUT_LENGTHS.filter((k) => cutout[k] !== undefined).map((k) => [k, cutout[k]!] as const)
   if (!given.every(([, v]) => isPositive(v))) return plan

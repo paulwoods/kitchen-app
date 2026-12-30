@@ -739,7 +739,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   }
   const cutoutFields = (b: Appliance | Fixture) => (
     <>
-      <p className="hint">The opening it fits into, from the maker's instructions. It is drawn at its overall size.</p>
+      <p className="hint">The opening it fits into, from the maker's instructions. The item is still drawn at its overall size.</p>
       {CUTOUT_LENGTHS.map((k) => <Fragment key={k}>{optionalLengthField(`Cutout ${k}`, b.cutout?.[k], (v) => edit(setCutout, b.id, { ...b.cutout, [k]: v }))}</Fragment>)}
     </>
   )

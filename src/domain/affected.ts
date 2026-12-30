@@ -1,5 +1,5 @@
 import { changeSnapshots } from './changes.ts'
-import type { ProjectDocument } from './project.ts'
+import { canonical, type ProjectDocument } from './project.ts'
 import { isOrdered, purchases } from './purchases.ts'
 import { quotes } from './subcontractors.ts'
 import { tasks } from './tasks.ts'
@@ -7,10 +7,7 @@ import { tasks } from './tasks.ts'
 // Work a mid-Project edit has made wrong (ADR-0003): only flags, nothing is changed. A Change is altered when it no
 // longer comes to what it did when the work was done or the item ordered.
 
-// Whether a Change comes to something else than it did. Compared field by field, whatever their order: Postgres keeps a
-// saved Project's fields in an order of its own.
-const inOrder = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
-const canonical = (snapshot: unknown) => JSON.stringify(snapshot, inOrder)
+// Whether a Change comes to something else than it did.
 function altered(then: string, now?: string): boolean {
   if (now === undefined) return true
   if (then === now) return false

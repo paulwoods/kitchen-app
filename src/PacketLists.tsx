@@ -55,9 +55,9 @@ export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={
 export const CutoutLine = ({ cutout }: { cutout?: Cutout }) => cutoutText(cutout) && <small className="cutout">Cutout: {cutoutText(cutout)}</small>
 
 // Each Appliance and Fixture on the Proposed Plan with Hookups or a cutout; the packet leaves this out if there are none.
-const specified = (doc: ProjectDocument) => servedElements(proposedPlan(doc)).filter((b) => hookupsText(b.hookups) || cutoutText(b.cutout))
-export const hasSpecified = (doc: ProjectDocument) => specified(doc).length > 0
-export function SpecifiedList({ project }: { project: ProjectDocument }) {
+const listedItems = (doc: ProjectDocument) => servedElements(proposedPlan(doc)).filter((b) => hookupsText(b.hookups) || cutoutText(b.cutout))
+export const hasServedList = (doc: ProjectDocument) => listedItems(doc).length > 0
+export function ServedList({ project }: { project: ProjectDocument }) {
   const plan = proposedPlan(project)
   const warnings = [...hookupWarnings(project).map((w) => ({ w, tone: 'warning', text: hookupNote(plan, w).text })), ...acceptedHookups(project).map((w) => ({ w, tone: 'pending', text: acceptedNote(plan, w) }))]
   return (
@@ -65,7 +65,7 @@ export function SpecifiedList({ project }: { project: ProjectDocument }) {
       <h2>Appliances and Fixtures</h2>
       <Table columns={['Item', 'Cutout', 'Hookups', 'Utility Points', 'Hookup Warnings']}>
         <tbody>
-          {specified(project).map((b) => (
+          {listedItems(project).map((b) => (
             <tr key={b.id}>
               <th scope="row">{servedName(plan, b)}</th><td>{cutoutText(b.cutout)}</td><td>{hookupsText(b.hookups)}</td><td>{utilityPointsOf(plan, b.id).map(utilityPointText).join(', ')}</td><td><Notes notes={warnings.filter(({ w }) => w.ids[0] === b.id)} /></td>
             </tr>
