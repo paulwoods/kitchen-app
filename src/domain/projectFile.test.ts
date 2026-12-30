@@ -73,11 +73,11 @@ describe('checking a Project document', () => {
 })
 
 it('keeps the Clearance Warnings accepted, in a file and a duplicate, and refuses damaged ones', () => {
-  const accepted = { ...doc, acceptedClearances: { 'dishwasher-sink:dw,s': 640 } }
+  const accepted = { ...doc, acceptedClearances: { 'dishwasher-sink:dw,s': 640, 'landing-area:s': [288, 144] as [number, number] } }
   expect(importProject(exportProject(accepted)).project).toEqual(accepted)
   expect(duplicateProject(accepted, 'p2', 'Copy').acceptedClearances).toEqual(accepted.acceptedClearances)
   expect(checkProject(doc)).not.toHaveProperty('acceptedClearances')
-  for (const acceptedClearances of [[], { a: '40' }, { a: null }]) expect(() => checkProject({ ...doc, acceptedClearances })).toThrow('damaged')
+  for (const acceptedClearances of [[], { a: '40' }, { a: null }, { a: [288] }, { a: ['288', 144] }]) expect(() => checkProject({ ...doc, acceptedClearances })).toThrow('damaged')
 })
 
 describe('managing Projects', () => {

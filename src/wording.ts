@@ -70,13 +70,18 @@ export function stillOwes(doc: ProjectDocument, subcontractorId?: string): strin
 
 // What a Clearance Warning says: its rule, then the items, the distance it measures and the guideline.
 const AISLE_BETWEEN = ['between fronts', 'between the counter edge of one and the front of the other', 'between counter edges']
-export function clearanceNote(plan: Plan, { rule, ids, measurement, counters, doors }: ClearanceWarning): { name: string; text: string } {
-  const [one, other] = ids.map((id) => {
+export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: string; text: string } {
+  const [one, other] = warning.ids.map((id) => {
     const opening = plan.openings.find((o) => o.id === id)
     if (opening) return OPENINGS[opening.kind].label
     const cabinet = plan.cabinets.find((c) => c.id === id)
     return cabinet ? (cabinet.name ?? cabinet.code ?? boxKindLabel(cabinet.kind)) : servedName(plan, servedElements(plan).find((b) => b.id === id)!)
   })
+  if (warning.rule === 'landing-area') {
+    const { measurement: [left, right], needs } = warning
+    return { name: 'Too little landing area', text: `${one}: ${formatLength(left)} of counter on the left and ${formatLength(right)} on the right; it needs ${formatLength(needs[0])} on one side and ${formatLength(needs[1])} on the other.` }
+  }
+  const { rule, measurement, counters, doors } = warning
   if (rule === 'work-aisle') return { name: 'Work aisle too narrow', text: `${one} and ${other} are ${formatLength(measurement)} apart ${AISLE_BETWEEN[counters ?? 0]}. The guideline is ${formatLength(GUIDELINES[rule])} at least.` }
   if (rule === 'door-conflict') {
     const hit = doors ? `${one} and ${other}, both open, overlap by ${formatLength(measurement)}.` : `${one}, open, reaches ${formatLength(measurement)} into ${other}.`
@@ -120,7 +125,8 @@ export const warningNote = (plan: Plan, w: PlanWarning) => (w.rule === 'hookup' 
 export function acceptedNote(plan: Plan, w: PlanWarning) {
   const { name, text } = warningNote(plan, w)
   if (w.rule === 'hookup') return `Accepted: ${text}`
-  return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${formatLength(w.measurement)}`
+  const measured = w.rule === 'landing-area' ? `${formatLength(w.measurement[0])} on the left and ${formatLength(w.measurement[1])} on the right` : formatLength(w.measurement)
+  return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${measured}`
 }
 
 // Names a Task where it is told of `beside` another: with its Change, unless that is the other's too, as in "Close up for

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { acceptClearance, acceptedClearances, clearanceWarnings } from './clearance.ts'
+import { acceptClearance, acceptedClearances, clearanceWarnings as allWarnings } from './clearance.ts'
 import { changes, drawnPlan } from './changes.ts'
-import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, flipDoor, moveElement, placeElement, setApplianceDoors, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOverhang, type ApplianceDoors, type Box, type BoxKind, type BoxSize, type DoorType, type Plan, type Point } from './project.ts'
+import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, flipDoor, moveElement, placeElement, setApplianceDoors, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOverhang, type ApplianceDoors, type Box, type BoxKind, type BoxSize, type DoorType, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 const IN = 16
+// Landing areas are left out, as few of these items have any counter beside them: see landing.test.ts.
+const clearanceWarnings = (doc: ProjectDocument) => allWarnings(doc).flatMap((w) => (w.rule === 'landing-area' ? [] : [w]))
 // A 24" by 24" dishwasher centred on 0, 0 and a sink 32" wide: `gap` inches to the right of it, and as far down.
 const withSink = (p: Plan, id: string, gap: number, down = 0) => {
   const placed = setBoxSize(placeElement(p, id, 'sink', { x: 0, y: 0 }), id, { width: 32 * IN, depth: 22 * IN })
@@ -531,7 +533,7 @@ describe('a range or cooktop under a window', () => {
 
 it('checks the Proposed Plan, which is the Existing Plan until it is edited, and shows on that plan alone', () => {
   const doc = kitchen((p) => withSink(p, 's', 40))
-  expect((['existing', 'proposed', 'change-plan'] as const).map((s) => drawnPlan(doc, s).warnings.length)).toEqual([0, 1, 0])
+  expect((['existing', 'proposed', 'change-plan'] as const).map((s) => drawnPlan(doc, s).warnings.filter((w) => w.rule !== 'landing-area').length)).toEqual([0, 1, 0])
   expect(clearanceWarnings(editPlan(doc, 'proposed', (p) => deleteElement(p, 's')))).toEqual([])
   expect(clearanceWarnings(editPlan(doc, 'proposed', (p) => moveElement(p, 's', { x: 2 * IN, y: 0 })))[0].measurement).toBe(42 * IN)
 })
@@ -548,7 +550,7 @@ describe('accepting a Clearance Warning', () => {
     expect(ids(doc)).toEqual([[ID], []])
     expect(ids(accepted)).toEqual([[], [ID]])
     expect(acceptedClearances(accepted)).toEqual(clearanceWarnings(doc))
-    expect(drawnPlan(accepted, 'proposed').warnings).toEqual([])
+    expect(drawnPlan(accepted, 'proposed').warnings.filter((w) => w.rule !== 'landing-area')).toEqual([])
     expect(ids(acceptClearance(accepted, ID, false))).toEqual([[ID], []])
   })
 

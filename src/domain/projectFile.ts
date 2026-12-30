@@ -167,7 +167,7 @@ const isProject = (v: unknown): v is ProjectDocument =>
   ['taskOverrides', 'purchaseDetails', 'permitDecisions', 'allowances'].every((k) => optional(v[k], isObject)) &&
   Object.entries(v.taskOverrides ?? {}).every(isTask) &&
   optional(v.unitPrices, (prices) => isObject(prices) && Object.values(prices).every((n) => typeof n === 'number' && n >= 0)) &&
-  optional(v.acceptedClearances, (accepted) => isObject(accepted) && Object.values(accepted).every((n) => typeof n === 'number')) &&
+  optional(v.acceptedClearances, (accepted) => isObject(accepted) && Object.values(accepted).every((n) => typeof n === 'number' || (Array.isArray(n) && n.length === 2 && n.every((l) => typeof l === 'number')))) &&
   optional(v.acceptedHookups, (accepted) => isObject(accepted) && Object.values(accepted).every((s) => typeof s === 'string')) &&
   optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => optional(s.changeId, (id) => typeof id === 'string') && typeof s.name === 'string' && isList(s.options) && optional(s.allowance, (n) => typeof n === 'number' && n >= 0))) &&
   optional(v.warranties, (all) => isList(all) && (all as Json[]).every(isWarranty)) &&

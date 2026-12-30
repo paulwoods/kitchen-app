@@ -169,7 +169,7 @@ describe('a Hookup Warning', () => {
   const edit = (d: ProjectDocument, cmd: (p: Plan) => Plan) => editPlan(d, 'proposed', cmd)
 
   it('is on the Proposed Plan only, at its item', () => {
-    expect(drawnPlan(doc, 'proposed').warnings).toMatchObject([{ id: CIRCUIT, at }, { id: 'hookup-gas:item', at }])
+    expect(drawnPlan(doc, 'proposed').warnings.filter((w) => w.rule === 'hookup')).toMatchObject([{ id: CIRCUIT, at }, { id: 'hookup-gas:item', at }])
     expect(drawnPlan(doc, 'existing').warnings).toEqual([])
     expect(drawnPlan(doc, 'change-plan').warnings).toEqual([])
     const fixed = edit(doc, (p) => setUtilityPoint(p, 'u0', { volts: 240, amps: 50 }))

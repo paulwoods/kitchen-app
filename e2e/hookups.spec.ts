@@ -4,6 +4,7 @@ import { editProject, openScreen, openSection, planToClient, projectPath, test }
 const SAID = 'Stove takes 240 V 40 A, but its outlet is 120 V 20 A.'
 const marker = (page: Page) => page.getByRole('img', { name: /^Hookup not provided/ }) // the plan has Clearance Warnings too
 const panel = (page: Page) => page.locator('aside')
+const warning = (page: Page) => panel(page).locator('.clearance-item').filter({ hasNotText: 'Too little landing area' }) // the range has no counter beside it
 // Clear of everything else, with an outlet that serves the range beside it.
 const RANGE = { x: 0, y: -1000 }
 const OUTLET = { x: 800, y: -1000 }
@@ -39,7 +40,7 @@ test('usual Hookups fill in, can be corrected, and warn of a circuit that is not
   await expect(volts).toHaveValue('240')
   await expect(amps).toHaveValue('40')
   await expect(page.getByRole('img', { name: `Hookup not provided: ${SAID}` })).toBeVisible()
-  await expect(panel(page).locator('.clearance-note')).toHaveText(`Hookup not provided: ${SAID}`)
+  await expect(warning(page).locator('.clearance-note')).toHaveText(`Hookup not provided: ${SAID}`)
   await expect(panel(page).locator('.count')).toHaveText(changes!)
 
   await amps.fill('20')
@@ -88,7 +89,7 @@ test('a Hookup Warning is on the Overview and in the packet, and accepted leaves
   await expect(page).toHaveURL(/\/proposed$/)
   await select(page, RANGE)
   const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
-  await panel(page).getByRole('button', { name: 'Accept' }).click()
+  await warning(page).getByRole('button', { name: 'Accept' }).click()
   await saved
   await expect(marker(page)).toHaveCount(0)
   await expect(panel(page).getByText(`Accepted: ${SAID}`, { exact: true })).toBeVisible()
@@ -109,6 +110,6 @@ test('a Hookup Warning is on the Overview and in the packet, and accepted leaves
   await page.emulateMedia({ media: null })
   await page.goto(projectPath(projectId, 'proposed'))
   await select(page, RANGE)
-  await panel(page).getByRole('button', { name: 'Undo' }).click()
+  await warning(page).getByRole('button', { name: 'Undo' }).click()
   await expect(marker(page)).toHaveCount(1)
 })

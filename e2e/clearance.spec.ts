@@ -2,8 +2,11 @@ import { expect, type Page } from '@playwright/test'
 import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures'
 
 const SAID = 'DW is 40" from Main sink, the nearest. The guideline is 36" at most.'
-const marker = (page: Page) => page.locator('.clearance[role=img]') // the legend has one too, without a role
-const panel = (page: Page) => page.locator('aside .clearance-note')
+// Those but of landing areas, which the sinks, ranges and cooktops here, with no counter beside them, all lack; the legend has one too, without a role.
+const LANDING = 'Too little landing area'
+const marker = (page: Page) => page.locator(`.clearance[role=img]:not([aria-label^="${LANDING}"])`)
+const panel = (page: Page) => page.locator('aside .clearance-note').filter({ hasNotText: LANDING })
+const button = (page: Page, name: 'Accept' | 'Undo') => page.locator('aside .clearance-item').filter({ hasNotText: LANDING }).getByRole('button', { name })
 // Where the test puts the two, clear of everything else: the dishwasher 24" by 24", the sink 33" by 22", 40" to its right.
 const DW = { x: 1000, y: -1000 }
 const SINK = { x: DW.x + (12 + 40 + 16.5) * 16, y: DW.y }
@@ -61,7 +64,7 @@ test('a warning accepted leaves the plan and the Overview, but not the panels, u
   const accepted = page.locator('aside').getByText('Accepted: dishwasher too far from sink, 40"', { exact: true })
   await page.goto(projectPath(projectId, 'proposed'))
   await select(DW)
-  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await button(page, 'Accept').click()
   await expect(marker(page)).toHaveCount(0)
   await expect(panel(page)).toHaveCount(0)
   await expect(accepted).toBeVisible()
@@ -82,7 +85,7 @@ test('a warning accepted leaves the plan and the Overview, but not the panels, u
   await select(SINK)
   await expect(accepted).toBeVisible()
   await expect(marker(page)).toHaveCount(0)
-  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await button(page, 'Undo').click()
   await expect(accepted).toHaveCount(0)
   await expect(panel(page)).toHaveText(`Dishwasher too far from sink: ${SAID}`)
   await expect(marker(page)).toHaveCount(1)
@@ -122,11 +125,11 @@ test('a work aisle too narrow is marked, said in the panel of both items, and ca
     await select(at)
     await expect(panel(page)).toHaveText(AISLE)
   }
-  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await button(page, 'Accept').click()
   await expect(marker(page)).toHaveCount(0)
   await select(ISLAND)
   await expect(page.locator('aside').getByText('Accepted: work aisle too narrow, 38"', { exact: true })).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await button(page, 'Undo').click()
   await expect(marker(page)).toHaveCount(1)
   await expect(panel(page)).toHaveText(AISLE)
 })
@@ -162,10 +165,10 @@ test('a door that hits something, and a range under a window, are marked, said i
     }
     const mark = page.getByRole('img', { name: `${name}: ${said}` })
     await expect(mark).toBeVisible()
-    await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+    await button(page, 'Accept').click()
     await expect(mark).toHaveCount(0)
     await expect(page.locator('aside').getByText(`Accepted: ${accepted}`, { exact: true })).toBeVisible()
-    await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+    await button(page, 'Undo').click()
     await expect(mark).toBeVisible()
   }
   // The door is still selected.
@@ -192,9 +195,52 @@ test('too little room beside a dishwasher is marked, said in the panel of both i
     await page.mouse.click(x, y)
     await expect(panel(page)).toHaveText(SAID)
   }
-  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await button(page, 'Accept').click()
   await expect(marker(page)).toHaveCount(0)
   await expect(page.locator('aside').getByText('Accepted: too little room beside dishwasher, 6"', { exact: true })).toBeVisible()
-  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await button(page, 'Undo').click()
   await expect(mark).toBeVisible()
+})
+
+test('too little landing area beside a range is marked, said in its panel and on the Overview, and can be accepted until a length changes', async ({ page, request, projectId }) => {
+  const SAID = 'Stove: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.'
+  // Clear of everything else: a range between a Cabinet of 18" and one of 9".
+  const [X, Y] = [0, -2400]
+  const box = (id: string, kind: string, x: number, width: number, more = {}) =>
+    ({ id, kind, position: { x: X + x * 16, y: Y }, angle: 0, width: width * 16, depth: 384, height: 552, elevation: 0, ...more })
+  await editProject(request, projectId, (p) => {
+    p.proposedPlan.cabinets.push(box('left', 'base-cabinet', -24, 18), box('right', 'base-cabinet', 19.5, 9))
+    p.proposedPlan.appliances.push(box('stove', 'range', 0, 30, { name: 'Stove' }))
+  })
+  await page.goto(projectPath(projectId, 'overview'))
+  await page.getByRole('list', { name: 'Less serious' }).getByRole('link').filter({ hasText: SAID }).click()
+  await expect(page).toHaveURL(/\/proposed$/)
+  const mark = page.getByRole('img', { name: `${LANDING}: ${SAID}` })
+  await expect(mark).toBeVisible()
+  const select = async (x: number) => {
+    await page.evaluate(() => window.scrollTo(0, 0)) // the buttons are below the plan on a phone
+    const at = await planToClient(page, X + x * 16, Y)
+    await page.mouse.click(at.x, at.y)
+  }
+  const aside = page.locator('aside')
+  await select(-24)
+  await expect(aside.getByRole('heading').first()).toBeVisible()
+  await expect(aside.locator('.clearance-note')).toHaveCount(0) // it names only the range
+  await select(0)
+  await expect(aside.locator('.clearance-note')).toHaveText(`${LANDING}: ${SAID}`)
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  await aside.getByRole('button', { name: 'Accept' }).click()
+  await saved
+  await expect(mark).toHaveCount(0)
+  await page.reload() // both lengths are kept
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  await expect(mark).toHaveCount(0)
+  await select(0)
+  await expect(aside.getByText('Accepted: too little landing area, 18" on the left and 9" on the right', { exact: true })).toBeVisible()
+
+  await select(-24)
+  await openSection(page, 'Size and position')
+  await aside.getByLabel('Width').fill('17')
+  await aside.getByLabel('Width').press('Enter')
+  await expect(page.getByRole('img', { name: new RegExp(`^${LANDING}: Stove: 17`) })).toBeVisible()
 })

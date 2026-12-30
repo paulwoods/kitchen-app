@@ -69,7 +69,7 @@ describe('what needs attention', () => {
 
   it('is, less seriously, a Clearance Warning on the Proposed Plan', () => {
     const doc = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(placeElement(p, 'dw', 'dishwasher', { x: 0, y: 0 }), 's', 'sink', { x: 100 * IN, y: 0 }))
-    expect(needsAttention(doc)).toEqual([{ serious: minor, on: 'plan', id: 'dishwasher-sink:dw,s', why: 'clearance' }])
+    expect(needsAttention(doc)).toEqual(['dishwasher-sink:dw,s', 'landing-area:s'].map((id) => ({ serious: minor, on: 'plan', id, why: 'clearance' })))
   })
 
   it('puts the serious ones first', () => {

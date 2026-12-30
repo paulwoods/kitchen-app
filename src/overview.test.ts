@@ -91,12 +91,12 @@ describe('each line of Needs attention', () => {
 
   it('names the item of a Hookup Warning, what it takes and what is linked, and links to the Proposed Plan', () => {
     const doc = editPlan(createProject('p', 'k'), 'existing', (p) => setHookups(placeElement(p, 'r', 'range', { x: 0, y: 0 }), 'r', { gas: true }))
-    expect(attentionLines(doc)).toEqual([{ serious: false, name: 'Hookup not provided', text: 'Range takes gas, but no Utility Point is linked to it.', screen: 'proposed', search: '' }])
+    expect(attentionLines(doc).filter((l) => l.name !== 'Too little landing area')).toEqual([{ serious: false, name: 'Hookup not provided', text: 'Range takes gas, but no Utility Point is linked to it.', screen: 'proposed', search: '' }])
   })
 
   it('names both items of a Clearance Warning, the distance and the guideline, and links to the Proposed Plan', () => {
     const far = (sinks: number[]) => editPlan(decided, 'proposed', (p) => sinks.reduce((q, x, i) => placeElement(q, `s${i}`, 'sink', { x: x * IN, y: 400 * IN }), placeElement(p, 'dw', 'dishwasher', { x: 0, y: 400 * IN })))
-    const said = (doc: typeof decided) => attentionLines(doc).filter((l) => l.screen === 'proposed')
+    const said = (doc: typeof decided) => attentionLines(doc).filter((l) => l.screen === 'proposed' && l.name !== 'Too little landing area')
     expect(said(far([60]))).toEqual([])
     expect(said(far([69]))).toEqual([{ serious: false, name: 'Dishwasher too far from sink', text: 'Dishwasher is 40 1/2" from Sink, the nearest. The guideline is 36" at most.', screen: 'proposed', search: '' }])
     expect(said(far([200, 69]))[0].text).toBe('Dishwasher is 40 1/2" from Sink 2, the nearest. The guideline is 36" at most.')
@@ -125,10 +125,17 @@ describe('each line of Needs attention', () => {
     expect(acceptedNote(doc.existingPlan, warning)).toBe('Accepted: range or cooktop under a window, 15"')
   })
 
+  it('says how much counter is beside a range, on each side, and how much it needs', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', (p) => setBoxSize(placeElement(placeElement(p, 'r', 'range', { x: 0, y: 0 }), 'c', 'base-cabinet', { x: -24 * IN, y: 0 }), 'c', { width: 18 * IN }))
+    const [warning] = clearanceWarnings(doc)
+    expect(clearanceNote(doc.existingPlan, warning)).toEqual({ name: 'Too little landing area', text: 'Range: 18" of counter on the left and 0" on the right; it needs 15" on one side and 12" on the other.' })
+    expect(acceptedNote(doc.existingPlan, warning)).toBe('Accepted: too little landing area, 18" on the left and 0" on the right')
+  })
+
   it('says how a work aisle too narrow was measured, naming a Cabinet by its name, code or kind', () => {
     const facing = (kind: ElementKind, edit = (p: Plan) => p) => {
       const doc = editPlan(decided, 'proposed', (p) => edit(setBoxSize(placeElement(placeElement(p, 'a', 'range', { x: 0, y: 400 * IN }), 'b', kind, { x: 0, y: 460 * IN }), 'b', { angle: 180 })))
-      return attentionLines(doc).filter((l) => l.screen === 'proposed').map((l) => `${l.name}: ${l.text}`)
+      return attentionLines(doc).filter((l) => l.name === 'Work aisle too narrow').map((l) => `${l.name}: ${l.text}`)
     }
     expect(facing('tall-cabinet')).toEqual(['Work aisle too narrow: Range and Tall Cabinet are 35" apart between fronts. The guideline is 42" at least.'])
     expect(facing('base-cabinet', (p) => setBoxCode(p, 'b', 'B24'))).toEqual(['Work aisle too narrow: Range and B24 are 33 1/2" apart between the counter edge of one and the front of the other. The guideline is 42" at least.'])

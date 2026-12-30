@@ -1,18 +1,25 @@
 import { itemsOver } from './fronts.ts'
+import { landingAreas } from './landing.ts'
 import { INCH } from './length.ts'
-import { applianceDoors, boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH, 'dishwasher-side': 21 * INCH }
+// The landing area each item needs, on one side and on the other: either may be the longer.
+const LANDING_NEEDS: Partial<Record<BoxKind, Pair>> = { sink: [24 * INCH, 18 * INCH], range: [15 * INCH, 12 * INCH], cooktop: [15 * INCH, 12 * INCH] }
 // How far an Appliance's door that drops open reaches out from its front: usual sizes, as the plan doesn't say.
 const DISHWASHER_REACH = 27 * INCH
 const DOOR_REACH: Partial<Record<BoxKind, number>> = { dishwasher: DISHWASHER_REACH, range: 20 * INCH, 'wall-oven': 20 * INCH }
 
-// Two items of the Proposed Plan too close, too far apart or in each other's way: the `rule`, the items' `ids`, the
-// `measurement` to the nearest 1/16", and where its marker goes. `id`, its rule and items, tells it from every other.
+// Something on the Proposed Plan that goes against a guideline: the `rule`, the items' `ids`, the `measurement` to the nearest 1/16", and
+// where its marker goes. `id`, its rule and items, tells it from every other.
+export type ClearanceWarning = PairWarning | LandingWarning
+// Two items too close, too far apart or in each other's way.
 // `counters`, on a work aisle: how many of the two are measured from the edge of a counter, not from their front.
 // A door conflict names the one whose door it is first; `doors` is for two that only meet with both doors open.
-export type ClearanceWarning = { id: string; rule: keyof typeof GUIDELINES | 'door-conflict' | 'range-window'; ids: [string, string]; measurement: number; at: Point; counters?: number; doors?: true }
+type PairWarning = { id: string; rule: keyof typeof GUIDELINES | 'door-conflict' | 'range-window'; ids: [string, string]; measurement: number; at: Point; counters?: number; doors?: true }
+// One with too little counter beside it: the lengths on its left and right, and what it `needs` on one side and on the other.
+type LandingWarning = { id: string; rule: 'landing-area'; ids: [string]; measurement: Pair; needs: Pair; at: Point }
 
 // Points as `b` has them: x along its width, y out towards its front.
 const seenFrom = (b: Box, pts: Point[]): Point[] => pts.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
@@ -40,10 +47,10 @@ function shortestLine(a: Box, b: Box): { length: number; middle: Point } {
 }
 
 // A dishwasher too far from the sink nearest it.
-function dishwasherWarnings(doc: ProjectDocument): ClearanceWarning[] {
+function dishwasherWarnings(doc: ProjectDocument): PairWarning[] {
   const { appliances, fixtures } = proposedPlan(doc)
   const sinks = fixtures.filter((f) => f.kind === 'sink')
-  return appliances.filter((a) => a.kind === 'dishwasher').flatMap((dishwasher): ClearanceWarning[] => {
+  return appliances.filter((a) => a.kind === 'dishwasher').flatMap((dishwasher): PairWarning[] => {
     const [nearest] = sinks.map((sink) => ({ sink, ...shortestLine(dishwasher, sink) })).sort((a, b) => a.length - b.length)
     if (!nearest || nearest.length <= GUIDELINES['dishwasher-sink']) return []
     return [{ id: `dishwasher-sink:${dishwasher.id},${nearest.sink.id}`, rule: 'dishwasher-sink', ids: [dishwasher.id, nearest.sink.id], measurement: nearest.length, at: nearest.middle }]
@@ -103,7 +110,7 @@ function clearStrips(from: number, to: number, near: number, far: (x: number) =>
 }
 
 // The aisle between two fronts: where it is as `a` has it, `along` its width and `across` from one front to the other, and what to warn of.
-type Aisle = { a: Box; along: Pair; across: Pair; warning: ClearanceWarning }
+type Aisle = { a: Box; along: Pair; across: Pair; warning: PairWarning }
 
 // The aisle between the fronts of `a` and `b` if they face each other and it is too narrow. It is only where their widths overlap and
 // nothing stands between, and is looked at in strips along it, in each of which both edges run straight.
@@ -171,14 +178,14 @@ function sameAisle(p: Aisle, q: Aisle, obstacles: Point[][]): boolean {
 }
 
 // The narrowest pair of each work aisle that is too narrow; of those equally narrow, the first by id, so it is always the same one.
-function aisleWarnings(doc: ProjectDocument): ClearanceWarning[] {
+function aisleWarnings(doc: ProjectDocument): PairWarning[] {
   const plan = proposedPlan(doc)
   const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle).sort(byId)
   const left = standing
     .flatMap((a, i) => standing.slice(i + 1).flatMap((b) => fronts(a).flatMap((fa) => fronts(b).flatMap((fb) => narrowAisle(doc, fa, fb, standing) ?? []))))
     .sort((p, q) => p.warning.measurement - q.warning.measurement || byId(p.warning, q.warning))
   const obstacles = [...plan.walls.map(wallCorners), ...standing.map(outline)]
-  const warnings: ClearanceWarning[] = []
+  const warnings: PairWarning[] = []
   while (left.length) {
     const aisle = [left.shift()!]
     warnings.push(aisle[0].warning)
@@ -208,17 +215,17 @@ function besideDoor(doc: ProjectDocument, side: Box, o: Box, tops: Point[][]): {
 }
 
 // The nearest item too close to each side of a dishwasher to stand there with its door open; of those equally near, the first by id.
-function besideWarnings(doc: ProjectDocument): ClearanceWarning[] {
+function besideWarnings(doc: ProjectDocument): PairWarning[] {
   const plan = proposedPlan(doc)
   const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle).sort(byId)
   return plan.appliances.filter((a) => a.kind === 'dishwasher').flatMap((dishwasher) => {
     const front = dishwasher.depth / 2
     // The counter along the dishwasher's own run reaches this far out over the space, and is not what stands beside it.
     const own = clamp(counterEdge(dishwasher, topsOver(plan, dishwasher, dishwasher), projectOverhang(doc), 0, 0, front, 1).y - front, 0, DISHWASHER_REACH)
-    return [-90, 90].flatMap((turn): ClearanceWarning[] => {
+    return [-90, 90].flatMap((turn): PairWarning[] => {
       const sideFrom = (out: number): Box => ({ ...dishwasher, position: unframe(dishwasher.position, dishwasher.angle, 0, front + (out + DISHWASHER_REACH) / 2), angle: dishwasher.angle + turn, width: DISHWASHER_REACH - out, depth: dishwasher.width })
       const side = sideFrom(own)
-      const [nearest] = standing.filter((o) => o.id !== dishwasher.id).flatMap((o): ClearanceWarning[] => {
+      const [nearest] = standing.filter((o) => o.id !== dishwasher.id).flatMap((o): PairWarning[] => {
         // One that stands no further out than that counter is measured as if no Countertop were drawn.
         const found = besideDoor(doc, side, o, topsOver(plan, side, o)) ?? besideDoor(doc, sideFrom(0), o, [])
         return found ? [{ id: `dishwasher-side:${dishwasher.id},${o.id}`, rule: 'dishwasher-side', ids: [dishwasher.id, o.id], ...found }] : []
@@ -252,8 +259,8 @@ function overlap(p: Point[], q: Point[]): { depth: number; at: Point } | undefin
   return { depth: Math.round(depth), at: wholePoint(centroid(shared)) }
 }
 
-// The Cabinets an Appliance is in, or is over or under.
-const cabinetsHolding = (plan: Plan, a: Appliance) => plan.cabinets.filter((c) => itemsOver(plan, c, [a.kind]).includes(a))
+// The Cabinets an Appliance or Fixture is in, or is over or under.
+const cabinetsHolding = (plan: Plan, a: Appliance | Fixture) => plan.cabinets.filter((c) => itemsOver(plan, c, [a.kind]).includes(a))
 
 // What takes up floor, as convex outlines, between two heights: an item, or all the floor a door passes over as it opens.
 type Occupied = { id: string; elevation: number; height: number; parts: Point[][] }
@@ -301,11 +308,11 @@ function openDoors(plan: Plan): (Occupied & { builtInto: string[] })[] {
 }
 
 // One for each two of which a door hits the other: how far it reaches into that, or if neither does, the two doors into each other.
-function doorWarnings(doc: ProjectDocument): ClearanceWarning[] {
+function doorWarnings(doc: ProjectDocument): PairWarning[] {
   const plan = proposedPlan(doc)
   const doors = openDoors(plan).sort((a, b) => (a.id < b.id ? -1 : 1))
   const items = [...plan.cabinets, ...plan.appliances].map((b): Occupied => ({ id: b.id, elevation: b.elevation, height: b.height, parts: convexParts(b) }))
-  const found = new Map<string, ClearanceWarning>()
+  const found = new Map<string, PairWarning>()
   const check = (a: Occupied, b: Occupied, both?: { doors: true }) => {
     if (!heightsOverlap(a, b)) return
     const id = `door-conflict:${[a.id, b.id].sort().join()}`
@@ -328,14 +335,14 @@ function wallBehind(plan: Plan, a: Appliance): WallAttachment | undefined {
 }
 
 // A range or cooktop with any of its width under a window, whether or not that opens, as the plan doesn't say.
-function windowWarnings(doc: ProjectDocument): ClearanceWarning[] {
+function windowWarnings(doc: ProjectDocument): PairWarning[] {
   const plan = proposedPlan(doc)
   return plan.appliances.filter((a) => a.kind === 'range' || a.kind === 'cooktop').flatMap((a) => {
     const wallId = wallBehind(plan, a)?.wallId
     const w = plan.walls.find((w) => w.id === wallId)
     if (!w) return []
     const alongs = outline(a).map((p) => frame(w.start, w.angle, p).along)
-    return plan.openings.filter((o) => o.kind === 'window' && o.wallId === w.id).flatMap((o): ClearanceWarning[] => {
+    return plan.openings.filter((o) => o.kind === 'window' && o.wallId === w.id).flatMap((o): PairWarning[] => {
       const [from, to] = [Math.max(o.offset, Math.min(...alongs)), Math.min(o.offset + o.width, Math.max(...alongs))]
       if (to - from <= EPS) return []
       const at = wallPoint(w, (from + to) / 2, frame(w.start, w.angle, a.position).across)
@@ -344,10 +351,38 @@ function windowWarnings(doc: ProjectDocument): ClearanceWarning[] {
   })
 }
 
+// The way an item in a counter faces: as the Base Cabinet it is in does, since it looks the same turned right round.
+function facing(plan: Plan, b: Appliance | Fixture): Box {
+  const under = b.kind === 'range' ? undefined : cabinetsHolding(plan, b).find((c) => c.kind === 'base-cabinet' && parallel(b, c))
+  return under ? { ...b, angle: under.angle } : b
+}
+
+// A sink, range or cooktop with too little counter beside it.
+function landingWarnings(doc: ProjectDocument): LandingWarning[] {
+  const plan = proposedPlan(doc)
+  return [...plan.fixtures, ...plan.appliances].flatMap((b): LandingWarning[] => {
+    const needs = LANDING_NEEDS[b.kind]
+    if (!needs) return []
+    const item = facing(plan, b)
+    const areas = landingAreas(doc, item)
+    const slack = item.angle % 90 ? EPS : 0 // items along a slanted Wall are placed to the nearest 1/16", so touch only to within rounding
+    // With each side as the longer: only a sink's may go on around a corner. The one that falls short by least is what to say.
+    const [{ lengths, short }] = [0, 1].map((longer) => {
+      const lengths = areas.map((a, i) => (i === longer && b.kind === 'sink' ? a.around : a.straight)) as Pair
+      const short = lengths.map((length, i) => Math.max(0, needs[i === longer ? 0 : 1] - slack - length))
+      return { lengths, short }
+    }).sort((p, q) => p.short[0] + p.short[1] - q.short[0] - q.short[1])
+    if (!short[0] && !short[1]) return []
+    const middle = (i: 0 | 1) => (i ? 1 : -1) * (item.width + areas[i].straight) / 2
+    const along = short[0] && short[1] ? 0 : middle(short[0] ? 0 : 1)
+    return [{ id: `landing-area:${b.id}`, rule: 'landing-area', ids: [b.id], measurement: lengths, needs, at: wholePoint(unframe(item.position, item.angle, along, 0)) }]
+  })
+}
+
 // Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
-const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc), ...besideWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc)]
-// One is accepted at its measurement: at any other it is a warning again.
-const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => doc.acceptedClearances?.[w.id] === w.measurement
+const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc), ...besideWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc), ...landingWarnings(doc)]
+// One is accepted at its measurement, or both of them: at any other it is a warning again.
+const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => String(doc.acceptedClearances?.[w.id]) === String(w.measurement)
 
 // Those that show on the plan and the Overview, then those the Owner-Builder accepted.
 export const clearanceWarnings = (doc: ProjectDocument) => allWarnings(doc).filter((w) => !isAccepted(doc, w))
