@@ -4,9 +4,11 @@ import type { Attachment } from './domain/attachments.ts'
 import { payments, type Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
+import type { PlanWarning } from './domain/changes.ts'
+import { outletsOf, type HookupWarning } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
-import { BOXES, OPENINGS, UTILITIES, boxName, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
+import { BOXES, OPENINGS, SERVICES, UTILITIES, boxName, circuitText, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Hookups, type Plan, type ProjectDocument, type UtilityKind, type UtilityPoint } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
@@ -82,9 +84,37 @@ export function clearanceNote(plan: Plan, { rule, ids, measurement, counters, do
   if (rule === 'range-window') return { name: 'Range or cooktop under a window', text: `${one} has ${formatLength(measurement)} of its width under ${other}. The guideline is that none of it is.` }
   return { name: 'Dishwasher too far from sink', text: `${one} is ${formatLength(measurement)} from ${other}, the nearest. The guideline is ${formatLength(GUIDELINES[rule])} at most.` }
 }
-// What it says once accepted, such as `Accepted: dishwasher too far from sink, 40"`.
-export function acceptedNote(plan: Plan, w: ClearanceWarning) {
-  const { name } = clearanceNote(plan, w)
+
+// The services an item takes, or is linked to, in a sentence.
+const SERVICE_WORDS: Record<UtilityKind, string> = { gas: 'gas', 'water-supply': 'a water supply', drain: 'a drain', 'exhaust-vent': 'an exhaust vent', outlet: 'an outlet', switch: 'a switch', light: 'a light', 'hvac-register': 'an HVAC register' }
+const listed = (words: string[]) => new Intl.ListFormat('en').format(words)
+// All an item takes, such as "120 V 15 A, water supply, drain"; blank if nothing.
+export const hookupsText = (hookups: Hookups = {}) => [circuitText(hookups), ...SERVICES.filter((s) => hookups[s]).map((s) => UTILITIES[s].label.toLowerCase())].filter(Boolean).join(', ')
+// A Utility Point with what is known of its circuit, such as "Outlet 120 V 20 A".
+export const utilityPointText = (u: UtilityPoint) => [UTILITIES[u.kind].label, circuitText(u)].filter(Boolean).join(' ')
+
+// What a Hookup Warning says: the item, what it takes and what is linked to it.
+export function hookupNote(plan: Plan, { ids: [id], hookup, takes, linked }: HookupWarning): { name: string; text: string } {
+  const item = servedName(plan, servedElements(plan).find((b) => b.id === id)!)
+  // Of an outlet, what is known, and what isn't of all that is checked.
+  const outlet = (u: UtilityPoint) => {
+    const unknown = (['volts', 'amps'] as const).filter((k) => takes[k] !== undefined && u[k] === undefined)
+    const known = circuitText(u)
+    return [known, unknown.length && `${known ? 'with' : 'of'} unknown ${unknown.join(' and ')}`].filter(Boolean).join(' ')
+  }
+  const outlets = hookup === 'circuit' ? outletsOf(linked).map(outlet) : []
+  const is = outlets.length ? `its ${outlets.length > 1 ? 'outlets are' : 'outlet is'} ${listed(outlets)}`
+    : linked.length ? `is linked only to ${listed([...new Set(linked.map((u) => SERVICE_WORDS[u.kind]))])}`
+    : 'no Utility Point is linked to it'
+  return { name: 'Hookup not provided', text: `${item} takes ${hookup === 'circuit' ? circuitText(takes) : SERVICE_WORDS[hookup]}, but ${is}.` }
+}
+
+// What a warning on the Proposed Plan says, of either kind.
+export const warningNote = (plan: Plan, w: PlanWarning) => (w.rule === 'hookup' ? hookupNote(plan, w) : clearanceNote(plan, w))
+// What it says once accepted, such as `Accepted: dishwasher too far from sink, 40"`; a Hookup Warning says all it did.
+export function acceptedNote(plan: Plan, w: PlanWarning) {
+  const { name, text } = warningNote(plan, w)
+  if (w.rule === 'hookup') return `Accepted: ${text}`
   return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${formatLength(w.measurement)}`
 }
 

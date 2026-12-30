@@ -63,8 +63,9 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // all of it is moved, so its shape and its place are told apart; `width` is 0, its length being its lines'. `closed` is a loop, back
 // to its first point; `roomSide`, the side of the path its room is on (+1 is clockwise of its direction).
 export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; path?: Point[]; closed?: true; roomSide?: 1 | -1 }
-export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment }
-export type Fixture = BoxOf<FixtureKind>
+// `hookups` are absent until the Owner-Builder gives some: they say what it takes, not work to be done, so are never a Change.
+export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment; hookups?: Hookups }
+export type Fixture = BoxOf<FixtureKind> & { hookups?: Hookups }
 export type Box = Cabinet | Appliance | Fixture
 
 // Countertops, Flooring and Spaces are areas: polygons of snapped corners, in drawing order.
@@ -82,6 +83,12 @@ export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'ligh
 // Elements in the order they were linked, the first being the one it moves with, and is absent when it has none. `oldRating` is the text
 // the two were read from, kept until both are filled in: only a label, never a Change.
 export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; volts?: number; amps?: number; oldRating?: string; servedIds?: string[] }
+
+// The Hookups of an Appliance or Fixture: the volts and amps of its circuit, and each other service by the kind of Utility Point that
+// provides it. One it doesn't take, or that isn't known, is absent, never false.
+export const SERVICES = ['gas', 'water-supply', 'drain', 'exhaust-vent'] as const satisfies UtilityKind[]
+export type Service = (typeof SERVICES)[number]
+export type Hookups = { volts?: number; amps?: number } & Partial<Record<Service, true>>
 
 export type Plan = {
   walls: Wall[]
@@ -101,7 +108,7 @@ export type Plan = {
 // `quotes`, `purchaseDetails` (keyed by Purchase id), `permitDecisions` and `allowances` (both by Change id), `unitPrices`, `permits`, `contingency` (a
 // percentage) and `payments` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
 // until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, by
-// its id, which holds its rule and items) until one is accepted.
+// its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
 export type ProjectDocument = {
   id: string
   name: string
@@ -122,6 +129,7 @@ export type ProjectDocument = {
   payments?: Payment[]
   overhang?: number
   acceptedClearances?: Record<string, number>
+  acceptedHookups?: Record<string, string>
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
@@ -285,7 +293,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotes)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutLabels)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -846,6 +854,11 @@ const withoutNotes = <E extends object>(e: E): E => {
   const { notes: _, ...rest } = e as E & { notes?: string }
   return rest as unknown as E
 }
+// The same less an Appliance's Hookups, which don't place it either.
+const withoutLabels = <E extends object>(e: E): E => {
+  const { hookups: _, ...rest } = withoutNotes(e) as E & { hookups?: Hookups }
+  return rest as unknown as E
+}
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
@@ -891,7 +904,10 @@ function untouched(...entries: [before: Entry, proposed: Entry]) {
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
-  const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
+  const merged = [...fields].map((f) => {
+    if (f === 'hookups') return [f, tidyHookups(mergeFields(...([before, after, proposed].map((e) => e[f] ?? {}) as [Entry, Entry, Entry])) as Hookups)] // each Hookup is a field
+    return [f, same(proposed[f], before[f]) ? after[f] : proposed[f]]
+  })
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
@@ -945,11 +961,11 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     const back = Object.fromEntries(
       PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (ON_WALL.includes(k) && e.wallId === id)))]]),
     ) as unknown as Plan
-    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes it has now.
+    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes and Hookups it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(withoutNotes(b), withoutNotes(freeStanding(old)))) return b
-      return { ...withoutNotes(old), ...('notes' in b && { notes: b.notes }) }
+      if (old?.wall?.wallId !== id || !same(withoutLabels(b), withoutLabels(freeStanding(old)))) return b
+      return { ...withoutLabels(old), ...('notes' in b && { notes: b.notes }), ...('hookups' in b && { hookups: b.hookups }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
     const replacements = new Map([...originals].map(([now, original]) => [original, now]))
@@ -1290,6 +1306,31 @@ export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText
 // Marks a Cabinet's left or right side as finished, or takes that back.
 export const setFinishedSide = (plan: Plan, id: string, side: 'finishedLeft' | 'finishedRight', finished: boolean) =>
   updateBox(plan, id, (b) => ({ ...b, [side]: finished || undefined }))
+
+// Hookups with only those there are, always in the same order so that the same ones compare as the same; undefined if none.
+function tidyHookups(all: Hookups): Hookups | undefined {
+  const kept = (['volts', 'amps', ...SERVICES] as const).filter((k) => all[k]).map((k) => [k, all[k]])
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+
+// Sets all the Hookups of an Appliance or Fixture; those not given are cleared. Volts and amps are positive.
+export function setHookups(plan: Plan, id: string, hookups: Hookups): Plan {
+  if (!servedElements(plan).some((b) => b.id === id) || [hookups.volts, hookups.amps].some((v) => v !== undefined && !isPositive(v))) return plan
+  return updateBox(plan, id, (b) => ({ ...b, hookups: tidyHookups(hookups) }) as Box)
+}
+
+// What each kind usually takes, to fill in and then correct: only typical, never assumed. A faucet has none, as the sink's cover its water.
+const ELECTRIC_OR_GAS = [{ fuel: 'electric', hookups: { volts: 240, amps: 40 } }, { fuel: 'gas', hookups: { volts: 120, amps: 15, gas: true } }] as const
+export const USUAL_HOOKUPS: Partial<Record<BoxKind, readonly { fuel?: string; hookups: Hookups }[]>> = {
+  range: ELECTRIC_OR_GAS,
+  cooktop: ELECTRIC_OR_GAS,
+  'wall-oven': [{ hookups: { volts: 240, amps: 30 } }],
+  fridge: [{ hookups: { volts: 120, amps: 15, 'water-supply': true } }],
+  dishwasher: [{ hookups: { volts: 120, amps: 15, 'water-supply': true, drain: true } }],
+  microwave: [{ hookups: { volts: 120, amps: 20 } }],
+  hood: [{ hookups: { volts: 120, amps: 15, 'exhaust-vent': true } }],
+  sink: [{ hookups: { 'water-supply': true, drain: true } }],
+}
 
 export type OpeningSize = Partial<Pick<Opening, 'width' | 'height' | 'sillHeight'>>
 

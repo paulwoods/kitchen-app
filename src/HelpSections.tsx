@@ -216,7 +216,7 @@ function OverviewHelp() {
       </p>
       <ul>
         <li><b>Red</b> lines come first and are serious: a Task done or a Purchase ordered for a Change you have since edited or undone, an accepted Quote that covers such a Task, a Purchase ordered for a <a href="#off-plan">Selection</a> you have since deleted, or a failed Inspection.</li>
-        <li><b>Amber</b> lines come after: a Task that starts too early, is Blocked or has lost its Change, a Permit suggestion you haven't decided on, or a <a href="#clearance">Clearance Warning</a> on the Proposed Plan that you haven't accepted.</li>
+        <li><b>Amber</b> lines come after: a Task that starts too early, is Blocked or has lost its Change, a Permit suggestion you haven't decided on, or a <a href="#clearance">Clearance Warning</a> or <a href="#hookup-warnings">Hookup Warning</a> on the Proposed Plan that you haven't accepted.</li>
       </ul>
       <p>A line goes once you put right what it points out. For a Task, see <a href="#warnings">what the warnings mean</a> and <a href="#orphaned">when its Change is gone</a>; one that is Blocked needs only another status.</p>
       <h3>Read the cards</h3>
@@ -245,7 +245,7 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, with the whole punch list, done or not, after the Tasks, then a <a href="#timeline">Timeline</a> if any Task on it has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, the <a href="#hookups">Hookups</a> of the Proposed Plan's Appliances and Fixtures if you have given any, with the Utility Points that serve each and its Hookup Warnings, accepted or not, every list from Cabinets to Budget, with the whole punch list, done or not, after the Tasks, then a <a href="#timeline">Timeline</a> if any Task on it has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <h3 id="packet-elevations">Which Elevations it has</h3>

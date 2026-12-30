@@ -29,7 +29,7 @@ import {
   type Wall,
 } from './domain/project.ts'
 import { label } from './domain/tasks.ts'
-import { clearanceNote } from './wording.ts'
+import { warningNote } from './wording.ts'
 
 // What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H', 'exhaust-vent': 'V' } as const
@@ -42,7 +42,7 @@ export const UtilityMark = ({ kind, x, y, r = UTILITY_R }: { kind: UtilityKind; 
     </text>
   </g>
 )
-// Where a Clearance Warning is: an exclamation mark in a triangle, about 24 across.
+// Where a Clearance or Hookup Warning is: an exclamation mark in a triangle, about 24 across.
 const WARNING_SIGN = <><path d="M 0 -12 L 13 10 H -13 Z" /><path d="M 0 -5 V 3 M 0 6.5 V 7" /></>
 const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 
@@ -208,7 +208,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet
       ))}
       {/* over everything, at a fixed on-screen size at any zoom */}
       {warnings.map((w) => {
-        const { name, text } = clearanceNote(plan, w)
+        const { name, text } = warningNote(plan, w)
         return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
       })}
     </>
@@ -380,7 +380,7 @@ export function DimLabel({ from, to, angle, thickness, upp, children }: { from: 
 }
 
 // How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
-// Change Kinds and ghosts only mean something on the Change Plan, and a Clearance Warning's marker on the Proposed Plan.
+// Change Kinds and ghosts only mean something on the Change Plan, and a warning's marker on the Proposed Plan.
 export function Legend({ screen }: { screen: PlanScreen }) {
   const changePlan = screen === 'change-plan'
   const idPrefix = useId()
@@ -452,7 +452,7 @@ export function Legend({ screen }: { screen: PlanScreen }) {
           <svg viewBox="-21 -15 42 28" aria-hidden>
             <g className="clearance">{WARNING_SIGN}</g>
           </svg>
-          Exclamation mark: a Clearance Warning
+          Exclamation mark: a warning
         </li>
       )}
       {changePlan && (

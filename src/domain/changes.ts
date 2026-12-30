@@ -1,4 +1,5 @@
 import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
+import { hookupWarnings, type HookupWarning } from './hookups.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
 import { angleOf, asUsed, BOXES, circuitText, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type UtilityPoint, type Wall } from './project.ts'
@@ -29,9 +30,9 @@ export type Change = {
 // Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring.
 export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || ['countertop', 'backsplash', 'flooring'].includes(c.elementKind))
 
-// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`), rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`) or say what it takes (`hookups`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedIds', 'replaces', 'name', 'code', 'notes', 'oldRating'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedIds', 'replaces', 'name', 'code', 'notes', 'oldRating', 'hookups'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
@@ -202,7 +203,8 @@ export const WAS = '@was'
 export const openingWall = (plan: Plan, o: Pick<Opening, 'id' | 'wallId'>) =>
   (o.id.endsWith(WAS) ? plan.walls.find((w) => w.id === o.wallId + WAS) : undefined) ?? plan.walls.find((w) => w.id === o.wallId)
 export type Arrow = { id: string; from: Point; to: Point }
-export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: ClearanceWarning[] }
+export type PlanWarning = ClearanceWarning | HookupWarning
+export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: PlanWarning[] }
 
 export function changePlan(doc: ProjectDocument): DrawnPlan {
   const proposed = proposedPlan(doc)
@@ -238,10 +240,10 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
   return { plan, marks, arrows, warnings: [] }
 }
 
-// What each plan's screen draws; only the Change Plan has marks and arrows, and only the Proposed Plan Clearance Warnings.
+// What each plan's screen draws; only the Change Plan has marks and arrows, and only the Proposed Plan Clearance and Hookup Warnings.
 export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
 export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
-  screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [], warnings: screen === 'proposed' ? clearanceWarnings(doc) : [] }
+  screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [], warnings: screen === 'proposed' ? [...clearanceWarnings(doc), ...hookupWarnings(doc)] : [] }
 
 const doorBuilt = (door: Door) => {
   const used = asUsed(door)
@@ -256,9 +258,9 @@ export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename or a note alters nothing done or ordered (a new Cabinet Code does: it may be another Cabinet); nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
-  // A Front is left out while it is the usual one, and the text of an old Rating always.
+  // A Front is left out while it is the usual one, and the text of an old Rating and the Hookups always.
   const asBuilt = (plan: Plan, e?: { id: string; name?: string; kind?: string }) =>
-    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, oldRating: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
+    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, oldRating: undefined, hookups: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
   const now = (c: Change) => {
     const plan = c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc)
     return c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(plan, find(plan, c.elementId))

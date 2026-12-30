@@ -126,6 +126,14 @@ it('explains Clearance Warnings, on the Proposed Plan and the Overview', () => {
   expect(text('overview')).toContain('Clearance Warning')
 })
 
+it('explains Hookups and their usual ones, and Hookup Warnings', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['Record what an Appliance or Fixture takes', 'Fill in usual hookups', 'Usual for electric', 'Usual for gas', "check the maker's instructions", 'never make a Change or a Task']) expect(said('existing')).toContain(words)
+  for (const words of ['Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.', 'An HVAC register is not an exhaust vent', '208 matches only 208', 'its outlet is 240 V with unknown amps', "doesn't check whether a breaker is too big", 'Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.']) expect(said('proposed')).toContain(words)
+  expect(said('overview')).toContain('Hookup Warning')
+  expect(said('packet')).toContain('Hookup Warnings, accepted or not')
+})
+
 it('explains every Change Kind on the Proposed Plan and the Change Plan', () => {
   for (const kind of ['Add', 'Remove', 'Relocate', 'Replace', 'Modify']) {
     expect(text('proposed')).toContain(kind)

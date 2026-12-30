@@ -7,7 +7,7 @@ import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/pr
 import { tasks } from './domain/tasks.ts'
 import { timeline } from './domain/timeline.ts'
 import { ElevationSheet } from './ElevationDrawing.tsx'
-import { AttachmentList, BudgetList, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
+import { AttachmentList, BudgetList, HookupList, hasHookups, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { TimelineDrawing } from './TimelineDrawing.tsx'
@@ -35,7 +35,8 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   const drawn = allElevations(plan)
   const belongs = (e: AnyElevation) => belongsInPacket(plan, e, projectOverhang(project))
   const [shown, bare] = [drawn.filter(belongs), drawn.filter((e) => !belongs(e))]
-  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...LISTS.flatMap(({ id }) => [...titles([id]), ...(id === 'tasks' && hasTimeline ? [{ id: 'timeline', title: 'Timeline' }] : [])])]
+  const hookups = hasHookups(project)
+  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...(hookups ? [{ id: 'hookups', title: 'Appliances and Fixtures' }] : []), ...LISTS.flatMap(({ id }) => [...titles([id]), ...(id === 'tasks' && hasTimeline ? [{ id: 'timeline', title: 'Timeline' }] : [])])]
   const figures = [
     ['Changes', changes(project).length],
     ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
@@ -67,6 +68,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
         {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} all={drawn} today={today} />)}
         <div id="changes"><ChangeList project={project} /></div>
+        {hookups && <HookupList project={project} />}
         {LISTS.map(({ id, List }) => (
           <Fragment key={id}>
             <List project={project} />

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addPayment } from './domain/budget.ts'
 import { clearanceWarnings } from './domain/clearance.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, type ElementKind, type Plan } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, setHookups, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addOption, addSelection, chooseOption, editOption, setNeededBy } from './domain/selections.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
@@ -85,6 +85,11 @@ describe('each line of Needs attention', () => {
       serious: false, name: 'Close up', screen: 'tasks', search: '?attention=yes',
       text: 'Starts before Remove Wall (Demo). Starts before the rough-in inspection of its Building Permit has passed.',
     }])
+  })
+
+  it('names the item of a Hookup Warning, what it takes and what is linked, and links to the Proposed Plan', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', (p) => setHookups(placeElement(p, 'r', 'range', { x: 0, y: 0 }), 'r', { gas: true }))
+    expect(attentionLines(doc)).toEqual([{ serious: false, name: 'Hookup not provided', text: 'Range takes gas, but no Utility Point is linked to it.', screen: 'proposed', search: '' }])
   })
 
   it('names both items of a Clearance Warning, the distance and the guideline, and links to the Proposed Plan', () => {

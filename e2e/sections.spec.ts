@@ -38,6 +38,8 @@ const contents = (page: Page) =>
       .map((e) => (e.tagName === 'LABEL' ? [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : e.textContent!).trim()))
 
 const BOX_SIZE = ['Width', 'Depth', 'Height', 'Height off floor', 'Angle (°)']
+const TYPICAL = "Only typical: check the maker's instructions."
+const HOOKUPS = ['Volts', 'Amps', 'Gas', 'Water supply', 'Drain', 'Exhaust vent']
 const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Record<string, (string | RegExp)[]>][] = [
   ['Island', (page) => place(page, 'Island'), {
     Details: ['Name', 'Cabinet Code', 'Finish', 'Finished left side', 'Finished right side', 'Notes'],
@@ -49,8 +51,8 @@ const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Reco
     Details: ['Name', 'Cabinet Code', 'Finish', 'Notes'],
     'Size and position': ['Line 1', /^Total length, with miters: /, 'Flip side', 'Depth', 'Height', 'Height off floor'],
   }],
-  ['Range', (page) => place(page, 'Range'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE }],
-  ['Sink', (page) => place(page, 'Sink'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE }],
+  ['Range', (page) => place(page, 'Range'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE, Hookups: ['Usual for electricUsual for gas', TYPICAL, ...HOOKUPS] }],
+  ['Sink', (page) => place(page, 'Sink'), { Details: ['Name', 'Finish', 'Utility Points: none'], 'Size and position': BOX_SIZE, Hookups: ['Fill in usual hookups', TYPICAL, ...HOOKUPS] }],
   ['Outlet', (page) => place(page, 'Outlet'), { Details: ['Serves', 'Volts', 'Amps'], 'Size and position': ['Height off floor'] }],
   ['Wall', async (page) => {
     const at = await planToClient(page, 512, 1920)

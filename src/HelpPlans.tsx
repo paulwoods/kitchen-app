@@ -254,6 +254,7 @@ export const ExistingHelp = () => (
           <td>
             <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
+            <b>Hookups</b>, for an Appliance or Fixture: <a href="#hookups">what it takes</a>, such as a circuit or gas.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
           </td>
         </tr>
@@ -376,6 +377,35 @@ export const ExistingHelp = () => (
     <p>
       For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and tick the hood under <b>Serves</b>. Don't use an HVAC register for it: a register blows air in.
     </p>
+
+    <h3 id="hookups">Record what an Appliance or Fixture takes</h3>
+    <ol>
+      <li>Click the Appliance or Fixture, and open <b>Hookups</b> in its panel.</li>
+      <li>
+        Press <b>Fill in usual hookups</b>, or, for a range or cooktop, <b>Usual for electric</b> or <b>Usual for gas</b>. It replaces whatever is there. A faucet has no such button, as the sink's Hookups cover the water supply.
+      </li>
+      <li>Correct what is different: the <b>Volts</b> and <b>Amps</b> of its circuit, and a tick each for <b>Gas</b>, <b>Water supply</b>, <b>Drain</b> and <b>Exhaust vent</b>. Leave blank what it doesn't take or you don't know.</li>
+    </ol>
+    <p>The usual ones are only typical, so check the maker's instructions. They are:</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Item</th><th scope="col">Circuit</th><th scope="col">Other Hookups</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Range or cooktop, electric</th><td>240 V 40 A</td><td></td></tr>
+        <tr><th scope="row">Range or cooktop, gas</th><td>120 V 15 A</td><td>Gas</td></tr>
+        <tr><th scope="row">Wall oven</th><td>240 V 30 A</td><td></td></tr>
+        <tr><th scope="row">Fridge</th><td>120 V 15 A</td><td>Water supply</td></tr>
+        <tr><th scope="row">Dishwasher</th><td>120 V 15 A</td><td>Water supply, drain</td></tr>
+        <tr><th scope="row">Microwave</th><td>120 V 20 A</td><td></td></tr>
+        <tr><th scope="row">Hood</th><td>120 V 15 A</td><td>Exhaust vent</td></tr>
+        <tr><th scope="row">Sink</th><td></td><td>Water supply, drain</td></tr>
+      </tbody>
+    </table>
+    <p>
+      On the <To screen="proposed" />, the app then <a href="#hookup-warnings">checks them</a> against the Utility Points that serve the item. The <To screen="packet" /> lists them too.
+    </p>
+    <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
@@ -618,8 +648,26 @@ export const ProposedHelp = () => (
       <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
     </ul>
 
+    <h3 id="hookup-warnings">When an Appliance or Fixture lacks a Hookup</h3>
+    <p>
+      Once you have given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. Any that they don't is a Hookup Warning. It has the same mark, on the item, and the item's panel says
+      what is wrong, such as <b>“Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> The <To screen="overview" /> lists it too.
+    </p>
+    <ul>
+      <li>Gas, a water supply, a drain and an exhaust vent each need a Utility Point of that kind. An HVAC register is not an exhaust vent. A dishwasher and a sink can share one Drain: tick both under its <b>Serves</b>.</li>
+      <li>A circuit needs an outlet, not a switch or light, of the same volts and at least the amps. If several outlets serve the item, one that matches is enough.</li>
+      <li>110, 115, 120 and 125 volts count as the same, and so do 220, 230, 240 and 250. 208 matches only 208.</li>
+      <li>If the outlet's <b>Volts</b> or <b>Amps</b> is blank, the warning says what is unknown, such as <b>“its outlet is 240 V with unknown amps”</b>. If you gave the item only one of the two, only that one is checked.</li>
+      <li>An outlet of more amps than the item takes gets no warning. The app doesn't check whether a breaker is too big for an item: ask your electrician.</li>
+      <li>To put it right, add or correct the Utility Point, tick the item under its <b>Serves</b>, or correct the item's Hookups. Nothing is refused.</li>
+      <li>
+        If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> Press <b>Undo</b> under that to bring the
+        warning back. It also comes back if that Hookup or an outlet's circuit changes.
+      </li>
+    </ul>
+
     <h3>Print it</h3>
-    <p>Press <b>Print</b>. The Changes list is printed with the plan, and any Clearance Warnings are marked on it. See <a href="#print-plan">printing a plan to scale</a>.</p>
+    <p>Press <b>Print</b>. The Changes list is printed with the plan, and any Clearance or Hookup Warnings are marked on it. See <a href="#print-plan">printing a plan to scale</a>.</p>
   </>
 )
 

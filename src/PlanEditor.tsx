@@ -4,11 +4,12 @@ import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
-import { acceptedNote, boxKindLabel, clearanceNote, servedName } from './wording.ts'
+import { acceptedNote, boxKindLabel, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
+import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
@@ -88,6 +89,9 @@ import {
   setWallThickness,
   UTILITIES,
   linkUtilityPoint,
+  SERVICES,
+  setHookups,
+  USUAL_HOOKUPS,
   setUtilityPoint,
   utilityPointsOf,
   servedElements,
@@ -95,7 +99,9 @@ import {
   spaceOf,
   tooTall,
   tooTallForWall,
+  type Appliance,
   type Box,
+  type Fixture,
   type Cabinet,
   type BacksplashSize,
   type ElementKind,
@@ -703,6 +709,29 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       </div>
     )
   }
+  // The Hookups of an Appliance or Fixture: buttons that fill in the usual ones, then each to correct.
+  const hookupFields = (b: Appliance | Fixture) => {
+    const { hookups = {} } = b
+    const usual = USUAL_HOOKUPS[b.kind] ?? []
+    return (
+      <>
+        {usual.length > 0 && <>
+          <p className="flips">
+            {usual.map((u) => <button key={u.fuel ?? ''} onClick={() => record(edit(setHookups, b.id, u.hookups))}>{u.fuel ? `Usual for ${u.fuel}` : 'Fill in usual hookups'}</button>)}
+          </p>
+          <p className="hint">Only typical: check the maker's instructions.</p>
+        </>}
+        {numberField('Volts', hookups.volts, (volts) => edit(setHookups, b.id, { ...hookups, volts }))}
+        {numberField('Amps', hookups.amps, (amps) => edit(setHookups, b.id, { ...hookups, amps }))}
+        {SERVICES.map((s) => (
+          <label key={s} className="check">
+            <input type="checkbox" checked={!!hookups[s]} onChange={(e) => record(edit(setHookups, b.id, { ...hookups, [s]: e.target.checked || undefined }))} />
+            {UTILITIES[s].label}
+          </label>
+        ))}
+      </>
+    )
+  }
   // One length field per Side of an area. A refused length shows why and snaps back: committing it reports success so
   // the Field shows the value the plan kept.
   const sideFields = (id: string, points: Point[]) =>
@@ -750,21 +779,21 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const spaceLine = (id: string) => {
     const tall = tooTall(plan, id)
     const overWall = tooTallForWall(plan, id)
-    const clearances = [
+    const warnings = [
       ...drawing.warnings.map((w) => ({ w, accepted: false })),
-      ...(screen === 'proposed' ? acceptedClearances(shown) : []).map((w) => ({ w, accepted: true })),
-    ].filter(({ w }) => w.ids.includes(id))
+      ...(screen === 'proposed' ? [...acceptedClearances(shown), ...acceptedHookups(shown)] : []).map((w) => ({ w, accepted: true })),
+    ].filter(({ w }) => (w.ids as string[]).includes(id))
     return (
       <>
         <p className="space-of">Space: {spaceOf(plan, id)?.name ?? 'none'}</p>
         {tall && <p className="too-tall">Too tall: its top is at {formatLength(tall.top)}, but the {tall.space}'s ceiling is {formatLength(tall.ceiling)}.</p>}
         {overWall && <p className="too-tall">Too tall: its top is at {formatLength(overWall.top)}, but its Wall is {formatLength(overWall.wallHeight)} high.</p>}
-        {clearances.map(({ w, accepted }) => {
-          const { name, text } = clearanceNote(plan, w)
+        {warnings.map(({ w, accepted }) => {
+          const { name, text } = warningNote(plan, w)
           return (
             <div key={w.id} className="clearance-item">
               <p id={w.id} className={accepted ? undefined : 'clearance-note'}>{accepted ? acceptedNote(plan, w) : `${name}: ${text}`}</p>
-              <button aria-describedby={w.id} onClick={() => record(acceptClearance(project, w.id, !accepted))}>{accepted ? 'Undo' : 'Accept'}</button>
+              <button aria-describedby={w.id} onClick={() => record((w.rule === 'hookup' ? acceptHookup : acceptClearance)(project, w.id, !accepted))}>{accepted ? 'Undo' : 'Accept'}</button>
             </div>
           )
         })}
@@ -898,6 +927,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {lengthField('Height off floor', box.elevation, (v) => edit(setBoxSize, box.id, { elevation: v }), 0)}
             {!molding && !('wall' in box && box.wall) && angleField(box.angle, (v) => edit(setBoxSize, box.id, { angle: v }))}
           </>],
+          ...(served.includes(box as Appliance | Fixture) ? [['Hookups', hookupFields(box as Appliance | Fixture)] satisfies [string, ReactNode]] : []),
           ...(cabinet && isCasework(cabinet.kind) ? [['Front', frontFields(cabinet)] satisfies [string, ReactNode]] : []),
         ],
       }

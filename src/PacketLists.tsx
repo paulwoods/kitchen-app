@@ -6,8 +6,9 @@ import { budget, payments, type CostLine } from './domain/budget.ts'
 import { cabinetLineName, cabinetLines, cabinetRows, chosenLine, linePrice, lineTotals, skuLink, stockLength, stockPieces, webAddress } from './domain/cabinetLines.ts'
 import { changes } from './domain/changes.ts'
 import { permitSuggestions, permits } from './domain/permits.ts'
+import { acceptedHookups, hookupWarnings } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
-import type { ProjectDocument } from './domain/project.ts'
+import { proposedPlan, servedElements, utilityPointsOf, type ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
@@ -16,7 +17,7 @@ import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
+  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNotes, utilityPointText, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -49,6 +50,28 @@ const $ = (cents?: number) => cents !== undefined && dollars(cents)
 export const Badge = ({ status, children = titled(status) }: { status: string; children?: ReactNode }) => <span className={`badge ${status.replace(' ', '-')}`}>{children}</span>
 const None = () => <p>None yet.</p>
 export const Notes = ({ notes }: { notes: Note[] }) => notes.map((n) => <p key={n.text} className={`note ${n.tone}`}>{n.text}</p>)
+
+// Each Appliance and Fixture on the Proposed Plan with Hookups; the packet leaves this out if there are none.
+const withHookups = (doc: ProjectDocument) => servedElements(proposedPlan(doc)).filter((b) => hookupsText(b.hookups))
+export const hasHookups = (doc: ProjectDocument) => withHookups(doc).length > 0
+export function HookupList({ project }: { project: ProjectDocument }) {
+  const plan = proposedPlan(project)
+  const warnings = [...hookupWarnings(project).map((w) => ({ w, tone: 'warning', text: hookupNote(plan, w).text })), ...acceptedHookups(project).map((w) => ({ w, tone: 'pending', text: acceptedNote(plan, w) }))]
+  return (
+    <section id="hookups" className="list-page">
+      <h2>Appliances and Fixtures</h2>
+      <Table columns={['Item', 'Hookups', 'Utility Points', 'Hookup Warnings']}>
+        <tbody>
+          {withHookups(project).map((b) => (
+            <tr key={b.id}>
+              <th scope="row">{servedName(plan, b)}</th><td>{hookupsText(b.hookups)}</td><td>{utilityPointsOf(plan, b.id).map(utilityPointText).join(', ')}</td><td><Notes notes={warnings.filter(({ w }) => w.ids[0] === b.id)} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </section>
+  )
+}
 
 export function CabinetList({ project }: { project: ProjectDocument }) {
   const lines = cabinetLines(project)
