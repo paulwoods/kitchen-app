@@ -1,10 +1,11 @@
 import { itemsOver } from './fronts.ts'
 import { crossings, ENDS_IT, landingAcross, landingAreas, landingOver, seenFrom as pointFrom } from './landing.ts'
 import { INCH } from './length.ts'
-import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, isEndPanel, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { narrowSpots, WALKWAY, type NarrowSpot } from './walkway.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
-export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH, 'dishwasher-side': 21 * INCH }
+export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH, 'dishwasher-side': 21 * INCH, walkway: WALKWAY }
 // The Landing Area each item needs, on one side and on the other: either may be the longer.
 const LANDING_NEEDS: Partial<Record<BoxKind, Pair>> = { sink: [24 * INCH, 18 * INCH], range: [15 * INCH, 12 * INCH], cooktop: [15 * INCH, 12 * INCH] }
 // Or the length it needs in any one place: beside it, or in one of these.
@@ -15,7 +16,7 @@ const RUN_DEPTH = 24 * INCH // how deep a run usually is, which a microwave over
 const DISHWASHER_REACH = 27 * INCH
 const DOOR_REACH: Partial<Record<BoxKind, number>> = { dishwasher: DISHWASHER_REACH, range: 20 * INCH, 'wall-oven': 20 * INCH }
 
-// Something on the Proposed Plan that goes against a guideline: the `rule`, the items' `ids`, the `measurement` to the nearest 1/16", and
+// Something on the Proposed Plan that goes against a guideline: the `rule`, the `ids` of the items, or on a walkway of the Walls too, the `measurement` to the nearest 1/16", and
 // where its marker goes. `id`, its rule and items, tells it from every other.
 export type ClearanceWarning = PairWarning | LandingWarning | OnePlaceWarning
 // Two items too close, too far apart or in each other's way.
@@ -183,20 +184,53 @@ function sameAisle(p: Aisle, q: Aisle, obstacles: Point[][]): boolean {
 }
 
 // The narrowest pair of each work aisle that is too narrow; of those equally narrow, the first by id, so it is always the same one.
-function aisleWarnings(doc: ProjectDocument): PairWarning[] {
+// `covers` tells whether any of them, accepted or not, already warns of a narrow spot on a Walkway.
+function aisleWarnings(doc: ProjectDocument): { warnings: PairWarning[]; covers: (spot: NarrowSpot) => boolean } {
   const plan = proposedPlan(doc)
   const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle).sort(byId)
   const left = standing
     .flatMap((a, i) => standing.slice(i + 1).flatMap((b) => fronts(a).flatMap((fa) => fronts(b).flatMap((fb) => narrowAisle(doc, fa, fb, standing) ?? []))))
     .sort((p, q) => p.warning.measurement - q.warning.measurement || byId(p.warning, q.warning))
   const obstacles = [...plan.walls.map(wallCorners), ...standing.map(outline)]
-  const warnings: PairWarning[] = []
+  const all = [...left]
+  const aisles: Aisle[][] = []
   while (left.length) {
     const aisle = [left.shift()!]
-    warnings.push(aisle[0].warning)
+    aisles.push(aisle)
     for (const p of aisle) for (const q of left.filter((q) => sameAisle(p, q, obstacles))) aisle.push(...left.splice(left.indexOf(q), 1)) // grows as it goes
   }
-  return warnings
+  // Within an aisle from end to end, or an inch past that, as an End Panel is.
+  const within = (aisle: Aisle[], p: Point) => {
+    const [{ a }] = aisle
+    const corners = seenFrom(a, aisle.flatMap((q) => q.along.flatMap((x) => q.across.map((y) => unframe(q.a.position, q.a.angle, x, y)))))
+    return clip(seenFrom(a, [p]), ...(['x', 'y'] as const).map((axis): Pair => [Math.min(...corners.map((c) => c[axis])) - INCH, Math.max(...corners.map((c) => c[axis])) + INCH]) as [Pair, Pair]).length > 0
+  }
+  const covers = ({ ids, measurement, at }: NarrowSpot) => {
+    if (ids.some((id) => plan.walls.some((w) => w.id === id))) return false
+    const told = ({ warning }: Aisle) => warning.measurement <= measurement + 1 // one much narrower is something else in the aisle
+    return all.some((q) => told(q) && q.warning.ids.every((id) => ids.includes(id))) || aisles.some((aisle) => told(aisle[0]) && within(aisle, at))
+  }
+  return { warnings: aisles.map(([{ warning }]) => warning), covers }
+}
+
+// Where a Walkway goes, besides doorways: the front of each of these.
+const WALKED_TO: BoxKind[] = ['sink', 'range', 'cooktop', 'fridge']
+
+// Each narrow spot on the way from a doorway to another, or to one of those, that no work aisle warning covers.
+function walkwayWarnings(doc: ProjectDocument, covers: (spot: NarrowSpot) => boolean): PairWarning[] {
+  const plan = proposedPlan(doc)
+  const standing = [...plan.cabinets, ...plan.appliances].filter((b) => atAisle(b) || (isEndPanel(b.kind) && b.elevation === 0)).sort(byId)
+  const fronts = [...plan.fixtures, ...plan.appliances].filter((b) => WALKED_TO.includes(b.kind)).sort(byId).map((b) => {
+    const holders = cabinetsHolding(plan, b).filter((c) => standing.includes(c))
+    const item = facing(plan, b)
+    // One in an Island may be used from either side, as the plan doesn't say.
+    const either = (b.kind === 'sink' || b.kind === 'cooktop') && holders.some((c) => c.kind === 'island')
+    return [item, ...(either ? [{ ...item, angle: item.angle + 180 }] : [])].map((item) => ({ item, holders }))
+  })
+  return narrowSpots(doc, standing, fronts, covers).map(({ ids: [one, other], measurement, at }) => {
+    const wallFirst = plan.walls.some((w) => w.id === one) && !plan.walls.some((w) => w.id === other)
+    return { id: `walkway:${one},${other}`, rule: 'walkway', ids: wallFirst ? [other, one] : [one, other], measurement, at: wholePoint(at) } // an item is named before a Wall
+  })
 }
 
 // How near `o` comes to `side`, the space a dishwasher's open door takes as a box whose front is the side to stand at, if it is at a right
@@ -415,7 +449,16 @@ function onePlaceWarnings(doc: ProjectDocument): OnePlaceWarning[] {
 }
 
 // Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
-const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc), ...besideWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc), ...landingWarnings(doc), ...onePlaceWarnings(doc)]
+// Kept for each Project document, which is never changed in place, as every screen asks more than once.
+const worked = new WeakMap<ProjectDocument, ClearanceWarning[]>()
+function allWarnings(doc: ProjectDocument): ClearanceWarning[] {
+  const before = worked.get(doc)
+  if (before) return before
+  const aisles = aisleWarnings(doc)
+  const all = [...dishwasherWarnings(doc), ...aisles.warnings, ...walkwayWarnings(doc, aisles.covers), ...besideWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc), ...landingWarnings(doc), ...onePlaceWarnings(doc)]
+  worked.set(doc, all)
+  return all
+}
 // One is accepted at its measurement, or both of them: at any other it is a warning again.
 const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => canonical(doc.acceptedClearances?.[w.id]) === canonical(w.measurement)
 

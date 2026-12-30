@@ -4,9 +4,11 @@ import { editProject, openScreen, planToClient, projectPath, test, openSection }
 const SAID = 'DW is 40" from Main sink, the nearest. The guideline is 36" at most.'
 // Those but of landing areas, which the sinks, ranges and cooktops here, with no counter beside them, all lack; the legend has one too, without a role.
 const LANDING = 'Too little landing area'
-const marker = (page: Page) => page.locator(`.clearance[role=img]:not([aria-label^="${LANDING}"])`)
-const panel = (page: Page) => page.locator('aside .clearance-note').filter({ hasNotText: LANDING })
-const button = (page: Page, name: 'Accept' | 'Undo') => page.locator('aside .clearance-item').filter({ hasNotText: LANDING }).getByRole('button', { name })
+// Nor of walkways, which have a test of their own: the fridge of the sample kitchen is 24 3/4" from the Wall it faces.
+const WALKWAY = 'Walkway too narrow'
+const marker = (page: Page) => page.locator(`.clearance[role=img]:not([aria-label^="${LANDING}"]):not([aria-label^="${WALKWAY}"])`)
+const panel = (page: Page) => page.locator('aside .clearance-note').filter({ hasNotText: LANDING }).filter({ hasNotText: WALKWAY })
+const button = (page: Page, name: 'Accept' | 'Undo') => page.locator('aside .clearance-item').filter({ hasNotText: LANDING }).filter({ hasNotText: new RegExp(WALKWAY, 'i') }).getByRole('button', { name })
 // Where the test puts the two, clear of everything else: the dishwasher 24" by 24", the sink 33" by 22", 40" to its right.
 const DW = { x: 1000, y: -1000 }
 const SINK = { x: DW.x + (12 + 40 + 16.5) * 16, y: DW.y }
@@ -282,4 +284,51 @@ test('too little landing area for a fridge, microwave and wall oven is marked, s
   await openSection(page, 'Details')
   await aside.getByLabel('Doors').selectOption({ label: 'Hinged right' })
   await expect(page.getByRole('img', { name: `${LANDING}: Icebox: 0" of counter beside its handle` })).toBeVisible()
+})
+
+test('a walkway too narrow is marked, said in the panel of the Island and of the Wall, and can be accepted until its width changes', async ({ page, request, projectId }) => {
+  const SAID = `${WALKWAY}: There is 30" to walk through between Prep and Wall. The guideline is 36" at least.`
+  // Clear of everything else: a room 144" by 240" with a door at one end and a range at the other, and an Island across it, its counter 30" from the Wall on the left.
+  const [X, Y] = [0, -6000]
+  const at = (x: number, y: number) => ({ x: X + x * 16, y: Y + y * 16 })
+  const ISLAND = at(87, 120)
+  const LEFT = at(-2, 60)
+  await editProject(request, projectId, (p) => {
+    const plan = p.proposedPlan
+    const wall = (id: string, start: { x: number; y: number }, length: number, angle: number) => ({ id, start, length: length * 16, angle, thickness: 64, loadBearing: false })
+    plan.walls.push(wall('wt', at(-2, -2), 148, 0), wall('wr', at(146, -2), 244, 90), wall('wb', at(146, 242), 148, 180), wall('wl', at(-2, 242), 244, 270))
+    plan.openings.push({ id: 'wd', kind: 'door', wallId: 'wt', offset: 58 * 16, width: 512, height: 1280, sillHeight: 0, doorType: 'swing', hinge: 'start', side: -1 })
+    plan.cabinets.push({ id: 'walk-i', kind: 'island', name: 'Prep', position: ISLAND, angle: 0, width: 111 * 16, depth: 592, height: 552, elevation: 0 })
+    plan.appliances.push({ id: 'walk-r', kind: 'range', name: 'Stove', position: at(72, 227), angle: 180, width: 480, depth: 416, height: 576, elevation: 0 })
+  })
+  await page.goto(projectPath(projectId, 'overview'))
+  await page.getByRole('list', { name: 'Less serious' }).getByRole('link').filter({ hasText: 'between Prep and Wall' }).click()
+  await expect(page).toHaveURL(/\/proposed$/)
+  const mark = page.getByRole('img', { name: SAID })
+  await expect(mark).toBeVisible()
+  const aside = page.locator('aside')
+  const select = async (p: { x: number; y: number }) => {
+    await page.evaluate(() => window.scrollTo(0, 0)) // the buttons are below the plan on a phone
+    const { x, y } = await planToClient(page, p.x, p.y)
+    await page.mouse.click(x, y)
+  }
+  await select(ISLAND)
+  await expect(aside.locator('.clearance-note')).toHaveText(SAID)
+  await select(LEFT)
+  await expect(aside.getByRole('heading', { name: 'Wall', exact: true })).toBeVisible()
+  await expect(aside.locator('.clearance-note')).toHaveText(SAID)
+  await aside.getByRole('button', { name: 'Accept' }).click()
+  await expect(mark).toHaveCount(0)
+  await expect(aside.getByText('Accepted: walkway too narrow, 30"', { exact: true })).toBeVisible()
+  await aside.locator('.clearance-item').getByRole('button', { name: 'Undo' }).click()
+  await expect(mark).toBeVisible()
+  await aside.getByRole('button', { name: 'Accept' }).click()
+  await expect(mark).toHaveCount(0)
+
+  // An inch narrower at the Wall, and it is back.
+  await select(ISLAND)
+  await openSection(page, 'Size and position')
+  await aside.getByLabel('Width').fill('113')
+  await aside.getByLabel('Width').press('Enter')
+  await expect(page.getByRole('img', { name: `${WALKWAY}: There is 29" to walk through between Prep and Wall.` })).toBeVisible()
 })

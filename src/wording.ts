@@ -75,6 +75,7 @@ export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: st
   const [one, other] = warning.ids.map((id) => {
     const opening = plan.openings.find((o) => o.id === id)
     if (opening) return OPENINGS[opening.kind].label
+    if (plan.walls.some((w) => w.id === id)) return 'Wall'
     const cabinet = plan.cabinets.find((c) => c.id === id)
     return cabinet ? (cabinet.name ?? cabinet.code ?? boxKindLabel(cabinet.kind)) : servedName(plan, servedElements(plan).find((b) => b.id === id)!)
   })
@@ -93,6 +94,7 @@ export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: st
     const hit = doors ? `${one} and ${other}, both open, overlap by ${formatLength(measurement)}.` : `${one}, open, reaches ${formatLength(measurement)} into ${other}.`
     return { name: 'Door conflict', text: `${hit} The guideline is that an open door hits no Cabinet, Appliance or other door.` }
   }
+  if (rule === 'walkway') return { name: 'Walkway too narrow', text: `There is ${formatLength(measurement)} to walk through between ${one} and ${other}. The guideline is ${formatLength(GUIDELINES[rule])} at least.` }
   if (rule === 'dishwasher-side') return { name: 'Too little room beside dishwasher', text: `There is ${formatLength(measurement)} to stand between ${one} and ${other}. The guideline is ${formatLength(GUIDELINES[rule])} at least.` }
   if (rule === 'range-window') return { name: 'Range or cooktop under a window', text: `${one} has ${formatLength(measurement)} of its width under ${other}. The guideline is that none of it is.` }
   return { name: 'Dishwasher too far from sink', text: `${one} is ${formatLength(measurement)} from ${other}, the nearest. The guideline is ${formatLength(GUIDELINES[rule])} at most.` }

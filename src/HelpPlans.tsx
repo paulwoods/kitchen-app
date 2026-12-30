@@ -635,7 +635,7 @@ export const ProposedHelp = () => (
 
     <h3 id="clearance">When things are too far apart, too close or in each other's way, or lack counter beside them</h3>
     <p>
-      The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the items it is about, and its panel says what is wrong, such as <b>“Dishwasher
+      The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the things it is about, and its panel says what is wrong, such as <b>“Dishwasher
       too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
     </p>
     <ul>
@@ -651,6 +651,18 @@ export const ProposedHelp = () => (
       <li>
         Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor are checked, by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't. Things that touch, or have
         a Wall between them, have no aisle.
+      </li>
+      <li>
+        A walkway should be 36" wide or more all the way from each door or cased opening to each other one, and to the front of each sink, range, cooktop and fridge. A warning such as <b>“Walkway too narrow: There is 30" to walk through between Island and Wall. The
+        guideline is 36" at least.”</b> names the two things on either side of a narrow spot, and the mark is in the middle of it. Click either of them, the Wall too, to see it in the panel. A narrow gap with a good way around it is fine, and so is a narrow doorway.
+      </li>
+      <li>
+        Think of a circle 36" across that has to roll from touching the doorway to touching the other doorway or the item. If it can't get there, the warning gives the widest circle that can pass that spot. With 0", what stands on the floor closes the way off altogether. A long narrow
+        stretch has one warning, where it is narrowest.
+      </li>
+      <li>
+        Walls narrow a walkway, and so does what stands on the floor: Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods, microwaves, wall ovens off the floor and open doors don't. A
+        walkway never goes through a doorway on its way somewhere else. Where a work aisle warning already covers the same gap, even one you accepted, there is no second one.
       </li>
       <li>
         There should be 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it, such as the run around an inside corner. A warning such as <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and
@@ -692,7 +704,7 @@ export const ProposedHelp = () => (
         The counter has to be 16" deep or more, and 28" to 45" off the floor; above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter, with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
-        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink, range or fridge, and the warning goes. For a door in a
+        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle or walkway further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink, range or fridge, and the warning goes. For a door in a
         Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough.
       </li>
       <li>
