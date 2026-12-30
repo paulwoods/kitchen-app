@@ -176,15 +176,15 @@ _Avoid_: Violation, error, code check, clash
 ## Running the Project
 
 **Overview**:
-The screen that shows how a whole Project stands: what Needs attention, the main figures of its Budget, Tasks, Purchases and Permits, and what is Coming up. While the Project has no Changes, Tasks, Purchases, Quotes, Permits or Payments it shows Start here, the steps of a Project in order, instead. A Project opens on it. It is only to read, is worked out from the Project, and is not part of the Project Packet.
+The screen that shows how a whole Project stands: what Needs attention, the main figures of its Budget, Tasks, Purchases and Permits, and what is Coming up. While the Project has no Changes, Tasks, Purchases, Quotes, Permits, Payments or Warranties it shows Start here, the steps of a Project in order, instead. A Project opens on it. It is only to read, is worked out from the Project, and is not part of the Project Packet.
 _Avoid_: Dashboard, home, summary
 
 **Coming up**:
-The Tasks that start, the Punch Items to fix by a date, the Purchases expected and the open Selections to decide by in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), a Punch Item still open after its Fix by date, a Purchase ordered but not delivered by the date it was expected, or a Selection still open after its Decide-by date. A Selection whose Purchase is ordered or delivered is not listed.
+The Tasks that start, the Punch Items to fix by a date, the Purchases expected and the open Selections to decide by in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), a Punch Item still open after its Fix by date, a Purchase ordered but not delivered by the date it was expected, or a Selection still open after its Decide-by date. A Selection whose Purchase is ordered or delivered is not listed. A Warranty is listed from 30 days before it ends through its last day, and is never overdue; one whose Purchase is returned or gone, or whose Quote is not accepted, is not listed.
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), the Hookups and cutouts of its Appliances and Fixtures, Cabinet Lines, Tasks and their Timeline, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), the Hookups and cutouts of its Appliances and Fixtures, Cabinet Lines, Tasks and their Timeline, Subcontractors, Selections with their options, Purchases, Warranties, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:
@@ -226,6 +226,10 @@ _Avoid_: Bid, estimate, proposal
 A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. Each comes from a Change that adds or replaces something, or from a Selection tied to no Change, such as one for paint. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
 _Avoid_: Order, material, line item
 
+**Warranty**:
+A promise by a supplier, manufacturer or Subcontractor to put right a Purchase, or the work of an accepted Quote, for a set time or for its lifetime. A Purchase or Quote may have several, such as one for parts and a longer one for a compressor. It starts on the date the Owner-Builder gives, or else the day its Purchase was delivered; without either it has not started. It stays with the Project until the Owner-Builder deletes it, even if what it covers is returned or gone.
+_Avoid_: Guarantee, coverage, service plan
+
 **Selection**:
 One decision about what to buy, such as "Faucet" or "Cabinet hardware", with the options the Owner-Builder is comparing and at most one of them chosen. It is for exactly one Purchase, and a Purchase has at most one: the Purchase of an added or replaced Plan Element, or else one of its own, for a finish that is on no plan, such as paint. Cabinets are compared by Cabinet Line instead. Choosing an option prices the Purchase and never touches a plan. A Selection whose Change is gone is kept, and marked as no longer on the plan, until the Owner-Builder deletes it. One with a Purchase of its own takes that Purchase with it when deleted, unless it is ordered or delivered.
 _Avoid_: Choice, pick, finish (what a Cabinet looks like, or a Phase)
@@ -245,7 +249,7 @@ A Task in which the building authority checks work under a Permit, with a result
 _Avoid_: Check, review, sign-off
 
 **Attachment**:
-A photo or PDF the Owner-Builder keeps with a Task, Permit, Inspection, Quote, Purchase or Payment, such as an approval, a receipt or a photo of a wall before close-up. It stays with the Project until the Owner-Builder deletes it, even if what it was attached to is gone.
+A photo or PDF the Owner-Builder keeps with a Task, Permit, Inspection, Quote, Purchase, Payment or Warranty, such as an approval, a receipt or a photo of a wall before close-up. It stays with the Project until the Owner-Builder deletes it, even if what it was attached to is gone.
 _Avoid_: Document, file, upload
 
 **Needs attention**:
