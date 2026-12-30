@@ -187,6 +187,10 @@ _Avoid_: Report, binder, export, summary
 One unit of work in the Project, done by one Trade in one Phase. Most Tasks are generated from a Change and stay linked to it; the Owner-Builder can also add Tasks by hand.
 _Avoid_: Job, step, to-do, work item
 
+**Punch Item**:
+A Task for a small fix still owed near the end of the Project, such as a door that rubs or a missing filler. The Owner-Builder adds it by hand, and it never comes from a Change. It is always in the finish Phase, is either open or done, and may have a date to fix it by. It may name the Plan Elements and Spaces of the Proposed Plan it is about. It is owed under work already agreed, so no Quote covers it. The **punch list** is all of them.
+_Avoid_: Snag, defect, touch-up, to-do
+
 **Orphaned Task**:
 A Task whose Change no longer exists because the Owner-Builder edited the Proposed Plan. It is flagged for the Owner-Builder to keep or discard, never silently deleted.
 
