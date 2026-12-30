@@ -368,6 +368,8 @@ describe('Utility Points', () => {
     const above = of(high(place(measured, 'u', 'exhaust-vent', 60, 20), 108), 'u')
     expect(takesUp(above)).toEqual([[56, 64], [16, 24], [107.75, 108]])
     expect(above.some((s) => s.wallId)).toBe(false)
+    const overIsland = high(place(place(measured, 'i', 'island', 120, 60), 'u', 'exhaust-vent', 120, 45), 60)
+    expect(of(overIsland, 'u')[0].wallId).toBe('north') // never the Island's back, though that is nearer
     for (const solids of [of(vent, 'u'), above]) expect(solids.map((s) => s.shape.kind)).toEqual(['box', 'loft'])
   })
 })

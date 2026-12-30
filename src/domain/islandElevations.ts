@@ -217,9 +217,9 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
 
   const sides = islandGroupElevations(plan).filter((o) => o.groupId === e.groupId)
   const utilityPoints = plan.utilityPoints.flatMap((u) => {
-    const lit = u.kind === 'light' && isOver(u.position) && [...items.filter((b) => holds(b, u.position)).map(topOfBox), ...tops.filter(({ t }) => inside(t.points, u.position)).map(({ t }) => t.height)].every((top) => u.height >= top)
-    const place = lit ? { angle: e.angle, behind: false } : sideOf(plan, items, sides, u)
-    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind, everySide: lit }] : []
+    const above = (u.kind === 'light' || u.kind === 'exhaust-vent') && isOver(u.position) && [...items.filter((b) => holds(b, u.position)).map(topOfBox), ...tops.filter(({ t }) => inside(t.points, u.position)).map(({ t }) => t.height)].every((top) => u.height >= top)
+    const place = above ? { angle: e.angle, behind: false } : sideOf(plan, items, sides, u)
+    return place && apart(place.angle, e.angle) < 1 ? [{ id: u.id, kind: u.kind, name: UTILITIES[u.kind].label, at: fromLeft(see(u.position).x), height: u.height, behind: place.behind, everySide: above }] : []
   })
 
   const drawnCabinets = shown.filter((s) => isCaseworkBox(s.b) || (isEndPanel(s.b.kind) && !isEdgeOn(s))).map((s): DrawnCabinet =>

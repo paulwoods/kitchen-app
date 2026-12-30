@@ -189,6 +189,11 @@ describe('what a side shows', () => {
     expect(drawn(p, 'Kitchen Island C').width / INCH).toBe(48) // measured from what stands on the floor
   })
 
+  it('has an exhaust vent over it on every side, as it has a light', () => {
+    const p = point(put(island, 'hood', 'hood', 180, 120), 'v', 'exhaust-vent', 180, 120, 96)
+    for (const name of four('Kitchen Island')) expect(drawn(p, name).utilityPoints.map((u) => [u.id, u.height / INCH, u.behind]), name).toEqual([['v', 96, false]])
+  })
+
   it('has no Molding that something nearer hides, and one that shows in part under what is nearer', () => {
     const two = (high: number) => drawMolding(put(put(island, 'n', 'wall-cabinet', 180, 114, { angle: 180, height: 20 }), 's', 'wall-cabinet', 180, 126, { height: high }), 'crown', 'crown-molding', [at(195, 108), at(165, 108)])
     const crown = (high: number, side: string) => drawn(two(high), `Kitchen Island ${side}`).moldings

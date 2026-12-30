@@ -698,7 +698,7 @@ export const ElevationsHelp = () => (
       </li>
       <li>A peninsula has three: the end against the Wall, or against a Cabinet attached to it, has none. That Cabinet is on its Wall's Elevation, with its part of a Countertop they share.</li>
       <li>A side shows the Fronts that face it. A back, an end, or an item turned to another angle is a plain outline. What is completely hidden behind something nearer isn't drawn.</li>
-      <li>Hoods, Wall Cabinets with their moldings, and lights over the group or its Countertop show at their heights, a light on every side.</li>
+      <li>Hoods, Wall Cabinets with their moldings, lights and exhaust vents over the group or its Countertop show at their heights, an exhaust vent or a light on every side.</li>
       <li>
         Any other Utility Point is on one side only: the nearest, if it is within 6" of it. One further in is dashed, on the side that the front of its Cabinet or Appliance faces. If that side has no Elevation, it is on the nearest that has.
       </li>
@@ -802,7 +802,7 @@ export const ModelHelp = () => (
 
     <p>
       Of the Utility Points you see outlets, switches, lights, HVAC registers and exhaust vents, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
-      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is. An exhaust vent goes in the same places, as a plate with a round opening. A new one is 90" high, on the Wall: for one in the ceiling, make its <b>Height off floor</b> the Ceiling Height.
+      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is. An exhaust vent is a plate with a round opening, on the nearest Wall, or in the ceiling if it is as high as that. A new one is 90" high: for one in the ceiling, such as over an Island, make its <b>Height off floor</b> the Ceiling Height.
     </p>
     <p>
       Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings follow their whole line, round every corner.

@@ -601,7 +601,7 @@ const wallCorners = (w: Wall) => ([[0, -1], [1, -1], [1, 1], [0, 1]] as const).m
 
 // The side of a Wall, or the back of a Cabinet, nearest a Utility Point: where on it to put something `long`, taking up `up`,
 // and which way that faces. On a Wall it is clear of the Openings and of the Walls that meet it. The back of a Cabinet
-// counts only where it shows, and may have an End Panel on it.
+// counts only where it shows, and may have an End Panel on it; it never counts for an exhaust vent, whose duct leaves through a Wall.
 function nearestFace(plan: Plan, u: UtilityPoint, heights: Map<string, number>, long: number, up: Span): { at: Point; angle: number; wallId?: string } | undefined {
   // The place nearest `along` that is within a length and clear of what is `taken` of it, or as good as can be.
   const fit = (along: number, length: Span, taken: Span[] = []) => {
@@ -646,7 +646,7 @@ function nearestFace(plan: Plan, u: UtilityPoint, heights: Map<string, number>, 
       distance: Math.hypot(beyond(along, [-half, half]), across - back, beyond(u.height, [c.elevation, topOfBox(c)])),
     }]
   })
-  return [...walls, ...backs].reduce<((typeof walls)[number] | (typeof backs)[number]) | undefined>((a, b) => (a && a.distance <= b.distance ? a : b), undefined)
+  return [...walls, ...(u.kind === 'exhaust-vent' ? [] : backs)].reduce<((typeof walls)[number] | (typeof backs)[number]) | undefined>((a, b) => (a && a.distance <= b.distance ? a : b), undefined)
 }
 
 // Where something lying flat at a place has its middle once it is moved out of the Walls.
