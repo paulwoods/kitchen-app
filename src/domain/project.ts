@@ -124,7 +124,7 @@ export type Plan = {
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
 // `quotes`, `purchaseDetails` (keyed by Purchase id), `permitDecisions` and `allowances` (both by Change id), `unitPrices`, `permits`, `contingency` (a
 // percentage), `payments` and `warranties` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
-// until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, or both of a landing area's, by
+// until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, or both of a Landing Area's, by
 // its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
 export type ProjectDocument = {
   id: string

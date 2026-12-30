@@ -1,11 +1,11 @@
 import { itemsOver } from './fronts.ts'
-import { landingAreas } from './landing.ts'
+import { crossings, landingAreas } from './landing.ts'
 import { INCH } from './length.ts'
-import { applianceDoors, boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH, 'dishwasher-side': 21 * INCH }
-// The landing area each item needs, on one side and on the other: either may be the longer.
+// The Landing Area each item needs, on one side and on the other: either may be the longer.
 const LANDING_NEEDS: Partial<Record<BoxKind, Pair>> = { sink: [24 * INCH, 18 * INCH], range: [15 * INCH, 12 * INCH], cooktop: [15 * INCH, 12 * INCH] }
 // How far an Appliance's door that drops open reaches out from its front: usual sizes, as the plan doesn't say.
 const DISHWASHER_REACH = 27 * INCH
@@ -73,10 +73,7 @@ const parallel = (a: Box, b: Box) => turnedBy(a, b, 0) || turnedBy(a, b, 180)
 
 // How far from y an area ends, going straight up or down (`way`) from x, y; undefined if that is not in it.
 function endOf(pts: Point[], x: number, y: number, way: 1 | -1): number | undefined {
-  const crossed = pts.flatMap((s, i) => {
-    const t = pts[(i + 1) % pts.length]
-    return s.x > x !== t.x > x ? [way * (s.y + ((x - s.x) * (t.y - s.y)) / (t.x - s.x) - y)] : []
-  }).filter((d) => d > 0)
+  const crossed = crossings(pts, x).map((at) => way * (at - y)).filter((d) => d > 0)
   return crossed.length % 2 ? Math.min(...crossed) : undefined
 }
 
@@ -382,7 +379,7 @@ function landingWarnings(doc: ProjectDocument): LandingWarning[] {
 // Every Clearance Warning on the Proposed Plan, accepted or not. Worked out from it, never stored, and nothing is refused.
 const allWarnings = (doc: ProjectDocument): ClearanceWarning[] => [...dishwasherWarnings(doc), ...aisleWarnings(doc), ...besideWarnings(doc), ...doorWarnings(doc), ...windowWarnings(doc), ...landingWarnings(doc)]
 // One is accepted at its measurement, or both of them: at any other it is a warning again.
-const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => String(doc.acceptedClearances?.[w.id]) === String(w.measurement)
+const isAccepted = (doc: ProjectDocument, w: ClearanceWarning) => canonical(doc.acceptedClearances?.[w.id]) === canonical(w.measurement)
 
 // Those that show on the plan and the Overview, then those the Owner-Builder accepted.
 export const clearanceWarnings = (doc: ProjectDocument) => allWarnings(doc).filter((w) => !isAccepted(doc, w))

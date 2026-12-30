@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { acceptClearance, acceptedClearances, clearanceWarnings } from './clearance.ts'
-import { createProject, drawCountertop, drawWall, editPlan, moveElement, placeElement, setBoxSize, setCountertopHeight, setWallHeight, type Box, type BoxKind, type BoxSize, type Pair, type Plan } from './project.ts'
+import { createProject, drawCountertop, drawWall, editPlan, moveElement, placeElement, setBoxSize, setCountertopHeight, setOverhang, setWallHeight, type Box, type BoxKind, type BoxSize, type Pair, type Plan } from './project.ts'
 
 const IN = 16
 type Edit = (p: Plan) => Plan
@@ -98,6 +98,20 @@ describe('too little landing area beside a range or cooktop', () => {
     expect(said(range, base('l', -40, -15), base('c', 15, 49.5), around, drawn)).toEqual([25, 9])
   })
 
+  it('ends at an inside corner though only a narrow Cabinet is around it', () => {
+    for (const width of [9, 12, 24]) {
+      const row = [range, base('l', -40, -15), base('c', 15, 49.5), put('b', 'base-cabinet', 37.5, 12 + width / 2, width, { angle: 90 })]
+      expect(said(...row), `${width}" wide`).toEqual([25, 9])
+      const end = 12 + width
+      expect(said(...row, top('t', [15, -12], [49.5, -12], [49.5, end], [24, end], [24, 13.5], [15, 13.5])), `${width}" wide, drawn`).toEqual([25, 9])
+    }
+  })
+
+  it('goes by the Overhang of the Project, however large', () => {
+    const at = (overhang: number) => clearanceWarnings(setOverhang(project(range, ...beside(25, 25)), overhang * IN))
+    for (const overhang of [0, 9, 12]) expect(at(overhang), `${overhang}"`).toEqual([])
+  })
+
   it('is not ended by a deeper Cabinet in the same run', () => {
     expect(landings(range, base('l', -40, -15), base('c', 15, 21), base('d', 21, 45, { depth: 30 * IN }))).toEqual([])
   })
@@ -154,6 +168,13 @@ describe('too little landing area beside a sink', () => {
     const mirrored = (gap: number) => [put('s', 'sink', 0, 0, 33), base('b', -(16.5 + gap + 25.5), 34.5), put('r', 'base-cabinet', -(16.5 + gap + 13.5), 13.5 + 9, 18, { angle: 270 })]
     expect(said(...mirrored(6))).toBeUndefined()
     expect(said(...mirrored(2))).toEqual([2, 18])
+  })
+
+  it('goes on around one with only a narrow Cabinet around it', () => {
+    const around = (gap: number) => [put('s', 'sink', 0, 0, 33), base('b', -34.5, 16.5 + gap + 25.5), put('r', 'base-cabinet', 16.5 + gap + 13.5, 12 + 4.5, 9, { angle: 90 })]
+    expect(said(...around(2))).toEqual([18, 2])
+    for (const kind of ['fridge', 'tall-cabinet'] as const) expect(said(...around(17), put('f', kind, 16.5 + 17 + 13.5, 21 + 18, 36, { angle: 90 })), kind).toBeUndefined() // 17" and 7 1/2"
+    expect(said(...around(16))).toEqual([18, 23.5])
   })
 
   it('goes on around one under a Countertop, and to what ends it there', () => {

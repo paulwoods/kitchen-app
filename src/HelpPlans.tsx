@@ -671,12 +671,12 @@ export const ProposedHelp = () => (
         is over that part. For a cooktop, it is the Wall behind the Base Cabinet it is in; one in an Island is never marked. The plan doesn't say whether a window opens, so every window counts.
       </li>
       <li>
-        A sink, range or cooktop needs counter beside it to set things down on, its landing area: 24" on one side of a sink and 18" on the other, and 15" on one side of a range or cooktop and 12" on the other. Either side may be the longer one. A warning such
+        A sink, range or cooktop needs counter beside it to set things down on, its Landing Area: 24" on one side of a sink and 18" on the other, and 15" on one side of a range or cooktop and 12" on the other. Either side may be the longer one. A warning such
         as <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the side that is
         short, or on the item if both are.
       </li>
       <li>
-        A landing area runs straight out from the item along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink, but not at a dishwasher under the counter. An End
+        A Landing Area runs straight out from the item along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink, but not at a dishwasher under the counter. An End
         Panel, or a gap of up to 3", doesn't end it but adds nothing to it. Only the 24" side of a sink may go on around an inside corner, if there is 3" or more of counter before the corner. Counter between two items counts in full for both.
       </li>
       <li>
@@ -690,7 +690,7 @@ export const ProposedHelp = () => (
         If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item it is about still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
         that to bring the warning back.
       </li>
-      <li>You accept the distance, reach or width as it is, or for a landing area the length on both sides. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
+      <li>You accept the distance, reach or width as it is, or for a Landing Area the length on both sides. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
       <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
     </ul>
 
