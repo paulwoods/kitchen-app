@@ -5,7 +5,7 @@ import { editProject, openScreen, openSection, planToClient, projectPath, saveBu
 const heading = (page: Page) => page.locator('aside summary', { hasText: 'Changes' })
 const cost = (page: Page) => heading(page).locator('.cost')
 const notPriced = (page: Page) => heading(page).locator('small')
-const unpriced = async (page: Page) => Number.parseInt(await notPriced(page).innerText())
+const notPricedCount = async (page: Page) => Number.parseInt(await notPriced(page).innerText())
 const allowance = (page: Page, name: string) => page.getByRole('spinbutton', { name: `Allowance for ${name}` })
 const amount = (text: string) => Number(text.replace(/[^\d.]/g, ''))
 const budgetTotal = async (page: Page) => (await page.getByRole('table', { name: 'Budget' }).locator('tfoot [data-label="Expected"]').innerText()).trim()
@@ -31,7 +31,7 @@ test('the Proposed Plan and the Change Plan head their Changes with the total on
 test('a Cabinet with no cost is counted as not priced, until it has an Allowance', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   await expect(cost(page)).toHaveText('· $0.00')
-  const before = await unpriced(page)
+  const before = await notPricedCount(page)
   await page.locator('.palette').getByRole('button', { name: 'Island', exact: true }).click()
   const at = await planToClient(page, 700, 1000)
   await page.mouse.click(at.x, at.y)
@@ -50,7 +50,7 @@ test('a Cabinet with no cost is counted as not priced, until it has an Allowance
   await expect(notPriced(page)).toHaveText(`${before - 1} not priced`)
 })
 
-test('both figures follow the plan during a drag', async ({ page, projectId, request }) => {
+test('the total follows a Side as it is saved, and the count follows a drag before it is let go', async ({ page, projectId, request }) => {
   const rectangle = (x: number, y: number) => [{ x, y }, { x: x + 768, y }, { x: x + 768, y: y + 384 }, { x, y: y + 384 }]
   await editProject(request, projectId, (p) => {
     p.proposedPlan.countertops.push({ id: 'top', points: rectangle(2700, 2844), height: 576, material: 'Quartz' })
@@ -69,7 +69,7 @@ test('both figures follow the plan during a drag', async ({ page, projectId, req
   await expect(cost(page)).not.toHaveText('· $520.00')
   const resized = await cost(page).innerText()
   // The fridge stands where it does today, so moving it is a Change with no cost, before it is let go.
-  const before = await unpriced(page)
+  const before = await notPricedCount(page)
   await page.evaluate(() => window.scrollTo(0, 0)) // on a phone the field is below the plan
   const from = await planToClient(page, 4560, 1024)
   await page.mouse.move(from.x, from.y)
@@ -106,7 +106,13 @@ test('with every Change priced there is no second line, and a six-figure total f
       await openSection(page, section)
       await expect(heading(page)).toBeInViewport({ ratio: 0.99 })
     }
+    await page.locator('aside button.pick', { hasText: 'Tall' }).first().click()
+    for (const section of ['Details', 'Size and position', 'Front']) {
+      await openSection(page, section)
+      await expect(heading(page)).toBeInViewport({ ratio: 0.99 })
+    }
   }
   await page.emulateMedia({ media: 'print' })
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await expect(cost(page)).toBeVisible()
 })

@@ -521,13 +521,13 @@ export const ProposedHelp = () => (
       Change, because nobody has to do any work for it.
     </p>
 
-    <h3>See what your Changes cost</h3>
+    <h3 id="changes-cost">See what your Changes cost</h3>
     <p>
       The amount in the heading of the <b>Changes</b> list, such as <b>$18,450.00</b>, is what the whole Project should cost: the Expected <b>Total</b> on the <To screen="budget" />, with its Contingency. It follows the plan as you draw, drag, undo and redo.
       It is on the <To screen="change-plan" /> too, and prints with the list.
     </p>
     <p>
-      Below it, words such as <b>“3 not priced”</b> say how many Changes the amount leaves out because nothing says what they cost: no accepted Quote covers them, and they have no Purchase price, no cost from
+      Below it, words such as <b>“3 not priced”</b> say how many Changes have no cost yet for their work or what they buy, which the amount leaves out: no accepted Quote covers them, and they have no Purchase price, no cost from
       a <a href="#unit-prices">Unit Price</a> and no Allowance. A Permit fee alone doesn't price a Change. To take one off the count, give it a price, or type a rough cost under <b>Allowance ($)</b> on
       the <To screen="budget" />. If it is free, such as a Wall you take out yourself, type 0 there.
     </p>
@@ -649,7 +649,7 @@ export const ChangePlanHelp = () => (
 
     <h3>Move around and print</h3>
     <p>
-      The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
+      The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. The heading of the Changes list shows <a href="#changes-cost">what they cost</a>. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
       plan to scale</a>.
     </p>
   </>
