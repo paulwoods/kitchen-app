@@ -60,7 +60,7 @@ test('without local storage the app loads and the button still switches', async 
 
 test('dark mode is set before the app or its styles load', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kitchen-app.theme', 'dark'))
-  await page.route('**/src/main.tsx', () => {}) // never answers
+  await page.route('**/assets/*.js', () => {}) // never answers
   await page.goto('/', { waitUntil: 'commit' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark') // the empty page and browser-drawn controls

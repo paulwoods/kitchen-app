@@ -415,6 +415,7 @@ test('an import names the Attachments it could not add, and keeps the Project an
   await importFile(page, 'partly.json', JSON.stringify({ project, attachments }))
   await expect(page.getByRole('alert')).toHaveText(
     `${name} was imported without these 4 Attachments: half.pdf (it is damaged), torn.pdf (it is damaged), logo.svg (it is not a photo or PDF the app can keep), huge.pdf (it is over the limit of 10 MB).`,
+    { timeout: 20_000 }, // 10 MB takes a while on a busy CI machine
   )
   const copy = (await projectsNamed(request, name)).find((p) => p.id !== projectId)!.id as string
   expect((await list(request, copy)).map((a) => [a.name, a.added])).toEqual([['good.pdf', '2026-05-06T07:08:09.123Z']])

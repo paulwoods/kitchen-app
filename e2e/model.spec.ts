@@ -28,10 +28,10 @@ const furnish = (request: APIRequestContext, id: string) => editProject(request,
   p.flooring.push({ id: 'floor', material: 'Walnut', points: rectangle(1408, 352, 3840, 2928) })
 })
 
-test('three.js loads only when the 3D Model opens, and nothing comes from another site', async ({ page, projectId }) => {
+test('three.js loads only when the 3D Model opens, and nothing comes from another site', async ({ page, projectId, baseURL }) => {
   const asked: string[] = []
   page.on('request', (r) => asked.push(r.url()))
-  const three = () => asked.filter((url) => /modelScene|deps\/three/.test(url))
+  const three = () => asked.filter((url) => url.includes('modelScene'))
   await page.goto(projectPath(projectId, 'proposed'))
   await expect(page.locator('.workspace > svg')).toBeVisible()
   expect(three()).toEqual([])
@@ -39,7 +39,7 @@ test('three.js loads only when the 3D Model opens, and nothing comes from anothe
   await expect(page).toHaveURL(projectPath(projectId, '3d-model'))
   await expect(canvas(page)).toBeVisible()
   expect(three()).not.toEqual([])
-  expect(asked.filter((url) => !/^(http:\/\/localhost:5173\/|data:|blob:)/.test(url))).toEqual([])
+  expect(asked.filter((url) => ![baseURL!, 'data:', 'blob:'].some((from) => url.startsWith(from)))).toEqual([])
 })
 
 test('dragging and the wheel turn, move and zoom it, the boxes follow, and Reset view goes back', async ({ page, projectId }) => {

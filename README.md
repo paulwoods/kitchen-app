@@ -16,7 +16,7 @@ export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=kitchenap
 npm install
 npm run dev        # app and Projects API at http://localhost:5173/
 npm test           # unit tests (Vitest)
-npm run e2e        # browser tests (Playwright), against the dev server and Postgres
+npm run e2e        # browser tests (Playwright), against a build of their own and Postgres
 npm run typecheck
 npm run lint
 npm run build      # production build: the app into dist/, the server into dist-server/
