@@ -191,6 +191,7 @@ export const ExistingHelp = () => (
       <li>Two on the same side of a Wall can touch, side by side or one above the other, but not overlap. A new one is made to fit the room there is. <b>“No room for a Backsplash there: click a side of a Wall that another leaves free.”</b> means there is none, or that you clicked too far from a Wall.</li>
       <li><b>“That would overlap another Backsplash on this side of the Wall.”</b> and <b>“A Backsplash must stay within its Wall”</b> mean the size or place you asked for was refused, and the old one is kept.</li>
       <li>It goes along when you move or turn its Wall. If you make the Wall too short for it, it is moved back, and made narrower if it still doesn't fit.</li>
+      <li>If you place or correct one on the Existing Plan where another lies on the <To screen="proposed" />, the Proposed Plan keeps what it has, and the difference is in its Changes list.</li>
     </ul>
 
     <h3>Draw Flooring and Spaces</h3>
@@ -646,7 +647,7 @@ export const ChangePlanHelp = () => (
 export const ElevationsHelp = () => (
   <>
     <p>
-      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. It is worked out from a
+      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. <a href="#backsplash">Backsplashes</a> aren't drawn on it. It is worked out from a
       plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
     </p>
 
@@ -744,7 +745,7 @@ export const ModelHelp = () => (
   <>
     <p>
       The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. It is only to look at: to alter anything, edit
-      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is.
+      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is. <a href="#backsplash">Backsplashes</a> aren't in it.
     </p>
     <h3>Look around</h3>
     <ul>

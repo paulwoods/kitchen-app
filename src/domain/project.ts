@@ -869,10 +869,11 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   ) as unknown as Plan
   const walls = new Set(merged.walls.map((w) => w.id))
   const served = new Set(servedElements(merged).map((b) => b.id))
+  const backsplashes = merged.backsplashes.filter((b) => walls.has(b.wallId))
   return refit({
     ...merged,
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
-    backsplashes: merged.backsplashes.filter((b) => walls.has(b.wallId)),
+    backsplashes: keptApart({ ...merged, backsplashes }, proposed),
     utilityPoints: merged.utilityPoints.map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)),
   }, proposed)
 }
@@ -1143,18 +1144,42 @@ const sameFace = (a: Backsplash, b: Backsplash) => a.wallId === b.wallId && a.si
 const beside = (plan: Plan, b: Backsplash) => plan.backsplashes.filter((o) => o.id !== b.id && sameFace(o, b) && heightsOverlap(o, b))
 const overlapsAnother = (plan: Plan, b: Backsplash) => beside(plan, b).some((o) => o.offset < endOf(b) && b.offset < endOf(o))
 
-// Backsplashes within their Walls' clear spans. One that is moved back pushes back those before it, narrowing them where there is no more room.
-// ponytail: one left no room at all lies under the one that pushed it; it is there to delete or move once the Wall is longer.
+// Backsplashes within their Walls' clear spans, each moved no further than it has to be: back from the end along with those before it, then on
+// from the start along with those after it. Where a side of a Wall has too little room for that, all on it are narrowed alike.
+// ponytail: that narrows one at another height too, which might have fitted; narrow only those in each other's way if it matters.
 function refitBacksplashes(plan: Plan): Backsplash[] {
-  const fitted = new Map<string, Backsplash>()
-  for (const b of plan.backsplashes.toSorted((a, b) => b.offset - a.offset)) {
+  const inOrder = plan.backsplashes.toSorted((a, b) => a.offset - b.offset)
+  const spanOf = (b: Backsplash) => {
     const { start, end } = clearSpan(plan, plan.walls.find((w) => w.id === b.wallId)!)
-    const after = beside(plan, b).filter((o) => o.offset >= endOf(b)).map((o) => fitted.get(o.id)!.offset)
-    const limit = Math.min(end, ...after.filter((at) => at > start))
-    const width = Math.min(b.width, limit - start)
-    fitted.set(b.id, { ...b, width, offset: clamp(b.offset, start, limit - width) })
+    return { start, end: Math.max(end, start + 1) }
   }
-  return plan.backsplashes.map((b) => fitted.get(b.id)!)
+  const back = new Map<string, number>()
+  for (const b of inOrder.toReversed()) {
+    const after = beside(plan, b).filter((o) => o.offset >= endOf(b))
+    back.set(b.id, Math.min(b.offset, spanOf(b).end - b.width, ...after.map((o) => back.get(o.id)! - b.width)))
+  }
+  const on = new Map<string, number>()
+  for (const b of inOrder) {
+    const before = beside(plan, b).filter((o) => endOf(o) <= b.offset)
+    on.set(b.id, Math.max(back.get(b.id)!, spanOf(b).start, ...before.map((o) => on.get(o.id)! + o.width)))
+  }
+  return plan.backsplashes.map((b) => {
+    const { start, end } = spanOf(b)
+    const face = plan.backsplashes.filter((o) => sameFace(o, b))
+    if (face.every((o) => on.get(o.id)! + o.width <= end)) return { ...b, offset: on.get(b.id)! }
+    const first = Math.min(...face.map((o) => back.get(o.id)!))
+    const [from, to] = [back.get(b.id)!, back.get(b.id)! + b.width].map((v) => start + Math.round(((v - first) * (end - start)) / (end - first)))
+    return { ...b, offset: from, width: Math.max(1, to - from) }
+  })
+}
+
+// A corrected Proposed Plan's Backsplashes with none that the Correction laid over another: such a one stays as `proposed` has it, or off the Plan if it is new.
+function keptApart(corrected: Plan, proposed: Plan): Backsplash[] {
+  const asProposed = (b: Backsplash) => proposed.backsplashes.find((o) => o.id === b.id)
+  const laidOver = corrected.backsplashes.filter((b) => !same(b, asProposed(b)) && overlapsAnother(corrected, b))
+  const b = laidOver.find((b) => !asProposed(b)) ?? laidOver.find((b) => asProposed(b)!.wallId === b.wallId)
+  if (!b) return corrected.backsplashes
+  return keptApart({ ...corrected, backsplashes: corrected.backsplashes.flatMap((o) => (o === b ? (asProposed(b) ?? []) : o)) }, proposed)
 }
 
 // Where along a side of a Wall the Countertop there runs, `along` being in it: told just off the face, as one may stop a little short of it.

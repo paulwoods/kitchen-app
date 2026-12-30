@@ -27,7 +27,7 @@ A 2D, to-scale, top-down plan of the kitchen as the Owner-Builder intends it to 
 _Avoid_: New plan, after plan, design
 
 **Restore**:
-Putting a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, which cancels its Remove Change. Its Openings and any links the removal broke come back with it, unless the Owner-Builder has since edited them. Only a Plan Element on the Existing Plan can be restored.
+Putting a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, which cancels its Remove Change. Its Openings, its Backsplashes and any links the removal broke come back with it, unless the Owner-Builder has since edited them. Only a Plan Element on the Existing Plan can be restored.
 _Avoid_: Undelete, undo, revert
 
 **Duplicate**:

@@ -133,7 +133,28 @@ describe('a Backsplash when its Wall changes', () => {
     const shorter = setWallLength(two, 'w', 130 * IN)
     expect(['a', 'b'].map((id) => inches(one(shorter, id)).slice(0, 2))).toEqual([[10, 60], [70, 60]])
     const tight = setWallLength(two, 'w', 100 * IN)
-    expect(['a', 'b'].map((id) => inches(one(tight, id)).slice(0, 2))).toEqual([[0, 40], [40, 60]])
+    expect(['a', 'b'].map((id) => inches(one(tight, id)).slice(0, 2))).toEqual([[0, 50], [50, 50]])
+    // the one pushed keeps some room however wide the other is
+    const wide = setWallLength(splash(splash(WALL, 'a', 0, 60), 'b', 60, 120), 'w', 90 * IN)
+    expect(['a', 'b'].map((id) => inches(one(wide, id)).slice(0, 2))).toEqual([[0, 30], [30, 60]])
+  })
+
+  it('keeps a width a Project file can hold on a Wall with next to no room', () => {
+    const cornered = drawWall(plan, 'v', at(180, -40), at(180, 40))
+    const doc = project(setWallLength(cornered, 'w', 2 * IN))
+    expect(one(doc.existingPlan).width).toBeGreaterThan(0)
+    expect(() => importProject(exportProject(doc))).not.toThrow()
+  })
+
+  it('is not corrected on the Proposed Plan where it would lie over another there', () => {
+    const placed = editPlan(project(WALL, (p) => splash(p, 'n', 45, 30)), 'existing', (p) => splash(p, 'e', 50, 30))
+    expect(proposedPlan(placed).backsplashes.map((b) => b.id)).toEqual(['n'])
+    expect(kinds(placed).sort()).toEqual(['add n', 'remove e'])
+
+    const two = project(splash(splash(WALL, 'a', 0, 30), 'b', 100, 30), (p) => setBacksplash(p, 'a', { width: 60 * IN }).plan)
+    const corrected = editPlan(two, 'existing', (p) => setBacksplash(p, 'b', { offset: 40 * IN }).plan)
+    expect(inches(one(corrected.existingPlan)).slice(0, 2)).toEqual([40, 30])
+    expect(['a', 'b'].map((id) => inches(one(proposedPlan(corrected), id)).slice(0, 2))).toEqual([[0, 60], [100, 30]])
   })
 
   it('is deleted with it, by a Remove of its own on the Proposed Plan, and restored with it', () => {
