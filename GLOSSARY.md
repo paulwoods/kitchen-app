@@ -131,11 +131,19 @@ A range, cooktop, wall oven, fridge, dishwasher, microwave or hood.
 A sink or faucet.
 
 **Utility Point**:
-A point where a utility service reaches the kitchen: a plumbing supply or drain, an electrical outlet, switch or light, a gas line, or an HVAC register.
+A point where a utility service reaches the kitchen: a plumbing supply or drain, an electrical outlet, switch or light, a gas line, an HVAC register, or an exhaust vent, where a hood's duct leaves through a Wall or the ceiling. A register blows air in and an exhaust vent takes it out, so neither stands in for the other.
 _Avoid_: MEP, rough-in point, connection
 
 **Served Element**:
-The Appliance or Fixture a Utility Point is linked to, such as the sink a drain serves. A linked Utility Point moves with its Served Element unless the Owner-Builder detaches it.
+An Appliance or Fixture a Utility Point is linked to, such as the sink a drain serves. A Utility Point may have several, as when a dishwasher shares the sink's drain. It moves with the first one it was linked to, unless the Owner-Builder detaches it; the others only use it.
+
+**Hookup**:
+A utility service an Appliance or Fixture takes: a circuit of so many volts and amps, gas, a water supply, a drain or an exhaust vent. It says what the item requires, while a Utility Point is where the service reaches the kitchen. An item has none until the Owner-Builder gives them. They describe the item, not work to be done, so they never produce a Change.
+_Avoid_: Need, requirement, spec, connection
+
+**Hookup Warning**:
+A note that an Appliance or Fixture on the Proposed Plan has a Hookup that no Utility Point linked to it provides, or whose circuit has other volts or too few amps. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until the Hookup or the circuit changes.
+_Avoid_: Mismatch, error, code check
 
 **Change**:
 One difference between the Existing Plan and the Proposed Plan, such as a wall removed, a cabinet added or a sink moved. Changes are worked out from the two plans, never entered directly.
@@ -172,7 +180,7 @@ The Tasks that start, the Purchases expected and the open Selections to decide b
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), the Hookups and cutouts of its Appliances and Fixtures, Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:
@@ -225,7 +233,7 @@ A photo or PDF the Owner-Builder keeps with a Task, Permit, Inspection, Quote, P
 _Avoid_: Document, file, upload
 
 **Needs attention**:
-Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, an ordered Purchase whose Selection was deleted, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning that is not accepted. It is worked out from the Project, never entered.
+Anything in the Project with something wrong that the Owner-Builder should look at. The serious ones are a done Task, accepted Quote or ordered Purchase whose Change has since changed or gone, an ordered Purchase whose Selection was deleted, and a failed Inspection. The less serious are a Task scheduled too early (out of Phase order, before its Purchase is delivered, or before its rough-in Inspection has passed), an Orphaned Task, a Blocked Task, a Permit suggestion not decided on, and a Clearance Warning or Hookup Warning that is not accepted. It is worked out from the Project, never entered.
 _Avoid_: Issue, alert, error
 
 ## Money
