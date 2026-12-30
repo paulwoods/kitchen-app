@@ -30,10 +30,10 @@ const drawCrown = async (page: Page) => {
   }
   await page.keyboard.press('Enter')
 }
-// What the open section holds: its fields by label, and the start of any other line or button.
+// What the open section holds: its fields by label, a group of them only by its legend, and the start of any other line or button.
 const contents = (page: Page) =>
   page.locator('aside details[open]').evaluate((d) =>
-    [...d.querySelectorAll('label, p, button')]
+    [...d.querySelectorAll('legend, :not(fieldset) > :is(label, p, button)')]
       .filter((e) => !e.parentElement!.closest('p'))
       .map((e) => (e.tagName === 'LABEL' ? [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : e.textContent!).trim()))
 

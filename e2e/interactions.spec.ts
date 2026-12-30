@@ -1127,19 +1127,41 @@ test('an Orphaned Task is kept or discarded, and any other Task is deleted', asy
 
 test('a Utility Point is detached from what it serves, and Undo links it again', async ({ page, projectId, request }) => {
   await saveProjectWithEveryColour(request, projectId) // links the outlet to the fridge
-  const fridge = 'ea1ad585-900b-4824-bc84-d3b283722534'
   await page.goto(projectPath(projectId, 'existing'))
   await expect(page.locator('.workspace svg').first()).toBeVisible()
   const at = await planToClient(page, 3824, 1312) // the outlet
   await page.mouse.click(at.x, at.y)
-  const serves = page.getByLabel('Serves')
-  await expect(serves).toHaveValue(fridge)
-  await serves.selectOption('Nothing (detached)')
-  await expect(serves).toHaveValue('')
+  const serves = page.getByRole('group', { name: 'Serves' }).getByLabel('Fridge')
+  await expect(serves).toBeChecked()
+  await serves.uncheck()
+  await expect(page.locator('.link')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click() // which also clears the selection
   await expect(serves).toHaveCount(0)
   await page.mouse.click(at.x, at.y)
-  await expect(serves).toHaveValue(fridge)
+  await expect(serves).toBeChecked()
+})
+
+test('a Utility Point serves several items, and moves with the first one ticked', async ({ page, projectId, request }) => {
+  await saveProjectWithEveryColour(request, projectId) // links the outlet to the fridge
+  await page.goto(projectPath(projectId, 'existing'))
+  await expect(page.locator('.workspace svg').first()).toBeVisible()
+  const at = await planToClient(page, 3824, 1312) // the outlet
+  await page.mouse.click(at.x, at.y)
+  const serves = page.getByRole('group', { name: 'Serves' })
+  const [links, mover] = [page.locator('.link'), serves.getByText(/^Moves with/)]
+  await expect(links).toHaveCount(1)
+  await expect(mover).toHaveCount(0)
+  await serves.getByLabel('Hood').check()
+  await expect(links).toHaveCount(2)
+  await expect(mover).toHaveText('Moves with Fridge')
+  await serves.getByLabel('Fridge').uncheck()
+  await expect(links).toHaveCount(1)
+  await serves.getByLabel('Fridge').check()
+  await expect(mover).toHaveText('Moves with Hood')
+  await page.locator('.workspace > svg').scrollIntoViewIfNeeded() // on a phone the panel is below the plan
+  await page.locator('.workspace g.box.fridge rect').click()
+  await expect(page.locator('aside p', { hasText: 'Utility Points:' })).toHaveText('Utility Points: Outlet')
+  await expect(links).toHaveCount(1)
 })
 
 test("an outlet's volts and amps are typed and cleared separately, and what an old Rating said shows until both are known", async ({ page, projectId, request }) => {
@@ -1185,7 +1207,6 @@ test("an outlet's volts and amps are typed and cleared separately, and what an o
 
 for (const screen of ['existing', 'proposed'] as const)
   test(`an exhaust vent placed on the ${screen} screen serves a hood and moves with it`, async ({ page, projectId }) => {
-    const hood = '94272488-2c83-4b3c-b7f7-0bd753c0320c'
     await page.goto(projectPath(projectId, screen))
     await page.getByRole('navigation', { name: 'Palette' }).getByRole('button', { name: 'Exhaust vent', exact: true }).click()
     const at = await planToClient(page, 3712, 416) // the Wall behind the hood
@@ -1194,7 +1215,7 @@ for (const screen of ['existing', 'proposed'] as const)
     await openSection(page, 'Size and position')
     await expect(page.getByLabel('Height off floor')).toHaveValue('90"')
     await openSection(page, 'Details')
-    await page.getByLabel('Serves').selectOption(hood)
+    await page.getByRole('group', { name: 'Serves' }).getByLabel(screen === 'existing' ? 'Hood' : 'Hood 1').check() // the Proposed Plan has a second one
     await expect(page.getByLabel('Volts')).toHaveCount(0)
     const vent = page.locator('.workspace > svg g.utility.hvac', { hasText: 'V' })
     await expect(vent).toHaveCount(1)

@@ -60,7 +60,7 @@ export async function saveProjectWithEveryColour(request: APIRequestContext, id:
   }
   existingPlan.countertops.push({ ...rectangle('countertop', 3120, 2272, 768, 416), height: 576 })
   proposedPlan.countertops.push({ ...rectangle('countertop', 2496, 2832, 1152, 400), height: 576 })
-  existingPlan.utilityPoints.find((u: { kind: string }) => u.kind === 'outlet').servedId = fridge.id
+  existingPlan.utilityPoints.find((u: { kind: string }) => u.kind === 'outlet').servedIds = [fridge.id]
   proposedPlan.appliances = proposedPlan.appliances.map((a: { id: string }) => (a.id === fridge.id ? { ...a, id: 'new-fridge', replaces: fridge.id } : a))
   expect((await request.put(`/api/projects/${id}`, { data: { version: 1, project: { ...rest, id, existingPlan, proposedPlan } } })).ok()).toBe(true)
 }

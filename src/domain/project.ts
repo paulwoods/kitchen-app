@@ -78,9 +78,10 @@ export type Space = { id: string; points: Point[]; name: string; ceilingHeight?:
 export type Backsplash = { id: string; replaces?: string; wallId: string; side: 1 | -1; offset: number; width: number; elevation: number; height: number; material?: string }
 
 export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register' | 'exhaust-vent'
-// `height` is off the floor; `volts` and `amps`, only on electrical points, are absent while not known; `servedId` links its Served
-// Element. `oldRating` is the text the two were read from, kept until both are filled in: only a label, never a Change.
-export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; volts?: number; amps?: number; oldRating?: string; servedId?: string }
+// `height` is off the floor; `volts` and `amps`, only on electrical points, are absent while not known; `servedIds` links its Served
+// Elements in the order they were linked, the first being the one it moves with, and is absent when it has none. `oldRating` is the text
+// the two were read from, kept until both are filled in: only a label, never a Change.
+export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; volts?: number; amps?: number; oldRating?: string; servedIds?: string[] }
 
 export type Plan = {
   walls: Wall[]
@@ -338,12 +339,12 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
 }
 
 // Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings and
-// Backsplashes with it and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
+// Backsplashes with it and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, no longer linked to it.
 export function deleteElement(plan: Plan, id: string): Plan {
   const kept = Object.fromEntries(
     PLAN_KEYS.map((k) => [k, (plan[k] as Entry[]).filter((e) => e.id !== id && !(ON_WALL.includes(k) && e.wallId === id))]),
   ) as unknown as Plan
-  const next = refit({ ...plan, ...kept, utilityPoints: kept.utilityPoints.map((u) => (u.servedId === id ? detached(u) : u)) })
+  const next = refit({ ...plan, ...kept, utilityPoints: kept.utilityPoints.map((u) => relinked(u, (ids) => ids.filter((s) => s !== id))) })
   const changed = PLAN_KEYS.some((k) => next[k].length !== plan[k].length)
   return changed ? next : plan
 }
@@ -848,7 +849,7 @@ const withoutNotes = <E extends object>(e: E): E => {
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
-// always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point whose Served Element is gone is detached. The
+// always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point loses its link to a Served Element that is gone. The
 // text of an old Rating isn't carried: it goes once its own Utility Point has both volts and amps.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
@@ -871,7 +872,6 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
     }),
   ) as unknown as Plan
   const walls = new Set(merged.walls.map((w) => w.id))
-  const served = new Set(servedElements(merged).map((b) => b.id))
   const oldRatings = new Map(proposed.utilityPoints.map((u) => [u.id, u.oldRating]))
   const backsplashes = merged.backsplashes.filter((b) => walls.has(b.wallId))
   return refit({
@@ -879,7 +879,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
     backsplashes: keptApart({ ...merged, backsplashes }, proposed),
     utilityPoints: merged.utilityPoints
-      .map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u))
+      .map(linkedWithin(merged))
       .map((u) => withOldRating(u, oldRatings.has(u.id) ? oldRatings.get(u.id) : u.oldRating)),
   }, proposed)
 }
@@ -935,7 +935,8 @@ export function restoreRefusal(doc: ProjectDocument, id: string): string | undef
 
 // Puts a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, cancelling its Remove.
 // A Wall brings back its missing Openings and Backsplashes; what the removal knocked loose and is otherwise untouched since (a box
-// left free-standing, a Utility Point left detached) is reconnected as the Existing Plan has it.
+// left free-standing) is reconnected as the Existing Plan has it. A Utility Point is linked to it again in its old place in the order; one
+// that would move with it again must also be otherwise untouched, or it is no longer where that item had it.
 export function restoreElement(doc: ProjectDocument, id: string): ProjectDocument {
   if (restoreRefusal(doc, id)) return doc
   const was = doc.existingPlan
@@ -951,14 +952,21 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
       return { ...withoutNotes(old), ...('notes' in e && { notes: e.notes }) }
     }
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, freeStanding)
-    const served = new Set(servedElements(back).map((b) => b.id))
+    const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
+    const relink = (u: UtilityPoint): UtilityPoint => {
+      const old = was.utilityPoints.find((o) => o.id === u.id)
+      const links = old?.servedIds ?? []
+      if (!old || !links.includes(id) || u.servedIds?.includes(id)) return u
+      const now = (u.servedIds ?? []).map((s) => originals.get(s))
+      const at = Math.max(...links.slice(0, links.indexOf(id)).map((s) => now.indexOf(s)), -1) + 1 // after those linked before it
+      if (at === 0 && !untouched({ ...old, servedIds: undefined }, { ...u, servedIds: undefined })) return u
+      return relinked(u, (ids) => ids.toSpliced(at, 0, id))
+    }
     return refit({
       ...back,
       cabinets: back.cabinets.map(rehang(was.cabinets)),
       appliances: back.appliances.map(rehang(was.appliances)),
-      utilityPoints: back.utilityPoints
-        .map((u) => withOldRating(reconnect(withOldRating(u), was.utilityPoints.map((old) => withOldRating(old)), (old) => old.servedId === id, detached), u.oldRating)) // the text of its old Rating is only a label
-        .map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)), // a restored one whose Served Element is still removed
+      utilityPoints: back.utilityPoints.map(relink).map(linkedWithin(back)), // a restored one may have Served Elements still removed
     })
   })
 }
@@ -974,7 +982,7 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   if (!key) return plan
   const swap = (e: Entry) => (e.id === id ? { ...withoutNotes(e), id: newId, replaces: e.replaces ?? id } : e)
   const next = { ...plan, [key]: (plan[key] as Entry[]).map(swap) } as Plan
-  return { ...next, utilityPoints: next.utilityPoints.map((u) => (u.servedId === id ? { ...u, servedId: newId } : u)) }
+  return { ...next, utilityPoints: next.utilityPoints.map((u) => relinked(u, (ids) => ids.map((s) => (s === id ? newId : s)))) }
 }
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
@@ -1089,7 +1097,7 @@ function duplicateOpening(plan: Plan, o: Opening, newId: string): Opening | unde
 const POINT_STEP = 6 * INCH
 // The first step to the right with no Utility Point within half a step.
 function duplicateUtilityPoint(plan: Plan, u: UtilityPoint, newId: string): UtilityPoint {
-  const { replaces: _, servedId: __, ...copy } = u
+  const { replaces: _, servedIds: __, ...copy } = u
   const position = { ...u.position }
   do position.x += POINT_STEP
   while (plan.utilityPoints.some((o) => distance(o.position, position) < POINT_STEP / 2))
@@ -1113,14 +1121,14 @@ export function duplicateElement(plan: Plan, id: string, newId: string): Plan {
   return u ? { ...plan, utilityPoints: [...plan.utilityPoints, duplicateUtilityPoint(plan, u, newId)] } : plan
 }
 
-// A moved or turned Served Element takes its linked Utility Points with it: by the same offset, and turned about
+// A moved or turned Served Element takes with it the Utility Points linked to it first: by the same offset, and turned about
 // its centre as it turns. (Cabinets are never Served Elements, so the lookup simply finds nothing for one.)
 function carryUtilityPoints(before: Plan, after: Plan, id: string): Plan {
   const from = servedElements(before).find((b) => b.id === id)
   const to = servedElements(after).find((b) => b.id === id)
   if (!from || !to) return after
   const carried = after.utilityPoints.map((u) => {
-    if (u.servedId !== id) return u
+    if (u.servedIds?.[0] !== id) return u
     const { along, across } = frame(from.position, 0, u.position)
     return { ...u, position: snapPoint(unframe(to.position, to.angle - from.angle, along, across)) }
   })
@@ -1788,18 +1796,29 @@ export function setCountertopHeight(plan: Plan, id: string, height: number): Pla
   return isPositive(height) ? patch(plan, 'countertops', id, (t) => ({ ...t, height })) : plan
 }
 
-const detached = (u: UtilityPoint): UtilityPoint => ({ ...u, servedId: undefined })
+// A Utility Point with its links changed; one with none left has no list at all, as if never linked.
+function relinked(u: UtilityPoint, change: (ids: string[]) => string[]): UtilityPoint {
+  const servedIds = change(u.servedIds ?? [])
+  return { ...u, servedIds: servedIds.length ? servedIds : undefined }
+}
 
-// A Utility Point serves at most one Appliance or Fixture; linking it again moves the link, and linking it to nothing detaches it.
-export function linkUtilityPoint(plan: Plan, id: string, servedId: string | undefined): Plan {
-  if (servedId !== undefined && !servedElements(plan).some((b) => b.id === servedId)) return plan
-  return patch(plan, 'utilityPoints', id, (u) => ({ ...u, servedId }))
+// A Utility Point without its links to what isn't on `plan`.
+function linkedWithin(plan: Plan) {
+  const served = new Set(servedElements(plan).map((b) => b.id))
+  return (u: UtilityPoint) => relinked(u, (ids) => ids.filter((s) => served.has(s)))
+}
+
+// Links a Utility Point to an Appliance or Fixture, after any it already serves, or takes that link away.
+export function linkUtilityPoint(plan: Plan, id: string, servedId: string, linked = true): Plan {
+  const u = plan.utilityPoints.find((u) => u.id === id)
+  if (!u || !servedElements(plan).some((b) => b.id === servedId) || !!u.servedIds?.includes(servedId) === linked) return plan
+  return patch(plan, 'utilityPoints', id, (u) => relinked(u, (ids) => (linked ? [...ids, servedId] : ids.filter((s) => s !== servedId))))
 }
 
 // Everything a Utility Point can serve.
 export const servedElements = (plan: Plan): (Appliance | Fixture)[] => [...plan.appliances, ...plan.fixtures]
 
-export const utilityPointsOf = (plan: Plan, servedId: string) => plan.utilityPoints.filter((u) => u.servedId === servedId)
+export const utilityPointsOf = (plan: Plan, servedId: string) => plan.utilityPoints.filter((u) => u.servedIds?.includes(servedId))
 
 // A Utility Point with the text of its old Rating, unless it needs none: both volts and amps are known.
 export const withOldRating = ({ oldRating: _, ...u }: UtilityPoint, oldRating?: string): UtilityPoint => ({

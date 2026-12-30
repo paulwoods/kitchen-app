@@ -260,7 +260,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Utility Point</th>
           <td>
-            <b>Details</b>: <b>Serves</b> and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
+            <b>Details</b>: <b>Serves</b>, the Appliances and Fixtures <a href="#serves">that use it</a>, and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
             <b>Size and position</b>: <b>Height off floor</b>.
           </td>
         </tr>
@@ -363,17 +363,18 @@ export const ExistingHelp = () => (
       <li><b>“That length would make the Countertop's outline cross itself.”</b>: try a length closer to the old one, or delete the Countertop and draw it again.</li>
     </ul>
 
-    <h3>Connect a Utility Point to what it serves</h3>
+    <h3 id="serves">Connect a Utility Point to what it serves</h3>
     <ol>
       <li>Click the Utility Point, such as the Drain below a sink.</li>
-      <li>Under <b>Serves</b>, choose the Appliance or Fixture. A dashed line joins the two while either is selected.</li>
+      <li>Under <b>Serves</b>, tick each Appliance or Fixture that uses it. A dashed line joins it to each while it is selected, and to one while that one is selected.</li>
     </ol>
     <p>
-      From then on, moving the sink moves its Drain too. Choose <b>Nothing (detached)</b> to separate them. If you delete the sink, its Utility Points stay where they are,
-      serving nothing.
+      From then on, moving the sink moves its Drain too. A Utility Point can serve several, as when a dishwasher shares the sink's Drain. It moves only with the first one you ticked,
+      which <b>Moves with</b> names, and moving the others leaves it where it is. Untick one to separate them. If you untick or delete the one it moves with, it stays where it is, and from then on
+      moves with the next one you ticked, if any.
     </p>
     <p>
-      For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and choose the hood under <b>Serves</b>. Don't use an HVAC register for it: a register blows air in.
+      For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and tick the hood under <b>Serves</b>. Don't use an HVAC register for it: a register blows air in.
     </p>
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>

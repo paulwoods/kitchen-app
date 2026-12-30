@@ -1138,7 +1138,7 @@ describe('Utility Points', () => {
 
   it('are placed anywhere, snapped to the inch, unlinked, with their kind\'s starting height', () => {
     expect(point(withDrain)).toMatchObject({ id: 'd1', kind: 'drain', position: { x: 60 * IN, y: 20 * IN }, height: 18 * IN })
-    expect(point(withDrain).servedId).toBeUndefined()
+    expect(point(withDrain).servedIds).toBeUndefined()
   })
 
   it('electrical points start with volts and amps; others have none', () => {
@@ -1150,16 +1150,17 @@ describe('Utility Points', () => {
     expect(point(q)).not.toHaveProperty('amps')
   })
 
-  it('link to one Served Element and detach again', () => {
+  it('link to any number of Served Elements, in the order they were linked, and detach again', () => {
     const linked = linkUtilityPoint(withDrain, 'd1', 's1')
-    expect(point(linked).servedId).toBe('s1')
-    expect(utilityPointsOf(linked, 's1').map((u) => u.id)).toEqual(['d1'])
-    const relinked = linkUtilityPoint(linked, 'd1', 'r1')
-    expect(point(relinked).servedId).toBe('r1')
-    expect(utilityPointsOf(relinked, 's1')).toEqual([])
-    const detached = linkUtilityPoint(relinked, 'd1', undefined)
-    expect(point(detached).servedId).toBeUndefined()
-    expect(utilityPointsOf(detached, 'r1')).toEqual([])
+    expect(point(linked).servedIds).toEqual(['s1'])
+    expect(linkUtilityPoint(linked, 'd1', 's1')).toBe(linked)
+    const both = linkUtilityPoint(linked, 'd1', 'r1')
+    expect(point(both).servedIds).toEqual(['s1', 'r1'])
+    for (const id of ['s1', 'r1']) expect(utilityPointsOf(both, id).map((u) => u.id)).toEqual(['d1'])
+    const one = linkUtilityPoint(both, 'd1', 's1', false)
+    expect(point(one).servedIds).toEqual(['r1'])
+    expect(utilityPointsOf(one, 's1')).toEqual([])
+    expect(point(linkUtilityPoint(one, 'd1', 'r1', false)).servedIds).toBeUndefined()
   })
 
   it('serve only Appliances and Fixtures', () => {
@@ -1170,7 +1171,7 @@ describe('Utility Points', () => {
 
   it('are detached when their Served Element is deleted', () => {
     const p = deleteElement(linkUtilityPoint(withDrain, 'd1', 's1'), 's1')
-    expect(point(p).servedId).toBeUndefined()
+    expect(point(p).servedIds).toBeUndefined()
   })
 
   it('can be moved and deleted', () => {
@@ -1199,6 +1200,26 @@ describe('Utility Points', () => {
     q = moveElement(linkUtilityPoint(q, 'd1', 's1'), 's1', { x: -48 * IN, y: 0 })
     expect(point(q).position).toEqual({ x: 12 * IN, y: 20 * IN })
     expect(point(q, 'w1').position).toEqual({ x: 66 * IN, y: 20 * IN })
+  })
+
+  it('move only with the first item linked, or the next one once it is unlinked or deleted', () => {
+    const shared = linkUtilityPoint(linkUtilityPoint(withDrain, 'd1', 's1'), 'd1', 'r1')
+    const by = { x: 24 * IN, y: 0 }
+    const [there, moved] = [{ x: 60 * IN, y: 20 * IN }, { x: 84 * IN, y: 20 * IN }]
+    expect(point(moveElement(shared, 's1', by)).position).toEqual(moved)
+    expect(point(moveElement(shared, 'r1', by)).position).toEqual(there)
+    for (const without of [linkUtilityPoint(shared, 'd1', 's1', false), deleteElement(shared, 's1')]) {
+      expect(point(without)).toMatchObject({ servedIds: ['r1'], position: there })
+      expect(point(moveElement(without, 'r1', by)).position).toEqual(moved)
+    }
+    expect(point(moveElement(deleteElement(shared, 'r1'), 's1', by)).position).toEqual(moved)
+  })
+
+  it('stay linked to all they serve, in the same order, when one is replaced', () => {
+    const swapped = replaceElement(linkUtilityPoint(linkUtilityPoint(withDrain, 'd1', 's1'), 'd1', 'r1'), 's1', 's2')
+    expect(point(swapped).servedIds).toEqual(['s2', 'r1'])
+    expect(point(moveElement(swapped, 's2', { x: 24 * IN, y: 0 })).position).toEqual({ x: 84 * IN, y: 20 * IN })
+    expect(point(moveElement(swapped, 'r1', { x: 24 * IN, y: 0 })).position).toEqual({ x: 60 * IN, y: 20 * IN })
   })
 
   it('Served Elements are the Appliances and Fixtures', () => {
@@ -1380,12 +1401,53 @@ describe('restoring a Plan Element removed from the Proposed Plan', () => {
 
   it('relinks the Utility Points a Served Element left detached, unless they have been moved', () => {
     const d = removed('f1')
-    expect(proposedPlan(d).utilityPoints[0].servedId).toBeUndefined()
+    expect(proposedPlan(d).utilityPoints[0].servedIds).toBeUndefined()
     const back = restoreElement(d, 'f1')
     expect(proposedPlan(back).utilityPoints).toEqual(plan.utilityPoints)
     expect(changes(back)).toEqual([])
     const nudged = editPlan(d, 'proposed', (p) => moveElement(p, 'u1', { x: 6 * IN, y: 0 }))
-    expect(proposedPlan(restoreElement(nudged, 'f1')).utilityPoints[0].servedId).toBeUndefined()
+    expect(proposedPlan(restoreElement(nudged, 'f1')).utilityPoints[0].servedIds).toBeUndefined()
+  })
+
+  describe('links a shared Utility Point again', () => {
+    // A drain linked to a sink, then a dishwasher.
+    let shared = placeElement(placeElement(EMPTY, 's', 'sink', { x: 60 * IN, y: 12 * IN }), 'dw', 'dishwasher', { x: 90 * IN, y: 12 * IN })
+    shared = placeElement(placeElement(shared, 'ice', 'fridge', { x: 150 * IN, y: 12 * IN }), 'd', 'drain', { x: 60 * IN, y: 20 * IN })
+    shared = linkUtilityPoint(linkUtilityPoint(shared, 'd', 's'), 'd', 'dw')
+    const edit = (d: ProjectDocument, ...cmds: ((p: Plan) => Plan)[]) => cmds.reduce((doc, cmd) => editPlan(doc, 'proposed', cmd), d)
+    const without = (...ids: string[]) => edit(project(shared), ...ids.map((id) => (p: Plan) => deleteElement(p, id)))
+    const links = (d: ProjectDocument) => proposedPlan(d).utilityPoints[0].servedIds
+
+    it('in the order they were, whatever order the items come back in', () => {
+      expect(links(restoreElement(without('s'), 's'))).toEqual(['s', 'dw'])
+      expect(links(restoreElement(without('dw'), 'dw'))).toEqual(['s', 'dw'])
+      const gone = without('s', 'dw')
+      expect(links(gone)).toBeUndefined()
+      expect(links(restoreElement(gone, 's'))).toEqual(['s'])
+      expect(changes(restoreElement(restoreElement(gone, 's'), 'dw'))).toEqual([])
+      expect(links(restoreElement(restoreElement(gone, 's'), 'dw'))).toEqual(['s', 'dw'])
+      expect(links(restoreElement(restoreElement(gone, 'dw'), 's'))).toEqual(['s', 'dw'])
+    })
+
+    it('beside one linked on the Proposed Plan alone, or the replacement of one', () => {
+      const added = edit(project(shared), (p) => linkUtilityPoint(p, 'd', 'ice'))
+      expect(links(restoreElement(edit(added, (p) => deleteElement(p, 's')), 's'))).toEqual(['s', 'dw', 'ice'])
+      expect(links(restoreElement(edit(added, (p) => deleteElement(p, 'dw')), 'dw'))).toEqual(['s', 'dw', 'ice'])
+      const swapped = edit(project(shared), (p) => replaceElement(p, 's', 's2'), (p) => deleteElement(p, 'dw'))
+      expect(links(restoreElement(swapped, 'dw'))).toEqual(['s2', 'dw'])
+    })
+
+    it('to one it only served wherever it is now, but not to one it moved with if it has moved since', () => {
+      const moved = (id: string, gone: string) => edit(project(shared), (p) => deleteElement(p, gone), (p) => moveElement(p, id, { x: 24 * IN, y: 0 }))
+      expect(links(restoreElement(moved('s', 'dw'), 'dw'))).toEqual(['s', 'dw'])
+      expect(links(restoreElement(moved('dw', 's'), 's'))).toEqual(['dw'])
+    })
+
+    it('when it is itself restored, to whichever items are there', () => {
+      const back = restoreElement(without('d', 's'), 'd')
+      expect(links(back)).toEqual(['dw'])
+      expect(links(restoreElement(back, 's'))).toEqual(['s', 'dw'])
+    })
   })
 
   it('restores an Opening only once its Wall is back', () => {

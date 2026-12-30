@@ -185,8 +185,8 @@ describe('a Rating saved before Utility Points had volts and amps', () => {
   it('does not keep an outlet detached when what it serves is restored', () => {
     const served = editPlan(checkProject(saved('20 amp')), 'existing', (p) => linkUtilityPoint(p, 'o1', 's1'))
     const gone = editPlan(served, 'proposed', (p) => setUtilityPoint(setUtilityPoint(deleteElement(p, 's1'), 'o1', { volts: 120 }), 'o1', { volts: undefined }))
-    expect(point(gone.proposedPlan!).servedId).toBeUndefined()
-    expect(point(restoreElement(gone, 's1').proposedPlan!)).toMatchObject({ servedId: 's1', amps: 20 })
+    expect(point(gone.proposedPlan!).servedIds).toBeUndefined()
+    expect(point(restoreElement(gone, 's1').proposedPlan!)).toMatchObject({ servedIds: ['s1'], amps: 20 })
     expect(point(restoreElement(gone, 's1').proposedPlan!).oldRating).toBeUndefined()
   })
 
@@ -218,5 +218,41 @@ describe('a Rating saved before Utility Points had volts and amps', () => {
     expect(affectedTasks(edited).size).toBe(1)
     const { oldRating: _, ...bare } = point(done.proposedPlan!)
     expect(affectedTasks({ ...done, proposedPlan: { ...done.proposedPlan!, utilityPoints: [bare] } }).size).toBe(0)
+  })
+})
+
+describe('a Utility Point saved when it could serve only one item', () => {
+  const { proposedPlan: _, ...rest } = doc
+  // An outlet as it was saved then, `y` along, serving the sink.
+  const outlet = (y: number) => ({ id: 'o1', kind: 'outlet', position: { x: 160, y }, height: 704, volts: 120, amps: 20, servedId: 's1' })
+  const plan = (y: number) => ({ ...doc.existingPlan, utilityPoints: [outlet(y)] })
+  const saved = (y: number, records: object = {}) => ({ ...rest, taskOverrides: {}, existingPlan: plan(0), proposedPlan: plan(y), ...records })
+
+  it('keeps its link on both plans, with no Change, and converts no further', () => {
+    const once = checkProject(saved(0))
+    for (const p of [once.existingPlan, once.proposedPlan!]) {
+      expect(p.utilityPoints[0].servedIds).toEqual(['s1'])
+      expect(p.utilityPoints[0]).not.toHaveProperty('servedId')
+    }
+    expect(changes(once)).toEqual([])
+    expect(checkProject(JSON.parse(JSON.stringify(once)))).toEqual(once)
+  })
+
+  it('leaves work done or ordered for its Change unflagged', () => {
+    const snapshot = JSON.stringify(['relocate', outlet(320)])
+    const id = 'relocate:o1'
+    const done = checkProject(saved(320, {
+      taskOverrides: { [`${id}/Electrician rough-in`]: { name: 'Electrician rough-in', trade: 'electrician', phase: 'rough-in', status: 'done', doneFor: snapshot } },
+      purchaseDetails: { [id]: { status: 'ordered', orderedFor: snapshot } },
+    }))
+    expect(changes(done).map((c) => c.id)).toEqual([id])
+    expect(affectedTasks(done).size).toBe(0)
+    expect(done.purchaseDetails![id].orderedFor).toBe(done.taskOverrides![`${id}/Electrician rough-in`]!.doneFor)
+    expect(affectedTasks(editPlan(done, 'proposed', (p) => moveElement(p, 'o1', { x: 160, y: 0 }))).size).toBe(1)
+  })
+
+  it('is refused if its list of links is damaged', () => {
+    const damaged = { ...doc, existingPlan: { ...doc.existingPlan, utilityPoints: [{ ...outlet(0), servedIds: 's1' }] } }
+    expect(() => checkProject(damaged)).toThrow('damaged')
   })
 })

@@ -154,7 +154,7 @@ describe('moving or resizing in the Existing Plan: untouched follows, edited sta
   it('a Utility Point whose Served Element is gone from the Proposed Plan is detached there', () => {
     const drain = editPlan(forked, 'existing', (d) => linkUtilityPoint(placeElement(d, 'u1', 'drain', { x: 60 * IN, y: 70 * IN }), 'u1', 's1'))
     const p = editPlan(drain, 'existing', (d) => deleteElement(d, 's1'))
-    expect(proposedPlan(p).utilityPoints[0].servedId).toBeUndefined()
+    expect(proposedPlan(p).utilityPoints[0].servedIds).toBeUndefined()
   })
 
   it('Spaces follow the same rule: a new one is added, an untouched one renamed, an edited one kept', () => {
@@ -393,9 +393,28 @@ describe('Utility Points following their Served Element', () => {
   })
 
   it('a Utility Point detached in the Proposed Plan stays where it is when the sink moves', () => {
-    const p = editPlan(editPlan(served, 'proposed', (d) => linkUtilityPoint(d, 'hot', undefined)), 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
+    const p = editPlan(editPlan(served, 'proposed', (d) => linkUtilityPoint(d, 'hot', 's1', false)), 'proposed', (d) => moveElement(d, 's1', { x: -48 * IN, y: 0 }))
     expect(changes(p).map((c) => c.id)).toEqual(['relocate:s1', 'relocate:drain', 'relocate:cold'])
     expect(proposedPlan(p).utilityPoints.find((u) => u.id === 'hot')).toMatchObject({ position: { x: 64 * IN, y: 70 * IN } })
+  })
+})
+
+describe('linking a Utility Point', () => {
+  const plan = (p: Plan) => placeElement(placeElement(p, 'f1', 'fridge', { x: 100 * IN, y: 60 * IN }), 'u1', 'water-supply', { x: 60 * IN, y: 70 * IN })
+  const doc = editPlan(editPlan(existing, 'existing', (p) => linkUtilityPoint(plan(p), 'u1', 's1')), 'proposed', (p) => moveElement(p, 'f1', { x: 12 * IN, y: 0 }))
+  const links = (d: ProjectDocument) => proposedPlan(d).utilityPoints[0].servedIds
+
+  it('to another item is never a Change', () => {
+    const p = editPlan(doc, 'proposed', (d) => linkUtilityPoint(d, 'u1', 'f1'))
+    expect(links(p)).toEqual(['s1', 'f1'])
+    expect(changes(p)).toEqual(changes(doc))
+  })
+
+  it('on the Existing Plan carries into the Proposed Plan where its links are untouched', () => {
+    const correct = (d: ProjectDocument) => editPlan(d, 'existing', (p) => linkUtilityPoint(p, 'u1', 'f1'))
+    expect(links(correct(doc))).toEqual(['s1', 'f1'])
+    expect(links(correct(editPlan(doc, 'proposed', (d) => linkUtilityPoint(d, 'u1', 's1', false))))).toBeUndefined()
+    expect(links(editPlan(correct(doc), 'existing', (p) => deleteElement(p, 's1')))).toEqual(['f1'])
   })
 })
 
@@ -410,7 +429,7 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
   it('the new one starts where the old one stood, and takes over its Utility Points', () => {
     const [f2] = proposedPlan(swapped).appliances
     expect(f2).toMatchObject({ id: 'f2', replaces: 'f1', position: fridge.existingPlan.appliances[0].position })
-    expect(proposedPlan(swapped).utilityPoints[0].servedId).toBe('f2')
+    expect(proposedPlan(swapped).utilityPoints[0].servedIds).toEqual(['f2'])
   })
 
   it('stands alone: moving or resizing the replacement is no Relocate or Modify', () => {
@@ -422,7 +441,7 @@ describe('Replace: a new Plan Element in place of an existing one', () => {
     const p = editPlan(swapped, 'existing', (d) => moveElement(d, 'f1', { x: -6 * IN, y: 0 }))
     const [f1, f2] = [p.existingPlan.appliances[0], proposedPlan(p).appliances[0]]
     expect(f2).toMatchObject({ id: 'f2', replaces: 'f1', position: f1.position })
-    expect(proposedPlan(p).utilityPoints[0]).toMatchObject({ position: p.existingPlan.utilityPoints[0].position, servedId: 'f2' })
+    expect(proposedPlan(p).utilityPoints[0]).toMatchObject({ position: p.existingPlan.utilityPoints[0].position, servedIds: ['f2'] })
     expect(changes(p).map((c) => c.id)).toEqual(['replace:f1'])
   })
 

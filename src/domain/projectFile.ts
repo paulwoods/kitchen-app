@@ -84,13 +84,18 @@ function withCircuit(u: UtilityPoint & { rating?: string }): UtilityPoint {
   return withOldRating({ ...rest, ...(volts && { volts }), ...(amps && { amps }) }, rating)
 }
 
+// A Utility Point saved when it could serve only one item, with that link as the first of its list.
+function withServedList({ servedId, ...u }: UtilityPoint & { servedId?: string }): UtilityPoint {
+  return servedId === undefined ? u : { ...u, servedIds: [servedId] }
+}
+
 // The same for what a molding or Utility Point was when it was ordered or its work done (see `changeSnapshots`), or it would look altered since.
 function convertedIn<R extends Record<string, object | null>>(records: R, field: 'doneFor' | 'orderedFor', existing: Cabinet[]): R {
   const convert = (snapshot: unknown) => {
     try {
       const [kind, e] = JSON.parse(snapshot as string)
       if (e?.kind && isMolding(e.kind)) return JSON.stringify([kind, withPath(e, existing)])
-      if (e?.kind in UTILITIES && 'rating' in e) return JSON.stringify([kind, { ...withCircuit(e), oldRating: undefined }])
+      if (e?.kind in UTILITIES) return JSON.stringify([kind, { ...withServedList(withCircuit(e)), oldRating: undefined }])
       return snapshot
     } catch {
       return snapshot // none, or not one this app recorded
@@ -106,14 +111,14 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
   return {
     ...plan,
     cabinets: plan.cabinets.map((c) => withPath(c, existing)),
-    utilityPoints: plan.utilityPoints.map(withCircuit),
+    utilityPoints: plan.utilityPoints.map((u) => withServedList(withCircuit(u))),
     walls: plan.walls.map((w) => ({ ...w, loadBearing: w.loadBearing ?? false })),
     openings: plan.openings.map((o) => (o.kind === 'door' ? { ...o, doorType: o.doorType ?? DOOR_DEFAULTS.doorType, hinge: o.hinge ?? DOOR_DEFAULTS.hinge, side: o.side ?? DOOR_DEFAULTS.side } : o)),
   }
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's, a Backsplash's, a Front's and a molding's path, which the drawing depends on); check deeper if damaged files ever get through.
+// door's, a Backsplash's, a Front's, a molding's path and a Utility Point's links, which the drawing depends on); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
@@ -134,7 +139,8 @@ const isBacksplash = (b: Json, walls: unknown) =>
   Array.isArray(walls) && walls.some((w) => w.id === b.wallId) && oneOf(1, -1)(b.side) && isSize(b.offset) && isSize(b.elevation) && isSize(b.width, 1) && isSize(b.height, 1) && optional(b.material, (m) => typeof m === 'string')
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet)) &&
-  optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls)))
+  optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls))) &&
+  optional(v.utilityPoints, (l) => (l as Json[]).every((u) => optional(u.servedIds, (ids) => Array.isArray(ids) && ids.every(isText))))
 // What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.
 const isTask = ([id, t]: [string, unknown]) =>
   !isObject(t) ||

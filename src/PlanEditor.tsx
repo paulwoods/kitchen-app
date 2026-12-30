@@ -266,9 +266,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const stackedHere = stackable ? stackedAt(plan, here(stackable)) : []
   const duplicable = box ?? opening ?? utilityPoint
   const served = servedElements(plan)
-  // Selecting a Served Element, or one of its Utility Points, shows the whole group: a dashed line to each point.
-  const focus = served.find((b) => b.id === (utilityPoint?.servedId ?? picked))
-  const linked = focus ? utilityPointsOf(plan, focus.id) : []
+  // Selecting a Served Element shows a dashed line to each of its Utility Points; selecting a Utility Point, one to each item it serves.
+  const linked = utilityPoint?.servedIds ? [utilityPoint] : picked ? utilityPointsOf(plan, picked) : []
+  const links = linked.flatMap((u) => served.filter((b) => u.servedIds!.includes(b.id) && (utilityPoint || b.id === picked)).map((b) => ({ u, b })))
   // Where an area's corner placed at `p` lands, `snapped` if on a cabinet's; one that closes a Countertop, on its first.
   const closes = (p: Point) => corners.length >= 3 && Math.hypot(p.x - corners[0].x, p.y - corners[0].y) <= CLOSE
   const landing = (p: Point): { point: Point; snapped?: boolean } => {
@@ -884,7 +884,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               </label>
             ))}
             {cabinet && textField('Notes', cabinet.notes ?? '', (t) => edit(setBoxNotes, box.id, t), { multiline: true })}
-            {box === focus && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
+            {!cabinet && <p>Utility Points: {linked.map((u) => UTILITIES[u.kind].label).join(', ') || 'none'}</p>}
             {elevationLinks}
           </>],
           ['Size and position', <>
@@ -903,25 +903,28 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }
     if (utilityPoint) {
       const { label } = UTILITIES[utilityPoint.kind]
+      const { servedIds = [] } = utilityPoint
+      const mover = servedIds.length > 1 && served.find((b) => b.id === servedIds[0])
       return {
         title: label,
         what: label,
         sections: [
           ['Details', <>
-            <label>
-              Serves
-              <select
-                value={utilityPoint.servedId ?? ''}
-                onChange={(e) => record(edit(linkUtilityPoint, utilityPoint.id, e.target.value || undefined))}
-              >
-                <option value="">Nothing (detached)</option>
-                {served.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {servedName(plan, b)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <fieldset className="serves">
+              <legend>Serves</legend>
+              {served.map((b) => (
+                <label key={b.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!utilityPoint.servedIds?.includes(b.id)}
+                    onChange={(e) => record(edit(linkUtilityPoint, utilityPoint.id, b.id, e.target.checked))}
+                  />
+                  {servedName(plan, b)}
+                </label>
+              ))}
+              {!served.length && <p>No Appliances or Fixtures on this plan</p>}
+              {mover && <p>Moves with {servedName(plan, mover)}</p>}
+            </fieldset>
             {UTILITIES[utilityPoint.kind].group === 'electrical' && <>
               {numberField('Volts', utilityPoint.volts, (volts) => edit(setUtilityPoint, utilityPoint.id, { volts }))}
               {numberField('Amps', utilityPoint.amps, (amps) => edit(setUtilityPoint, utilityPoint.id, { amps }))}
@@ -1071,10 +1074,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
             {molding && <SideNumbers points={moldingPoints(molding)} open={!molding.closed} lit={litSide?.id === molding.id ? litSide.side : null} upp={upp} />}
-            {focus &&
-              linked.map((u) => (
-                <line key={u.id} x1={focus.position.x} y1={focus.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-              ))}
+            {links.map(({ u, b }) => (
+              <line key={u.id + b.id} x1={b.position.x} y1={b.position.y} x2={u.position.x} y2={u.position.y} className="link" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            ))}
           </PlanContents>
           {mode === 'countertop' && outline.length >= 3 && <CountertopFill points={outline} />}
           {molding && mode === 'select' && moldingPoints(molding).map((p, i) => (
