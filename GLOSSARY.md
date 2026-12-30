@@ -266,6 +266,10 @@ _Avoid_: Version, diff
 A rough placeholder cost the Owner-Builder sets for a Change, or for a Selection that has a Purchase of its own, before any Quote or Purchase price exists. It is superseded once a real price arrives, an accepted Quote covers the Selection's Purchase, or the Change has a quantity cost, and counts again if that goes away.
 _Avoid_: Placeholder, guess
 
+**Not priced**:
+Said of a Change that no accepted Quote covers and that has no Purchase price, quantity cost or Allowance, so the Budget counts nothing for its work. A Permit fee alone doesn't price it. An Allowance of 0 does: it says the Change is free. A SKU is not priced when its Cabinet Line gives it no price.
+_Avoid_: Unpriced, missing cost, free
+
 **Unit Price**:
 What one square foot of a Countertop or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's and a Flooring's are separate even if their materials have the same name. An added or replaced Countertop's or Flooring's area times its Unit Price is its **quantity cost**: part of the Budget's expected cost until its Purchase has a price or an accepted Quote covers it, and never a price itself.
 _Avoid_: Rate, price list, square foot price
