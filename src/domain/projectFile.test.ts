@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addPermit, permitSuggestions } from './permits.ts'
 import { affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
-import { editPlan, createProject, drawSpace, drawWall, duplicateProject, moveElement, placeElement, renameProject, setCeilingHeight, setUtilityPoint, type Plan, type ProjectDocument } from './project.ts'
+import { editPlan, createProject, deleteElement, drawSpace, drawWall, duplicateProject, linkUtilityPoint, moveElement, placeElement, renameProject, restoreElement, setCeilingHeight, setUtilityPoint, type Plan, type ProjectDocument } from './project.ts'
 import { addPunchItem, addTask, editTask } from './tasks.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 
@@ -131,6 +131,10 @@ describe('a Rating saved before Utility Points had volts and amps', () => {
     ['120 V - 20 A GFCI', 120, 20],
     ['2-pole 240 V 30 A', 240, 30],
     ['120 V 12.5 A', 120, 12.5],
+    ['120V.20A', 120, 20],
+    ['120V/20A/60Hz', 120, 20],
+    ['120V/60Hz/20A', 120, 20],
+    ['240V/30A/2P', 240, 30],
   ])('"%s" is read in full, and its text dropped', (rating, volts, amps) => expect(read(rating)).toEqual([volts, amps, undefined]))
 
   it.each([
@@ -148,10 +152,16 @@ describe('a Rating saved before Utility Points had volts and amps', () => {
     ['120V/240V 30A', undefined, 30],
     ['120V or 240', undefined, undefined],
     ['1,200 V 20 A', undefined, 20],
+    ['110V-120 20A', undefined, 20],
+    ['120V & 240 20A', undefined, 20],
+    ['120V/240 for the range', undefined, undefined],
+    ['15A, 20', undefined, undefined],
     // Units ahead of their figures
     ['Volts: 120 Amps: 20', undefined, undefined],
     ['V 120 A 20', undefined, undefined],
     ['A: 20 V: 120', undefined, undefined],
+    ['#1 Volts: 120 Amps: 20', undefined, undefined],
+    ['Ckt 4 Volts 120 Amps 20', undefined, undefined],
   ])('what can\'t be read of "%s" is left blank, and its text kept', (rating, volts, amps) => expect(read(rating)).toEqual([volts, amps, rating]))
 
   it('is dropped once both volts and amps are filled in, and not before', () => {
@@ -170,6 +180,14 @@ describe('a Rating saved before Utility Points had volts and amps', () => {
     expect(point(correct(volts, { amps: 50 }).proposedPlan!)).toEqual({ ...point(both.existingPlan), oldRating: undefined, volts: 240, amps: 50 })
     const cleared = editPlan(checkProject(saved('20 amp', '20 amp')), 'proposed', (p) => setUtilityPoint(p, 'o1', { amps: undefined }))
     expect(point(correct(cleared, { volts: 120 }).proposedPlan!)).toMatchObject({ volts: 120, oldRating: '20 amp' })
+  })
+
+  it('does not keep an outlet detached when what it serves is restored', () => {
+    const served = editPlan(checkProject(saved('20 amp')), 'existing', (p) => linkUtilityPoint(p, 'o1', 's1'))
+    const gone = editPlan(served, 'proposed', (p) => setUtilityPoint(setUtilityPoint(deleteElement(p, 's1'), 'o1', { volts: 120 }), 'o1', { volts: undefined }))
+    expect(point(gone.proposedPlan!).servedId).toBeUndefined()
+    expect(point(restoreElement(gone, 's1').proposedPlan!)).toMatchObject({ servedId: 's1', amps: 20 })
+    expect(point(restoreElement(gone, 's1').proposedPlan!).oldRating).toBeUndefined()
   })
 
   it('makes no Change or Permit suggestion by being converted, or by its text going', () => {

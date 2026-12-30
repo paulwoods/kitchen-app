@@ -848,7 +848,8 @@ const withoutNotes = <E extends object>(e: E): E => {
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
-// always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
+// always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point whose Served Element is gone is detached. The
+// text of an old Rating isn't carried: it goes once its own Utility Point has both volts and amps.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
@@ -871,12 +872,15 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   ) as unknown as Plan
   const walls = new Set(merged.walls.map((w) => w.id))
   const served = new Set(servedElements(merged).map((b) => b.id))
+  const oldRatings = new Map(proposed.utilityPoints.map((u) => [u.id, u.oldRating]))
   const backsplashes = merged.backsplashes.filter((b) => walls.has(b.wallId))
   return refit({
     ...merged,
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
     backsplashes: keptApart({ ...merged, backsplashes }, proposed),
-    utilityPoints: merged.utilityPoints.map((u) => withOldRating(u.servedId && !served.has(u.servedId) ? detached(u) : u, (proposed.utilityPoints.find((p) => p.id === u.id) ?? u).oldRating)),
+    utilityPoints: merged.utilityPoints
+      .map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u))
+      .map((u) => withOldRating(u, oldRatings.has(u.id) ? oldRatings.get(u.id) : u.oldRating)),
   }, proposed)
 }
 
@@ -953,7 +957,7 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
       cabinets: back.cabinets.map(rehang(was.cabinets)),
       appliances: back.appliances.map(rehang(was.appliances)),
       utilityPoints: back.utilityPoints
-        .map((u) => reconnect(u, was.utilityPoints, (old) => old.servedId === id, detached))
+        .map((u) => withOldRating(reconnect(withOldRating(u), was.utilityPoints.map((old) => withOldRating(old)), (old) => old.servedId === id, detached), u.oldRating)) // the text of its old Rating is only a label
         .map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)), // a restored one whose Served Element is still removed
     })
   })
