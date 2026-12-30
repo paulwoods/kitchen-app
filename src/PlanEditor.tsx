@@ -723,12 +723,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         </>}
         {numberField('Volts', hookups.volts, (volts) => edit(setHookups, b.id, { ...hookups, volts }))}
         {numberField('Amps', hookups.amps, (amps) => edit(setHookups, b.id, { ...hookups, amps }))}
-        {SERVICES.map((s) => (
-          <label key={s} className="check">
-            <input type="checkbox" checked={!!hookups[s]} onChange={(e) => record(edit(setHookups, b.id, { ...hookups, [s]: e.target.checked || undefined }))} />
-            {UTILITIES[s].label}
-          </label>
-        ))}
+        <div className="hookups">
+          {SERVICES.map((s) => (
+            <label key={s} className="check">
+              <input type="checkbox" checked={!!hookups[s]} onChange={(e) => record(edit(setHookups, b.id, { ...hookups, [s]: e.target.checked || undefined }))} />
+              {UTILITIES[s].label}
+            </label>
+          ))}
+        </div>
       </>
     )
   }

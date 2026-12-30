@@ -137,11 +137,11 @@ const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as Box
 const isSize = (v: unknown, least = 0) => typeof v === 'number' && Number.isFinite(v) && v >= least
 const isBacksplash = (b: Json, walls: unknown) =>
   Array.isArray(walls) && walls.some((w) => w.id === b.wallId) && oneOf(1, -1)(b.side) && isSize(b.offset) && isSize(b.elevation) && isSize(b.width, 1) && isSize(b.height, 1) && optional(b.material, (m) => typeof m === 'string')
-const isServed = ({ hookups }: Json) =>
+const hasValidHookups = ({ hookups }: Json) =>
   optional(hookups, (h) => isObject(h) && [h.volts, h.amps].every((v) => optional(v, (n) => isSize(n) && n !== 0)) && SERVICES.every((s) => optional(h[s], (v) => v === true)))
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet)) &&
-  [v.appliances, v.fixtures].every((l) => optional(l, (l) => (l as Json[]).every(isServed))) &&
+  [v.appliances, v.fixtures].every((l) => optional(l, (l) => (l as Json[]).every(hasValidHookups))) &&
   optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls))) &&
   optional(v.utilityPoints, (l) => (l as Json[]).every((u) => optional(u.servedIds, (ids) => Array.isArray(ids) && ids.every(isText))))
 // What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.

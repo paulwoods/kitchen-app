@@ -131,13 +131,16 @@ describe('Hookups', () => {
     expect(duplicateElement(plan, 'item', 'copy').appliances[1]).toMatchObject({ id: 'copy', hookups: RANGE })
   })
 
-  it('carry from the Existing Plan into the Proposed Plan one by one, where it left them alone', () => {
-    let doc = editPlan(project('range', RANGE), 'proposed', (p) => setHookups(p, 'item', { ...RANGE, amps: 50 }))
-    doc = editPlan(doc, 'existing', (p) => setHookups(p, 'item', { volts: 230, amps: 30, gas: true }))
-    expect(proposedPlan(doc).appliances[0].hookups).toEqual({ volts: 230, amps: 50, gas: true })
-    expect(changes(doc)).toEqual([])
-    doc = editPlan(editPlan(project('range', RANGE), 'proposed', (p) => replaceElement(p, 'item', 'new')), 'existing', (p) => setHookups(p, 'item', {}))
-    expect(proposedPlan(doc).appliances[0].hookups).toBeUndefined()
+  it('carry from the Existing Plan into the Proposed Plan together, where it left them alone', () => {
+    const GAS = { volts: 120, amps: 15, gas: true } as const
+    const nowGas = (d: ProjectDocument) => proposedPlan(editPlan(d, 'existing', (p) => setHookups(p, 'item', GAS))).appliances[0].hookups
+    const moved = editPlan(project('range', {}), 'proposed', (p) => moveElement(p, 'item', { x: 160, y: 0 }))
+    const replaced = editPlan(project('range', {}), 'proposed', (p) => replaceElement(p, 'item', 'new'))
+    expect(nowGas(moved)).toEqual(GAS)
+    expect(nowGas(replaced)).toEqual(GAS)
+    // An electric one there stays electric.
+    expect(nowGas(editPlan(moved, 'proposed', (p) => setHookups(p, 'item', RANGE)))).toEqual(RANGE)
+    expect(nowGas(editPlan(replaced, 'proposed', (p) => setHookups(p, 'new', RANGE)))).toEqual(RANGE)
   })
 
   it("don't stop what is on a Wall from being put back on it, or two Walls from being joined", () => {

@@ -172,7 +172,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }
 .serves { margin: 0 0 12px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
-.serves label.check { margin: 0; min-height: 28px; }
+.hookups { margin-bottom: 12px; }
+:is(.serves, .hookups) label.check { margin: 0; min-height: 28px; }
 .serves p { margin: 4px 0; color: var(--ink-soft); }
 .front-rows { margin-bottom: 12px; }
 .front-rows select { width: 100%; }

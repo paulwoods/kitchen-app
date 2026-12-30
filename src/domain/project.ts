@@ -293,7 +293,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutLabels)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotesOrHookups)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -855,7 +855,7 @@ const withoutNotes = <E extends object>(e: E): E => {
   return rest as unknown as E
 }
 // The same less an Appliance's Hookups, which don't place it either.
-const withoutLabels = <E extends object>(e: E): E => {
+const withoutNotesOrHookups = <E extends object>(e: E): E => {
   const { hookups: _, ...rest } = withoutNotes(e) as E & { hookups?: Hookups }
   return rest as unknown as E
 }
@@ -904,10 +904,7 @@ function untouched(...entries: [before: Entry, proposed: Entry]) {
 
 function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
-  const merged = [...fields].map((f) => {
-    if (f === 'hookups') return [f, tidyHookups(mergeFields(...([before, after, proposed].map((e) => e[f] ?? {}) as [Entry, Entry, Entry])) as Hookups)] // each Hookup is a field
-    return [f, same(proposed[f], before[f]) ? after[f] : proposed[f]]
-  })
+  const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
@@ -964,8 +961,8 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes and Hookups it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(withoutLabels(b), withoutLabels(freeStanding(old)))) return b
-      return { ...withoutLabels(old), ...('notes' in b && { notes: b.notes }), ...('hookups' in b && { hookups: b.hookups }) }
+      if (old?.wall?.wallId !== id || !same(withoutNotesOrHookups(b), withoutNotesOrHookups(freeStanding(old)))) return b
+      return { ...withoutNotesOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('hookups' in b && { hookups: b.hookups }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
     const replacements = new Map([...originals].map(([now, original]) => [original, now]))
