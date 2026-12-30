@@ -180,7 +180,7 @@ The Tasks that start, the Purchases expected and the open Selections to decide b
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
-One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), the Hookups and cutouts of its Appliances and Fixtures, Cabinet Lines, Tasks, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
+One read-only document holding the whole Project: its three plans, the Elevations of its Proposed Plan that have something on them (for a side of an Island Group: a Front, an Appliance's front, a Utility Point of its own, or a Countertop reaching further past it than the Overhang), the Hookups and cutouts of its Appliances and Fixtures, Cabinet Lines, Tasks and their Timeline, Subcontractors, Selections with their options, Purchases, Permits and Budget, and a list of its Attachments, though not the files themselves. It is for the Owner-Builder's own use, so it is always complete, and it always shows the Project as it stands now.
 _Avoid_: Report, binder, export, summary
 
 **Task**:
@@ -190,6 +190,10 @@ _Avoid_: Job, step, to-do, work item
 **Punch Item**:
 A Task for a small fix still owed near the end of the Project, such as a door that rubs or a missing filler. The Owner-Builder adds it by hand, and it never comes from a Change. It is always in the finish Phase, is either open or done, and may have a date to fix it by. It may name the Plan Elements and Spaces of the Proposed Plan it is about. It is owed under work already agreed, so no Quote covers it. The **punch list** is all of them.
 _Avoid_: Snag, defect, touch-up, to-do
+
+**Timeline**:
+A drawing of the Project's Tasks by date: a bar for each Task from its planned start to its planned end, grouped by Phase, with today and the date each Purchase is expected marked. It is only to read, is worked out from the Tasks and Purchases, and is another way to see the Tasks screen. The Project Packet has one of every Task, once any has a date.
+_Avoid_: Gantt chart, schedule, calendar
 
 **Orphaned Task**:
 A Task whose Change no longer exists because the Owner-Builder edited the Proposed Plan. It is flagged for the Owner-Builder to keep or discard, never silently deleted.

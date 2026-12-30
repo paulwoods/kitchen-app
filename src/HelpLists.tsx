@@ -97,6 +97,23 @@ export const TasksHelp = () => (
       <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
     </ol>
 
+    <h3 id="timeline">See the Tasks on a Timeline</h3>
+    <p>
+      Press <b>Timeline</b> at the top of the page to see the same Tasks by date, and <b>Table</b> to go back. Each Task has a bar from its start to its end, under its Phase, with its status in words beside its name. A Task with only one date has a bar one day long.
+      Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.”
+    </p>
+    <ul>
+      <li>A bar's colour is the Task's status: grey for Not started, blue for In progress, red for Blocked and green for Done.</li>
+      <li>A striped bar is an Inspection of one of your <To screen="permits" />. Its result is beside its status, such as “Result: passed”.</li>
+      <li>Under <b>Purchases expected</b>, a diamond marks the day each of your <To screen="purchases" /> should arrive, if that is known.</li>
+      <li>There is a line at each Monday, and a red one marked <b>Today</b> if today is among the dates shown.</li>
+      <li>Point at a bar or a diamond to read its dates. On a phone, or if the work takes many months, scroll the chart sideways.</li>
+    </ul>
+    <p>
+      The Timeline is only to look at. To change a Task, click its bar, or move to it with Tab and press Enter: the table opens at that Task. <a href="#filters">Search and filters</a> choose the Tasks on it as they do in the table, but the Purchases always show.
+    </p>
+    <p><b>Print</b> prints the one you are looking at. The Timeline takes one page on its side, however many Tasks there are. The <To screen="packet" /> has a Timeline of every Task.</p>
+
     <h3>Assign a Subcontractor</h3>
     <p>
       Choose who does the Task under <b>Subcontractor</b>, where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.

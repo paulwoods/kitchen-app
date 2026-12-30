@@ -1,15 +1,17 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { allElevations, belongsInPacket, type AnyElevation } from './domain/islandElevations.ts'
 import { printLayout } from './domain/print.ts'
 import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
+import { timeline } from './domain/timeline.ts'
 import { ElevationSheet } from './ElevationDrawing.tsx'
 import { AttachmentList, BudgetList, CabinetList, PermitList, PurchaseList, SelectionList, SubcontractorList, TaskList } from './PacketLists.tsx'
 import { ChangeList, Legend, PlanDrawing, ScaleLine } from './PlanDrawing.tsx'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { dollars, ScreenHeader, useToday } from './useScreen.tsx'
+import { TimelineDrawing } from './TimelineDrawing.tsx'
+import { dollars, localDay, ScreenHeader, useToday } from './useScreen.tsx'
 
 const PLANS: PlanScreen[] = ['existing', 'proposed', 'change-plan']
 const LISTS = [
@@ -26,12 +28,14 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
   }, [])
   const today = useToday()
   const all = tasks(project)
+  const schedule = timeline(project, localDay(today))
+  const scheduled = schedule.phases.length > 0
   const { total } = budget(project)
   const plan = proposedPlan(project)
   const drawn = allElevations(plan)
   const belongs = (e: AnyElevation) => belongsInPacket(plan, e, projectOverhang(project))
   const [shown, bare] = [drawn.filter(belongs), drawn.filter((e) => !belongs(e))]
-  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...titles(LISTS.map(({ id }) => id))]
+  const contents = [...titles(PLANS), ...shown.map((e) => ({ id: `elevation-${e.id}`, title: e.name })), { id: 'changes', title: 'Changes' }, ...LISTS.flatMap(({ id }) => [...titles([id]), ...(id === 'tasks' && scheduled ? [{ id: 'timeline', title: 'Timeline' }] : [])])]
   const figures = [
     ['Changes', changes(project).length],
     ['Tasks done', `${all.filter((t) => t.status === 'done').length} of ${all.length}`],
@@ -63,7 +67,17 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
         {PLANS.map((screen) => <PlanSection key={screen} project={project} screen={screen} />)}
         {shown.map((e) => <ElevationSheet key={e.id} project={project} which="proposed" elevation={e} all={drawn} today={today} />)}
         <div id="changes"><ChangeList project={project} /></div>
-        {LISTS.map(({ id, List }) => <List key={id} project={project} />)}
+        {LISTS.map(({ id, List }) => (
+          <Fragment key={id}>
+            <List project={project} />
+            {id === 'tasks' && scheduled && (
+              <section id="timeline" className="list-page landscape">
+                <h2>Timeline</h2>
+                <TimelineDrawing timeline={schedule} />
+              </section>
+            )}
+          </Fragment>
+        ))}
       </main>
     </div>
   )

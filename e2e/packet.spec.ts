@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { editProject, LANDSCAPE, LONG_ITEM, openScreen, pdfPages, PORTRAIT, projectPath, saveBusyProject, saveProjectWithEveryColour, test } from './fixtures'
 
 const SCREENS = ['overview', 'existing', 'proposed', 'change-plan', 'elevations', '3d-model', 'cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'attachments', 'budget', 'packet']
-const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Kitchen Island 1 D', 'Kitchen Island 2 A', 'Changes', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Attachments']
+const SECTIONS = ['Existing Plan', 'Proposed Plan', 'Change Plan', 'Kitchen A', 'Kitchen D', 'Kitchen F', 'Kitchen Island 1 D', 'Kitchen Island 2 A', 'Changes', 'Cabinets', 'Tasks', 'Timeline', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Attachments']
 const LISTS = ['cabinets', 'tasks', 'subcontractors', 'selections', 'purchases', 'permits', 'budget', 'attachments']
 const REMINDER = 'Only a guide: your building authority decides what needs a Permit.'
 const figure = (page: Page, name: string) => page.locator('.packet dt', { hasText: name }).locator('+ dd')
@@ -113,7 +113,7 @@ test('a Project with nothing in it still gives a packet', async ({ page, project
   await expect(page.locator('.packet .plan-drawing')).toHaveCount(3)
   await expect(page.locator('.packet .elevation')).toHaveCount(0) // with no Walls
   await expect(page.locator('.packet nav')).not.toContainText('Nothing on')
-  await expect(page.getByRole('navigation', { name: 'Contents' }).getByRole('link')).toHaveText(SECTIONS.filter((s) => !s.startsWith('Kitchen')))
+  await expect(page.getByRole('navigation', { name: 'Contents' }).getByRole('link')).toHaveText(SECTIONS.filter((s) => !s.startsWith('Kitchen') && s !== 'Timeline'))
 })
 
 test('the packet has each Proposed Elevation with something on it, a page each after the plans, and names the others', async ({ page, projectId, request }) => {
@@ -170,11 +170,11 @@ test('in print the cover and each plan take a page, turned and scaled as the pla
   expect(packet).toEqual(alone)
   await expect(page.locator('header')).toBeHidden()
   await expect(page.locator('.packet .cover h2')).toBeVisible()
-  // The cover, the plans and the Elevations, then the Changes and the lists, all portrait but the five Elevations and the Purchases.
+  // The cover, the plans and the Elevations, then the Changes and the lists, all portrait but the five Elevations, the Timeline and the Purchases.
   const pages = await pdfPages(page)
   expect(pages.slice(0, 4)).toEqual([PORTRAIT, LANDSCAPE, PORTRAIT, PORTRAIT])
   expect(pages.length).toBeGreaterThanOrEqual(4 + 5 + 1 + LISTS.length)
-  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual(Array(6).fill(LANDSCAPE))
+  expect(pages.slice(4).filter(([width]) => width !== PORTRAIT[0])).toEqual(Array(7).fill(LANDSCAPE))
   await expect(page).toHaveScreenshot()
 })
 
@@ -352,8 +352,8 @@ test("on screen, a table too wide for the page scrolls within itself", async ({ 
   const table = await page.locator('#tasks .table-scroll').evaluate((e) => e.scrollWidth > e.clientWidth)
   expect(table).toBe(page.viewportSize()!.width < 700)
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 6000 }) // so no list runs off the end of the page
-  // Without the Elevations before them, or the Contents' line for the Attachments: a part of a pixel down the page, a list's picture can be a pixel higher.
-  await page.addStyleTag({ content: '.elevation-page, .packet nav :is(li:has([href^="#elevation-"], [href="#attachments"]), p) { display: none }' })
+  // Without the Elevations and Timeline before them, or the Contents' lines for the Timeline and Attachments: a part of a pixel down the page, a list's picture can be a pixel higher.
+  await page.addStyleTag({ content: '.elevation-page, #timeline, .packet nav :is(li:has([href^="#elevation-"], [href="#timeline"], [href="#attachments"]), p) { display: none }' })
   await expect(page.locator('#attachments')).toContainText('None yet.')
   for (const id of LISTS) await expect(page.locator(`#${id}`)).toHaveScreenshot()
 })

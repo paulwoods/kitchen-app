@@ -245,7 +245,7 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, with a <a href="#timeline">Timeline</a> after the Tasks if any has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <h3 id="packet-elevations">Which Elevations it has</h3>

@@ -41,6 +41,11 @@ it('explains the Comparison of two Projects', () => {
   for (const words of ['Compare', 'exactly two are ticked', 'Expected', 'Contingency', 'Paid', 'Difference', 'None', 'Not tied to a Change', 'is two rows', 'These Projects share no Changes.']) expect(text('projects')).toContain(words)
 })
 
+it('explains the Timeline, on the Tasks screen and in the packet', () => {
+  for (const words of ['Press Timeline', 'and Table to go back', 'one day long', 'No dates', 'None of these Tasks has a date yet.', 'striped bar is an Inspection', 'Result: passed', 'Purchases expected', 'marked Today', 'press Enter', 'one page on its side']) expect(text('tasks').replace(/\s+/g, ' ')).toContain(words)
+  expect(text('packet')).toContain('Timeline after the Tasks')
+})
+
 it('explains the message about a value that could not be saved', () => {
   expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
 })
