@@ -52,7 +52,7 @@ function dishwasherWarnings(doc: ProjectDocument): ClearanceWarning[] {
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1)
 
-// What has a work aisle in front of it: what stands on the floor.
+// What has a work aisle in front of it, or takes the room to stand beside a dishwasher: what stands on the floor.
 const AT_AISLE: BoxKind[] = ['base-cabinet', 'tall-cabinet', 'island', 'range', 'fridge', 'dishwasher']
 const atAisle = (b: Box) => AT_AISLE.includes(b.kind) || (b.kind === 'wall-oven' && b.elevation === 0)
 
@@ -86,10 +86,20 @@ function counterEdge(o: Box, tops: Point[][], overhang: number, x: number, middl
   return !tops.length && UNDER_COUNTER.includes(o.kind) ? { y: front + way * overhang, counter: 1 } : { y: front, counter: 0 }
 }
 
-// The front of `b`, which faces `a`, as `a` has it: from where to where along it, and how far out it is at x.
+// The front of `b`, which faces `a`, as `a` has it: from where to where their widths overlap, and how far out it is at x.
 function frontSeen(a: Box, b: Box) {
   const [p, q] = seenFrom(a, [boxCorner(b, [1, 1]), boxCorner(b, [-1, 1])])
   return { from: Math.max(-a.width / 2, p.x), to: Math.min(a.width / 2, q.x), far: (x: number) => p.y + ((x - p.x) * (q.y - p.y)) / (q.x - p.x) }
+}
+
+// The strips from one x to another in which every edge of these Countertops runs straight, less those with something between `near` and `far`.
+function clearStrips(from: number, to: number, near: number, far: (x: number) => number, inTheWay: Point[][], tops: Point[][]): Pair[] {
+  const bends = [from, to, ...[...inTheWay, ...tops].flat().map((s) => s.x).filter((x) => x > from && x < to)].sort((x, y) => x - y)
+  return bends.slice(1).flatMap((x1, i): Pair[] => {
+    const x0 = bends[i]
+    const blocked = () => inTheWay.some((pts) => clip(pts, [x0 + EPS / 2, x1 - EPS / 2], [near + EPS, far((x0 + x1) / 2) - EPS]).length)
+    return x1 - x0 <= EPS || blocked() ? [] : [[x0, x1]]
+  })
 }
 
 // The aisle between two fronts: where it is as `a` has it, `along` its width and `across` from one front to the other, and what to warn of.
@@ -117,10 +127,7 @@ function narrowAisle(doc: ProjectDocument, a: Box, b: Box, standing: Box[]): Ais
     return { x, gap: Math.max(0, eb.y - ea.y), y: (ea.y + eb.y) / 2, counters: ea.counter + eb.counter, joined: ea.y >= far(x) - EPS || eb.y <= near + EPS }
   }
 
-  const bends = [from, to, ...[...inTheWay, ...topsA, ...topsB].flat().map((s) => s.x).filter((x) => x > from && x < to)].sort((x, y) => x - y)
-  const strips = bends.slice(1).flatMap((x1, i) => {
-    const x0 = bends[i]
-    if (x1 - x0 <= EPS || inTheWay.some((pts) => clip(pts, [x0 + EPS / 2, x1 - EPS / 2], [near + EPS, far((x0 + x1) / 2) - EPS]).length)) return []
+  const strips = clearStrips(from, to, near, far, inTheWay, [...topsA, ...topsB]).flatMap(([x0, x1]) => {
     const ends = [measured(x0 + 0.01), measured(x1 - 0.01)]
     return ends.some((e) => e.joined) ? [] : [ends]
   })
@@ -180,49 +187,45 @@ function aisleWarnings(doc: ProjectDocument): ClearanceWarning[] {
   return warnings
 }
 
-// How near `o` comes to one side of a dishwasher's open door, given as a box whose front is that side, if it is at a right angle to the
-// dishwasher, wholly to that side and not behind a Wall; and the middle of where it is nearest.
-function besideDoor(doc: ProjectDocument, door: Box, o: Box): { measurement: number; at: Point } | undefined {
-  const front = fronts(o).find((f) => turnedBy(door, f, 180))
-  if (!front && !turnedBy(door, o, 0)) return undefined
-  const plan = proposedPlan(doc)
-  const facing = front ?? { ...o, angle: o.angle + 180 } // its back, which has no Overhang
-  const near = door.depth / 2
-  const { from, to, far } = frontSeen(door, facing)
+// How near `o` comes to `side`, the space a dishwasher's open door takes as a box whose front is the side to stand at, if it is at a right
+// angle to the dishwasher, wholly to that side and not behind a Wall; and the middle of where it is nearest. `tops` are the Countertops over it.
+function besideDoor(doc: ProjectDocument, side: Box, o: Box, tops: Point[][]): { measurement: number; at: Point } | undefined {
+  const front = fronts(o).find((f) => turnedBy(side, f, 180))
+  if (!front && !turnedBy(side, o, 0)) return undefined
+  const overhang = front ? projectOverhang(doc) : 0 // none at its back
+  const near = side.depth / 2
+  const { from, to, far } = frontSeen(side, front ?? { ...o, angle: o.angle + 180 })
   if (to - from <= EPS || Math.min(far(from), far(to)) < near - EPS) return undefined
 
-  const [middle] = seenFrom(door, [o.position])
-  const walls = plan.walls.map((w) => seenFrom(door, wallCorners(w)))
-  const tops = topsOver(plan, door, o)
-  const bends = [from, to, ...[...walls, ...tops].flat().map((s) => s.x).filter((x) => x > from && x < to)].sort((x, y) => x - y)
-  const xs = bends.slice(1).flatMap((x1, i) => {
-    const x0 = bends[i]
-    const walled = walls.some((pts) => clip(pts, [x0 + EPS / 2, x1 - EPS / 2], [near + EPS, far((x0 + x1) / 2) - EPS]).length)
-    return x1 - x0 <= EPS || walled ? [] : [x0 + 0.01, x1 - 0.01]
-  })
-  if (!xs.length) return undefined
-  const measured = (over: Point[][]) => xs.map((x) => ({ x, gap: counterEdge(o, over, front ? projectOverhang(doc) : 0, x, middle.y, far(x), -1).y - near }))
-  // Where a Countertop runs on over the dishwasher, that is its own front edge; if it does all along, the item is measured as if it had none.
-  const apart = measured(tops).filter((e) => e.gap > EPS)
-  const ends = apart.length ? apart : measured([])
-  const least = Math.max(0, Math.min(...ends.map((e) => e.gap)))
+  const [middle] = seenFrom(side, [o.position])
+  const walls = proposedPlan(doc).walls.map((w) => seenFrom(side, wallCorners(w)))
+  const ends = clearStrips(from, to, near, far, walls, tops).flatMap(([x0, x1]) => [x0 + 0.01, x1 - 0.01])
+    .map((x) => ({ x, gap: Math.max(0, counterEdge(o, tops, overhang, x, middle.y, far(x), -1).y - near) }))
+  if (!ends.length) return undefined
+  const least = Math.min(...ends.map((e) => e.gap))
   const nearest = ends.filter((e) => e.gap <= least + 0.5).map((e) => e.x)
-  return { measurement: Math.round(least), at: wholePoint(unframe(door.position, door.angle, (Math.min(...nearest) + Math.max(...nearest)) / 2, near + least / 2)) }
+  return { measurement: Math.round(least), at: wholePoint(unframe(side.position, side.angle, (Math.min(...nearest) + Math.max(...nearest)) / 2, near + least / 2)) }
 }
 
 // The nearest item too close to each side of a dishwasher to stand there with its door open; of those equally near, the first by id.
 function besideWarnings(doc: ProjectDocument): ClearanceWarning[] {
   const plan = proposedPlan(doc)
   const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle).sort(byId)
-  return plan.appliances.filter((a) => a.kind === 'dishwasher').flatMap((dishwasher) => [-90, 90].flatMap((turn): ClearanceWarning[] => {
-    const position = unframe(dishwasher.position, dishwasher.angle, 0, (dishwasher.depth + DISHWASHER_REACH) / 2)
-    const door: Box = { ...dishwasher, position, angle: dishwasher.angle + turn, width: DISHWASHER_REACH, depth: dishwasher.width }
-    const [nearest] = standing.filter((o) => o.id !== dishwasher.id).flatMap((o): ClearanceWarning[] => {
-      const found = besideDoor(doc, door, o)
-      return found ? [{ id: `dishwasher-side:${dishwasher.id},${o.id}`, rule: 'dishwasher-side', ids: [dishwasher.id, o.id], ...found }] : []
-    }).sort((p, q) => p.measurement - q.measurement)
-    return nearest && nearest.measurement < GUIDELINES['dishwasher-side'] ? [nearest] : []
-  }))
+  return plan.appliances.filter((a) => a.kind === 'dishwasher').flatMap((dishwasher) => {
+    const front = dishwasher.depth / 2
+    // The counter along the dishwasher's own run reaches this far out over the space, and is not what stands beside it.
+    const own = clamp(counterEdge(dishwasher, topsOver(plan, dishwasher, dishwasher), projectOverhang(doc), 0, 0, front, 1).y - front, 0, DISHWASHER_REACH)
+    return [-90, 90].flatMap((turn): ClearanceWarning[] => {
+      const sideFrom = (out: number): Box => ({ ...dishwasher, position: unframe(dishwasher.position, dishwasher.angle, 0, front + (out + DISHWASHER_REACH) / 2), angle: dishwasher.angle + turn, width: DISHWASHER_REACH - out, depth: dishwasher.width })
+      const side = sideFrom(own)
+      const [nearest] = standing.filter((o) => o.id !== dishwasher.id).flatMap((o): ClearanceWarning[] => {
+        // One that stands no further out than that counter is measured as if no Countertop were drawn.
+        const found = besideDoor(doc, side, o, topsOver(plan, side, o)) ?? besideDoor(doc, sideFrom(0), o, [])
+        return found ? [{ id: `dishwasher-side:${dishwasher.id},${o.id}`, rule: 'dishwasher-side', ids: [dishwasher.id, o.id], ...found }] : []
+      }).sort((p, q) => p.measurement - q.measurement)
+      return nearest && nearest.measurement < GUIDELINES['dishwasher-side'] ? [nearest] : []
+    })
+  })
 }
 
 // How far one convex outline reaches into another, the least either would have to move for the two only to touch, and the middle of

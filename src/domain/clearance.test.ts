@@ -215,12 +215,12 @@ describe('too little room to stand beside an open dishwasher', () => {
     return { ...p, cabinets: there(p.cabinets), appliances: there(p.appliances) }
   }
   const set = (id: string, kind: BoxKind, x: number, y: number, angle: number, size: BoxSize = {}) => (p: Plan) => exactly(id, { x: x * IN, y: y * IN })(put(id, kind, x, y, angle, size)(p))
-  const right = (gap: number, id = 'r', kind: BoxKind = 'base-cabinet', lip = 1.5) => set(id, kind, 12 + gap + lip + 12, 25.5, 90, { width: 27 * IN, depth: 24 * IN, elevation: 0 })
+  const right = (gap: number, id = 'r', kind: BoxKind = 'base-cabinet', overhang = 1.5) => set(id, kind, 12 + gap + overhang + 12, 25.5, 90, { width: 27 * IN, depth: 24 * IN, elevation: 0 })
   const left = (gap: number, id = 'l') => set(id, 'base-cabinet', -(12 + gap + 1.5 + 12), 25.5, 270, { width: 27 * IN, depth: 24 * IN })
   const said = (...edits: ((p: Plan) => Plan)[]) => beside(dw, ...edits).map((w) => [w.ids[1], w.measurement / IN])
 
   it('is under 21" to a counter edge around an inside corner, with a marker between the two', () => {
-    expect(beside(dw, right(6))).toEqual([{ id: 'dishwasher-side:dw,r', rule: 'dishwasher-side', ids: ['dw', 'r'], measurement: 6 * IN, at: { x: 15 * IN, y: 25.5 * IN } }])
+    expect(beside(dw, right(6))).toEqual([{ id: 'dishwasher-side:dw,r', rule: 'dishwasher-side', ids: ['dw', 'r'], measurement: 6 * IN, at: { x: 15 * IN, y: 26.25 * IN } }])
     expect(said(right(21))).toEqual([])
     expect(said(right(21 - 1 / 16))).toEqual([['r', 21 - 1 / 16]])
   })
@@ -252,7 +252,20 @@ describe('too little room to stand beside an open dishwasher', () => {
     expect(said(right(6), top(18))).toEqual([['r', 6]])
     expect(said(right(6), top(16))).toEqual([['r', 4]])
     expect(said(right(21), top(34.5))).toEqual([]) // no Overhang there: 22 1/2" away
-    expect(said(right(-1), top(12))).toEqual([['r', 0]]) // right up to the dishwasher
+    for (const gap of [-1, 6]) expect(said(right(gap), top(12))).toEqual([['r', 0]]) // right up to the dishwasher
+    expect(said(right(6), top(11))).toEqual([['r', 0]])
+  })
+
+  it('takes no account of where two Countertops meet along the run the dishwasher is in', () => {
+    const tops = (seam: number, edge: number) => [counter('t', -48, -12, seam, 13.5), (p: Plan) => drawCountertop(p, 'u', [[seam, -12], [70, -12], [70, 39], [edge, 39], [edge, 13.5], [seam, 13.5]].map(([x, y]) => ({ x: x * IN, y: y * IN })))]
+    expect(said(right(30), ...tops(22, 42))).toEqual([])
+    expect(said(right(6), ...tops(13, 18))).toEqual([['r', 6]])
+    expect(said(right(6), tops(12, 18)[1])).toEqual([['r', 6]]) // none drawn over the dishwasher yet
+  })
+
+  it('counts what stands out no further than the counter over the dishwasher', () => {
+    const top = counter('t', -48, -12, 60, 13.5)
+    expect(said(set('r', 'base-cabinet', 32, 1, 90), top)).toEqual([['r', 6.5]])
   })
 
   it('is measured to the back of an item turned away, which has no Overhang', () => {
