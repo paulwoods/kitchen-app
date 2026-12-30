@@ -7,12 +7,12 @@ export const SCREEN_GROUPS = [
   { title: 'Overview', screens: ['overview'] },
   { title: 'Plans', screens: ['existing', 'proposed', 'change-plan', 'elevations', '3d-model'] },
   { title: 'Work', screens: ['tasks', 'subcontractors', 'permits', 'attachments'] },
-  { title: 'Money', screens: ['cabinets', 'selections', 'purchases', 'budget'] },
+  { title: 'Money', screens: ['cabinets', 'selections', 'purchases', 'warranties', 'budget'] },
   { title: 'Project Packet', screens: ['packet'] },
 ] as const
 export type Screen = (typeof SCREEN_GROUPS)[number]['screens'][number]
 export const SCREENS = SCREEN_GROUPS.flatMap<Screen>((g) => g.screens)
-export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', elevations: 'Elevations', '3d-model': '3D Model', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', selections: 'Selections', purchases: 'Purchases', permits: 'Permits', attachments: 'Attachments', budget: 'Budget', packet: 'Project Packet' }
+export const SCREEN_TITLES: Record<Screen, string> = { overview: 'Overview', existing: 'Existing Plan', proposed: 'Proposed Plan', 'change-plan': 'Change Plan', elevations: 'Elevations', '3d-model': '3D Model', cabinets: 'Cabinets', tasks: 'Tasks', subcontractors: 'Subcontractors', selections: 'Selections', purchases: 'Purchases', warranties: 'Warranties', permits: 'Permits', attachments: 'Attachments', budget: 'Budget', packet: 'Project Packet' }
 
 export type Route =
   | { name: 'list' }

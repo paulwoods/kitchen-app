@@ -18,7 +18,7 @@ export function AttachmentScreen({ project }: { project: ProjectDocument }) {
       <main className="tasks">
         {trouble ? <LoadTrouble projectId={project.id} trouble={trouble} /> : !list && <p>Loading…</p>}
         {bar}
-        {list && !list.length && <p className="hint">No Attachments yet: press the paperclip on a Task, Permit, Inspection, Quote, Purchase or Payment to add a photo or PDF to it.</p>}
+        {list && !list.length && <p className="hint">No Attachments yet: press the paperclip on a Task, Permit, Inspection, Quote, Purchase, Payment or Warranty to add a photo or PDF to it.</p>}
         {listed.length > 0 && (
           <section className="few-columns">
             <table className="purchases quiet attachment-table" aria-label="Attachments">

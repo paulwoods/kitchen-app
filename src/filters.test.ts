@@ -6,6 +6,7 @@ import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxF
 import { editPurchase } from './domain/purchases.ts'
 import { addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { addTask, editTask } from './domain/tasks.ts'
+import { addWarranty } from './domain/warranties.ts'
 import { LISTS, matches, readFilters, writeFilters, type FilteredScreen } from './filters.ts'
 
 const IN = 16
@@ -51,6 +52,14 @@ describe('matching', () => {
     expect(found('purchases', '?attention=yes', gone)).toEqual(['add:f1'])
     const quoted = editPurchase(addQuote(doc, { id: 'q', subcontractorId: 'ann', price: 100, taskIds: ['manual:bin'] }), 'add:c1', { quoteId: 'q' })
     expect(found('purchases', '?q=ann', quoted)).toEqual(['add:c1'])
+  })
+
+  it('finds a Warranty by what it is for, who gives it, its terms and its marks', () => {
+    const w = { id: 'w', for: { purchaseId: 'add:f1' }, name: 'Fridge', length: { unit: 'years' as const, count: 1 }, start: '2020-01-01', terms: 'Parts only' }
+    const covered = addWarranty(addWarranty(doc, w), { ...w, id: 'c', for: { purchaseId: 'add:c1' }, name: 'Base', start: undefined, givenBy: 'Kraft', terms: undefined })
+    for (const q of ['fridge', 'rf28', 'barn', 'parts', 'ended']) expect(found('warranties', `?q=${q}`, covered), q).toEqual(['w'])
+    expect(found('warranties', '?q=kraft', covered)).toEqual(['c'])
+    expect(found('warranties', '?q=returned', editPurchase(covered, 'add:f1', { status: 'returned' }))).toEqual(['w'])
   })
 
   it('finds a Subcontractor by contact, and by any of their Trades', () => {

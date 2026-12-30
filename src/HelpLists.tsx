@@ -392,6 +392,46 @@ export const PurchasesHelp = () => (
   </>
 )
 
+export const WarrantiesHelp = () => (
+  <>
+    <p>
+      Warranties keeps the promises that came with what you bought and with your Subcontractors' work: who gave each one, what it covers and when it ends. One that is about to end shows on the <To screen="overview" />, so that you can claim in time. <a href="#filters">Search</a> finds
+      one by what it is for, who gave it, its terms, or a mark such as “Returned”.
+    </p>
+    <h3>Add a Warranty</h3>
+    <ol>
+      <li>At the foot of the page, choose what it is for under <b>For…</b>: any of your <To screen="purchases" /> that isn't returned, delivered or not, or a Quote you have accepted on <To screen="subcontractors" />, for the work.</li>
+      <li>Set how long it lasts: a whole number of <b>Months</b> or <b>Years</b>, or <b>Lifetime</b>, which has no number.</li>
+      <li>If you like, set its <b>Start</b> and type who it is <b>Given by</b> and its <b>Terms</b>, such as “parts only”. You can also fill these in later.</li>
+      <li>Press <b>Add Warranty</b>.</li>
+    </ol>
+    <p>
+      One item can have several, such as one year for parts and ten for the compressor: add each by itself. To correct one, type over it in its row. Only what it is for can't be changed: press <b>Delete</b> and add it again. You aren't asked to confirm, but you can press <b>Undo</b>.
+    </p>
+    <h3>When it starts and ends</h3>
+    <ul>
+      <li>With no Start, the Warranty on a Purchase starts on its <b>Delivered</b> date, which shows under the empty field as “from” and the day, and follows it if you change it. Set a Start to use your own date instead; clear it to go back.</li>
+      <li>One on a Quote has no start until you set one, such as the day the work was finished.</li>
+      <li><b>Ends</b> is the last day it covers: the same day of the month, that many months or years later. If that month is too short, it is the month's last day, so one month from January 31 ends on February 28, or 29 in a leap year.</li>
+      <li>Under Ends, <b>Not started</b> means it has no start date yet, and <b>Lifetime</b> means it never ends. <b>Ended</b> below the date means its last day has passed.</li>
+    </ul>
+    <p>
+      The soonest to end is first, then those for a lifetime, those not started, and last those that have ended or have a mark. From 30 days before its last day a Warranty is under <b>Coming up</b> on the <To screen="overview" />.
+    </p>
+    <h3>What is in grey, and the marks</h3>
+    <p>Under <b>Given by</b>, the Purchase's Supplier or the Quote's Subcontractor shows in grey until you type someone else, such as the maker.</p>
+    <p>A Warranty stays until you delete it, even if what it is for doesn't. Under its name it can then say:</p>
+    <ul>
+      <li><b>“Returned”</b>: its Purchase is set to Returned.</li>
+      <li><b>“Quote not accepted”</b>: you withdrew the Quote.</li>
+      <li><b>“No longer in the Project”</b>: its Purchase or Quote is gone, perhaps because you edited the plans.</li>
+    </ul>
+    <p>While it has one of these, it isn't under Coming up. The mark goes when the Purchase or Quote is back as it was.</p>
+    <Note>This is only a record. What a Warranty costs, such as a service plan you bought, doesn't go into the <To screen="budget" />.</Note>
+    <p>To keep the warranty card or a receipt with it, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
+  </>
+)
+
 export const PermitsHelp = () => (
   <>
     <p>
@@ -436,13 +476,13 @@ export const PermitsHelp = () => (
 export const AttachmentsHelp = () => (
   <>
     <p>
-      An Attachment is a photo or PDF you keep with a Task, Permit, Inspection, Quote, Purchase or Payment, such as a receipt, a signed Permit or a photo of the pipes before the Walls are closed. This screen lists every one in the Project, with a
+      An Attachment is a photo or PDF you keep with a Task, Permit, Inspection, Quote, Purchase, Payment or Warranty, such as a receipt, a signed Permit or a photo of the pipes before the Walls are closed. This screen lists every one in the Project, with a
       small picture of each photo, the date you added it and what it is attached to. To find one, <a href="#filters">search</a> for its name or what it is attached to.
     </p>
     <h3 id="attach">Attach a photo or PDF</h3>
     <ol>
       <li>
-        Go to the screen of what it belongs to: <To screen="tasks" />, <To screen="permits" /> (for a Permit or an Inspection), <To screen="subcontractors" /> (for a Quote), <To screen="purchases" /> or <To screen="budget" /> (for a Payment).
+        Go to the screen of what it belongs to: <To screen="tasks" />, <To screen="permits" /> (for a Permit or an Inspection), <To screen="subcontractors" /> (for a Quote), <To screen="purchases" />, <To screen="warranties" /> or <To screen="budget" /> (for a Payment).
       </li>
       <li>Press the paperclip beside its name. A number on the paperclip is how many Attachments it already has.</li>
       <li>Press <b>Add photos or PDFs…</b> and choose one file or several. On a phone or tablet you can press <b>Take a photo…</b> instead, to use the camera.</li>
@@ -463,7 +503,7 @@ export const AttachmentsHelp = () => (
     <p>Press <b>Delete</b>, then <b>Delete for good</b>, or <b>Keep</b> to change your mind. Undo can't bring an Attachment back.</p>
     <h3>When what it was attached to is gone</h3>
     <p>
-      Deleting a Task, Permit, Quote, Purchase or Payment, or losing it by editing the plans, never deletes its Attachments. They move to the top of this screen, marked in words such as <b>“Its Permit is gone.”</b> If you undo the deletion, they are back on it.
+      Deleting a Task, Permit, Quote, Purchase, Payment or Warranty, or losing it by editing the plans, never deletes its Attachments. They move to the top of this screen, marked in words such as <b>“Its Permit is gone.”</b> If you undo the deletion, they are back on it.
     </p>
     <Note><b>Export</b> on the <a href="#projects">Project list</a> asks whether to put a Project's Attachments in its file. Deleting a Project deletes its Attachments too.</Note>
   </>

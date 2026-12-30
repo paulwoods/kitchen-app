@@ -5,8 +5,9 @@ import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
 import { createProject, deleteElement, drawWall, editPlan, moveElement, placeElement, setBoxCode, setBoxName, setBoxSize, setHookups, type ElementKind, type Plan } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addOption, addSelection, chooseOption, editOption, setNeededBy } from './domain/selections.ts'
-import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
+import { acceptQuote, addQuote, addSubcontractor, withdrawQuote } from './domain/subcontractors.ts'
 import { INSPECTIONS, addPunchItem, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
+import { addWarranty, deleteWarranty, editWarranty, type Warranty } from './domain/warranties.ts'
 import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
 import { acceptedNote, clearanceNote } from './wording.ts'
 
@@ -39,6 +40,7 @@ describe('Start here', () => {
     ['a Quote', addQuote(sub, { id: 'q', subcontractorId: 'acme', price: 10000, taskIds: [INSTALL] })],
     ['a Permit', permit],
     ['a Payment', { ...same, payments: paid.payments }],
+    ['a Warranty', { ...same, warranties: [{ id: 'w', for: { purchaseId: 'add:f' }, name: 'Fridge', length: { unit: 'lifetime' as const } }] }],
   ])('gives way to %s alone', (_, doc) => {
     expect(showsStartHere(doc)).toBe(false)
   })
@@ -230,6 +232,48 @@ describe('Coming up', () => {
       const gone = editPlan(overdue, 'proposed', (p) => deleteElement(p, 'f'))
       expect(said(gone)).toEqual([])
       expect(said(editPlan(gone, 'proposed', () => overdue.proposedPlan!))).toHaveLength(1)
+    })
+  })
+
+  describe('of a Warranty', () => {
+    const covered = (w: Partial<Warranty> = {}, details = {}) => addWarranty(purchase({ status: 'delivered', delivered: '2026-02-24', ...details }), { id: 'w', for: { purchaseId: 'add:f' }, name: 'Fridge', length: { unit: 'years', count: 1 }, ...w })
+
+    // Delivered 11 months ago, it ends on 2027-02-24.
+    it.each([
+      ['31 days before', '2027-01-24', []],
+      ['30 days before', '2027-01-25', ['2027-02-24 Fridge Warranty ends']],
+      ['on its last day', '2027-02-24', ['2027-02-24 Fridge Warranty ends']],
+      ['the day after', '2027-02-25', []],
+    ])('has it %s it ends, never overdue nor in Needs attention', (_, today, lines) => {
+      expect(said(covered(), today)).toEqual(lines)
+      expect(attentionLines(covered())).toEqual([])
+    })
+
+    it('links to where it is found, by the Item too', () => {
+      expect(comingUp(covered({}, { item: 'RF28' }), TODAY)).toMatchObject([{ name: 'Fridge (RF28)', screen: 'warranties', search: '?q=Fridge+%28RF28%29' }])
+    })
+
+    it('follows the delivered date, unless a start was typed', () => {
+      expect(said(editPurchase(covered(), 'add:f', { delivered: '2026-02-01' }))).toEqual(['2027-02-01 Fridge Warranty ends'])
+      expect(said(editPurchase(covered({ start: '2026-02-10' }), 'add:f', { delivered: '2026-02-01' }))).toEqual(['2027-02-10 Fridge Warranty ends'])
+    })
+
+    it('leaves out one for a lifetime, not started or deleted, and one whose Purchase is returned until it is not', () => {
+      expect(said(covered({ length: { unit: 'lifetime' } }))).toEqual([])
+      expect(said(covered({}, { delivered: undefined }))).toEqual([])
+      expect(said(deleteWarranty(covered(), 'w'))).toEqual([])
+      const returned = editPurchase(covered(), 'add:f', { status: 'returned' })
+      expect(said(returned)).toEqual([])
+      expect(said(editPurchase(returned, 'add:f', { status: 'delivered' }))).toHaveLength(1)
+    })
+
+    it('leaves out one whose Quote is withdrawn, until it is accepted again', () => {
+      let doc = addSubcontractor(decided, { id: 'acme', name: 'Acme', contact: '', trades: ['appliance installer'] })
+      doc = acceptQuote(addQuote(doc, { id: 'q', subcontractorId: 'acme', price: 10000, taskIds: [INSTALL] }), 'q')
+      doc = editWarranty(addWarranty(doc, { id: 'w', for: { quoteId: 'q' }, name: 'x', length: { unit: 'months', count: 6 } }), 'w', { start: '2026-08-01' })
+      expect(said(doc)).toEqual(['2027-02-01 Quote: Acme, $100.00 Warranty ends'])
+      expect(said(withdrawQuote(doc, 'q'))).toEqual([])
+      expect(said(acceptQuote(withdrawQuote(doc, 'q'), 'q'))).toHaveLength(1)
     })
   })
 

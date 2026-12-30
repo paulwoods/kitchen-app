@@ -3,6 +3,7 @@ import type { Payment } from './budget.ts'
 import type { CabinetLine } from './cabinetLines.ts'
 import type { StoredRow } from './fronts.ts'
 import type { Permit, PermitDecision } from './permits.ts'
+import type { Warranty } from './warranties.ts'
 import type { PurchaseDetails } from './purchases.ts'
 import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
@@ -112,7 +113,7 @@ export type Plan = {
 // `proposedPlan` is absent until the Owner-Builder first edits it; until then it is the Existing Plan, unchanged.
 // `taskOverrides` is what the Owner-Builder made of the Tasks; absent until they make any. So are `subcontractors`,
 // `quotes`, `purchaseDetails` (keyed by Purchase id), `permitDecisions` and `allowances` (both by Change id), `unitPrices`, `permits`, `contingency` (a
-// percentage) and `payments` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
+// percentage), `payments` and `warranties` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
 // until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, by
 // its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
 export type ProjectDocument = {
@@ -133,6 +134,7 @@ export type ProjectDocument = {
   unitPrices?: UnitPrices
   contingency?: number
   payments?: Payment[]
+  warranties?: Warranty[]
   overhang?: number
   acceptedClearances?: Record<string, number>
   acceptedHookups?: Record<string, string>

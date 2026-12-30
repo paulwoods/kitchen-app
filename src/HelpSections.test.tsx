@@ -59,6 +59,12 @@ it('explains Punch Items, wherever they show', () => {
   expect(said('overview')).toContain('a Punch Item still open after its Fix by date')
 })
 
+it('explains Warranties on the Overview, in the packet and with Attachments', () => {
+  expect(text('overview')).toContain('from 30 days before its last day')
+  expect(text('packet')).toContain('Warranties only if you have any')
+  expect(text('attachments')).toContain('Payment or Warranty')
+})
+
 it('explains the message about a value that could not be saved', () => {
   expect(text('existing').replaceAll('&#x27;', "'")).toContain("Width not changed: “abc” can't be used here.")
 })
@@ -162,6 +168,7 @@ it.each(Object.entries({
   subcontractors: ['Add Subcontractor', 'Add Quote', 'Tasks covered', 'Accept', 'Withdraw', 'Print Tasks', 'already covers', AFFECTED_QUOTE],
   selections: ['Add Selection', 'Add option', 'Maker', 'Link', 'Open', 'Edit', 'Type an http or https address.', 'Price ($)', 'Lead Time (days)', 'Notes', 'Choose', 'Un-choose', 'Chosen', 'Needed by', 'Decide by', 'no needed-by date', 'no option has a Lead Time', 'counts instead of the chosen option', 'No longer on the plan: its Change is gone.', 'Something on no plan', 'Allowance ($)', 'Its Selection was deleted since it was ordered: cancel or return it?', 'Delete'],
   purchases: ['Item (model/SKU)', 'Open', 'Supplier', 'Price ($)', 'Needed', 'Ordered', 'Delivered', 'Returned', 'Lead Time', 'Expected', 'Covered by Quote', 'cancel or return it?', 'Unit Price ($ / sq ft)', 'Total area', 'no material set', '42.5 sq ft × $65.00', 'which buys nothing'],
+  warranties: ['For…', 'Months', 'Years', 'Lifetime', 'Start', 'Given by', 'Terms', 'Add Warranty', 'Delete', 'Delivered', 'Ends', 'Not started', 'Ended', 'February 28', '30 days', 'Returned', 'Quote not accepted', 'No longer in the Project', 'paperclip'],
   permits: ['Needs one', 'Dismiss', 'Add Permit', 'Number', 'Applied', 'Issued', 'Expires', 'Fee ($)', 'Covers', '(gone)', 'Rough-in', 'Framing', 'Final', 'Pending', 'Passed', 'Failed', 'Not scheduled: see Tasks', 'Task deleted'],
   attachments: ['paperclip', 'Add photos or PDFs…', 'Take a photo…', 'Close', 'Retry', 'Dismiss', '2,560 pixels', 'it is 12.4 MB, and the limit is 10 MB', 'Delete for good', 'Keep', 'Its Permit is gone.', 'Export'],
   budget: ['Contingency (%)', 'Allowance ($)', 'Expected', 'Committed', 'Paid', 'Still owed', 'Not tied to a Change', 'Record Payment', 'something since deleted', '42.5 sq ft × $65.00 = $2,762.50'],

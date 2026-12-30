@@ -75,7 +75,7 @@ export function OverviewScreen({ project }: { project: ProjectDocument }) {
           <h2 id="coming-up">Coming up</h2>
           {!coming.length && <p>Nothing is overdue, starts or is expected in the next {COMING_DAYS} days.</p>}
           {list('Overdue', coming.filter((l) => l.overdue), 'serious')}
-          {list(`Next ${COMING_DAYS} days`, coming.filter((l) => !l.overdue))}
+          {list('Upcoming', coming.filter((l) => !l.overdue))}
         </section>
       </main>
     </div>

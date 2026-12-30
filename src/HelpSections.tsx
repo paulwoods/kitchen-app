@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { AttachmentsHelp, BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp } from './HelpLists.tsx'
+import { AttachmentsHelp, BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp, WarrantiesHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
 import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
@@ -17,6 +17,7 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   subcontractors: SubcontractorsHelp,
   selections: SelectionsHelp,
   purchases: PurchasesHelp,
+  warranties: WarrantiesHelp,
   permits: PermitsHelp,
   attachments: AttachmentsHelp,
   budget: BudgetHelp,
@@ -207,7 +208,7 @@ function OverviewHelp() {
       <h3>Start here</h3>
       <p>
         A new Project's Overview shows only <b>Start here</b>: the steps <a href="#start">from plans to a finished kitchen</a>, with a link to the screen for each. Everything described below takes its place once the Project has a Change, or a Task, Purchase,
-        Quote, Permit or Payment. If you undo every Change later on, Start here comes back only when none of those is left, so anything already ordered still shows.
+        Quote, Permit, Payment or Warranty. If you undo every Change later on, Start here comes back only when none of those is left, so anything already ordered still shows.
       </p>
       <h3>See what needs attention</h3>
       <p>
@@ -229,12 +230,13 @@ function OverviewHelp() {
       </ul>
       <h3>See what is coming up</h3>
       <p>
-        <b>Coming up</b> lists the <To screen="tasks" /> that start, the <a href="#punch-items">Punch Items</a> to fix by a date, the <To screen="purchases" /> expected and the <To screen="selections" /> to <a href="#decide-by">decide by</a> today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
+        <b>Coming up</b> lists the <To screen="tasks" /> that start, the <a href="#punch-items">Punch Items</a> to fix by a date, the <To screen="purchases" /> expected and the <To screen="selections" /> to <a href="#decide-by">decide by</a> today or in the next 14 days, by date. A <To screen="warranties">Warranty</To> is there too, from 30 days before its last day. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
         “Nothing is overdue, starts or is expected in the next 14 days.”
       </p>
       <ul>
         <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Punch Item still open after its Fix by date; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its Decide-by date.</li>
         <li>To clear a red line, set the Task to Done, tick the Punch Item or set the Purchase to Delivered, choose an option for the Selection, or give it a new date.</li>
+        <li>A line that says <b>Warranty ends</b> is never red: it goes after the Warranty's last day.</li>
         <li>Only what has a date is listed. A Task already under way, with its end still to come, is not.</li>
       </ul>
       <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> does not include it.</p>
@@ -245,7 +247,7 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, the <a href="#cutout">cutouts</a> and <a href="#hookups">Hookups</a> of the Proposed Plan's Appliances and Fixtures if you have given any, with the Utility Points that serve each and its Hookup Warnings, accepted or not, every list from Cabinets to Budget, with the whole punch list, done or not, after the Tasks, then a <a href="#timeline">Timeline</a> if any Task on it has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves. Under each Task that <a href="#waits">waits on</a> others, it names them.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, the <a href="#cutout">cutouts</a> and <a href="#hookups">Hookups</a> of the Proposed Plan's Appliances and Fixtures if you have given any, with the Utility Points that serve each and its Hookup Warnings, accepted or not, every list from Cabinets to Budget (<To screen="warranties" /> only if you have any, ended ones included), with the whole punch list, done or not, after the Tasks, then a <a href="#timeline">Timeline</a> if any Task on it has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves. Under each Task that <a href="#waits">waits on</a> others, it names them.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <h3 id="packet-elevations">Which Elevations it has</h3>

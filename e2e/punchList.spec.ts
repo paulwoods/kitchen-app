@@ -138,7 +138,7 @@ test('the Overview says what to fix by when, and the packet lists every Punch It
   })
   await page.goto(projectPath(projectId, 'overview'))
   await expect(page.getByRole('list', { name: 'Overdue' }).getByRole('link', { name: /Caulk/ })).toContainText('Overdue: fix by Feb 1, 2027')
-  await expect(page.getByRole('list', { name: 'Next 14 days' }).getByRole('link', { name: FIRST })).toContainText('Fix by Feb 10, 2027')
+  await expect(page.getByRole('list', { name: 'Upcoming' }).getByRole('link', { name: FIRST })).toContainText('Fix by Feb 10, 2027')
   await page.goto(projectPath(projectId, 'packet'))
   const [tasks, punch] = [page.locator('#tasks table').first(), page.locator('#tasks table').last()]
   await expect(punch.locator('tbody th')).toHaveText(['Caulk', FIRST, 'Already fixed'])

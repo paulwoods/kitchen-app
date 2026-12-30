@@ -332,8 +332,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 :is(.cabinet-lines, .option-table) .sku-link a { padding-left: 8px; }
 .cabinet-lines .error { width: 220px; white-space: normal; overflow-wrap: anywhere; }
 .cabinet-lines small { font-weight: normal; }
-:is(.cabinet-lines, .punch-table) textarea { display: block; resize: vertical; field-sizing: content; }
-@media screen { .cabinet-lines .notes { min-width: 200px; } :is(.cabinet-lines, .punch-table) textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
+:is(.cabinet-lines, .punch-table, .warranty-table) textarea { display: block; resize: vertical; field-sizing: content; }
+@media screen { .cabinet-lines .notes { min-width: 200px; } :is(.cabinet-lines, .punch-table, .warranty-table) textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
 .cutout { display: block; font-size: 12px; font-weight: normal; }
 .cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -513,6 +513,18 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* The offer to move the Tasks waiting on one just moved: over the page, so nothing shifts under the next click. */
 .offer { position: fixed; bottom: 16px; left: 50%; translate: -50%; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 10px 14px; box-shadow: var(--shadow); }
 .offer span { flex: 1 1 240px; }
+/* A Warranty's length is a number and its unit, in one cell. */
+.warranty-table th:nth-child(2) { width: 15%; }
+.warranty-table th:nth-child(3) { width: 126px; }
+.warranty-table th:nth-child(4) { width: 150px; }
+.warranty-table th:nth-child(5) { width: 104px; }
+.warranty-table th:nth-child(6) { width: 18%; }
+.warranty-table textarea { resize: none; }
+.warranty-table th:nth-child(7) { width: 88px; }
+.warranty-table .length { display: flex; }
+.warranty-table .length input { flex: 0 1 60px; min-width: 0; }
+.warranty-table .length select { flex: 1 1 0; min-width: 0; }
+.packet .terms { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* The punch list: a description is a field as tall as its words, and what it is about opens to a box to tick for each. */
 .punch-table th:nth-child(2) { width: 24%; }
 .punch-table th:nth-child(3) { width: 178px; }
@@ -528,6 +540,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .about-picks .unset { color: var(--ink-muted); }
 .tasks form .about-picks { flex: 1 1 200px; }
 .tasks form :is(.about-picks, .fix-by) input { flex: none; }
+.tasks form .count { flex: none; width: 80px; }
 .tasks form .description { flex: 1 1 300px; }
 .fix-by { display: inline-flex; align-items: center; gap: 6px; }
 .tasks form .note { flex-basis: 100%; margin: 0; color: var(--warn-fg); }
@@ -768,6 +781,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .punch-table th:nth-child(5) { width: 86px; }
   .punch-table [type='checkbox'] { appearance: auto; }
   .punch-list:not(:has(table)) { display: none; }
+  .warranty-table th:nth-child(3) { width: 98px; }
+  .warranty-table th:nth-child(5) { width: 86px; }
+  .warranty-table th:nth-child(4) { width: 112px; }
+  .warranty-table .length input { flex-basis: 36px; }
   .waits.none, .waits details { display: none; }
   .waits .wait:not(:nth-last-child(2))::after { content: ','; } /* the × that parts them on screen doesn't print */
   .about-picks summary { display: block; }

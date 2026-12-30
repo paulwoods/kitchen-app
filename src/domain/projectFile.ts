@@ -1,6 +1,7 @@
 import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
+import { isLength } from './warranties.ts'
 import { createProject, CUTOUT_KINDS, CUTOUT_LENGTHS, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, SERVICES, UTILITIES, withOldRating, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument, type UtilityPoint } from './project.ts'
 
 // A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
@@ -118,7 +119,7 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's, a Backsplash's, a Front's, a molding's path and a Utility Point's links, which the drawing depends on, Hookups, which warnings do, and a cutout); check deeper if damaged files ever get through.
+// door's, a Backsplash's, a Front's, a molding's path and a Utility Point's links, which the drawing depends on, Hookups, which warnings do, a cutout, and a Warranty's); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
@@ -152,6 +153,10 @@ const isTask = ([id, t]: [string, unknown]) =>
   (optional(t.about, (all) => Array.isArray(all) && all.every((e) => typeof e === 'string')) &&
     optional(t.waits, (w) => isObject(w) && Object.values(w).every((v) => typeof v === 'boolean')) &&
     optional(t.punch, (v) => v === true && id.startsWith(HAND_ADDED) && t.phase === 'finish' && t.start === undefined && optional(t.end, isText) && optional(t.status, oneOf('not started', 'done'))))
+// Its length, as when it ends is worked out from that, and what it is for.
+const isWarranty = (w: Json) =>
+  isObject(w.for) && Object.keys(w.for).length === 1 && isText(w.for.purchaseId ?? w.for.quoteId) && typeof w.name === 'string' && isLength(w.length) &&
+  [w.start, w.givenBy, w.terms].every((v) => optional(v, (t) => typeof t === 'string'))
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&
@@ -164,6 +169,7 @@ const isProject = (v: unknown): v is ProjectDocument =>
   optional(v.acceptedClearances, (accepted) => isObject(accepted) && Object.values(accepted).every((n) => typeof n === 'number')) &&
   optional(v.acceptedHookups, (accepted) => isObject(accepted) && Object.values(accepted).every((s) => typeof s === 'string')) &&
   optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => optional(s.changeId, (id) => typeof id === 'string') && typeof s.name === 'string' && isList(s.options) && optional(s.allowance, (n) => typeof n === 'number' && n >= 0))) &&
+  optional(v.warranties, (all) => isList(all) && (all as Json[]).every(isWarranty)) &&
   optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
   optional(v.overhang, (n) => Number.isInteger(n) && (n as number) >= 0)

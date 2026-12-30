@@ -14,6 +14,7 @@ import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, p
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
 import { INSPECTIONS, inspectionTaskId, lastingId, owedBy, phaseOrderWarnings, tasks, waitWarnings, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
+import { warranties, warrantyEnd, warrantyMark, warrantyStart, warrantyTargets, type Warranty, type WarrantyLength } from './domain/warranties.ts'
 import { changeName, dollars, titled } from './useScreen.tsx'
 
 // What the screens and the Project Packet both tell the Owner-Builder, said once so they always agree.
@@ -181,6 +182,42 @@ export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(do
 const whatHappened = (p: Purchase) => (!p.orphaned ? 'Its Change has changed' : isOwnPurchase(p.id) ? 'Its Selection was deleted' : 'Its Change is gone')
 export const affectedPurchase = (p: Purchase) => `${whatHappened(p)} since it was ordered: cancel or return it?`
 
+// A Purchase with its Item, if it has one, to tell it from others of its kind.
+const itemised = (p: Purchase) => `${p.name}${p.item ? ` (${p.item})` : ''}`
+
+// What a Warranty is for, by the name it has now, or had when the Warranty was added once it or its Change is gone.
+export function warrantyName(doc: ProjectDocument, { for: f, name }: Warranty): string {
+  if ('purchaseId' in f) {
+    const p = purchases(doc).find((x) => x.id === f.purchaseId)
+    return p && !p.orphaned ? itemised(p) : name
+  }
+  const q = quotes(doc).find((x) => x.id === f.quoteId)
+  return q ? `Quote: ${quoteName(doc, q)}` : name
+}
+// Everything one can be added for, with its name, keyed as a Payment's targets are.
+export function warrantyOffers(doc: ProjectDocument) {
+  const targets = warrantyTargets(doc)
+  return new Map<string, Pick<Warranty, 'for' | 'name'>>([
+    ...targets.purchases.map((p) => [`purchase:${p.id}`, { for: { purchaseId: p.id }, name: itemised(p) }] as const),
+    ...targets.quotes.map((q) => [`quote:${q.id}`, { for: { quoteId: q.id }, name: `Quote: ${quoteName(doc, q)}` }] as const),
+  ])
+}
+// Who gives it unless the Owner-Builder says otherwise: its Purchase's Supplier, or its Quote's Subcontractor.
+export function warrantyGiver(doc: ProjectDocument, { for: f }: Pick<Warranty, 'for'>): string | undefined {
+  if ('purchaseId' in f) return purchases(doc).find((p) => p.id === f.purchaseId)?.supplier
+  return subcontractorName(doc, quotes(doc).find((q) => q.id === f.quoteId)?.subcontractorId)
+}
+const WARRANTY_MARKS = { returned: 'Returned', 'not accepted': 'Quote not accepted', gone: 'No longer in the Project' }
+export function warrantyMarkText(doc: ProjectDocument, w: Warranty): string | undefined {
+  const mark = warrantyMark(doc, w)
+  return mark && WARRANTY_MARKS[mark]
+}
+// Beside the end of one whose last day has passed.
+export const ENDED: Note = { tone: 'pending', text: 'Ended' }
+export const lengthText = (l: WarrantyLength) => (l.unit === 'lifetime' ? 'Lifetime' : `${l.count} ${l.count === 1 ? l.unit.slice(0, -1) : l.unit}`)
+export const warrantyEndText = (doc: ProjectDocument, w: Warranty) =>
+  !warrantyStart(doc, w) ? 'Not started' : w.length.unit === 'lifetime' ? 'Lifetime' : (warrantyEnd(doc, w) ?? 'After the year 9999')
+
 // What to note about a Selection: that its Change is gone, or why its Purchase differs from the chosen option.
 export function selectionNotes(doc: ProjectDocument, s: Selection): Note[] {
   if (isChangeGone(doc, s)) return [{ tone: 'warning', text: 'No longer on the plan: its Change is gone.' }]
@@ -224,7 +261,7 @@ export const UNLINKED = 'Not tied to a Change'
 export const paymentTargets = (doc: ProjectDocument) =>
   new Map<string, [string, Payment['for']]>([
     ...quotes(doc).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [`Quote: ${quoteName(doc, q)}`, { quoteId: q.id }]]),
-    ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.id}`, [`Purchase: ${p.name}${p.item ? ` (${p.item})` : ''}`, { purchaseId: p.id }]]),
+    ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.id}`, [`Purchase: ${itemised(p)}`, { purchaseId: p.id }]]),
     ...permits(doc).map((p): [string, [string, Payment['for']]] => [`permit:${p.id}`, [`Permit: ${titled(p.type)}${p.number ? ` ${p.number}` : ''}`, { permitId: p.id }]]),
   ])
 export const paidFor = (targets: ReturnType<typeof paymentTargets>, f: Payment['for']) =>
@@ -241,6 +278,7 @@ export const attachmentRecords = (doc: ProjectDocument) =>
     ...permits(doc).flatMap((p) => INSPECTIONS.map((kind): [string, string] => [taskRecord(inspectionTaskId(p.id, kind)), `Inspection: ${titled(kind)}, ${permitName(p)}`])),
     ...[...paymentTargets(doc)].map(([key, [name]]): [string, string] => [key, name]),
     ...payments(doc).map((p): [string, string] => [`payment:${p.id}`, `Payment: ${dollars(p.amount)} on ${p.date}${p.payee ? ` to ${p.payee}` : ''}`]),
+    ...warranties(doc).map((w): [string, string] => [`warranty:${w.id}`, `Warranty: ${warrantyName(doc, w)}, ${lengthText(w.length)}`]),
   ])
 
 // A Project's Attachments with what each is attached to, those whose record is `gone` first.

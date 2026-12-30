@@ -57,7 +57,7 @@ export const LoadTrouble = ({ projectId, trouble }: { projectId: string; trouble
 
 type Of = { projectId: string; record: string; name: string } // `record` is its key (see `attachmentRecords`), `name` what the screen calls it
 
-// The paperclip of a Task, Permit, Inspection, Quote, Purchase or Payment, with how many Attachments it has, if any.
+// The paperclip of a Task, Permit, Inspection, Quote, Purchase, Payment or Warranty, with how many Attachments it has, if any.
 export function AttachmentsButton(props: Of) {
   const [open, setOpen] = useState(false)
   const count = useAttachments(props.projectId).list?.filter((a) => a.record === props.record).length

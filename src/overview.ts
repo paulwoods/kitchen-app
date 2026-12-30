@@ -10,17 +10,18 @@ import { PURCHASE_STATUSES, expectedDelivery, isOrdered, purchases } from './dom
 import { decideBy, isChangeGone, purchaseId, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes } from './domain/subcontractors.ts'
 import { INSPECTIONS, INSPECTION_RESULTS, STATUSES, inspectionTaskId, tasks } from './domain/tasks.ts'
+import { warranties, warrantyEnd, warrantyMark } from './domain/warranties.ts'
 import { writeFilters } from './filters.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, permitName, quoteName, taskNotes, warningNote } from './wording.ts'
+import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, permitName, quoteName, taskNotes, warningNote, warrantyName } from './wording.ts'
 
 // What the Overview says of a Project, worked out from it.
 
 // Whether the Overview shows only Start here: the Project has no Changes, and no work or money recorded that outlives them.
 // A Subcontractor, Cabinet Line or Allowance alone doesn't count.
 export const showsStartHere = (doc: ProjectDocument) =>
-  [changes, tasks, purchases, quotes, permits, payments].every((list) => !list(doc).length)
+  [changes, tasks, purchases, quotes, permits, payments, warranties].every((list) => !list(doc).length)
 
 // A line of the Overview: what it is about, what it says of it, up to a `date` if it has one, and the screen that has it,
 // with the search or filters that show it there.
@@ -59,13 +60,16 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   })
 }
 
-// A Task starting, a Punch Item to fix, a Purchase expected or a Selection to decide by a `date`, or `overdue` since then.
+// A Task starting, a Punch Item to fix, a Purchase expected a Selection to decide by or a Warranty ending on a `date`, or
+// `overdue` since then, which a Warranty never is.
 export type ComingLine = Line & { overdue: boolean; date: string }
 export const COMING_DAYS = 14
+const WARRANTY_DAYS = 30 // time to look for what to claim
 
-// What is overdue on the date `today`, then what comes in the next 14 days, each by date.
+// What is overdue on the date `today`, then what comes in the next 14 days, or 30 for a Warranty, each by date.
 export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
   const last = daysAfter(today, COMING_DAYS)!
+  const lastEnd = daysAfter(today, WARRANTY_DAYS)!
   const soon = (date?: string) => !!date && date >= today && date <= last
   const line = (overdue: boolean, date: string, name: string, text: string, screen: Screen): ComingLine => ({ overdue, date, name, text, screen, search: writeFilters({ q: name }) })
   const lines = [
@@ -87,6 +91,10 @@ export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
       const { date } = decideBy(doc, s)
       if (date && date < today) return [line(true, date, selectionName(doc, s), 'Overdue: decide by', 'selections')]
       return soon(date) ? [line(false, date!, selectionName(doc, s), 'Decide by', 'selections')] : []
+    }),
+    ...warranties(doc).flatMap((w) => {
+      const end = warrantyEnd(doc, w)
+      return end && end >= today && end <= lastEnd && !warrantyMark(doc, w) ? [line(false, end, warrantyName(doc, w), 'Warranty ends', 'warranties')] : []
     }),
   ]
   return lines.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.date.localeCompare(b.date))

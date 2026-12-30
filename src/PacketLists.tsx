@@ -14,10 +14,11 @@ import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, s
 import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, PHASES, inspectionTaskId, punchList, tasks, tasksIn, waitsOn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
+import { isEnded, sortedWarranties, warrantyStart } from './domain/warranties.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
-import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
+import { changeName, dollars, localDay, titled, useToday, WebLink } from './useScreen.tsx'
 import {
-  acceptedNote, AFFECTED_QUOTE, hookupNote, hookupsText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, cutoutText, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNamer, taskNotes, utilityPointText, type Note,
+  acceptedNote, AFFECTED_QUOTE, ENDED, hookupNote, hookupsText, lengthText, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, cutoutText, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, servedName, subcontractorName, taskNamer, taskNotes, utilityPointText, warrantyEndText, warrantyGiver, warrantyMarkText, warrantyName, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -259,6 +260,28 @@ export function PurchaseList({ project }: { project: ProjectDocument }) {
           </Table>
         </>
       )}
+    </ListSection>
+  )
+}
+
+// Every one, ended and marked ones too; the packet leaves this out if there are none.
+export function WarrantyList({ project }: { project: ProjectDocument }) {
+  const today = localDay(useToday())
+  return (
+    <ListSection screen="warranties">
+      <Table columns={['For', 'Given by', 'Start', 'Length', 'Ends', 'Terms']}>
+        <tbody>
+          {sortedWarranties(project, today).map((w) => {
+            const mark = warrantyMarkText(project, w)
+            return (
+              <tr key={w.id}>
+                <th scope="row">{warrantyName(project, w)}{mark && <Notes notes={[{ tone: 'warning', text: mark }]} />}</th><td>{w.givenBy ?? warrantyGiver(project, w)}</td><td className="whole">{warrantyStart(project, w)}</td><td>{lengthText(w.length)}</td>
+                <td className="whole">{warrantyEndText(project, w)}{isEnded(project, w, today) && <Notes notes={[ENDED]} />}</td><td className="terms">{w.terms}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </Table>
     </ListSection>
   )
 }

@@ -8,7 +8,7 @@ const coming = (page: Page) => card(page, 'Coming up').getByRole('listitem').get
 const figures = async (page: Page, title: string) => Object.fromEntries(await card(page, title).locator('dl > div').evaluateAll((all) => all.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!])))
 
 // What keeps the Overview from showing Start here, besides a Change.
-const RECORDED = ['taskOverrides', 'purchaseDetails', 'quotes', 'permits', 'payments']
+const RECORDED = ['taskOverrides', 'purchaseDetails', 'quotes', 'permits', 'payments', 'warranties']
 
 test.beforeEach(({ page }) => stopClock(page))
 
