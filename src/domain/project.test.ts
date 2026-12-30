@@ -1437,16 +1437,20 @@ describe('restoring a Plan Element removed from the Proposed Plan', () => {
       expect(links(restoreElement(swapped, 'dw'))).toEqual(['s2', 'dw'])
     })
 
-    it('to one it only served wherever it is now, but not to one it moved with if it has moved since', () => {
+    it('wherever it has gone since with the other, and leaves it there', () => {
       const moved = (id: string, gone: string) => edit(project(shared), (p) => deleteElement(p, gone), (p) => moveElement(p, id, { x: 24 * IN, y: 0 }))
       expect(links(restoreElement(moved('s', 'dw'), 'dw'))).toEqual(['s', 'dw'])
-      expect(links(restoreElement(moved('dw', 's'), 's'))).toEqual(['dw'])
+      const back = restoreElement(moved('dw', 's'), 's')
+      expect(links(back)).toEqual(['s', 'dw'])
+      expect(proposedPlan(back).utilityPoints[0].position).toEqual({ x: 84 * IN, y: 20 * IN })
     })
 
     it('when it is itself restored, to whichever items are there', () => {
       const back = restoreElement(without('d', 's'), 'd')
       expect(links(back)).toEqual(['dw'])
       expect(links(restoreElement(back, 's'))).toEqual(['s', 'dw'])
+      const swapped = edit(project(shared), (p) => replaceElement(p, 's', 's2'), (p) => deleteElement(p, 'd'))
+      expect(links(restoreElement(swapped, 'd'))).toEqual(['s2', 'dw'])
     })
   })
 

@@ -935,8 +935,8 @@ export function restoreRefusal(doc: ProjectDocument, id: string): string | undef
 
 // Puts a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, cancelling its Remove.
 // A Wall brings back its missing Openings and Backsplashes; what the removal knocked loose and is otherwise untouched since (a box
-// left free-standing) is reconnected as the Existing Plan has it. A Utility Point is linked to it again in its old place in the order; one
-// that would move with it again must also be otherwise untouched, or it is no longer where that item had it.
+// left free-standing) is reconnected as the Existing Plan has it. A Utility Point is linked to it again in its old place in the order,
+// unless it was linked to nothing else it still serves and has been edited since. One restored itself serves the replacement of any replaced.
 export function restoreElement(doc: ProjectDocument, id: string): ProjectDocument {
   if (restoreRefusal(doc, id)) return doc
   const was = doc.existingPlan
@@ -945,21 +945,22 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     const back = Object.fromEntries(
       PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (ON_WALL.includes(k) && e.wallId === id)))]]),
     ) as unknown as Plan
-    // `e` as the Existing Plan has it, if the removal knocked it loose from `id` (`freed`) and nothing else changed it; it keeps the notes it has now.
-    const reconnect = <E extends { id: string }>(e: E, olds: E[], loose: (old: E) => boolean, freed: (old: E) => E): E => {
-      const old = olds.find((x) => x.id === e.id)
-      if (!old || !loose(old) || !same(withoutNotes(e), withoutNotes(freed(old)))) return e
-      return { ...withoutNotes(old), ...('notes' in e && { notes: e.notes }) }
+    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes it has now.
+    const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
+      const old = olds.find((x) => x.id === b.id)
+      if (old?.wall?.wallId !== id || !same(withoutNotes(b), withoutNotes(freeStanding(old)))) return b
+      return { ...withoutNotes(old), ...('notes' in b && { notes: b.notes }) }
     }
-    const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B) => reconnect(b, olds, (old) => old.wall?.wallId === id, freeStanding)
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
+    const replacements = new Map([...originals].map(([now, original]) => [original, now]))
     const relink = (u: UtilityPoint): UtilityPoint => {
+      if (u.id === id) return relinked(u, (ids) => ids.map((s) => replacements.get(s) ?? s))
       const old = was.utilityPoints.find((o) => o.id === u.id)
       const links = old?.servedIds ?? []
       if (!old || !links.includes(id) || u.servedIds?.includes(id)) return u
       const now = (u.servedIds ?? []).map((s) => originals.get(s))
       const at = Math.max(...links.slice(0, links.indexOf(id)).map((s) => now.indexOf(s)), -1) + 1 // after those linked before it
-      if (at === 0 && !untouched({ ...old, servedIds: undefined }, { ...u, servedIds: undefined })) return u
+      if (!now.some((s) => s && links.includes(s)) && !untouched({ ...old, servedIds: undefined }, { ...u, servedIds: undefined })) return u
       return relinked(u, (ids) => ids.toSpliced(at, 0, id))
     }
     return refit({
