@@ -658,7 +658,7 @@ export const ProposedHelp = () => (
       </li>
       <li>
         Think of a circle 36" across that has to roll from touching the doorway to touching the other doorway or the item. If it can't get there, the warning gives the widest circle that can pass that spot. With 0", what stands on the floor closes the way off altogether. A long narrow
-        stretch has one warning, where it is narrowest.
+        stretch has one warning, where it is narrowest, and so do two narrow spots between the same two things. A sink or cooktop in an Island can be reached from either side.
       </li>
       <li>
         Walls narrow a walkway, and so does what stands on the floor: Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods, microwaves, wall ovens off the floor and open doors don't. A

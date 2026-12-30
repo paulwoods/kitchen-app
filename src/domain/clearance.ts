@@ -1,7 +1,7 @@
 import { itemsOver } from './fronts.ts'
 import { crossings, ENDS_IT, landingAcross, landingAreas, landingOver, seenFrom as pointFrom } from './landing.ts'
 import { INCH } from './length.ts'
-import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, isEndPanel, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 import { narrowSpots, WALKWAY, type NarrowSpot } from './walkway.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
@@ -19,7 +19,7 @@ const DOOR_REACH: Partial<Record<BoxKind, number>> = { dishwasher: DISHWASHER_RE
 // Something on the Proposed Plan that goes against a guideline: the `rule`, the `ids` of the items, or on a walkway of the Walls too, the `measurement` to the nearest 1/16", and
 // where its marker goes. `id`, its rule and items, tells it from every other.
 export type ClearanceWarning = PairWarning | LandingWarning | OnePlaceWarning
-// Two items too close, too far apart or in each other's way.
+// Two items, or on a walkway any two things on the floor, too close, too far apart or in each other's way.
 // `counters`, on a work aisle: how many of the two are measured from the edge of a counter, not from their front.
 // A door conflict names the one whose door it is first; `doors` is for two that only meet with both doors open.
 type PairWarning = { id: string; rule: keyof typeof GUIDELINES | 'door-conflict' | 'range-window'; ids: [string, string]; measurement: number; at: Point; counters?: number; doors?: true }
@@ -199,15 +199,16 @@ function aisleWarnings(doc: ProjectDocument): { warnings: PairWarning[]; covers:
     aisles.push(aisle)
     for (const p of aisle) for (const q of left.filter((q) => sameAisle(p, q, obstacles))) aisle.push(...left.splice(left.indexOf(q), 1)) // grows as it goes
   }
-  // Within an aisle from end to end, or an inch past that, as an End Panel is.
+  // Within an aisle from end to end, or just past that, as an End Panel or an Island's Overhang is.
+  const past = projectOverhang(doc) + INCH
   const within = (aisle: Aisle[], p: Point) => {
     const [{ a }] = aisle
     const corners = seenFrom(a, aisle.flatMap((q) => q.along.flatMap((x) => q.across.map((y) => unframe(q.a.position, q.a.angle, x, y)))))
-    return clip(seenFrom(a, [p]), ...(['x', 'y'] as const).map((axis): Pair => [Math.min(...corners.map((c) => c[axis])) - INCH, Math.max(...corners.map((c) => c[axis])) + INCH]) as [Pair, Pair]).length > 0
+    return clip(seenFrom(a, [p]), ...(['x', 'y'] as const).map((axis): Pair => [Math.min(...corners.map((c) => c[axis])) - past, Math.max(...corners.map((c) => c[axis])) + past]) as [Pair, Pair]).length > 0
   }
   const covers = ({ ids, measurement, at }: NarrowSpot) => {
     if (ids.some((id) => plan.walls.some((w) => w.id === id))) return false
-    const told = ({ warning }: Aisle) => warning.measurement <= measurement + 1 // one much narrower is something else in the aisle
+    const told = ({ warning }: Aisle) => warning.measurement <= measurement + INCH // one much narrower is something else in the aisle
     return all.some((q) => told(q) && q.warning.ids.every((id) => ids.includes(id))) || aisles.some((aisle) => told(aisle[0]) && within(aisle, at))
   }
   return { warnings: aisles.map(([{ warning }]) => warning), covers }

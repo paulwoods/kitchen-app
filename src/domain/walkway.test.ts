@@ -69,6 +69,10 @@ describe('a walkway less than 36" wide', () => {
     expect(said(...both(80), door('e', 'left', 40))).toEqual([['i', 'left', 30], ['j', 'right', 30]])
   })
 
+  it('is each narrow spot along one Wall, with room between them', () => {
+    expect(said(room(0, 0, 144, 400), door('d', 'top', 74), door('e', 'bottom', 74), box('i', 'tall-cabinet', 0, 100, 114, 124), box('j', 'tall-cabinet', 0, 250, 112, 274))).toEqual([['i', 'right', 30], ['j', 'right', 32]])
+  })
+
   it('is one spot however many trips pass it', () => {
     expect(said(...kitchen(30, 0), door('e', 'top', 30), door('f', 'bottom', 122), box('f1', 'fridge', 108, 210, 144, 240, 180))).toEqual([['i', 'left', 30]])
   })
@@ -119,6 +123,13 @@ describe('a doorway', () => {
   it('with something close in front of it gives the distance', () => {
     expect(said(...kitchen(60, 0), box('t', 'tall-cabinet', 40, 20, 104, 44))).toEqual([['t', 'top', 20]])
   })
+  it('with something close in front of it has only that spot, if there is a good way on from there', () => {
+    for (const x of [70, 78, 84, 90]) expect(said(room(0, 0, 144, 240), door('d', 'top', x + 2), sink, island('i', 42, 30, 111, 70)), `${x}`).toEqual([['i', 'top', 30]])
+  })
+  it('too close to a corner names its two Walls, and the way on still goes round no corner', () => {
+    // A door 15" wide right in the corner, where no circle more than 30" wide reaches it, and an Island across the room.
+    expect(said(room(0, 0, 144, 240), door('d', 'top', 9.5, 15), sink, island('i', 30, 100, 144, 140))).toEqual([['left', 'top', 30], ['i', 'left', 30]].sort())
+  })
   it('is never gone through on the way to another', () => {
     // Two rooms side by side, the doors between them giving a way around an Island that has none in its own room.
     const rooms = [room(0, 0, 144, 240), room(148, 0, 300, 240, 'n'), door('a', 'right', 60), door('b', 'right', 200)]
@@ -156,6 +167,13 @@ describe('beside a work aisle that is too narrow', () => {
     expect(of(accepted)).toEqual([])
     expect(acceptedClearances(accepted)).toHaveLength(1)
   })
+  it('there is none at its end, where the next Cabinet begins, or for an End Panel a little further out', () => {
+    const run = [[20, 60], [60, 90], [90, 120], [120, 150], [150, 200]].map(([x0, x1], i) => box(`c${i}`, 'base-cabinet', x0, 0, x1, 24))
+    const across = project(room(0, 0, 200, 160), door('d', 'left', 119), door('e', 'right', 45), ...run, box('i', 'island', 60, 61, 148.5, 141))
+    expect(allWarnings(across).filter((w) => w.rule === 'work-aisle')).toHaveLength(1)
+    expect(walkways(across)).toEqual([])
+    expect(walkways(editPlan(doc, 'existing', box('ep', 'base-end-panel', 0, 150, 26, 150.75)))).toEqual([])
+  })
   it('one much narrower inside it still has its own', () => {
     const stub = editPlan(doc, 'existing', wall('stub', 26, 105, 40, 105))
     expect(walkways(stub).map((w) => [...w.ids, w.measurement])).toEqual([['b1', 'stub', 19.5 * IN]])
@@ -174,6 +192,13 @@ it('is the same with the whole kitchen turned', () => {
     const at = unframe({ x: 0, y: 0 }, by, 15 * IN, 120 * IN)
     expect(Math.hypot(w.at.x - at.x, w.at.y - at.y)).toBeLessThan(IN)
   }
+})
+
+it('is as many warnings when turned, where a doorway is itself a narrow spot', () => {
+  const plan = project(room(0, 0, 96, 177), door('d', 'top', 61), box('f', 'fridge', 21, 147, 57, 177, 180), box('t', 'tall-cabinet', 38, 19, 75, 44), box('u', 'tall-cabinet', 41, 63, 80, 84))
+  const ids = (doc: ProjectDocument) => walkways(doc).map((w) => w.id)
+  expect(ids(plan)).toHaveLength(1)
+  for (const by of [17, 45, 90, 200.5]) expect(ids(editPlan(plan, 'existing', (p) => turned(p, by))), `${by}`).toEqual(ids(plan))
 })
 
 it('once accepted, stays hidden until its width changes', () => {

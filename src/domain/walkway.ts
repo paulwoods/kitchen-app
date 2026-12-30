@@ -1,6 +1,6 @@
 import { crossings } from './landing.ts'
 import { INCH } from './length.ts'
-import { boxCorner, centroid, clipTo, CORNERS, EPS, frame, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, type Box, type Pair, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { angleOf, boxCorner, centroid, clamp, clipTo, CORNERS, distance, EPS, frame, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, type Box, type Pair, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 // How wide a Walkway should be, from the NKBA Kitchen Planning Guidelines.
 export const WALKWAY = 36 * INCH
@@ -25,10 +25,13 @@ type Edge = { id: string; at: Point; angle: number; half: number }
 // All the Edges of one doorway or item, and once it is itself the narrow spot, the point the way goes on from.
 type End = { edges: Edge[]; from?: Point }
 
-const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
 const between = (p: Point, q: Point, t = 0.5): Point => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
 const sides = (pts: Point[]) => pts.map((p, i): [Point, Point] => [p, pts[(i + 1) % pts.length]])
 const slanted = (angle: number) => Math.abs(angle - Math.round(angle / 90) * 90) > 1e-6
+// How much of a width may be rounding: what is along a slanted Wall is placed to the nearest 1/16".
+const slack = (isSlanted: boolean) => (isSlanted ? EPS : TOUCH)
+// Points as they are from `origin` at `angle`: x along it, y to its clockwise side.
+const seenAt = (origin: Point, angle: number, pts: Point[]): Point[] => pts.map((p) => frame(origin, angle, p)).map(({ along, across }) => ({ x: along, y: across }))
 const pairId = (ids: string[]) => ids.join(',')
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -36,7 +39,7 @@ function nearestOn(pts: Point[], p: Point): Point {
   const near = sides(pts).map(([a, b]) => {
     const [dx, dy] = [b.x - a.x, b.y - a.y]
     const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)
-    return between(a, b, Math.max(0, Math.min(1, t)))
+    return between(a, b, clamp(t, 0, 1))
   })
   return near.reduce((m, q) => (distance(q, p) < distance(m, p) ? q : m))
 }
@@ -44,8 +47,8 @@ const apart = (pts: Point[], p: Point) => (inside(pts, p) ? 0 : distance(nearest
 
 // An area as convex pieces: strips across its first side, each with straight edges.
 function convexPieces(pts: Point[]): Point[][] {
-  const angle = (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * 180) / Math.PI
-  const turned = pts.map((p) => frame(pts[0], angle, p)).map(({ along, across }) => ({ x: along, y: across }))
+  const angle = angleOf([pts[0], pts[1]])
+  const turned = seenAt(pts[0], angle, pts)
   const xs = turned.map((p) => p.x).sort((a, b) => a - b)
   return xs.slice(1).flatMap((x1, i) => {
     const x0 = xs[i]
@@ -108,8 +111,7 @@ function nearStretch(pts: Point[], r: number): Pair | undefined {
 // Where on a line, `along` it from `origin` at `angle`, a point is at least `r` from every part: stretches, which may be only a point.
 function clearOf(parts: Part[], r: number, origin: Point, angle: number, [from, to]: Pair): Pair[] {
   const near = parts.flatMap(({ pts }) => {
-    const seen = pts.map((p) => frame(origin, angle, p)).map(({ along, across }) => ({ x: along, y: across }))
-    const stretch = nearStretch(seen, r)
+    const stretch = nearStretch(seenAt(origin, angle, pts), r)
     return stretch ? [stretch] : []
   }).sort((a, b) => a[0] - b[0])
   const clear: Pair[] = []
@@ -132,8 +134,8 @@ function gapsBetween(p: Part, q: Part, parts: Part[]): Gap[] {
   const off = (a: number[], b: number[]) => Math.max(Math.min(...a) - Math.max(...b), Math.min(...b) - Math.max(...a))
   if (off(px, qx) >= WALKWAY || off(py, qy) >= WALKWAY) return []
 
-  const way = Math.sign(signedArea(q.pts))
-  const shared = clipTo(p.pts, sides(q.pts).map(([a, b]) => (c: Point) => way * ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))))
+  const turn = Math.sign(signedArea(q.pts))
+  const shared = clipTo(p.pts, sides(q.pts).map(([a, b]) => (c: Point) => turn * ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))))
   if (shared.length) {
     const at = { x: shared.reduce((s, c) => s + c.x, 0) / shared.length, y: shared.reduce((s, c) => s + c.y, 0) / shared.length }
     return [gap(at, at, 0)]
@@ -143,21 +145,21 @@ function gapsBetween(p: Part, q: Part, parts: Part[]): Gap[] {
   // Between parallel sides there are many, from the first to the last.
   const shortest = lines.filter(([a, b]) => distance(a, b) <= least + 1)
   const [a, b] = shortest.find(([a, b]) => distance(a, b) === least)!
-  if (least >= WALKWAY - (p.slanted || q.slanted ? EPS : TOUCH)) return []
-  const across = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+  if (least >= WALKWAY - slack(p.slanted || q.slanted)) return []
+  const across = angleOf([a, b])
   const placed = shortest.map(([a, b]) => ({ a, b, x: frame(shortest[0][0], across + 90, between(a, b)).along })).sort((s, t) => s.x - t.x)
   const [first, last] = [placed[0], placed.at(-1)!]
   const [start, end] = [between(first.a, first.b), between(last.a, last.b)]
   const length = distance(start, end)
   const at = (x: number) => gap(between(first.a, last.a, length ? x / length : 0), between(first.b, last.b, length ? x / length : 0), least <= EPS ? 0 : least)
   if (least <= EPS) return [at(length / 2)]
-  const angle = length ? (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI : 0
+  const angle = angleOf([start, end])
   return clearOf(parts.filter((o) => o !== p && o !== q), least / 2 - 0.1, start, angle, [0, length]).map(([from, to]) => at((from + to) / 2))
 }
 
-// Each Gap that completes a ring of things joined by Gaps, taking them in this order, and the ring.
-type Ring = { gap: Gap; line: Point[] }
-function ringsOf(gaps: Gap[]): Ring[] {
+// Each Gap that completes a ring of things joined by Gaps, taking them in this order, and the ring; `but` are the pairs whose Gaps to leave out.
+type Ring = { gap: Gap; order: number; line: Point[] }
+function ringsOf(gaps: Gap[], but: string[] = []): Ring[] {
   // What each thing is joined to so far, without rings, so there is one way at most from any to another.
   const joins = new Map<Part, { to: Part; line: Point[] }[]>()
   const way = (from: Part, to: Part, but?: Part): Point[] | undefined => {
@@ -169,10 +171,11 @@ function ringsOf(gaps: Gap[]): Ring[] {
     return undefined
   }
   const join = (from: Part, to: Part, line: Point[]) => joins.set(from, [...(joins.get(from) ?? []), { to, line }])
-  return gaps.flatMap((gap): Ring[] => {
+  return gaps.flatMap((gap, order): Ring[] => {
+    if (gap.width && but.includes(pairId(gap.ids))) return [] // what touches stays joined, such as two Walls at a corner
     const { parts: [one, other], a, b } = gap
     const back = way(other, one)
-    if (back) return [{ gap, line: [one.middle, a, b, other.middle, ...back] }]
+    if (back) return [{ gap, order, line: [one.middle, a, b, other.middle, ...back] }]
     join(one, other, [a, b, other.middle])
     join(other, one, [b, a, one.middle])
     return []
@@ -182,8 +185,8 @@ const parted = (p: Point, q: Point, rings: Ring[]) => rings.some(({ line }) => i
 
 // The middles of the circles this wide that touch an Edge and run into nothing: one for each stretch of it they can.
 const circlesAt = ({ at, angle, half }: Edge, width: number, parts: Part[]): Point[] => {
-  const size = Math.min(width, WALKWAY - (slanted(angle) ? EPS : TOUCH))
-  const origin = unframe(at, angle, 0, (size + (slanted(angle) ? EPS : TOUCH)) / 2)
+  const size = Math.min(width, WALKWAY - slack(slanted(angle)))
+  const origin = unframe(at, angle, 0, (size + slack(slanted(angle))) / 2)
   return clearOf(parts, size / 2, origin, angle, [-half, half]).map(([from, to]) => unframe(origin, angle, (from + to) / 2, 0))
 }
 const LEAST = 0.1 // as good as no width
@@ -208,7 +211,7 @@ function frontOf(item: Box, holders: Box[], parts: Part[], tops: Plan['counterto
   const groups = tops.filter((t) => inside(t.points, item.position)).map((t) => t.id)
   const ids = [item.id, ...holders.map((b) => b.id)]
   const around = parts.filter((p) => !p.wall && (groups.includes(p.group) || (p.items.length === 1 && ids.includes(p.items[0].id))))
-    .map((p) => p.pts.map((c) => frame(item.position, item.angle, c)).map(({ along, across }) => ({ x: along, y: across })))
+    .map((p) => seenAt(item.position, item.angle, p.pts))
   const edgeAt = (x: number) => {
     const spans = around.map((pts) => crossings(pts, x).sort((a, b) => a - b)).filter((ys) => ys.length === 2).sort((a, b) => a[0] - b[0])
     return Math.max(item.depth / 2, spans.reduce((y, [from, to]) => (from <= y + EPS ? Math.max(y, to) : y), 0))
@@ -244,8 +247,9 @@ function closedBy({ id, at, angle }: Edge, parts: Part[]): NarrowSpot[] {
 }
 
 // The narrow spots of the widest way from one End to another; none if a circle of the full width can roll all the way, or only Walls part them.
-// `rings` are in order, those of `walled` first; no way goes through one whose Gap is `shut`, as between two things under one Countertop.
-function spotsBetween(ends: [End, End], parts: Part[], rings: Ring[], walled: Ring[], shut: (g: Gap) => boolean, circlesOf: (end: End, width: number) => Point[]): NarrowSpot[] {
+// `ringsBut` gives the rings in order, those of `walled` first, without the Gaps of these pairs; no way goes through one whose Gap is `shut`, as between two things under one Countertop.
+function spotsBetween(ends: [End, End], parts: Part[], ringsBut: (pairs: string[]) => Ring[], walled: Ring[], shut: (g: Gap) => boolean, circlesOf: (end: End, width: number) => Point[]): NarrowSpot[] {
+  let rings = ringsBut([])
   const walls = parts.filter((p) => p.wall)
   const reached = (ps: Point[], qs: Point[], by: Ring[]) => ps.some((p) => qs.some((q) => !parted(p, q, by)))
   const passes = (width: number, by: Ring[], [one, other] = ends) => reached(circlesOf(one, width), circlesOf(other, width), by)
@@ -256,52 +260,67 @@ function spotsBetween(ends: [End, End], parts: Part[], rings: Ring[], walled: Ri
   if (closed) return closedBy(closed.edges.find((e) => circlesAt(e, LEAST, walls).some((p) => (closed === ends[0] ? qs : ps).some((q) => !parted(p, q, walled))))!, parts)
 
   const spots: NarrowSpot[] = []
-  const by: Ring[] = []
-  let width = 0
+  let [width, order] = [0, -1]
+  // Every ring before this one lets the circle by, as one that doesn't is noted and left out.
+  const by = () => rings.filter((r) => r.order < order)
+  const note = (spot: NarrowSpot) => {
+    spots.push(spot)
+    rings = ringsBut(spots.map((s) => pairId(s.ids)))
+  }
   // Up to this width, what stops the circle first may be one of the Ends, where it no longer fits.
   const growTo = (next: number) => {
-    for (let tries = 0; tries < 2 && !passes(next, by); tries++) {
+    for (let tries = 0; tries < 2 && !passes(next, by()); tries++) {
       let [fits, not] = [width, next]
       while (not - fits > 0.02) {
         const mid = (fits + not) / 2
-        if (passes(mid, by)) fits = mid
+        if (passes(mid, by())) fits = mid
         else not = mid
       }
       const [one, other] = ends.map((end) => circlesOf(end, fits))
-      const pair = one.flatMap((p) => other.map((q) => [p, q])).find(([p, q]) => !parted(p, q, by))
+      const pair = one.flatMap((p) => other.map((q) => [p, q])).find(([p, q]) => !parted(p, q, by()))
       if (!pair) return
       const held = ends.map((end, i): End => ({ ...end, from: pair[i] }))
-      const at = !ends[0].from && (ends[1].from || passes(next, by, [held[0], ends[1]]) || !passes(next, by, [ends[0], held[1]])) ? 0 : 1
+      const at = !ends[0].from && (ends[1].from || passes(next, by(), [held[0], ends[1]]) || !passes(next, by(), [ends[0], held[1]])) ? 0 : 1
       if (ends[at].from) return
       ends = at ? [ends[0], held[1]] : [held[0], ends[1]]
       width = fits
       const spot = heldBy(pair[at], fits, parts)
-      if (spot) spots.push(spot)
+      if (spot) note(spot)
     }
     width = next
   }
-  for (const ring of rings) {
+  for (let ring = rings[0]; ring; ring = rings.find((r) => r.order > order)!) {
     const { gap } = ring
-    if (gap.width > width) growTo(gap.width)
-    if (spots.some((s) => pairId(s.ids) === pairId(gap.ids))) continue // the same narrow spot
-    if (passes(gap.width, [...by, ring])) by.push(ring)
-    else if (shut(gap)) return []
-    else if (passes(gap.width, by)) {
-      spots.push({ ids: gap.ids, measurement: Math.round(gap.width), at: between(gap.a, gap.b) })
-      if (!gap.width) return spots // closed off altogether
+    order = ring.order
+    if (gap.width > width) {
+      const before = rings
+      growTo(gap.width)
+      if (rings !== before) { // without that spot the rings are others: look at this one again
+        order--
+        continue
+      }
     }
+    if (passes(gap.width, [...by(), ring])) continue
+    if (shut(gap)) return []
+    note({ ids: gap.ids, measurement: Math.round(gap.width), at: between(gap.a, gap.b) })
+    if (!gap.width) return spots // closed off altogether
   }
+  order = Infinity
   growTo(WALKWAY)
   return spots
 }
 
-// Whether two spots are in one narrow stretch: straight from one to the other there is nothing in the way, and nowhere room for the full width.
+// Whether two spots are in one narrow stretch: straight from one to the other there is nothing in the way, and nowhere is in a circle of the full width that fits.
 function sameStretch(p: Point, q: Point, parts: Part[]): boolean {
   const length = distance(p, q)
   for (let x = 0; x < length;) {
     const at = between(p, q, x / length)
-    const room = Math.min(...parts.map(({ pts }) => apart(pts, at)))
-    if (room < TOUCH || room >= WALKWAY / 2 - TOUCH) return false
+    const near = parts.map(({ pts }) => nearestOn(pts, at)).reduce((m, c) => (distance(c, at) < distance(m, at) ? c : m))
+    const room = distance(near, at)
+    if (room < TOUCH || parts.some(({ pts }) => inside(pts, at))) return false
+    // The circle that touches what is nearest, on this side of it.
+    const middle = between(near, at, Math.max(1, WALKWAY / 2 / room))
+    if (parts.every(({ pts }) => apart(pts, middle) >= WALKWAY / 2 - TOUCH)) return false
     x += Math.min(room, INCH)
   }
   return true
@@ -321,8 +340,14 @@ export function narrowSpots(doc: ProjectDocument, standing: Box[], fronts: { ite
   const gaps = all.filter((g) => !shut(g)).sort((a, b) => Math.round(a.width) - Math.round(b.width) || walls(a) - walls(b) || compare(pairId(a.ids), pairId(b.ids)))
 
   const joined = all.filter(shut).sort((a, b) => walls(b) - walls(a)) // Walls first
-  const rings = ringsOf([...joined, ...gaps])
-  const walled = rings.filter(({ gap }) => shut(gap) && walls(gap))
+  const keptRings = new Map<string, Ring[]>()
+  const ringsBut = (pairs: string[]) => {
+    const key = pairs.toSorted(compare).join(' ')
+    const rings = keptRings.get(key) ?? ringsOf([...joined, ...gaps], pairs)
+    keptRings.set(key, rings)
+    return rings
+  }
+  const walled = ringsBut([]).filter(({ gap }) => shut(gap) && walls(gap))
   const doors = doorEnds(plan, parts, standing, walled)
   const items = fronts.map((sides): End => ({ edges: sides.map(({ item, holders }) => frontOf(item, holders, parts, plan.countertops)) }))
   // Kept, as every trip asks for the same ones.
@@ -333,7 +358,7 @@ export function narrowSpots(doc: ProjectDocument, standing: Box[], fronts: { ite
     circles.set(e, kept.set(width, all))
     return all
   }))
-  const found = doors.flatMap((door, i) => [...doors.slice(i + 1), ...items].flatMap((end) => spotsBetween([door, end], parts, rings, walled, shut, circlesOf)))
+  const found = doors.flatMap((door, i) => [...doors.slice(i + 1), ...items].flatMap((end) => spotsBetween([door, end], parts, ringsBut, walled, shut, circlesOf)))
   const left = [...new Map(found.map((s) => [[...s.ids, s.measurement, s.at.x, s.at.y].join(), s])).values()] // many trips pass the same ones
     .filter((s) => s.ids[0] !== s.ids[1] && !covered(s))
     .sort((a, b) => a.measurement - b.measurement || compare(pairId(a.ids), pairId(b.ids)) || a.at.x - b.at.x || a.at.y - b.at.y)

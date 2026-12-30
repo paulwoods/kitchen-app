@@ -260,7 +260,7 @@ export const wallHeightText = (height?: number) => (height === undefined ? 'to t
 
 export type WallJoin = { end: 'start' | 'end'; otherId: string; refused?: string }
 
-const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
+export const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
 
 // Points within 1/16" of each other touch, e.g. where two Walls meet.
 const touches = (p: Point, q: Point) => distance(p, q) <= 1
