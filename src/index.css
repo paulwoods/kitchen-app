@@ -654,6 +654,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .elevation .corner rect { stroke-width: 4; }
 .elevation .behind circle { stroke-dasharray: 32 20; }
 .elevation .opening rect { fill: var(--sheet); }
+.elevation .backsplash rect { fill: var(--plan-backsplash-fill); stroke: var(--plan-backsplash); }
 .elevation .floor-line { stroke-width: 24; }
 .elevation .dimensions path { stroke: var(--plan-dim); stroke-width: 4; }
 .elevation .number text { font-weight: 700; }

@@ -172,3 +172,45 @@ it('letters every Elevation of a room without the dimensions running into the dr
     for (const f of [...total.figures, ...heights.figures]) expect([f.left > extent.left, f.right < extent.right, f.bottom > extent.bottom, f.top < extent.top]).toEqual([true, true, true, true])
   }
 })
+
+describe('what a Backsplash says on an Elevation', () => {
+  const splash = (p: Plan, id: string, left: number, width: number, height = 18, material?: string): Plan =>
+    ({ ...p, backsplashes: [...p.backsplashes, { id, wallId: 'north', side: 1, offset: (left + 2) * INCH, width: width * INCH, elevation: 36 * INCH, height: height * INCH, material }] })
+  const written = (p: Plan) => {
+    const all = lettered(p)
+    apart([...all.names, ...all.labels, ...all.numbers])
+    return { ...all, label: (id: string) => all.labels.find((l) => l.id === id) }
+  }
+
+  it('is its material, if it has one, and its height, each on its own', () => {
+    const { label } = written(splash(splash(room, 'low', 0, 60, 18, 'Zellige'), 'high', 60, 36, 48))
+    expect(label('low')!.lines).toEqual(['Zellige', '18" high'])
+    expect(label('high')!.lines).toEqual(['Backsplash', '48" high'])
+    expect(label('low')!.right).toBeLessThanOrEqual(60 * INCH)
+    expect(label('high')!.left).toBeGreaterThanOrEqual(60 * INCH)
+  })
+
+  it('is on one line where it is too low for two', () => {
+    expect(written(splash(room, 'b', 0, 100, 4, 'Quartz')).label('b')!.lines).toEqual(['Quartz, 4" high'])
+  })
+
+  it('is clear of a window that cuts it, what stands in front, and what else is written, none of which moves for it', () => {
+    const plain = point(point(put(put(put(put(room, 'win', 'window', 40, 36, 0), 'range', 'range', 90, 30), 'hood', 'hood', 90, 30, 12), 'base', 'base-cabinet', 0, 36), 'o', 'outlet', 20, 44), 's', 'switch', 82, 46)
+    const p = splash(plain, 'b', 0, 144, 18, 'Tile')
+    const before = lettered(plain)
+    const after = written(p)
+    expect(after.names).toEqual(before.names)
+    expect(after.labels.filter((l) => l.id !== 'b')).toEqual(before.labels)
+    expect(after.numbers.filter((n) => n.id !== 'b')).toEqual(before.numbers)
+    const said = after.label('b')!
+    const { openings, cabinets, appliances } = elevationDrawing(p, elevationsOf(p, 'north')[0])
+    apart([said, ...[...openings, ...cabinets, ...appliances].map((a) => ({ ...a, text: a.name }))])
+  })
+
+  it('is a number, and in the list, where there is no room for it', () => {
+    const { labels, numbers } = written(splash(room, 'b', 10, 12, 18, 'Handmade zellige'))
+    expect(labels).toEqual([])
+    expect(numbers.map((n) => [n.text, n.says])).toEqual([['1', 'Backsplash, Handmade zellige, 18" high']])
+    expect([numbers[0].left >= 10 * INCH, numbers[0].right <= 22 * INCH]).toEqual([true, true])
+  })
+})

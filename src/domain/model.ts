@@ -25,6 +25,7 @@ import {
   wallPoint,
   type Appliance,
   type ApplianceDoors,
+  type Backsplash,
   type Box,
   type Cabinet,
   type Door,
@@ -60,7 +61,7 @@ export type Move =
 // doors is two, each with an id of its own. `wallId` is the Wall it is, or is in or on, and hides with.
 export type Solid = {
   id: string
-  of: 'floor' | 'wall' | 'opening' | 'countertop' | 'cabinet' | 'appliance' | 'fixture' | 'utility' | 'light'
+  of: 'floor' | 'wall' | 'opening' | 'backsplash' | 'countertop' | 'cabinet' | 'appliance' | 'fixture' | 'utility' | 'light'
   part?: 'leaf' | 'pull' | 'toe-kick' | 'panel' | 'rack'
   wallId?: string
   opens?: Move & { id: string }
@@ -84,6 +85,10 @@ export function modelSolids(plan: Plan): Solid[] {
     ...plan.openings.flatMap((o) => {
       const w = plan.walls.find((w) => w.id === o.wallId)
       return w ? openingSolids(o, w) : []
+    }),
+    ...plan.backsplashes.flatMap((b) => {
+      const w = plan.walls.find((w) => w.id === b.wallId)
+      return w ? backsplashSolids(b, w, plan.openings.filter((o) => o.wallId === w.id)) : []
     }),
     ...plan.countertops.flatMap((t) => {
       const up: Span = [Math.max(0, t.height - COUNTERTOP), t.height]
@@ -140,6 +145,7 @@ export function wallHeights(plan: Plan): { heights: Map<string, number>; usual: 
     ...[...plan.cabinets, ...plan.appliances, ...plan.fixtures].map(topOfBox),
     ...plan.openings.map((o) => o.sillHeight + o.height),
     ...plan.countertops.map((t) => t.height),
+    ...plan.backsplashes.map((b) => b.elevation + b.height),
     ...plan.walls.flatMap((w) => w.height ?? []),
   ]
   const usual = ceilings.length ? Math.max(...ceilings) : Math.max(USUAL_CEILING, ...items)
@@ -158,24 +164,38 @@ export function ceilingNote(plan: Plan): string | undefined {
   return guessed === undefined ? undefined : `Ceiling Height not measured: Walls drawn ${guessed % FOOT ? formatLength(guessed) : `${guessed / FOOT}'`} high`
 }
 
-// A Wall with its Openings cut out, as boxes: it is cut into lengths at each side of every Opening, and each of those
-// into what is below, between and above the Openings there. Its ends reach half its thickness further, as on the plan.
-function wallSolids(w: Wall, height: number, openings: Opening[]): Solid[] {
-  const [start, end] = [-w.thickness / 2, w.length + w.thickness / 2]
+// What is left of a stretch of a Wall, `bottom` to `height` off the floor, with its Openings cut out: it is cut into lengths at
+// each side of every Opening, and each of those into what is below, between and above the Openings there.
+function roundOpenings([start, end]: Span, [bottom, height]: Span, openings: Opening[]): { along: Span; up: Span }[] {
   const cuts = [...new Set([start, end, ...openings.flatMap((o) => [o.offset, o.offset + o.width]).filter((c) => c > start && c < end)])].sort((a, b) => a - b)
   return cuts.slice(1).flatMap((to, i) => {
     const from = cuts[i]
     const here = openings.filter((o) => o.offset <= from && o.offset + o.width >= to).sort((a, b) => a.sillHeight - b.sillHeight)
     const solid: Span[] = []
-    let top = 0
+    let top = bottom
     for (const o of here) {
       if (o.sillHeight > top) solid.push([top, Math.min(o.sillHeight, height)])
       top = Math.max(top, o.sillHeight + o.height)
     }
     solid.push([top, height])
-    return solid.filter(([a, b]) => b > a).map((up): Solid => ({ id: w.id, of: 'wall', wallId: w.id, color: COLORS.wall, shape: { kind: 'box', origin: w.start, angle: w.angle, along: [from, to], across: [-w.thickness / 2, w.thickness / 2], up } }))
+    return solid.filter(([a, b]) => b > a).map((up) => ({ along: [from, to] as Span, up }))
   })
 }
+
+// A Wall as boxes. Its ends reach half its thickness further, as on the plan.
+const wallSolids = (w: Wall, height: number, openings: Opening[]): Solid[] =>
+  roundOpenings([-w.thickness / 2, w.length + w.thickness / 2], [0, height], openings).map(({ along, up }) =>
+    ({ id: w.id, of: 'wall', wallId: w.id, color: COLORS.wall, shape: { kind: 'box', origin: w.start, angle: w.angle, along, across: [-w.thickness / 2, w.thickness / 2], up } }))
+
+const TILE = INCH / 8 // how thick a Backsplash is drawn: a plate over it has to stand out from it
+
+// Each piece goes from one end to the other as a loft, whose pattern goes by its place in the model, so that the pieces match.
+const backsplashSolids = (b: Backsplash, w: Wall, openings: Opening[]): Solid[] =>
+  roundOpenings([b.offset, b.offset + b.width], [b.elevation, b.elevation + b.height], openings).map(({ along, up: [low, high] }) => {
+    const face = w.thickness / 2
+    const outlines = along.map((at) => ([[face, low], [face + TILE, low], [face + TILE, high], [face, high]] as const).map(([off, up]): Point3 => ({ ...wallPoint(w, at, b.side * off), up })))
+    return { id: b.id, of: 'backsplash', wallId: w.id, ...look(b.material, 'backsplash'), shape: { kind: 'loft', outlines } }
+  })
 
 // A window's frame and glass, or a door shut in its Opening; a cased opening is empty.
 function openingSolids(o: Opening, w: Wall): Solid[] {
@@ -691,6 +711,8 @@ export function itemLine(plan: Plan, id: string): string | undefined {
   const area = ({ points }: { points: Point[] }) => (['x', 'y'] as const).map((k) => formatLength(Math.max(...points.map((q) => q[k])) - Math.min(...points.map((q) => q[k])))).join(' by ')
   const top = find(plan.countertops)
   if (top) return `Countertop: ${area(top)}, ${formatLength(top.height)} high`
+  const splash = find(plan.backsplashes)
+  if (splash) return `Backsplash${splash.material ? `, ${splash.material}` : ''}: ${formatLength(splash.width)} wide, ${formatLength(splash.height)} high, ${formatLength(splash.elevation)} off the floor`
   const flooring = find(plan.flooring)
   if (flooring) return `${flooring.material}: ${area(flooring)}`
   const utility = find(plan.utilityPoints)

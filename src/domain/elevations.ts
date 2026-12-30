@@ -143,9 +143,10 @@ const attached = <B extends Plan['cabinets'][number] | Plan['appliances'][number
   const part: Span = [from <= 0 ? -Infinity : from, to >= w.length ? Infinity : to]
   return boxes.filter((b) => b.wall?.wallId === w.id && b.wall.side === side && overlaps([b.wall.along - b.width / 2, b.wall.along + b.width / 2], part))
 }
+const backsplashesOn = (plan: Plan, w: Wall, side: 1 | -1, part: Span) => plan.backsplashes.filter((b) => b.wallId === w.id && b.side === side && overlaps([b.offset, b.offset + b.width], part))
 const hasSomething = (plan: Plan, w: Wall, side: 1 | -1, part: Span) =>
-  openingsOn(plan, w, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length + utilitiesBy(plan, w, side, part).length > 0
-// Whether an Elevation has a Cabinet, Appliance, Opening or Utility Point on it: what only stands in its corner is on another.
+  openingsOn(plan, w, part).length + backsplashesOn(plan, w, side, part).length + attached(plan.cabinets, w, side, part).length + attached(plan.appliances, w, side, part).length + utilitiesBy(plan, w, side, part).length > 0
+// Whether an Elevation has a Cabinet, Appliance, Opening, Backsplash or Utility Point on it: what only stands in its corner is on another.
 export const hasSomethingOn = (plan: Plan, { wallId, side, from, to }: Elevation) => hasSomething(plan, plan.walls.find((w) => w.id === wallId)!, side, [from, to])
 
 // How far along a Wall a place is, and how far off the face of one side of it.
@@ -192,6 +193,7 @@ export type ElevationDrawing = {
   width: number
   height: number
   note?: string
+  backsplashes: (Placed & { material?: string })[] // on the Wall's face, behind all the rest: an Opening it meets is cut out of it by being drawn over it
   openings: (Placed & { kind: OpeningKind; leaves: number })[]
   cabinets: DrawnCabinet[] // boxes of casework, the nearer after the farther
   endPanels: (Placed & { kind: BoxKind })[]
@@ -277,6 +279,8 @@ export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevati
     width: to - from,
     height: wallHeights(plan).heights.get(wallId)!,
     note: w.height === undefined ? ceilingNote(plan) : undefined,
+    // One that runs on behind a Wall that comes out here is on the next Elevation from there.
+    backsplashes: backsplashesOn(plan, w, side, part).map((b) => ({ id: b.id, name: 'Backsplash', material: b.material, ...across(Math.max(b.offset, from), Math.min(b.offset + b.width, to)), bottom: b.elevation, top: b.elevation + b.height })),
     openings: openingsOn(plan, w, [from, to]).map((o) => ({
       id: o.id, kind: o.kind, name: OPENINGS[o.kind].label, ...across(o.offset, o.offset + o.width), bottom: o.sillHeight, top: o.sillHeight + o.height,
       leaves: o.kind !== 'door' ? 0 : o.doorType === 'double-swing' || o.doorType === 'saloon' ? 2 : 1,

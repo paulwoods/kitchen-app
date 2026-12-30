@@ -136,3 +136,36 @@ test('one placed at a Countertop matches it, then goes with its Wall, and comes 
   await expect(strips(page)).toHaveCount(1)
   await expect(removed).toHaveCount(0)
 })
+
+test('a Backsplash is on the Elevation of its side of the Wall, in the packet and in the 3D Model', async ({ page, projectId, request }) => {
+  const black = 'Black granite'
+  await editProject(request, projectId, ({ proposedPlan: p }) => {
+    const wallId = p.walls.find((w: { start: { x: number; y: number }; angle: number }) => w.start.y === 352 && w.angle === 0).id
+    p.backsplashes = [{ id: 'b', wallId, side: 1, offset: 40 * 16, width: 120 * 16, elevation: 36 * 16, height: 18 * 16, material: black }]
+    Object.assign(p.openings.find((o: { kind: string }) => o.kind === 'window'), { sillHeight: 42 * 16, height: 40 * 16 })
+  })
+  await page.goto(projectPath(projectId, 'elevations'))
+  const drawing = page.locator('.elevation')
+  await expect(drawing).toHaveAccessibleName(/^Kitchen A: .*Backsplash/)
+  await expect(drawing.locator('.backsplash rect')).toHaveAttribute('width', String(120 * 16))
+  await expect(drawing.locator('.locates')).toHaveText('Black granite 18" high')
+  // The window is drawn over it, which cuts it out.
+  expect(await drawing.evaluate((svg) => !!(svg.querySelector('.backsplash')!.compareDocumentPosition(svg.querySelector('.opening.window')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+  await openScreen(page, 'Project Packet')
+  await expect(page.locator('.packet .elevation .backsplash')).toHaveCount(1)
+
+  await openScreen(page, '3D Model')
+  const canvas = page.locator('.model canvas')
+  await expect(page.locator('.model').getByLabel('Facing')).toBeVisible({ timeout: 20_000 })
+  const status = page.locator('.model').getByRole('status')
+  const { x, y, width, height } = (await canvas.boundingBox())!
+  // Down the middle of the model, somewhere on the far Wall.
+  await expect(async () => {
+    for (let part = 0.15; part < 0.6; part += 0.02) for (const across of [0.4, 0.45, 0.5, 0.55]) {
+      await page.mouse.click(x + width * across, y + height * part)
+      if (/^Backsplash/.test((await status.textContent()) ?? '')) return
+    }
+    throw new Error('not found')
+  }).toPass({ timeout: 40_000 })
+  await expect(status).toHaveText(`Backsplash, ${black}: 120" wide, 18" high, 36" off the floor`)
+})

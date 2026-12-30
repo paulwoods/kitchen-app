@@ -388,7 +388,7 @@ function build(solids: Solid[]) {
       if (s.of === 'cabinet') edges = own(new EdgesGeometry(geometry))
     }
     mesh.castShadow = mesh.receiveShadow = s.of !== 'light' && !s.glass // with this kind of shadow map, what one falls on casts one too
-    if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others stand out already
+    if (edges && s.of !== 'wall' && s.of !== 'backsplash' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall or Backsplash is in pieces, which edges would show; the others stand out already
     if (s.wallId && !walls.has(s.wallId)) {
       walls.set(s.wallId, new Group())
       apart.walls.add(walls.get(s.wallId)!)

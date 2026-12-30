@@ -38,10 +38,10 @@ export function ElevationSheet({ project, which, elevation, all, today }: { proj
 // on it can be selected. Its width and height are those on paper, which on screen index.css overrides to fit the page's width.
 type Drawn = { elevation: AnyElevation; drawing: Drawing; lettering: ReturnType<typeof elevationLettering>; layout: ReturnType<typeof elevationLayout> }
 function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper } }: Drawn) {
-  const { islandGroup, width, height, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
+  const { islandGroup, width, height, backsplashes, openings, corners, cabinets, endPanels, appliances, countertops, inCounter, moldings, utilityPoints } = drawing
   const { names, labels, numbers, above, below, total, heights, reach } = lettering
   const marks = utilityPoints.map((u) => ({ ...u, left: u.at - MARK, bottom: u.height - MARK, name: u.behind ? `${u.name} (hidden)` : u.name }))
-  const shows = [...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))]
+  const shows = [...backsplashes, ...openings, ...cabinets, ...endPanels, ...appliances, ...countertops, ...inCounter, ...moldings, ...marks, ...corners.map((c) => ({ ...c, name: `${c.name} (in the corner)` }))]
     .sort((a, b) => a.left - b.left || a.bottom - b.bottom).map((i) => i.name)
   const nameOf = (item: { id: string }) => names.filter((n) => n.id === item.id).map((n) => <Lettering key="name" of={n} turned={n.turned} scale={n.scale}>{n.text}</Lettering>)
   // What is nearer to you over what is farther off, where that is known.
@@ -59,6 +59,7 @@ function ElevationDrawing({ elevation, drawing, lettering, layout: { view, paper
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} width={`${paper.w}in`} height={`${paper.h}in`} style={{ minWidth: view.w * LEAST_SCALE }}
         >
           {!islandGroup && <rect x={0} y={-height} width={width} height={height} className="wall-face" />}
+          {backsplashes.map((b) => <g key={b.id} className="backsplash"><Outline of={b} /></g>)}
           {openings.map((o) => (
             <g key={o.id} className={`opening ${o.kind}`}>
               <Outline of={o} />

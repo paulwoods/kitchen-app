@@ -636,3 +636,42 @@ it('fits the whole model in view: its corners are inside the edges, and one is n
     expect(edge).toBeGreaterThan(0.85)
   }
 })
+
+describe('a Backsplash in the 3D Model', () => {
+  const splash = (material?: string, side: 1 | -1 = 1): Plan =>
+    ({ ...room, backsplashes: [{ id: 'b', wallId: 'north', side, offset: 30 * INCH, width: 120 * INCH, elevation: 36 * INCH, height: 18 * INCH, material }] })
+  // Whether it is there at a place `along` its Wall and `up` off the floor, in inches.
+  const isAt = (p: Plan, along: number, up: number) => of(p, 'b').some((s) => {
+    const [x, , high] = takesUp([s])
+    return x[0] < along && along < x[1] && high[0] < up && up < high[1]
+  })
+
+  it('is a thin panel on its own side of its Wall, hidden with it, and thinner than an outlet over it', () => {
+    expect(takesUp(of(splash(), 'b'))).toEqual([[30, 150], [2.25, 2.375], [36, 54]])
+    expect(takesUp(of(splash(undefined, -1), 'b'))[1]).toEqual([-2.375, -2.25])
+    expect(of(splash(), 'b').every((s) => s.wallId === 'north')).toBe(true)
+    const [, plate] = takesUp(of(place(splash(), 'o', 'outlet', 60, 4), 'o'))
+    expect(plate[1]).toBeGreaterThan(2.375)
+  })
+
+  it('has the Openings it meets cut out', () => {
+    const p = setOpeningSize(place(splash(), 'win', 'window', 60, 0), 'win', { sillHeight: 42 * INCH, height: 8 * INCH }) // 42" to 78" along
+    for (const [along, up, there] of [[41, 45, true], [43, 45, false], [77, 45, false], [79, 45, true], [60, 40, true], [60, 52, true]] as const)
+      expect(isAt(p, along, up), `${along}" along, ${up}" up`).toBe(there)
+    const through = setOpeningSize(p, 'win', { sillHeight: 30 * INCH, height: 50 * INCH })
+    expect([isAt(through, 60, 37), isAt(through, 60, 53), isAt(through, 100, 45)]).toEqual([false, false, true])
+  })
+
+  it("has its material's color as a Countertop's does, or a standard one", () => {
+    const color = (material?: string) => of(splash(material), 'b')[0].color
+    expect(color('Black granite')).toBe(lookColor('Black granite', ''))
+    expect([color(), color('Zellige')]).toEqual([STANDARD.backsplash, STANDARD.backsplash])
+  })
+
+  it('is described when clicked, and is below the top of a Wall whose height is a guess', () => {
+    expect(itemLine(splash('Zellige'), 'b')).toBe('Backsplash, Zellige: 120" wide, 18" high, 36" off the floor')
+    expect(itemLine(splash(), 'b')).toBe('Backsplash: 120" wide, 18" high, 36" off the floor')
+    const tall = splash()
+    expect(wallHeights({ ...tall, backsplashes: [{ ...tall.backsplashes[0], height: 72 * INCH }] }).heights.get('north')).toBe(108 * INCH)
+  })
+})

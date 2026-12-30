@@ -186,6 +186,7 @@ export const ExistingHelp = () => (
     <p>
       Where a Countertop runs along that side of the Wall, the Backsplash starts and ends with it, sits on top of it and is 18" high. Anywhere else it is 30" wide, from 36" to 54" off the floor. Afterwards it is on its own: changing the Countertop doesn't change it.
       For a taller stretch, such as behind a range, place a second one. The plan shows a Backsplash as a thin strip along the Wall, without a name. The strip takes up no room, so it is never too close to anything.
+      To see its real size, look at the Elevation of that side of the Wall on the <To screen="elevations" /> page, or at the <To screen="3d-model" />.
     </p>
     <ul>
       <li>Two on the same side of a Wall can touch, side by side or one above the other, but not overlap. A new one is made to fit the room there is. <b>“No room for a Backsplash there: click a side of a Wall that another leaves free.”</b> means there is none, or that you clicked too far from a Wall.</li>
@@ -777,7 +778,7 @@ export const ChangePlanHelp = () => (
 export const ElevationsHelp = () => (
   <>
     <p>
-      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, Appliances, Fixtures and Utility Points. <a href="#backsplash">Backsplashes</a> aren't drawn on it. It is worked out from a
+      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, <a href="#backsplash">Backsplashes</a>, Appliances, Fixtures and Utility Points. It is worked out from a
       plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
     </p>
 
@@ -832,6 +833,7 @@ export const ElevationsHelp = () => (
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
       <li>On a Wall's Elevation, only what is against the Wall shows. What stands away from it is on the Elevations of its <a href="#island-elevations">Island Group</a>, if it is in one.</li>
       <li>Sinks, faucets and cooktops show when they are over one of the Cabinets on the Elevation.</li>
+      <li>A Backsplash is a green rectangle on the Wall, behind everything else, with any door or window it meets cut out. It says its material, or “Backsplash” if it has none, and how high it is from bottom to top, such as <b>“Zellige 18" high”</b>. It is only on the Elevation of the side of the Wall it is on.</li>
       <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
       <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
       <li>
@@ -845,13 +847,13 @@ export const ElevationsHelp = () => (
     <ul>
       <li>Two rows of widths run from one end of the Wall or Island Group to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
       <li>Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom. A row with nothing in it is left out.</li>
-      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings and Countertops, or an End Panel past the end of the Wall.</li>
+      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings, Countertops and Backsplashes, or an End Panel past the end of the Wall.</li>
       <li>
         Up the left side are heights off the floor, each written once: the top of a Countertop, the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods, the tops of Tall Cabinets, other Appliances, moldings, doors and windows, window sills, and the top of
         the Wall. End Panels count with the Cabinets they are for.
       </li>
       <li>Each Utility Point, sink and cooktop says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall or Island Group to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or cooktop is its bottom.</li>
-      <li>Where those would run into each other, as a drain and two water supplies under a sink do, each has a number on the drawing instead, and the list below says where each number is.</li>
+      <li>Where those would run into each other, as a drain and two water supplies under a sink do, each has a number on the drawing instead, and the list below says where each number is. A Backsplash with no room for its lettering has a number too, and the list says what it is.</li>
     </ul>
     <p>
       The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a
@@ -875,7 +877,7 @@ export const ModelHelp = () => (
   <>
     <p>
       The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. It is only to look at: to alter anything, edit
-      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is. <a href="#backsplash">Backsplashes</a> aren't in it.
+      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is.
     </p>
     <h3>Look around</h3>
     <ul>
@@ -889,11 +891,11 @@ export const ModelHelp = () => (
       0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
     </p>
     <p>
-      A Wall between you and the room hides, with its doors and windows and any outlets, switches, registers and exhaust vents on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
+      A Wall between you and the room hides, with its doors and windows and any Backsplashes, outlets, switches, registers and exhaust vents on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
       Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
     </p>
     <p>
-      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any outlets, switches, registers and exhaust vents on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
+      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any Backsplashes, outlets, switches, registers and exhaust vents on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
       <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
     </p>
 
@@ -902,7 +904,7 @@ export const ModelHelp = () => (
       <li>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</li>
       <li>Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
       <li>The doors in your Walls open the way the plan draws them. A Saloon door opens to one side only, and a Pocket door leaves its edge showing, so that you can click it to close it.</li>
-      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light, register or exhaust vent it shows the height. Click past everything to clear it.</li>
+      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light, register or exhaust vent it shows the height, and for a Backsplash its material, size and height off the floor. Click past everything to clear it.</li>
     </ul>
     <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
 
@@ -913,12 +915,13 @@ export const ModelHelp = () => (
     </p>
     <p>
       Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
-      granite: “Painted navy blue” is navy, and “Natural” with no other known word is light wood. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
+      granite: “Painted navy blue” is navy, and “Natural” with no other known word is light wood. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops, pale gray-green Backsplashes and light oak Flooring.
     </p>
     <p>
       The same words give each surface its pattern and shine: wood has grain, butcher block its strips, granite speckles, marble veins, and tile its joints. Wood and vinyl Flooring is in planks, metal is brushed, or polished if it is chrome, and paint is plain. “White oak” is
-      oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles. If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone and Flooring is wood planks. Patterns are at their real size, however large the item is.
+      oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles. If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone, Backsplashes are plain and Flooring is wood planks. Patterns are at their real size, however large the item is.
     </p>
+    <p>A Backsplash is a thin panel on its side of the Wall, with any door or window it meets cut out.</p>
     <p>
       Soft shadows fall under Wall Cabinets, Countertops and whatever else is in the way of the light, and follow doors and drawers as they open. Anything hidden, such as a Wall or the Appliances, has no shadow. The lights on your plan have none either.
     </p>

@@ -121,6 +121,36 @@ it('keeps the id of an Elevation when other Walls change', () => {
   expect(new Set(ids).size).toBe(ids.length)
 })
 
+describe('a Backsplash on an Elevation', () => {
+  const splash = (p: Plan, id: string, wallId: string, start: number, width: number, side: 1 | -1 = 1, more = {}): Plan =>
+    ({ ...p, backsplashes: [...p.backsplashes, { id, wallId, side, offset: start * INCH, width: width * INCH, elevation: 36 * INCH, height: 18 * INCH, ...more }] })
+  const yard = drawSpace(room, 'yard', rectangle(0, -100, 144, 100), 'Yard')
+
+  it("is at its true place, width and height off the floor, and not on the Wall's other side", () => {
+    const p = splash(yard, 'b', 'north', 12, 120, 1, { material: 'Zellige' })
+    const { backsplashes } = drawn(p, 'Kitchen A')
+    expect(places(backsplashes)).toEqual({ b: [9.75, 129.75, 36, 54] })
+    expect(backsplashes[0].material).toBe('Zellige')
+    const outside = elevationsOf(p, 'north').find((e) => e.space === 'Yard')!
+    expect(elevationDrawing(p, outside).backsplashes).toEqual([])
+    expect(elevations(p).filter((e) => hasSomethingOn(p, e)).map((e) => e.name)).toEqual(['Kitchen A']) // alone, it is something on that side
+  })
+
+  it('is mirrored on the side it is on', () => {
+    const p = splash(yard, 'b', 'north', 12, 30, -1)
+    const outside = elevationsOf(p, 'north').find((e) => e.space === 'Yard')!
+    const { width, backsplashes } = elevationDrawing(p, outside)
+    expect(backsplashes[0].right).toBe(outside.to - 12 * INCH)
+    expect(backsplashes[0].right).toBeLessThan(width)
+    expect(drawn(p, 'Kitchen A').backsplashes).toEqual([])
+  })
+
+  it('is cut at a Wall that comes out across it, with a part on each Elevation', () => {
+    const p = splash(split, 'b', 'north', 40, 50)
+    expect(elevationsOf(p, 'north').map((e) => places(elevationDrawing(p, e).backsplashes).b)).toEqual([[37.75, 55.5, 36, 54], [0, 27.75, 36, 54]])
+  })
+})
+
 describe('what an Elevation shows', () => {
   // On the north Wall, whose left end you see is at 2 1/4".
   const fitted = place(place(place(room, 'base', 'base-cabinet', 30, 14), 'upper', 'wall-cabinet', 30, 8), 'win', 'window', 100, 0)

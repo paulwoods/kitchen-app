@@ -230,6 +230,7 @@ function groupDrawing(plan: Plan, e: GroupElevation): ElevationDrawing {
     width: e.to - e.from,
     height: Math.max(...[...boxes, ...countertops, ...inCounter, ...moldings].map((s) => s.top), ...utilityPoints.map((u) => u.height)),
     note: undefined,
+    backsplashes: [],
     openings: [],
     cabinets: drawnCabinets,
     endPanels: shown.filter(isEdgeOn).map(placed),

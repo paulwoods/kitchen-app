@@ -2,8 +2,8 @@ import type { ElevationDrawing } from './elevations.ts'
 import { formatLength, INCH } from './length.ts'
 import { SIZE, textWidth } from './lettering.ts'
 
-// What is written on an Elevation and where it goes: names, dimensions, and what locates its Utility Points, sinks and
-// cooktops. Places are as in an ElevationDrawing: from the left end, and off the floor.
+// What is written on an Elevation and where it goes: names, dimensions, what locates its Utility Points, sinks and
+// cooktops, and what its Backsplashes are. Places are as in an ElevationDrawing: from the left end, and off the floor.
 
 export type Area = { left: number; right: number; bottom: number; top: number }
 type Text = Area & { text: string } // one line of lettering, in the middle of the room it takes
@@ -32,10 +32,10 @@ const reachOf = (all: Area[]): Area => ({
 
 export function elevationLettering(d: ElevationDrawing) {
   const marks = d.utilityPoints.map((u) => ({ ...u, ...about(u.at, u.height, MARK * 2, MARK * 2) }))
-  const located = locate(d, marks, namesOn(d, marks))
+  const located = withBacksplashes(d, marks, locate(d, marks, namesOn(d, marks)))
   const all = reachOf([
     { left: 0, right: d.width, bottom: 0, top: d.height },
-    ...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...located.names, ...located.labels, ...located.numbers,
+    ...d.backsplashes, ...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...located.names, ...located.labels, ...located.numbers,
   ])
   const rows = widthRows(d)
   const heights = heightLine(heightsOn(d), all.left - AWAY)
@@ -155,6 +155,41 @@ function numberSpot(item: Area & { mark: boolean }, text: string, others: Area[]
   let spot = clear(inside)
   for (let out = 0; !spot; out += ROW / 4) spot = clear(round(out)) // there is always room far enough out
   return spot
+}
+
+// What each Backsplash is of and its height, on a part of it that shows and clear of all the other lettering, which is placed
+// first and doesn't move for it. One with no room for that is numbered after the rest.
+function withBacksplashes(d: ElevationDrawing, marks: Area[], { names, labels, numbers }: ReturnType<typeof locate>): ReturnType<typeof locate> {
+  const over = [...d.openings, ...d.cabinets, ...d.endPanels, ...d.appliances, ...d.countertops, ...d.inCounter, ...d.moldings, ...d.corners, ...marks, ...names, ...labels, ...numbers]
+  const all = d.backsplashes.map((b) => {
+    const [of, high] = [b.material ?? b.name, `${formatLength(b.top - b.bottom)} high`]
+    const label = [[of, high], [`${of}, ${high}`]].flatMap((lines): Label[] => {
+      const spot = spotOn(b, Math.max(...lines.map((l) => textWidth(l, SIZE))), lines.length > 1 ? ROW * lines.length : SIZE, over)
+      return spot ? [{ id: b.id, text: lines.join(' '), lines, ...spot }] : []
+    })[0]
+    return { b, label, says: `${b.name}${b.material ? `, ${b.material}` : ''}, ${high}` }
+  })
+  const allLabels = [...labels, ...all.flatMap(({ label }) => label ?? [])]
+  const allNumbers = [...numbers]
+  for (const { b, says } of all.filter((a) => !a.label).sort((a, c) => a.b.left - c.b.left)) {
+    const text = String(allNumbers.length + 1)
+    const others = [...over, ...allLabels, ...allNumbers]
+    const spot = spotOn(b, textWidth(text, SIZE), SIZE, others)
+    allNumbers.push({ id: b.id, says, ...(spot ? { text, ...spot } : numberSpot({ ...b, mark: false }, text, [...marks, ...names, ...allLabels, ...allNumbers])) })
+  }
+  return { names, labels: allLabels, numbers: allNumbers }
+}
+
+// The place nearest the middle of an area for something `w` wide and `h` high to be on it and clear of what is `over` it, if there is one.
+function spotOn(area: Area, w: number, h: number, over: Area[]): Area | undefined {
+  const near = over.filter((o) => overlap(area, o))
+  const { x, y } = middle(area)
+  const xs = [x, ...[area.right, ...near.map((o) => o.left)].map((v) => v - PAD - w / 2), ...[area.left, ...near.map((o) => o.right)].map((v) => v + PAD + w / 2)]
+  const ys = [y, ...[area.top, ...near.map((o) => o.bottom)].map((v) => v - h / 2), ...[area.bottom, ...near.map((o) => o.top)].map((v) => v + h / 2)]
+  return xs.flatMap((x) => ys.map((y) => about(x, y, w, h)))
+    .filter((s) => s.left >= area.left && s.right <= area.right && s.bottom >= area.bottom && s.top <= area.top && !near.some((o) => overlap(s, o)))
+    .map((s) => ({ s, away: Math.hypot(middle(s).x - x, middle(s).y - y) }))
+    .reduce<{ s?: Area; away: number }>((a, b) => (b.away < a.away ? b : a), { away: Infinity }).s
 }
 
 // Dimensions

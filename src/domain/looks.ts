@@ -6,12 +6,13 @@ export const STANDARD = {
   cabinet: '#ebe8df', // off-white
   appliance: '#c3c7cc', // stainless, as Fixtures are
   countertop: '#dedbd4', // light stone
+  backsplash: '#cdd9d6', // pale gray-green, to stand out on a Wall
   flooring: '#dcc29a', // light oak
   floor: '#cfccc6', // a Space with no Flooring
 } as const
 
 // What each kind of item is made of when its words don't say.
-const USUAL = { cabinet: 'paint', appliance: 'metal', countertop: 'quartz', flooring: 'planks' } as const satisfies Partial<Record<keyof typeof STANDARD, Material>>
+const USUAL = { cabinet: 'paint', appliance: 'metal', countertop: 'quartz', backsplash: 'paint', flooring: 'planks' } as const satisfies Partial<Record<keyof typeof STANDARD, Material>>
 
 // Each word, or words alike, with its color, and its material if that is not the one of its list; the first found of a list
 // wins, so what holds another word stands before it.
