@@ -67,6 +67,23 @@ describe('the Budget', () => {
     expect(budget(doc).total).toEqual(line(45000, 30000))
   })
 
+  it('says which Changes are not priced: those with no accepted Quote, price or Allowance', () => {
+    const notPriced = (doc: typeof plan) => budget(doc).notPriced
+    expect(notPriced(plan)).toEqual([WALL, SINK, FRIDGE])
+    expect(notPriced(allowed)).toEqual([])
+    // free is priced
+    expect(notPriced(setAllowance(plan, WALL, 0))).toEqual([SINK, FRIDGE])
+    expect(notPriced(editPurchase(plan, FRIDGE, { price: 0 }))).toEqual([WALL, SINK])
+    // a Permit fee alone is not a price
+    expect(notPriced(addPermit(plan, { id: 'pm', type: 'plumbing', fee: 10000, changeIds: [SINK] }))).toEqual([WALL, SINK, FRIDGE])
+    // a Quote prices the Changes of its Tasks once accepted, and the Purchase its price includes
+    const quote = addQuote(plan, { id: 'q', subcontractorId: 'acme', price: 90000, taskIds: [PLUMBING[0]] })
+    expect(notPriced(quote)).toEqual([WALL, SINK, FRIDGE])
+    expect(notPriced(acceptQuote(quote, 'q'))).toEqual([WALL, FRIDGE])
+    expect(notPriced(editPurchase(quote, FRIDGE, { quoteId: 'q' }))).toEqual([WALL, SINK, FRIDGE])
+    expect(notPriced(acceptQuote(editPurchase(quote, FRIDGE, { quoteId: 'q' }), 'q'))).toEqual([WALL])
+  })
+
   it('refuses a negative Allowance or Contingency, an Allowance for no Change and a Payment for nothing recorded', () => {
     expect(setAllowance(plan, SINK, -1)).toBe(plan)
     expect(setAllowance(plan, 'add:nothing', 100)).toBe(plan)

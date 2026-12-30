@@ -60,7 +60,7 @@ it('explains the message about a value that could not be saved', () => {
 
 it("explains the sections of a plan's panel", () => {
   for (const words of ['Open a section of the panel', 'the one that was open closes', 'Size and position', 'you last opened']) expect(text('existing')).toContain(words)
-  expect(text('proposed')).toContain('Changes (12)')
+  for (const words of ['Changes (12) · $18,450.00', '“3 not priced”', 'Permit fee alone', 'type 0 there']) expect(text('proposed')).toContain(words)
 })
 
 it("explains a Cabinet's Notes", () => {

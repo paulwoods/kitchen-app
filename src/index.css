@@ -130,8 +130,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace aside details { border-top: 1px solid var(--rule); }
 @media screen {
   .workspace aside summary { min-height: var(--control-h); font-weight: 600; }
-  .workspace aside summary h2 { margin: 0; font-size: inherit; }
+  .workspace aside summary h2 { margin: 0; font-size: inherit; line-height: 1.2; }
 }
+.workspace aside summary .cost { white-space: nowrap; }
+.workspace aside summary small { display: block; font-size: 12px; font-weight: 400; }
 /* The panel stays put: the open section scrolls under its own heading, and only if that is not room enough does what is above it. */
 @media screen and (min-width: 701px) {
   .workspace aside { display: flex; flex-direction: column; }

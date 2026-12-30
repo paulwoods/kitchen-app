@@ -501,7 +501,7 @@ export const ProposedHelp = () => (
 
     <h3>See your Changes</h3>
     <p>
-      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Its heading counts them, such as <b>Changes (12)</b>. The list is open while nothing is selected; otherwise, press its heading. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling, and the list stays open: press a heading above it to see the fields; a Remove has none left to select. There are five
+      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Its heading counts them, such as <b>Changes (12) · $18,450.00</b>. The list is open while nothing is selected; otherwise, press its heading. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling, and the list stays open: press a heading above it to see the fields; a Remove has none left to select. There are five
       Change Kinds:
     </p>
     <table>
@@ -519,6 +519,17 @@ export const ProposedHelp = () => (
     <p>
       One Plan Element can be both a Relocate and a Modify. Put it back as it was and its Change goes away. Giving it a name, and drawing, renaming or reshaping a Space, never makes a
       Change, because nobody has to do any work for it.
+    </p>
+
+    <h3>See what your Changes cost</h3>
+    <p>
+      The amount in the heading of the <b>Changes</b> list, such as <b>$18,450.00</b>, is what the whole Project should cost: the Expected <b>Total</b> on the <To screen="budget" />, with its Contingency. It follows the plan as you draw, drag, undo and redo.
+      It is on the <To screen="change-plan" /> too, and prints with the list.
+    </p>
+    <p>
+      Below it, words such as <b>“3 not priced”</b> say how many Changes the amount leaves out because nothing says what they cost: no accepted Quote covers them, and they have no Purchase price, no cost from
+      a <a href="#unit-prices">Unit Price</a> and no Allowance. A Permit fee alone doesn't price a Change. To take one off the count, give it a price, or type a rough cost under <b>Allowance ($)</b> on
+      the <To screen="budget" />. If it is free, such as a Wall you take out yourself, type 0 there.
     </p>
 
     <h3>Change how a door opens</h3>

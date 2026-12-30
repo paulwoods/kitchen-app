@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
-import { ScreenHeader, useUndo } from './useScreen.tsx'
+import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, clearanceNote, servedName } from './wording.ts'
+import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
@@ -956,6 +957,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     return null
   }
   const inspector = inspect()
+  const cost = screen === 'existing' ? null : budget(shown)
   const fieldSections = inspector?.sections.map(([name]) => name) ?? []
   const usualSection = fieldSections.find((name) => name === lastSection) ?? fieldSections[0] ?? (screen === 'existing' ? null : 'Changes')
   const openSection = opened ? opened.section : usualSection
@@ -1156,10 +1158,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             )}
           </div>
           {inspector?.sections.map(([name, fields]) => section(name, name, fields))}
-          {screen !== 'existing' &&
+          {cost &&
             section(
               'Changes',
-              <h2>Changes <span className="count">({changes(shown).length})</span></h2>,
+              <h2>
+                Changes <span className="count">({changes(shown).length})</span> <span className="cost">· {dollars(cost.total.expected)}</span>
+                {cost.notPriced.length > 0 && <> <small>{cost.notPriced.length} not priced</small></>}
+              </h2>,
               <ChangeList
                 project={shown}
                 heading={false}

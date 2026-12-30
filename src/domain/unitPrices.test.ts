@@ -87,6 +87,7 @@ describe('the quantity cost in the Budget', () => {
     for (const status of ['needed', 'ordered'] as const) {
       const doc = editPurchase(quartz, T1, { status })
       expect(costOf(doc)).toEqual(line(276250))
+      expect(budget(doc).notPriced).not.toContain(T1)
       expect(budget(setContingency(doc, 10)).total).toEqual(line(303875))
     }
   })
@@ -97,6 +98,7 @@ describe('the quantity cost in the Budget', () => {
     expect(costOf(setUnitPrice(doc, 'countertop', 'Quartz', undefined))).toEqual(line(100000))
     const typed = editPurchase(doc, T1, { price: 250000 })
     expect(costOf(typed)).toEqual(line(250000, 250000))
+    expect(budget(setUnitPrice(quartz, 'countertop', 'Quartz', undefined)).notPriced).toContain(T1)
     expect(quantity(typed, T1)).toBeUndefined()
     expect(costOf(editPurchase(doc, T1, { price: 0 }))).toEqual(line(0))
     expect(budget(typed).quantities.size).toBe(0)

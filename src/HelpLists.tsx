@@ -451,7 +451,7 @@ export const BudgetHelp = () => (
     </p>
     <h3>Set aside money before you have prices</h3>
     <ol>
-      <li>For each Change you have no price for yet, type a rough cost under <b>Allowance ($)</b>. For paint, hardware or anything else on no plan, type it on its <a href="#off-plan">Selection</a>.</li>
+      <li>For each Change you have no price for yet, type a rough cost under <b>Allowance ($)</b>. For paint, hardware or anything else on no plan, type it on its <a href="#off-plan">Selection</a>. If a Change is free, type 0, so the plans no longer count it as <b>not priced</b>.</li>
       <li>Type a <b>Contingency (%)</b>, such as 10: something extra for surprises, added to everything you expect to spend.</li>
     </ol>
     <p>

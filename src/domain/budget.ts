@@ -16,7 +16,8 @@ export type Payment = { id: string; date: string; amount: number; payee: string;
 export type CostLine = { expected: number; committed: number; actual: number; owed: number }
 // `unlinked` is money tied to no Change of the Project as it stands: a Quote for Tasks added by hand, a Permit covering
 // none, a Selection's own Purchase or Allowance, or one whose Change is gone. `quantities` are the quantity costs being counted, by Change id.
-export type Budget = { total: CostLine; byChange: Map<string, CostLine>; unlinked: CostLine; quantities: Map<string, QuantityCost> }
+// `notPriced` are the ids of the Changes with no accepted Quote, Purchase price, quantity cost or Allowance; one of 0 is priced.
+export type Budget = { total: CostLine; byChange: Map<string, CostLine>; unlinked: CostLine; quantities: Map<string, QuantityCost>; notPriced: string[] }
 
 export const payments = (doc: ProjectDocument): Payment[] => doc.payments ?? []
 
@@ -84,7 +85,8 @@ export function budget(doc: ProjectDocument): Budget {
   const byChange = new Map(current.map((id) => [id, line(raw.get(id)!)]))
   const unlinked = line(raw.get(undefined)!)
   const total = [...byChange.values(), unlinked].reduce((t, l) => ({ expected: t.expected + l.expected, committed: t.committed + l.committed, actual: t.actual + l.actual, owed: t.owed + l.owed }))
-  return { total, byChange, unlinked, quantities }
+  const notPriced = current.filter((id) => !quoted.has(id) && !covered.has(id) && !priced.has(id) && doc.allowances?.[id] === undefined)
+  return { total, byChange, unlinked, quantities, notPriced }
 }
 
 const isAmount = (v: number) => Number.isFinite(v) && v >= 0

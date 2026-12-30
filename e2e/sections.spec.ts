@@ -8,7 +8,7 @@ const open = (page: Page) => page.locator('aside details[open] > summary')
 const title = (page: Page) => page.locator('aside h2').first()
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
 const unsaved = (page: Page) => page.getByRole('status').filter({ hasText: 'not changed' })
-const COUNT = /^Changes \(\d+\)$/
+const COUNT = /^Changes \(\d+\) · \$[\d,]+\.\d\d( \d+ not priced)?$/
 
 const press = async (page: Page, target: string) => {
   const at = page.locator(`.workspace > svg ${target}`).first()
@@ -179,7 +179,7 @@ test('picking a Change selects its element and leaves Changes open, until it is 
 test('the Change Plan has only Changes, counted, and Legend, and pressing an element shows its Change', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'change-plan'))
   await expect(headings(page)).toHaveText([COUNT, 'Legend'])
-  await expect(open(page)).toHaveText([`Changes (${await page.locator('aside .changes li:has(> .change)').count()})`])
+  await expect(open(page)).toContainText([`Changes (${await page.locator('aside .changes li:has(> .change)').count()})`])
   await expect(page.locator('aside .hint')).toBeVisible()
   const wide = page.viewportSize()!.width > 700
   if (wide) await expectStill(page)
