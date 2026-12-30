@@ -49,6 +49,18 @@ test('a Punch Item is added, said to be about several things, edited in place an
   await page.getByRole('searchbox').fill('')
   await page.getByRole('button', { name: 'Delete Filler beside the fridge' }).click()
   await expect.poll(() => names(page)).toEqual([FIRST])
+
+  // Leaving a description as it was is no edit, even one saved with spaces the field would tidy.
+  for (const name of ['Paint  chipped', 'Loose knob']) {
+    await description.fill(name)
+    await description.press('Enter')
+    await expect(description).toHaveValue('')
+  }
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => names(page)).toEqual([FIRST, 'Paint  chipped'])
+  await page.getByLabel(/^Description of Paint/).focus()
+  await page.getByLabel(/^Description of Paint/).blur()
+  await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled()
 })
 
 test('a new Punch Item takes a Subcontractor of its Trade, a date and what it is about', async ({ page, projectId }) => {
@@ -87,6 +99,19 @@ test("a Subcontractor's sheet lists the Punch Items they still owe, and Quotes o
   await page.locator('.subcontractor-table tr', { hasText: 'demo' }).getByRole('button', { name: /^Print Tasks/ }).first().click()
   await expect(page.getByRole('heading', { name: /^Tasks for/ })).toBeVisible()
   await expect(table(page)).toHaveCount(0)
+})
+
+test('the sheet of a Subcontractor with only Punch Items does not say they have no Tasks', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const o of Object.values<{ subcontractorId?: string } | null>(p.taskOverrides)) if (o?.subcontractorId === DEMO) delete o.subcontractorId
+    Object.assign(p.taskOverrides, { 'manual:a': saved() })
+  })
+  await page.addInitScript(() => { window.print = () => {} })
+  await page.goto(projectPath(projectId, 'subcontractors'))
+  await page.locator('.subcontractor-table tr', { hasText: 'demo' }).getByRole('button', { name: /^Print Tasks/ }).first().click()
+  await expect(table(page).locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('.purchases').first().locator('tbody tr')).toHaveCount(0)
+  await expect(page.getByText('No Tasks assigned.')).toHaveCount(0)
 })
 
 test('a Payment to a Subcontractor who owes Punch Items says so, and is still recorded', async ({ page, projectId, request }) => {

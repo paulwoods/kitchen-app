@@ -135,7 +135,7 @@ export const TasksHelp = () => (
     <ol>
       <li>In the box under Punch list, describe the fix, and choose the Trade that owes it.</li>
       <li>If you like, choose the Subcontractor and a <b>Fix by</b> date. Only Subcontractors of that Trade are offered.</li>
-      <li>To say where it is, press <b>About…</b> and tick each Space or item of the <To screen="proposed" /> it is about. One with no name or code of its own is listed by its kind, its size and its Space, such as “Window 36" (Kitchen)”; those still alike are numbered, such as “Outlet (Kitchen) #2”.</li>
+      <li>To say where it is, press <b>About…</b> and tick each Space or item of the <To screen="proposed" /> it is about. One with no name or code of its own is listed by its kind and its Space, with the width of a Cabinet, door or window and the length of a Wall, such as “Window 36" (Kitchen)”; those still alike are numbered, such as “Outlet (Kitchen) #2”.</li>
       <li>Press <b>Add Punch Item</b>.</li>
     </ol>
     <ul>

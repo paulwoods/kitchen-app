@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { newId } from './id.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
-import { PHASES, punchList, tasks, tasksIn, type Trade } from './domain/tasks.ts'
+import { PHASES, owedBy, tasks, tasksIn, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { HIRED } from './filters.ts'
 import { useFilters } from './useFilters.tsx'
@@ -43,7 +43,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
   const sheetSub = subs.find((s) => s.id === sheet)
   if (sheetSub) {
     const theirs = PHASES.flatMap((phase) => tasksIn(phase, all)).filter((t) => t.subcontractorId === sheetSub.id)
-    const owed = punchList(all).filter((t) => t.subcontractorId === sheetSub.id && t.status !== 'done')
+    const owed = owedBy(sheetSub.id, all)
     const names = planNames(shown)
     return (
       <div className="editor">
@@ -51,7 +51,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
         <main className="tasks">
           <h2>Tasks for {sheetSub.name}</h2>
           <p>{[sheetSub.contact, sheetSub.trades.map(titled).join(', ')].filter(Boolean).join(' · ')}</p>
-          {!theirs.length && <p>No Tasks assigned.</p>}
+          {!theirs.length && !owed.length && <p>No Tasks assigned.</p>}
           <table className="purchases">
             <thead>
               <tr><th>Phase</th><th>Task</th><th>Start</th><th>End</th><th>Status</th></tr>

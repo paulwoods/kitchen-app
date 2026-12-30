@@ -10,7 +10,7 @@ import { BOXES, OPENINGS, UTILITIES, boxName, isCasework, isMolding, proposedPla
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
-import { INSPECTIONS, inspectionTaskId, lastingId, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
+import { INSPECTIONS, inspectionTaskId, lastingId, owedBy, phaseOrderWarnings, tasks, type InspectionRecord, type Task } from './domain/tasks.ts'
 import type { QuantityCost } from './domain/unitPrices.ts'
 import { dollars, titled } from './useScreen.tsx'
 
@@ -60,7 +60,7 @@ export const aboutNames = (names: Map<string, string>, about: string[] = []) => 
 
 // What a Subcontractor still owes, to note as they are paid, such as "Ace Cabinets still owes 3 Punch Items."; undefined if nothing.
 export function stillOwes(doc: ProjectDocument, subcontractorId?: string): string | undefined {
-  const open = tasks(doc).filter((t) => t.punch && t.status !== 'done' && t.subcontractorId && t.subcontractorId === subcontractorId).length
+  const open = subcontractorId ? owedBy(subcontractorId, tasks(doc)).length : 0
   return open ? `${subcontractorName(doc, subcontractorId) ?? '?'} still owes ${open} Punch ${open === 1 ? 'Item' : 'Items'}.` : undefined
 }
 

@@ -37,8 +37,9 @@ export function QuietTextarea({ label, value = '', oneLine, onCommit }: { label:
       placeholder="–"
       defaultValue={value}
       onBlur={(e) => {
-        const text = oneLine ? e.target.value.trim().replace(/\s+/g, ' ') : e.target.value.trim()
-        if (text === value || onCommit(text) === false) e.target.value = value
+        const tidy = (s: string) => (oneLine ? s.trim().replace(/\s+/g, ' ') : s.trim())
+        const text = tidy(e.target.value)
+        if (text === tidy(value) || onCommit(text) === false) e.target.value = value
       }}
       onKeyDown={(e) => {
         if (!oneLine || e.key !== 'Enter') return

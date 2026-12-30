@@ -172,6 +172,8 @@ export const tasksIn = (phase: Phase, all: Task[]) =>
 // The punch list: the open Punch Items by the date to fix them by, undated ones last, then the done ones alike.
 export const punchList = (all: Task[]) =>
   all.filter((t) => t.punch).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || (a.end ?? '9999').localeCompare(b.end ?? '9999'))
+// Those of them a Subcontractor still owes.
+export const owedBy = (subcontractorId: string, all: Task[]) => punchList(all).filter((t) => t.subcontractorId === subcontractorId && t.status !== 'done')
 
 // The Tasks that install the Purchase of a Change: those of it in the install Phase, and the step that installs it whatever
 // its Phase (Flooring goes in during finish).
