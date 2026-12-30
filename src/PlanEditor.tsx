@@ -50,7 +50,11 @@ import {
   moveElement,
   editPlan,
   projectOverhang,
+  placeBacksplash,
   placeElement,
+  setBacksplash,
+  setBacksplashMaterial,
+  slideBacksplash,
   snap,
   setBoxCode,
   setBoxName,
@@ -92,12 +96,13 @@ import {
   tooTallForWall,
   type Box,
   type Cabinet,
-  type Countertop,
+  type BacksplashSize,
   type ElementKind,
   type MoldingKind,
   type OpeningKind,
   type Point,
   type ProjectDocument,
+  type Stackable,
 } from './domain/project.ts'
 
 // Zoom is held between these widths of plan.
@@ -147,7 +152,8 @@ const NO_ROOM_FOR_PANEL = 'No room for an End Panel here: move the Cabinets apar
 const fullKindLabel = (k: ElementKind) => (k in BOXES ? boxKindLabel(k as Box['kind']) : kindLabel(k))
 
 // What a row of the Stacked here list says, such as `Wall Cabinet · 30" wide · 54" up · W3030`; a molding has its total length.
-function stackedRow(plan: Plan, e: Box | Countertop) {
+function stackedRow(plan: Plan, e: Stackable) {
+  if ('wallId' in e) return `Backsplash · ${formatLength(e.width)} wide · ${formatLength(e.elevation)} up`
   if (!('kind' in e)) return 'Countertop'
   const name = e.name ?? (BOXES[e.kind].group === 'cabinets' ? fullKindLabel(e.kind) : servedName(plan, e))
   return [name, isMolding(e.kind) ? `${formatLength(moldingLength(e as Cabinet))} long` : `${formatLength(e.width)} wide`, `${formatLength(e.elevation)} up`, ...('code' in e && e.code ? [e.code] : [])].join(' · ')
@@ -165,7 +171,7 @@ const CLICK_SLOP = 4
 // is snapped: `countertopRectangle` does that.
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
-type Mode = 'draw' | 'select' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", or to draw a molding
+type Mode = 'draw' | 'select' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
 // `doc`: the Project with the element where it has been dragged to; `dot`, the one point of a molding that is dragged, and where it was pressed
 type Drag = { id: string; grab: Point; doc?: ProjectDocument; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
@@ -243,13 +249,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const cabinet = plan.cabinets.find((c) => c.id === picked)
   const molding = cabinet?.path && cabinet
   const countertop = plan.countertops.find((t) => t.id === picked)
+  const backsplash = plan.backsplashes.find((b) => b.id === picked)
   const flooring = plan.flooring.find((f) => f.id === picked)
   const space = plan.spaces.find((s) => s.id === picked)
   const utilityPoint = plan.utilityPoints.find((u) => u.id === picked)
-  const stackable = box ?? countertop
+  const stackable = box ?? countertop ?? backsplash
   // The clicked spot, unless the selected element was selected some other way, or has since moved or been resized off it.
   if (spot && !spot.center && spot.id === stackable?.id) setSpot({ ...spot, center: centerOf(plan, spot.id) })
-  const here = (e: Box | Countertop) => {
+  const here = (e: Stackable) => {
     const center = centerOf(plan, e.id)
     const was = spot?.center ?? center
     const clicked = spot?.id === e.id && was.x === center.x && was.y === center.y && stackedAt(plan, spot.at).includes(e)
@@ -381,9 +388,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
-  // As toPlan, but unsnapped for the Countertop and molding tools, whose corners may snap to a cabinet's instead.
+  // As toPlan, but unsnapped for the Countertop and molding tools, whose corners may snap to a cabinet's instead, and the
+  // Backsplash's, as the nearest inch can be on the other side of the Wall.
   const toCorner = (e: ClientPoint): Point => {
-    if (mode !== 'countertop' && !isMoldingTool(mode)) return toPlan(e)
+    if (mode !== 'countertop' && mode !== 'backsplash' && !isMoldingTool(mode)) return toPlan(e)
     const { x, y } = toSvg(e)
     return { x, y }
   }
@@ -392,6 +400,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const id = newId()
     const next = edit(placeElement, id, kind, at)
     if (next === project) return setNotice(isEndPanel(kind as Box['kind']) ? NO_ROOM_FOR_PANEL : `A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
+    record(next)
+    setNotice(null)
+    setMode('select')
+    setSelected(id)
+  }
+
+  const placeSplash = (at: Point) => {
+    const id = newId()
+    const next = edit(placeBacksplash, id, at)
+    if (next === project) return setNotice('No room for a Backsplash there: click a side of a Wall that another leaves free.')
     record(next)
     setNotice(null)
     setMode('select')
@@ -451,6 +469,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       setNotice(null)
       return setCorners([...corners, point])
     }
+    if (mode === 'backsplash') return placeSplash(p)
     if (mode !== 'draw') return place(mode, p)
     if (start) {
       const next = edit(drawWall, newId(), start, p)
@@ -552,6 +571,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     if (drag?.doc && drag.doc !== project) record(drag.doc)
     if (drag?.doc === project && !readOnly && box && isEndPanel(box.kind)) setNotice(NO_ROOM_FOR_PANEL) // refused, so it is back where it was
+    if (drag?.doc === project && backsplash) {
+      const p = toPlan(e)
+      setNotice(slideBacksplash(plan, backsplash.id, { x: p.x - drag.grab.x, y: p.y - drag.grab.y }).refused ?? null)
+    }
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
     if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to, projectOverhang(project)))
     if (press?.pointerId === e.pointerId) setPress(null)
@@ -685,6 +708,22 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         }}
       />
     ))
+  // A Backsplash's lengths say why one is refused, as a Side does.
+  const splashField = (label: string, id: string, key: keyof BacksplashSize, value: number, min?: number) => (
+    <Field
+      key={`${selected}-${label}-${value}`}
+      label={label}
+      value={formatLength(value)}
+      reportUnsaved={reportUnsaved}
+      commit={(t) => {
+        const v = parseLength(t, min)
+        if (v === null) return false
+        const { refused } = setBacksplash(plan, id, { [key]: v })
+        setUnsaved(refused ? [refused] : [])
+        return refused || v === value ? true : apply(edit((p) => setBacksplash(p, id, { [key]: v }).plan))
+      }}
+    />
+  )
   // One length field per line of a molding, along the Cabinets, and what they come to.
   const lineFields = (m: Cabinet) => (
     <>
@@ -890,6 +929,20 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           </>],
         ],
       }
+    if (backsplash)
+      return {
+        title: 'Backsplash',
+        what: 'Backsplash',
+        sections: [
+          ['Details', textField('Material', backsplash.material ?? '', (t) => edit(setBacksplashMaterial, backsplash.id, t))],
+          ['Size and position', <>
+            {splashField('Start along Wall', backsplash.id, 'offset', backsplash.offset, 0)}
+            {splashField('Width', backsplash.id, 'width', backsplash.width)}
+            {splashField('Height', backsplash.id, 'height', backsplash.height)}
+            {splashField('Height off floor', backsplash.id, 'elevation', backsplash.elevation, 0)}
+          </>],
+        ],
+      }
     if (flooring) return { title: 'Flooring', what: 'Flooring', sections: [['Details', textField('Material', flooring.material, (t) => edit(setFlooringMaterial, flooring.id, t))]] }
     if (space)
       return {
@@ -941,6 +994,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {name}
           </button>
         ))}
+        <button hidden={readOnly} aria-pressed={mode === 'backsplash'} onClick={() => pickMode('backsplash')}>
+          Backsplash
+        </button>
         <button onClick={() => setView(fitted())} title="Wheel zooms; middle-drag pans">
           Reset view
         </button>
@@ -1093,7 +1149,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
                   : mode === 'select'
                     ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
-                    : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
+                    : mode === 'backsplash'
+                      ? 'Click a side of a Wall to place a Backsplash; Esc cancels.'
+                      : `Click the plan to place a ${kindLabel(mode).toLowerCase()}; Esc cancels.`}
               </p>
             )}
           </div>

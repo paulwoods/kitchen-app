@@ -65,7 +65,7 @@ const difference = (a: string, b: string, from = darkValues) => {
 // What each plan colour is for, and what can be drawn beneath and over it. A colour used for both text and lines is held
 // to text's contrast, except --select: its text is haloed in the sheet.
 const FLOORS = ['sheet', 'plan-space-fill', 'plan-flooring-fill'] // the bare sheet, and what is washed over it
-const BOXES = ['plan-cabinet-fill', 'plan-appliance-fill', 'plan-fixture-fill']
+const BOXES = ['plan-cabinet-fill', 'plan-appliance-fill', 'plan-fixture-fill', 'plan-backsplash-fill']
 const UTILITIES = ['plan-utility-fill', 'plan-utility-linked-fill']
 const CHANGE_KINDS = ['add', 'remove', 'relocate', 'replace', 'modify']
 const DRAWN: { names: string[]; least: number; on: string[]; under?: string; ghost?: true }[] = [
@@ -73,7 +73,7 @@ const DRAWN: { names: string[]; least: number; on: string[]; under?: string; gho
   { names: ['plan-space'], least: 4.5, on: [], under: 'plan-flooring-fill' },
   { names: ['plan-plumbing', 'plan-electrical', 'plan-gas', 'plan-hvac'], least: 4.5, on: UTILITIES, ghost: true },
   { names: ['plan-stroke', 'plan-load-bearing', ...CHANGE_KINDS], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill', ghost: true },
-  { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-flooring'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
+  { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-backsplash', 'plan-flooring'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
   { names: ['warn-fg'], least: 3, on: [...BOXES, ...UTILITIES, 'warn-bg'], under: 'plan-countertop-fill' }, // a Clearance Warning's marker
 ]
 const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft', 'warn-bg']

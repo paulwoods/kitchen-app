@@ -21,6 +21,7 @@
   --plan-cabinet: #8d6e63; --plan-cabinet-fill: #f5efe3; --plan-appliance: #546e7a; --plan-appliance-fill: #eceff1;
   --plan-fixture: #1e88e5; --plan-fixture-fill: #e3f2fd; --plan-countertop: #424242; --plan-countertop-fill: #9e9e9e;
   --plan-countertop-line: rgba(66, 66, 66, 0.35); /* faint, so the labels it crosses stay readable */
+  --plan-backsplash: #00796b; --plan-backsplash-fill: #d5efec;
   --plan-flooring: #43a047; --plan-flooring-fill: #e8f5e9; --plan-space: #ef6c00; --plan-space-fill: #fff3e0;
   --plan-area-label: #8d6e63; --plan-utility-fill: #fff; --plan-utility-linked-fill: #e3f2fd;
   --plan-plumbing: #1e88e5; --plan-electrical: #ef6c00; --plan-gas: #c62828; --plan-hvac: #2e7d32;
@@ -52,6 +53,7 @@
     --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
     --plan-fixture: #4289da; --plan-fixture-fill: #17293a; --plan-countertop: #9e9e9e; --plan-countertop-fill: #9e9e9e40;
     --plan-countertop-line: #9e9e9e33; /* fainter than in light mode, for the same reason */
+    --plan-backsplash: #4db6ac; --plan-backsplash-fill: #12332f;
     --plan-flooring: #4f9e53; --plan-flooring-fill: #4caf5026; --plan-space: #ffa04d; --plan-space-fill: #33281b;
     --plan-area-label: #d7c3ba; --plan-utility-fill: #1e1e1e; --plan-utility-linked-fill: #17293a;
     --plan-plumbing: #a3d4fa; --plan-electrical: #ffa95c; --plan-gas: #ffa199; --plan-hvac: #81c784;
@@ -190,7 +192,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .wall-end-panel rect { fill-opacity: 0.4; stroke-dasharray: 32 20; }
 .molding polygon { stroke-width: 8; stroke: var(--plan-cabinet); fill: var(--plan-cabinet); }
 .crown-molding polygon { fill: var(--plan-cabinet-fill); }
-:is(.box, .selected-outline) .grip { fill: none; stroke: none; pointer-events: stroke; }
+:is(.box, .backsplash, .selected-outline) .grip { fill: none; stroke: none; pointer-events: stroke; }
 .appliances rect { fill: var(--plan-appliance-fill); }
 .appliances :is(rect, .front) { stroke: var(--plan-appliance); }
 .fixtures rect { fill: var(--plan-fixture-fill); }
@@ -206,8 +208,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .countertop-fill { fill: var(--plan-countertop-fill); fill-opacity: 0.35; pointer-events: none; }
 .countertop-line { stroke: var(--plan-countertop-line); }
 .countertop polygon { fill: none; stroke: var(--plan-countertop); }
+.backsplash polygon { stroke-width: 8; fill: var(--plan-backsplash-fill); stroke: var(--plan-backsplash); }
+.backsplash.selected polygon { stroke: var(--select); stroke-width: 16; }
+.select .backsplash { cursor: move; }
 .area.selected polygon { stroke: var(--select); stroke-width: 24; }
-/* The selected Cabinet, Appliance, Fixture or Countertop outlined again over what is stacked with it. Its kind's class dashes it if that kind is dashed. */
+/* The selected Cabinet, Appliance, Fixture, Backsplash or Countertop outlined again over what is stacked with it. Its kind's class dashes it if that kind is dashed. */
 .selected-outline { pointer-events: none; }
 .selected-outline.holds :is(rect, polygon, .front) { pointer-events: all; }
 .selected-outline :is(rect, polygon, .front) { fill: none; stroke: var(--select); stroke-width: 16; }
@@ -275,7 +280,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost { opacity: var(--plan-ghost-opacity); }
 /* Once is enough: twice over, a selected ghost's faded outline would be less faded. */
-.change-plan .ghost.selected:is(.box, .countertop) :is(rect, polygon, .front) { stroke-opacity: 0; }
+.change-plan .ghost.selected:is(.box, .countertop, .backsplash) :is(rect, polygon, .front) { stroke-opacity: 0; }
 .change-plan .ghost:is(.end-panel, .molding) :is(rect, polygon) { fill-opacity: 0; } /* so its dashes show */
 /* A leaf that lies in its Opening would be lost in a coloured gap. */
 .change-plan .opening:is(.saloon, .pocket) .gap { stroke: var(--sheet); stroke-dasharray: none; }
@@ -285,7 +290,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .ghost :is(.wall, .short-wall) { stroke-linecap: butt; } /* square ends, as wide as the Wall, would fill the gaps */
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
-.change-plan .add:is(.box.molding, .riser-molding, .crown-molding) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */
+.change-plan .add:is(.box.molding, .riser-molding, .crown-molding, .backsplash) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */
 .arrow { stroke: var(--relocate); }
 .arrowhead { fill: var(--relocate); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }

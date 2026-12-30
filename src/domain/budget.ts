@@ -11,7 +11,7 @@ import type { QuantityCost } from './unitPrices.ts'
 export type Payment = { id: string; date: string; amount: number; payee: string; for: { quoteId: string } | { purchaseId: string } | { permitId: string } }
 
 // What one Change costs, or the whole Project, in cents. Expected: accepted Quotes, Purchase prices not covered by an
-// accepted Quote or, where none is typed, the quantity costs of Countertops and Flooring, Permit fees and the Allowances
+// accepted Quote or, where none is typed, the quantity costs of Countertops, Backsplashes and Flooring, Permit fees and the Allowances
 // nothing has superseded, plus Contingency. Committed: the same without quantity costs, Allowances or Contingency. Actual: the Payments. Owed: committed less actual.
 export type CostLine = { expected: number; committed: number; actual: number; owed: number }
 // `unlinked` is money tied to no Change of the Project as it stands: a Quote for Tasks added by hand, a Permit covering

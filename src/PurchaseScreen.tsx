@@ -17,7 +17,7 @@ import { NO_MATERIAL, affectedPurchase, area, coveringQuote, quantityText } from
 // stays listed until it is returned. A Purchase a Quote's price includes is marked covered by it. What the chosen
 // Cabinet Line says of a Cabinet, or the chosen option of its Selection of anything else, shows as a placeholder, which
 // typing replaces; its Item has the link beside it.
-// So does what a Countertop or Flooring comes to by its material's Unit Price, set in a table of their own.
+// So does what a Countertop, Backsplash or Flooring comes to by its material's Unit Price, set in a table of their own.
 export function PurchaseScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'purchases')
   const { bar, shows } = useFilters('purchases', shown, run)
@@ -39,7 +39,7 @@ export function PurchaseScreen({ project, onChange }: ScreenProps) {
       {header}
       <main className="tasks">
         {bar}
-        {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Appliance, Fixture or Flooring calls for a Purchase, and so does a Selection for something on no plan.</p>}
+        {!all.length && <p className="hint">Nothing to buy yet: adding or replacing a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring calls for a Purchase, and so does a Selection for something on no plan.</p>}
         {chosen && <p className="hint">A Cabinet's values in grey come from the chosen Cabinet Line, {cabinetLineName(chosen)}. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {selections(shown).some(chosenOption) && <p className="hint">For anything but a Cabinet, the Item, Supplier, Price and Lead Time in grey come from the option you chose on Selections. Type over one to use your own. An ordered item keeps the values it was ordered with.</p>}
         {listed.length > 0 && (

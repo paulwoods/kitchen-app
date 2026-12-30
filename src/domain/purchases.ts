@@ -29,7 +29,7 @@ export type PurchaseDetails = {
   name?: string
 }
 
-// A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring, or for a
+// A buyable item the Project needs, for an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring, or for a
 // Selection tied to no Change. Its `id` is its Change's, or else made from its Selection's (see `purchaseId`).
 // `link` is the company's page for an Item that comes from a Cabinet Line or an option of its Selection. An `orphaned` one was ordered for a Change or
 // Selection that no longer exists. `quantity` is what its area comes to by the Unit Price of its material, only while it has no `price`: it

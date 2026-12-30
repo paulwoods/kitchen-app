@@ -1,10 +1,10 @@
 import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
-import { angleOf, asUsed, BOXES, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { angleOf, asUsed, BOXES, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
-export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'flooring'
+export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'backsplash' | 'flooring'
 // What a Change is to: a Plan Element or, the one exception, the ceiling of the Space `elementId` names.
 export type ChangedKind = PlanElementKind | 'ceiling'
 // One property of a Modify, as stored: lengths are sixteenths of an inch; absent is undefined. A door's
@@ -26,8 +26,8 @@ export type Change = {
   differences?: Difference[]
 }
 
-// Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Appliance, Fixture or Flooring.
-export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || c.elementKind === 'countertop' || c.elementKind === 'flooring')
+// Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring.
+export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || ['countertop', 'backsplash', 'flooring'].includes(c.elementKind))
 
 // Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`), rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
@@ -38,7 +38,8 @@ const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wa
 // are sizes, not positions: an Opening is placed by its centre. A Cabinet or Appliance against a Wall is placed by the
 // middle of its back, so a deeper one is a Modify, not a Relocate. A Countertop's Side lengths are properties too, named
 // "Side 1", "Side 2", …, so a resized one is a Modify; its `movedBy` tells whether it is a Relocate too.
-type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; props: Record<string, unknown>; replaces?: string; name?: string; code?: string }
+// A Backsplash's `stretch` of its Wall tells that: one with an end where it was, or within the other, was only resized.
+type Located = { id: string; kind: PlanElementKind; at: string; movedBy?: string; stretch?: Pair; props: Record<string, unknown>; replaces?: string; name?: string; code?: string }
 function elements(plan: Plan): Located[] {
   const el = (e: { id: string; replaces?: string; name?: string; code?: string } & object, kind: PlanElementKind, at: unknown): Located => ({
     id: e.id,
@@ -60,6 +61,7 @@ function elements(plan: Plan): Located[] {
     ...[...plan.cabinets, ...plan.appliances].map((b) => el(b, b.kind, [backOf(b), b.angle])),
     ...plan.fixtures.map((b) => el(b, b.kind, [b.position, b.angle])),
     ...plan.countertops.map((a) => ({ ...el(withSides(a), 'countertop', a.points), movedBy: JSON.stringify(a.movedBy) })),
+    ...plan.backsplashes.map(({ side: _, ...b }) => ({ ...el(b, 'backsplash', b.offset), stretch: [b.offset, b.offset + b.width] as Pair })),
     ...plan.flooring.map((a) => el(a, 'flooring', a.points)),
     ...plan.utilityPoints.map((u) => el(u, u.kind, u.position)),
   ]
@@ -151,6 +153,13 @@ const ceilingChanges = (before: Plan, after: Plan): Change[] =>
     return [{ id: `modify:${id}`, kind: 'modify', elementId: id, elementKind: 'ceiling', space: space.name, differences: [{ property: 'ceilingHeight', before: was, after: now }] }]
   })
 
+// Whether of two stretches of one Wall, of different lengths, one lies within the other: resized from either end, not slid.
+function onlyStretched(was?: Pair, now?: Pair): boolean {
+  if (!was || !now) return false
+  const [short, long] = [was, now].sort((a, b) => a[1] - a[0] - (b[1] - b[0]))
+  return short[1] - short[0] < long[1] - long[0] && short[0] >= long[0] && short[1] <= long[1]
+}
+
 // The Changes from the Existing Plan to the Proposed Plan, matched by Plan Element id (ADR-0001). Derived, never stored.
 // A new Plan Element that replaces one gone from the Proposed Plan is a Replace, standing in for that Remove and Add.
 export function changes(doc: ProjectDocument): Change[] {
@@ -172,7 +181,7 @@ export function changes(doc: ProjectDocument): Change[] {
       const diffs = cabinetDifferences(doorDifferences(differences(e, now), doc.existingPlan, proposed, e.id), doc.existingPlan, proposed, e.id)
       // A resized Countertop's corners move with its Sides: it is also a Relocate only if it was dragged.
       const resized = diffs.some((d) => d.property.startsWith(SIDE))
-      const relocated = now.at !== e.at && (!resized || now.movedBy !== e.movedBy)
+      const relocated = now.at !== e.at && (!resized || now.movedBy !== e.movedBy) && !onlyStretched(e.stretch, now.stretch)
       return [...(relocated ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
     }),
     ...[...after.values()]
@@ -186,8 +195,8 @@ export function changes(doc: ProjectDocument): Change[] {
 // Element gone from it as a ghost (its id kept; a relocated one is a second ghost named `<id>@was`); `marks`, the
 // classes to draw each id with (its Change Kinds, and `ghost`); and an arrow per Relocate. Derived, never stored.
 export const WAS = '@was'
-// The Wall an Opening is drawn in: a ghost's is its Wall's own ghost, if that Wall moved too.
-export const openingWall = (plan: Plan, o: Opening) =>
+// The Wall an Opening is drawn in, or a Backsplash on: a ghost's is its Wall's own ghost, if that Wall moved too.
+export const openingWall = (plan: Plan, o: Pick<Opening, 'id' | 'wallId'>) =>
   (o.id.endsWith(WAS) ? plan.walls.find((w) => w.id === o.wallId + WAS) : undefined) ?? plan.walls.find((w) => w.id === o.wallId)
 export type Arrow = { id: string; from: Point; to: Point }
 export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: ClearanceWarning[] }

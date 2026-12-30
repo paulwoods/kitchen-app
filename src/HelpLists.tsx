@@ -235,7 +235,7 @@ export const SelectionsHelp = () => (
     </p>
     <h3>Add a Selection and its options</h3>
     <ol>
-      <li>At the foot of the page, choose what it is for from the list: a Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" />. Each can have one Selection. Compare Cabinets on <To screen="cabinets" /> instead. For something you don't draw, see <a href="#off-plan">below</a>.</li>
+      <li>At the foot of the page, choose what it is for from the list: a Countertop, Backsplash, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" />. Each can have one Selection. Compare Cabinets on <To screen="cabinets" /> instead. For something you don't draw, see <a href="#off-plan">below</a>.</li>
       <li>Press <b>Add Selection</b>.</li>
       <li>Type an option's name, such as a model, in the box under it and press <b>Add option</b>. Do the same for each of the others.</li>
       <li>Fill in what you know of each: its <b>Maker</b>, <b>Link</b>, <b>Price ($)</b>, <b>Lead Time (days)</b> and <b>Notes</b>. The price is for all of it, so for Flooring type the whole floor's.</li>
@@ -288,7 +288,7 @@ export const PurchasesHelp = () => (
     <p>Purchases is everything you need to buy, with its price and where it has got to, so that each item is there when it's time to install it. <a href="#filters">Search and filter</a> them by status, or to those that need attention.</p>
     <h3>Where Purchases come from</h3>
     <p>
-      Each Cabinet, Countertop, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. So does a <a href="#off-plan">Selection for something on no plan</a>, such as paint. You can't add one here by hand. Small materials, such
+      Each Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring you add or replace on the <To screen="proposed" /> makes a Purchase. So does a <a href="#off-plan">Selection for something on no plan</a>, such as paint. You can't add one here by hand. Small materials, such
       as pipe, wire and drywall, are not listed. A Cabinet with a <a href="#cabinet-code">Cabinet Code</a> is listed with it, such as “Base B24”. Until there is something to buy, the page says so.
     </p>
 
@@ -328,22 +328,22 @@ export const PurchasesHelp = () => (
       The Purchase of anything but a Cabinet can have a <a href="#selections">Selection</a>. The option you choose there fills in the Item, Supplier, Price, link and Lead Time in grey, and they work as a Cabinet Line's do: type over one to use your own, and they stay as they were once you order.
     </p>
 
-    <h3 id="unit-prices">Price a Countertop or Flooring by the square foot</h3>
+    <h3 id="unit-prices">Price a Countertop, Backsplash or Flooring by the square foot</h3>
     <p>
-      <b>Unit Prices</b>, below the list, has a row for each material among the Countertops and Flooring you are buying, with its <b>Total area</b> on the <To screen="proposed" />.
+      <b>Unit Prices</b>, below the list, has a row for each material among the Countertops, Backsplashes and Flooring you are buying, with its <b>Total area</b> on the <To screen="proposed" />.
     </p>
     <ol>
-      <li>Give each Countertop its Material on the <To screen="proposed" />. Those without one are listed as “no material set” and can't be priced this way.</li>
-      <li>Type what a square foot costs under <b>Unit Price ($ / sq ft)</b>. Everything of that kind in the same material shares it, whatever its capitals. A Countertop's and a Flooring's are separate.</li>
+      <li>Give each Countertop and Backsplash its Material on the <To screen="proposed" />. Those without one are listed as “no material set” and can't be priced this way.</li>
+      <li>Type what a square foot costs under <b>Unit Price ($ / sq ft)</b>. Everything of that kind in the same material shares it, whatever its capitals. A Countertop's, a Backsplash's and a Flooring's are separate.</li>
       <li>The cost shows in grey under <b>Price ($)</b>, with the sum below it, such as “42.5 sq ft × $65.00”, and counts as Expected in the <To screen="budget" />. It follows the plan and the Unit Price, even after you order.</li>
       <li>When you know the real price, type it over the grey one. Empty the field to go back to the grey one.</li>
     </ol>
     <p>
-      The area is the whole outline, a Countertop's Overhang included. Nothing is taken off for sinks, cooktops or Cabinets, and nothing is added for waste. Empty a Unit Price to remove it. If you
+      The area is the whole outline, a Countertop's Overhang included. Nothing is taken off for sinks, cooktops or Cabinets, and nothing is added for waste. A Backsplash's is its width times its height, less any part a door or window in its Wall overlaps. Empty a Unit Price to remove it. If you
       stop using a material its row goes, but its Unit Price is there again when the material is.
     </p>
     <Note>
-      Only a Countertop or Flooring you add or replace gets a cost. Giving a new material to one you are keeping is a Modify, which buys nothing: if you are buying a new one, use <b>Replace</b> on
+      Only a Countertop, Backsplash or Flooring you add or replace gets a cost. Giving a new material to one you are keeping is a Modify, which buys nothing: if you are buying a new one, such as new tile, use <b>Replace</b> on
       the <To screen="proposed" /> instead.
     </Note>
 

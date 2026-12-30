@@ -176,6 +176,23 @@ export const ExistingHelp = () => (
       If the message also says it <b>“needs at least three corners”</b>, click more corners before you finish.
     </p>
 
+    <h3 id="backsplash">Place a Backsplash</h3>
+    <p>A Backsplash is a rectangle of wall covering, such as tile, on one side of one Wall.</p>
+    <ol>
+      <li>Press <b>Backsplash</b>, then click the side of the Wall it goes on.</li>
+      <li>Under <b>Details</b>, type its <b>Material</b>, such as Zellige.</li>
+      <li>Under <b>Size and position</b>, check its <b>Start along Wall</b>, <b>Width</b>, <b>Height</b> and <b>Height off floor</b>.</li>
+    </ol>
+    <p>
+      Where a Countertop runs along that side of the Wall, the Backsplash starts and ends with it, sits on top of it and is 18" high. Anywhere else it is 30" wide, from 36" to 54" off the floor. Afterwards it is on its own: changing the Countertop doesn't change it.
+      For a taller stretch, such as behind a range, place a second one. The plan shows a Backsplash as a thin strip along the Wall, without a name. The strip takes up no room, so it is never too close to anything.
+    </p>
+    <ul>
+      <li>Two on the same side of a Wall can touch, side by side or one above the other, but not overlap. A new one is made to fit the room there is. <b>“No room for a Backsplash there: click a side of a Wall that another leaves free.”</b> means there is none, or that you clicked too far from a Wall.</li>
+      <li><b>“That would overlap another Backsplash on this side of the Wall.”</b> and <b>“A Backsplash must stay within its Wall”</b> mean the size or place you asked for was refused, and the old one is kept.</li>
+      <li>It goes along when you move or turn its Wall. If you make the Wall too short for it, it is moved back, and made narrower if it still doesn't fit.</li>
+    </ul>
+
     <h3>Draw Flooring and Spaces</h3>
     <p>A Space is a named area of a plan, such as Kitchen or Dining. Changes and costs are grouped by Space. Flooring is an area of one floor material.</p>
     <ol>
@@ -195,11 +212,11 @@ export const ExistingHelp = () => (
         Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select
         another, use <a href="#stacked-here">Stacked here</a>. The outline of what you selected shows in front of whatever is stacked with it.
       </li>
-      <li>Drag a Plan Element to move it. A door or window slides along its Wall. A Wall takes what is on it or against it along.</li>
+      <li>Drag a Plan Element to move it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
       <li>
         If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel or its section instead, or go on to another Plan Element, the old value stays and a message says so, such as
-        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop may give its own reason.
+        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop or a size of a <a href="#backsplash">Backsplash</a> may give its own reason.
       </li>
     </ul>
 
@@ -253,6 +270,13 @@ export const ExistingHelp = () => (
             <b>Size and position</b>: a length for each <b>Side</b>, and <b>Counter height</b>.
           </td>
         </tr>
+        <tr>
+          <th scope="row">Backsplash</th>
+          <td>
+            <b>Details</b>: <b>Material</b>.<br />
+            <b>Size and position</b>: <b>Start along Wall</b>, <b>Width</b>, <b>Height</b> and <b>Height off floor</b>. See <a href="#backsplash">Place a Backsplash</a>.
+          </td>
+        </tr>
         <tr><th scope="row">Flooring</th><td><b>Details</b>: <b>Material</b>. It can't be blank.</td></tr>
         <tr>
           <th scope="row">Space</th>
@@ -266,16 +290,16 @@ export const ExistingHelp = () => (
 
     <h3 id="stacked-here">Pick from a stack</h3>
     <p>
-      When you click a Cabinet, Appliance, Fixture or Countertop where others are stacked, its panel starts with a <b>Stacked here</b> list of them all, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
+      When you click a Cabinet, Appliance, Fixture, Countertop or Backsplash where others are stacked, its panel starts with a <b>Stacked here</b> list of them all, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
       off the floor, and a Cabinet Code comes last. What is selected is marked.
     </p>
     <ol>
       <li>Click the stack. For a range under a hood, click the hood.</li>
       <li>Click a row of the list to select that one. The list stays, so you can go on to another.</li>
-      <li>Drag it on the plan to move it, or double-click it to duplicate it. It stays selected even where something else is in front, and what is in front stays where it is.</li>
+      <li>Drag it on the plan to move it, or double-click it to duplicate it, unless it is a Countertop or Backsplash. It stays selected even where something else is in front, and what is in front stays where it is.</li>
     </ol>
     <p>
-      To click something else that lies over the selected Cabinet, Appliance or Fixture, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a click inside it selects what is there.
+      To click something else that lies over the selected Cabinet, Appliance, Fixture or Backsplash, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a click inside it selects what is there.
       Walls, Openings, Flooring, Spaces and Utility Points are never in the list. The list goes by the spot you clicked. If you selected the Plan Element without clicking it, as when you place it or choose it from the Changes list, or have moved it since, the list goes by its center.
     </p>
 
@@ -391,7 +415,7 @@ export const ExistingHelp = () => (
       <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b>, <b>Notes</b> or <a href="#finished-sides">Finished Sides</a> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
       <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</li>
     </ul>
-    <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Flooring and Spaces can't be duplicated.</p>
+    <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Backsplashes, Flooring and Spaces can't be duplicated.</p>
 
     <h3>Delete a Plan Element or a Space</h3>
     <p>Select it, then press the red <b>Delete</b> button in its panel, or the <kbd>Del</kbd> key. Press <b>Undo</b> if you didn't mean to.</p>
@@ -525,14 +549,14 @@ export const ProposedHelp = () => (
       <li>Type the new one's sizes and finish, and move it if you like.</li>
     </ol>
     <p>
-      Use Replace when you will buy a new one. If you keep the old one and only alter it, edit it instead: that is a Modify. You can replace anything but a Wall or a Space. If you
+      Use Replace when you will buy a new one, such as new tile for a Backsplash. If you keep the old one and only alter it, edit it instead: that is a Modify. You can replace anything but a Wall or a Space. If you
       then delete the new one, the old one counts as removed.
     </p>
 
     <h3>Bring back something you removed</h3>
     <p>
-      Press <b>Restore</b> beside its Remove in the Changes list. It comes back just as it is on the Existing Plan. <b>“Restore its Wall first”</b> beside a door or window means the Wall
-      it belongs in is removed too: restore that Wall, and the door or window comes back with it.
+      Press <b>Restore</b> beside its Remove in the Changes list. It comes back just as it is on the Existing Plan. <b>“Restore its Wall first”</b> beside a door, window or Backsplash means the Wall
+      it belongs to is removed too: restore that Wall, and it comes back with it. <b>“Another Backsplash is in its place”</b> means one you added is in the way: move or delete that first.
     </p>
 
     <h3 id="clearance">When things are too far apart, too close or in each other's way</h3>
@@ -608,7 +632,7 @@ export const ChangePlanHelp = () => (
     <h3>Find a Change</h3>
     <ul>
       <li>Click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
-      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture or Countertop's outline shows in front of whatever is stacked with it.</li>
+      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture, Countertop or Backsplash's outline shows in front of whatever is stacked with it.</li>
     </ul>
 
     <h3>Move around and print</h3>

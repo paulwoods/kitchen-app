@@ -74,6 +74,9 @@ export type Countertop = { id: string; replaces?: string; points: Point[]; moved
 export type Flooring = { id: string; replaces?: string; points: Point[]; material: string }
 export type Space = { id: string; points: Point[]; name: string; ceilingHeight?: number } // ceilingHeight: absent until measured, never assumed
 
+// A rectangle on one side of one Wall: `offset` is where it starts along the Wall, and `elevation` its bottom off the floor.
+export type Backsplash = { id: string; replaces?: string; wallId: string; side: 1 | -1; offset: number; width: number; elevation: number; height: number; material?: string }
+
 export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register'
 // `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
 export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
@@ -85,6 +88,7 @@ export type Plan = {
   appliances: Appliance[]
   fixtures: Fixture[]
   countertops: Countertop[]
+  backsplashes: Backsplash[]
   flooring: Flooring[]
   spaces: Space[]
   utilityPoints: UtilityPoint[]
@@ -140,7 +144,7 @@ export function editPlan(doc: ProjectDocument, which: PlanName, cmd: (plan: Plan
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
 
 export function createProject(id: string, name: string): ProjectDocument {
-  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], flooring: [], spaces: [], utilityPoints: [] } }
+  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], backsplashes: [], flooring: [], spaces: [], utilityPoints: [] } }
 }
 
 // Renames a Project; a blank name is refused.
@@ -279,7 +283,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotes)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotes)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -316,6 +320,12 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
     const moved = { ...o, wallId: joined.id, offset: along(w, o.offset + o.width / 2) - o.width / 2 }
     return moved.kind === 'door' && opposed(w) ? { ...moved, ...flipped(moved) } : moved
   })
+  const backsplashes = plan.backsplashes.map((b): Backsplash => {
+    const w = old(b.wallId)
+    if (!w) return b
+    const turned = opposed(w)
+    return { ...b, wallId: joined.id, side: turned ? (-b.side as 1 | -1) : b.side, offset: along(w, turned ? b.offset + b.width : b.offset) }
+  })
   const rehome = <B extends Cabinet | Appliance>(x: B): B => {
     const w = x.wall && old(x.wall.wallId)
     if (!w || !x.wall) return x
@@ -323,14 +333,14 @@ function joinOnPlan(plan: Plan, id: string, otherId: string, end: WallJoin['end'
     return { ...x, wall: { wallId: joined.id, along: along(w, x.wall.along), side } }
   }
   const walls = plan.walls.flatMap((w) => (w === kept ? [joined] : w === gone ? [] : [w]))
-  return refit({ ...plan, walls, openings, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) })
+  return refit({ ...plan, walls, openings, backsplashes, cabinets: plan.cabinets.map(rehome), appliances: plan.appliances.map(rehome) })
 }
 
-// Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings with it
-// and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
+// Deletes a Plan Element (on the Existing Plan, a Correction, never a Remove Change). A Wall takes its Openings and
+// Backsplashes with it and leaves its Cabinets where they stand; a Served Element leaves its Utility Points in place, detached.
 export function deleteElement(plan: Plan, id: string): Plan {
   const kept = Object.fromEntries(
-    PLAN_KEYS.map((k) => [k, (plan[k] as Entry[]).filter((e) => e.id !== id && !(k === 'openings' && e.wallId === id))]),
+    PLAN_KEYS.map((k) => [k, (plan[k] as Entry[]).filter((e) => e.id !== id && !(ON_WALL.includes(k) && e.wallId === id))]),
   ) as unknown as Plan
   const next = refit({ ...plan, ...kept, utilityPoints: kept.utilityPoints.map((u) => (u.servedId === id ? detached(u) : u)) })
   const changed = PLAN_KEYS.some((k) => next[k].length !== plan[k].length)
@@ -445,8 +455,8 @@ const coveredBy = (plan: Plan, b: Cabinet | Appliance, out: 1 | -1) =>
     return off > 0 && Math.abs(off - (n.width + b.width) / 2) <= 1
   })
 
-// Re-seats everything that hangs off a Wall after Walls change: Openings stay in their Wall's clear span (narrowed if
-// they no longer fit), attached Cabinets and Appliances follow their Wall, and those whose Wall is gone stay put,
+// Re-seats everything that hangs off a Wall after Walls change: Openings and Backsplashes stay in their Wall's clear span
+// (narrowed if they no longer fit), attached Cabinets and Appliances follow their Wall, and those whose Wall is gone stay put,
 // free-standing. An End Panel past its Wall's open end keeps touching what it covers, or stays as far past it if that is gone;
 // which it covers is told from the plan as it `was` where a Correction has already moved one of them.
 // An Appliance the Wall moves takes its linked Utility Points along.
@@ -474,7 +484,7 @@ function refit(plan: Plan, was = plan): Plan {
     const wasPast = old?.wall && oldWall ? out * (old.wall.along - attachTo(was, old, oldWall, old.wall.along, old.wall.side).wall!.along) : 0
     return attachTo(plan, b, w, seated.wall!.along + out * clamp(wasPast, 0, Math.abs(past)), side, true)
   }
-  const next = { ...plan, openings, cabinets: plan.cabinets.map((c) => follow(c)), appliances: plan.appliances.map((a) => follow(a)) }
+  const next = { ...plan, openings, backsplashes: refitBacksplashes(plan), cabinets: plan.cabinets.map((c) => follow(c)), appliances: plan.appliances.map((a) => follow(a)) }
   return plan.appliances.reduce((p, a) => (a.wall ? carryUtilityPoints(plan, p, a.id) : p), next)
 }
 
@@ -823,8 +833,10 @@ function patch<K extends keyof Plan>(plan: Plan, key: K, id: string, change: (e:
   return list.some((e) => e.id === id) ? { ...plan, [key]: list.map((e) => (e.id === id ? change(e) : e)) } : plan
 }
 
-export const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'spaces', 'utilityPoints'] as const
+export const PLAN_KEYS = ['walls', 'openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'backsplashes', 'flooring', 'spaces', 'utilityPoints'] as const
 type Entry = { id: string } & Record<string, unknown>
+// The lists of what is part of a Wall, or on it, and goes when it does.
+const ON_WALL: readonly (typeof PLAN_KEYS)[number][] = ['openings', 'backsplashes']
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 // A Cabinet but for its notes, which belong to it alone and are no change to it; anything else has none, and is as it was.
 const withoutNotes = <E extends object>(e: E): E => {
@@ -834,7 +846,7 @@ const withoutNotes = <E extends object>(e: E): E => {
 
 // Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes. A new Plan Element or Space is
-// always added. An Opening can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
+// always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point whose Served Element is gone is detached.
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
@@ -860,6 +872,7 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   return refit({
     ...merged,
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
+    backsplashes: merged.backsplashes.filter((b) => walls.has(b.wallId)),
     utilityPoints: merged.utilityPoints.map((u) => (u.servedId && !served.has(u.servedId) ? detached(u) : u)),
   }, proposed)
 }
@@ -897,19 +910,24 @@ function mergeCountertop(before: Entry, after: Entry, proposed: Entry): Entry {
 }
 
 // Why a Plan Element can't be restored to the Proposed Plan, if it can't: only one on the Existing Plan that the
-// Proposed Plan removed (not replaced) can be, and an Opening only once its Wall is back. Spaces are not Plan Elements.
+// Proposed Plan removed (not replaced) can be, and an Opening or a Backsplash only once its Wall is back. Spaces are not Plan Elements.
 export function restoreRefusal(doc: ProjectDocument, id: string): string | undefined {
   const proposed = proposedPlan(doc)
   const key = PLAN_KEYS.find((k) => k !== 'spaces' && doc.existingPlan[k].some((e) => e.id === id))
   const there = (e: { id: string; replaces?: string }) => e.id === id || e.replaces === id
   if (!key || PLAN_KEYS.some((k) => (proposed[k] as Entry[]).some(there))) return 'Only a Plan Element removed from the Proposed Plan can be restored'
-  const o = doc.existingPlan.openings.find((o) => o.id === id)
-  if (o && !proposed.walls.some((w) => w.id === o.wallId)) return 'Restore its Wall first'
+  const b = doc.existingPlan.backsplashes.find((b) => b.id === id)
+  const on = b ?? doc.existingPlan.openings.find((o) => o.id === id)
+  if (on && !proposed.walls.some((w) => w.id === on.wallId)) return 'Restore its Wall first'
+  if (b) {
+    const back = refitBacksplashes({ ...proposed, backsplashes: [b] })[0]
+    if (overlapsAnother(proposed, back)) return 'Another Backsplash is in its place'
+  }
   return undefined
 }
 
 // Puts a Plan Element removed from the Proposed Plan back as it stands on the Existing Plan, cancelling its Remove.
-// A Wall brings back its missing Openings; what the removal knocked loose and is otherwise untouched since (a box
+// A Wall brings back its missing Openings and Backsplashes; what the removal knocked loose and is otherwise untouched since (a box
 // left free-standing, a Utility Point left detached) is reconnected as the Existing Plan has it.
 export function restoreElement(doc: ProjectDocument, id: string): ProjectDocument {
   if (restoreRefusal(doc, id)) return doc
@@ -917,7 +935,7 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
   return editPlan(doc, 'proposed', (plan) => {
     const missing = (e: { id: string }) => !(PLAN_KEYS.some((k) => (plan[k] as Entry[]).some((x) => x.id === e.id)))
     const back = Object.fromEntries(
-      PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (k === 'openings' && e.wallId === id)))]]),
+      PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (ON_WALL.includes(k) && e.wallId === id)))]]),
     ) as unknown as Plan
     // `e` as the Existing Plan has it, if the removal knocked it loose from `id` (`freed`) and nothing else changed it; it keeps the notes it has now.
     const reconnect = <E extends { id: string }>(e: E, olds: E[], loose: (old: E) => boolean, freed: (old: E) => E): E => {
@@ -938,7 +956,7 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
   })
 }
 
-const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'flooring', 'utilityPoints'] as const
+const REPLACEABLE =['openings', 'cabinets', 'appliances', 'fixtures', 'countertops', 'backsplashes', 'flooring', 'utilityPoints'] as const
 
 // Swaps a Plan Element for a new one (`newId`) in the same role, e.g. a new fridge model: it starts as a copy, in the
 // same place but without its notes, carrying a "replaced by" link (`replaces`) back to the original, and takes over its
@@ -953,7 +971,7 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
 }
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
-// End Panel with no room there.
+// End Panel or a Backsplash with no room there.
 export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
@@ -963,6 +981,7 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
     const offset = fitOffset(plan, w, along, opening.width)
     return patch(plan, 'openings', id, (o) => ({ ...o, offset }))
   }
+  if (plan.backsplashes.some((b) => b.id === id)) return slideBacksplash(plan, id, by).plan
   const wall = plan.walls.find((w) => w.id === id)
   if (wall) return updateWall(plan, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
   if (plan.countertops.some((t) => t.id === id)) {
@@ -1114,6 +1133,94 @@ function updateBox(plan: Plan, id: string, change: (b: Box) => Box | undefined):
 }
 
 const isHeight = (v: number) => Number.isFinite(v) && v >= 0
+
+// Backsplashes
+
+const BACKSPLASH = { width: 30 * INCH, height: 18 * INCH }
+const endOf = (b: Backsplash) => b.offset + b.width
+const sameFace = (a: Backsplash, b: Backsplash) => a.wallId === b.wallId && a.side === b.side
+// The other Backsplashes on its side of its Wall at any of its heights: those it can't be slid past.
+const beside = (plan: Plan, b: Backsplash) => plan.backsplashes.filter((o) => o.id !== b.id && sameFace(o, b) && heightsOverlap(o, b))
+const overlapsAnother = (plan: Plan, b: Backsplash) => beside(plan, b).some((o) => o.offset < endOf(b) && b.offset < endOf(o))
+
+// Backsplashes within their Walls' clear spans. One that is moved back pushes back those before it, narrowing them where there is no more room.
+// ponytail: one left no room at all lies under the one that pushed it; it is there to delete or move once the Wall is longer.
+function refitBacksplashes(plan: Plan): Backsplash[] {
+  const fitted = new Map<string, Backsplash>()
+  for (const b of plan.backsplashes.toSorted((a, b) => b.offset - a.offset)) {
+    const { start, end } = clearSpan(plan, plan.walls.find((w) => w.id === b.wallId)!)
+    const after = beside(plan, b).filter((o) => o.offset >= endOf(b)).map((o) => fitted.get(o.id)!.offset)
+    const limit = Math.min(end, ...after.filter((at) => at > start))
+    const width = Math.min(b.width, limit - start)
+    fitted.set(b.id, { ...b, width, offset: clamp(b.offset, start, limit - width) })
+  }
+  return plan.backsplashes.map((b) => fitted.get(b.id)!)
+}
+
+// Where along a side of a Wall the Countertop there runs, `along` being in it: told just off the face, as one may stop a little short of it.
+function countertopRun(plan: Plan, w: Wall, side: 1 | -1, along: number): { run: Pair; height: number } | undefined {
+  const off = w.thickness / 2 + 2 * INCH
+  for (const { points, height } of plan.countertops) {
+    const local = points.map((p) => wallFrame(w, p)).map((p) => ({ along: p.along, off: side * p.across - off }))
+    const cuts = local.flatMap((a, i) => {
+      const b = local[(i + 1) % local.length]
+      return a.off < 0 !== b.off < 0 ? [a.along + ((b.along - a.along) * a.off) / (a.off - b.off)] : []
+    }).sort((a, b) => a - b)
+    for (let i = 0; i < cuts.length; i += 2) if (cuts[i] <= along && along <= cuts[i + 1]) return { run: [Math.round(cuts[i]), Math.round(cuts[i + 1])], height }
+  }
+  return undefined
+}
+
+// Puts a Backsplash on the side of a Wall that `at` is on: along the whole of a Countertop there, standing on it, or else 30" wide and
+// 36" off the floor. Where others are in the way it takes the free room nearest `at`; with none, or no Wall in reach, the Plan is left as it was.
+export function placeBacksplash(plan: Plan, id: string, at: Point): Plan {
+  const w = nearestWall(plan, at)
+  if (!w) return plan
+  const { along, across } = wallFrame(w, at)
+  const side = across < 0 ? -1 : 1
+  const { start, end } = clearSpan(plan, w)
+  const top = countertopRun(plan, w, side, along)
+  const offset = fitOffset(plan, w, along, Math.min(BACKSPLASH.width, end - start))
+  const [from, to] = (top?.run ?? [offset, offset + BACKSPLASH.width]).map((v) => clamp(v, start, end))
+  const b: Backsplash = { id, wallId: w.id, side, offset: from, width: to - from, elevation: top?.height ?? COUNTER_HEIGHT, height: BACKSPLASH.height }
+  const taken = beside(plan, b)
+  const edges = [from, ...taken.map(endOf)].filter((v) => v >= from)
+  const free = edges.map((lo): Pair => [lo, Math.min(to, ...taken.filter((o) => endOf(o) > lo).map((o) => Math.max(lo, o.offset)))]).filter(([lo, hi]) => hi - lo >= INCH)
+  if (!free.length) return plan
+  const away = ([lo, hi]: Pair) => Math.abs(along - clamp(along, lo, hi))
+  const [lo, hi] = free.reduce((a, b) => (away(b) < away(a) ? b : a))
+  return { ...plan, backsplashes: [...plan.backsplashes, { ...b, offset: lo, width: hi - lo }] }
+}
+
+export type BacksplashSize = Partial<Pick<Backsplash, 'offset' | 'width' | 'elevation' | 'height'>>
+
+// The Plan with a Backsplash's place or size typed, or why it is refused.
+export function setBacksplash(plan: Plan, id: string, size: BacksplashSize): { plan: Plan; refused?: string } {
+  const was = plan.backsplashes.find((b) => b.id === id)
+  if (!was) return { plan }
+  const b = { ...was, ...size }
+  if (![b.offset, b.elevation].every(isHeight) || ![b.width, b.height].every(isPositive)) return { plan }
+  const { start, end } = clearSpan(plan, plan.walls.find((w) => w.id === b.wallId)!)
+  if (b.offset < start || endOf(b) > end) return { plan, refused: `A Backsplash must stay within its Wall, from ${formatLength(start)} to ${formatLength(end)} along it.` }
+  if (overlapsAnother(plan, b)) return { plan, refused: 'That would overlap another Backsplash on this side of the Wall.' }
+  return { plan: patch(plan, 'backsplashes', id, () => b) }
+}
+
+// The Plan with a Backsplash slid along its Wall, as far as the Wall goes, or why it is refused.
+export function slideBacksplash(plan: Plan, id: string, by: Point): { plan: Plan; refused?: string } {
+  const b = plan.backsplashes.find((b) => b.id === id)
+  const w = b && plan.walls.find((w) => w.id === b.wallId)
+  if (!w) return { plan }
+  const { start, end } = clearSpan(plan, w)
+  const offset = clamp(b.offset + snap(frame(ZERO, w.angle, by).along), start, end - b.width)
+  return offset === b.offset ? { plan } : setBacksplash(plan, id, { offset })
+}
+
+export const BACKSPLASH_DRAWN = 2 * INCH
+// The strip a Backsplash is drawn as, along the face of its Wall; how thick it is means nothing.
+export const backsplashOutline = (w: Wall, b: Backsplash): Point[] =>
+  CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? b.offset : endOf(b), b.side * (w.thickness / 2 + (j < 0 ? 0 : BACKSPLASH_DRAWN))))
+const stripOf = (plan: Plan, b: Backsplash) => backsplashOutline(plan.walls.find((w) => w.id === b.wallId)!, b)
 
 export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevation' | 'angle'>>
 
@@ -1521,7 +1628,7 @@ const moldingMiddle = (m: Cabinet): Point => {
 }
 
 // Points to look up an element's Space by, best first. A Wall sits on the boundary between Spaces, so it (and its
-// Openings) are looked up just off each face instead of on its centreline. ponytail: a Wall between two Spaces takes
+// Openings) are looked up just off each face instead of on its centreline; a Backsplash, just off its own. ponytail: a Wall between two Spaces takes
 // the one off its clockwise face; it belongs to both, so give it both if Change grouping by Space needs that.
 // A Countertop goes by the Cabinets it spans, since the middle of an L-shaped run can lie outside it.
 export function referencePoints(plan: Plan, id: string): Point[] {
@@ -1530,6 +1637,11 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   if (wall) return offFaces(wall, wall.length / 2)
   const o = plan.openings.find((o) => o.id === id)
   if (o) return offFaces(plan.walls.find((w) => w.id === o.wallId)!, o.offset + o.width / 2)
+  const b = plan.backsplashes.find((b) => b.id === id)
+  if (b) {
+    const w = plan.walls.find((w) => w.id === b.wallId)!
+    return [wallPoint(w, b.offset + b.width / 2, b.side * (w.thickness / 2 + INCH))]
+  }
   const box: Box | undefined = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
   if (box) return [isMolding(box.kind) ? moldingMiddle(box as Cabinet) : box.position]
   const u = plan.utilityPoints.find((u) => u.id === id)
@@ -1538,7 +1650,7 @@ export function referencePoints(plan: Plan, id: string): Point[] {
   return a ? [...cabinetsUnder(plan, id).map((c) => c.position), centroid(a.points)] : []
 }
 
-// The center of a Cabinet, Appliance, Fixture or Countertop; for a Countertop whose middle is off it, as an L-shaped one's can be, that of a Cabinet it covers.
+// The center of a Cabinet, Appliance, Fixture, Backsplash or Countertop; for a Countertop whose middle is off it, as an L-shaped one's can be, that of a Cabinet it covers.
 export function centerOf(plan: Plan, id: string): Point {
   const points = referencePoints(plan, id).reverse()
   const top = plan.countertops.find((t) => t.id === id)
@@ -1547,9 +1659,16 @@ export function centerOf(plan: Plan, id: string): Point {
 
 const footprint = (b: Box) => (isMolding(b.kind) ? moldingOutline(b as Cabinet) : CORNERS.map((c) => boxCorner(b, c)))
 
-// Where a press on a Plan Element at p lies on it: a Cabinet, Appliance or Fixture takes one a little outside it too, its
+// Where a press on a Plan Element at p lies on it: a Cabinet, Appliance, Fixture or Backsplash takes one a little outside it too, its
 // outline and a thin one's grip being wider. A shade within its edges, as those of one it touches can be a rounding over them.
 export function spotOn(plan: Plan, id: string, p: Point): Point {
+  const strip = plan.backsplashes.find((b) => b.id === id)
+  if (strip) {
+    const w = plan.walls.find((w) => w.id === strip.wallId)!
+    const [near, far] = [w.thickness / 2 + 2, w.thickness / 2 + BACKSPLASH_DRAWN - 2]
+    const { along, across } = wallFrame(w, p)
+    return wallPoint(w, clamp(along, strip.offset + 2, endOf(strip) - 2), strip.side * clamp(strip.side * across, near, far))
+  }
   const b = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
   if (!b) return p
   if (isMolding(b.kind)) {
@@ -1567,8 +1686,9 @@ export function spotOn(plan: Plan, id: string, p: Point): Point {
 
 const OUTLINE = 12 // how far a selected Countertop's outline reaches past its edge: half of that in index.css
 
-// The Cabinets, Appliances, Fixtures and Countertops at p, from highest to lowest; a Countertop comes just above what it lies on.
-export function stackedAt(plan: Plan, p: Point): (Box | Countertop)[] {
+export type Stackable = Box | Countertop | Backsplash
+// The Cabinets, Appliances, Fixtures, Countertops and Backsplashes at p, from highest to lowest; a Countertop comes just above what it lies on.
+export function stackedAt(plan: Plan, p: Point): Stackable[] {
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].filter((b) => inside(footprint(b), p))
   const nearEdge = (points: Point[]) => points.some((a, i) => {
     const b = points[(i + 1) % points.length]
@@ -1576,10 +1696,11 @@ export function stackedAt(plan: Plan, p: Point): (Box | Countertop)[] {
     return Math.hypot(along - clamp(along, 0, distance(a, b)), across) <= OUTLINE
   })
   const countertops = plan.countertops.filter((t) => inside(t.points, p) || nearEdge(t.points))
-  const level = (e: Box | Countertop) =>
-    'kind' in e ? e.elevation : Math.max(0, ...boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && b.elevation < e.height).map((b) => b.elevation))
+  const backsplashes = plan.backsplashes.filter((b) => nearEdge(stripOf(plan, b)) || inside(stripOf(plan, b), p))
+  const level = (e: Stackable) =>
+    'elevation' in e ? e.elevation : Math.max(0, ...boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && b.elevation < e.height).map((b) => b.elevation))
   // Of those at one height, a Countertop first, then the last in the plan's lists.
-  return [...boxes, ...countertops].reverse().sort((a, b) => level(b) - level(a))
+  return [...boxes, ...countertops, ...backsplashes].reverse().sort((a, b) => level(b) - level(a))
 }
 
 // The Space a point is in; where Spaces overlap, the smallest (a Pantry drawn inside the Kitchen) wins.
@@ -1626,6 +1747,10 @@ export function tooTallForWall(plan: Plan, id: string): { top: number; wallHeigh
 // A material is trimmed; a blank one clears it.
 export function setCountertopMaterial(plan: Plan, id: string, material: string): Plan {
   return patch(plan, 'countertops', id, (t) => ({ ...t, material: material.trim() || undefined }))
+}
+
+export function setBacksplashMaterial(plan: Plan, id: string, material: string): Plan {
+  return patch(plan, 'backsplashes', id, (b) => ({ ...b, material: material.trim() || undefined }))
 }
 
 export function setCountertopHeight(plan: Plan, id: string, height: number): Plan {

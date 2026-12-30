@@ -5,6 +5,8 @@ import { FOOT, formatLength } from './domain/length.ts'
 import { areaMiddle, ceilingText, lettering } from './domain/lettering.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
+  BACKSPLASH_DRAWN,
+  backsplashOutline,
   BOXES,
   isEndPanel,
   isMolding,
@@ -14,10 +16,12 @@ import {
   wallEnd,
   wallHeightText,
   wallPoint,
+  type Backsplash,
   type Box,
   type Cabinet,
   type Door,
   type Opening,
+  type Plan,
   type Point,
   type ProjectDocument,
   type UtilityKind,
@@ -92,7 +96,9 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].sort((a, b) => a.elevation - b.elevation)
   const selectedBox = boxes.find((b) => b.id === selected)
   const selectedCountertop = plan.countertops.find((a) => a.id === selected)
+  const selectedBacksplash = plan.backsplashes.find((b) => b.id === selected)
   const held = holds ? selectedBox : undefined
+  const heldBacksplash = holds ? selectedBacksplash : undefined
   const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
@@ -161,16 +167,23 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet
       {plan.countertops.map((a) => (
         <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
       ))}
+      {/* the highest last, as the boxes are, so a click on two takes that one */}
+      {plan.backsplashes.toSorted((a, b) => a.elevation - b.elevation).map((b) => (
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={`backsplash${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}${b.id === selected ? ' selected' : ''}`}>
+          <BacksplashStrip plan={plan} b={b} grip={grab && upp} />
+        </g>
+      ))}
       {/* a Space's outline runs under its Walls, so one with a Change is outlined again over them */}
       {plan.spaces.filter((a) => changeClass(a.id)).map((a) => (
         <AreaShape key={a.id} points={a.points} kind="space" className={`outline ${changeClass(a.id)}`} selected={a.id === selected} />
       ))}
       {/* the selected one's outline again, over whatever is stacked with it */}
-      {(selectedBox || selectedCountertop) && (
-        <g onPointerDown={held && grab?.(held.id)} className={`selected-outline ${selectedBox?.kind ?? 'countertop'} ${changeClass(selected!)}${held ? ' holds' : ''}`}>
+      {(selectedBox || selectedCountertop || selectedBacksplash) && (
+        <g onPointerDown={(held || heldBacksplash) && grab?.(selected!)} className={`selected-outline ${selectedBox?.kind ?? (selectedCountertop ? 'countertop' : 'backsplash')} ${changeClass(selected!)}${held || heldBacksplash ? ' holds' : ''}`}>
           {selectedBox && <BoxOutline b={selectedBox} />}
           {held && isEndPanel(held.kind) && <EndPanelGrip b={held} upp={upp} />}
           {held && isMolding(held.kind) && <MoldingGrip m={held as Cabinet} upp={upp} />}
+          {selectedBacksplash && <BacksplashStrip plan={plan} b={selectedBacksplash} grip={heldBacksplash && upp} />}
           {selectedCountertop && <polygon points={selectedCountertop.points.map((q) => `${q.x},${q.y}`).join(' ')} />}
         </g>
       )}
@@ -223,6 +236,21 @@ const MOLDING_REACH = 6 * 16 // a molding's grip is never wider than 6", so the 
 function MoldingGrip({ m, upp }: { m: Cabinet; upp: number }) {
   const width = Math.max(m.depth, Math.min(GRIP * upp, MOLDING_REACH))
   return <path d={`M ${moldingRun(m, width / m.depth / 2).map((p) => `${p.x} ${p.y}`).join(' L ')}${m.closed ? ' Z' : ''}`} strokeWidth={width} className="grip" />
+}
+
+// A Backsplash as a thin strip along the face of its Wall. Its `grip`, given how many plan units a screen pixel is, reaches out
+// from that face, so that the Wall and what is in it can still be pressed.
+function BacksplashStrip({ plan, b, grip }: { plan: Plan; b: Backsplash; grip?: number }) {
+  const w = openingWall(plan, b)
+  if (!w) return null
+  const reach = Math.max(BACKSPLASH_DRAWN, Math.min(GRIP * (grip ?? 0), MOLDING_REACH))
+  const [from, to] = [b.offset, b.offset + b.width].map((along) => wallPoint(w, along, (b.side * (w.thickness + reach)) / 2))
+  return (
+    <>
+      <polygon points={backsplashOutline(w, b).map((q) => `${q.x},${q.y}`).join(' ')} />
+      {grip && <path d={`M ${from.x} ${from.y} L ${to.x} ${to.y}`} strokeWidth={reach} className="grip" />}
+    </>
+  )
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
@@ -398,6 +426,15 @@ export function Legend({ screen }: { screen: PlanScreen }) {
           </g>
         </svg>
         Diagonal lines: a Countertop
+      </li>
+      <li>
+        <svg viewBox="0 0 240 160" aria-hidden>
+          <line x1={20} y1={56} x2={220} y2={56} strokeWidth={72} className="wall" />
+          <g className="backsplash">
+            <polygon points="20,92 220,92 220,124 20,124" />
+          </g>
+        </svg>
+        Thin strip along a Wall: a Backsplash
       </li>
       {(Object.keys(UTILITY_MARKS) as (keyof typeof UTILITY_MARKS)[]).map((k) => (
         <li key={k}>

@@ -77,7 +77,7 @@ const withDefaults = (p: Plan, existing: Cabinet[]): Plan => {
 }
 
 // ponytail: checks the document's shape down to each list's items having an id, not every field of every item (only a
-// door's, a Front's and a molding's path, which the drawing depends on); check deeper if damaged files ever get through.
+// door's, a Backsplash's, a Front's and a molding's path, which the drawing depends on); check deeper if damaged files ever get through.
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
@@ -93,8 +93,12 @@ const isRow = (r: unknown, i: number, all: unknown[]) =>
 const isMoldingPath = ({ path, closed, roomSide }: Json) =>
   Array.isArray(path) && path.every((p) => isObject(p) && Number.isInteger(p.x) && Number.isInteger(p.y)) && optional(closed, (v) => v === true) && isPath(path, !!closed) && oneOf(1, -1)(roomSide)
 const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as BoxKind) && isMoldingPath(c))) && optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
+const isSize = (v: unknown, least = 0) => typeof v === 'number' && Number.isFinite(v) && v >= least
+const isBacksplash = (b: Json, walls: unknown) =>
+  Array.isArray(walls) && walls.some((w) => w.id === b.wallId) && oneOf(1, -1)(b.side) && isSize(b.offset) && isSize(b.elevation) && isSize(b.width, 1) && isSize(b.height, 1) && optional(b.material, (m) => typeof m === 'string')
 const isPlan = (v: unknown) =>
-  isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet))
+  isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet)) &&
+  optional(v.backsplashes, (l) => (l as Json[]).every((b) => isBacksplash(b, v.walls)))
 // What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.
 const isTask = ([id, t]: [string, unknown]) =>
   !isObject(t) ||

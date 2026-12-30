@@ -39,6 +39,7 @@ export function planNames(doc: ProjectDocument): Map<string, string> {
     ...plan.cabinets.map((c) => [c.id, cabinet(c)]),
     ...servedElements(plan).map((b) => [b.id, servedName(plan, b)]),
     ...plan.countertops.map((c) => [c.id, 'Countertop']),
+    ...plan.backsplashes.map((b) => [b.id, 'Backsplash']),
     ...plan.flooring.map((f) => [f.id, 'Flooring']),
     ...plan.walls.map((w) => [w.id, `Wall ${formatLength(w.length)}`]),
     ...plan.openings.map((o) => [o.id, `${OPENINGS[o.kind].label} ${formatLength(o.width)}`]),

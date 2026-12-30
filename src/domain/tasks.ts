@@ -9,7 +9,7 @@ export type Phase = (typeof PHASES)[number]
 // The first is the Owner-Builder doing a Task themselves.
 export const TRADES = [
   'owner-builder', 'engineer', 'demo', 'framer', 'building authority', 'drywall', 'painter', 'plumber', 'electrician', 'hvac',
-  'cabinet installer', 'countertop fabricator', 'flooring', 'appliance installer',
+  'cabinet installer', 'countertop fabricator', 'tile setter', 'flooring', 'appliance installer',
 ] as const
 export type Trade = (typeof TRADES)[number]
 
@@ -71,6 +71,7 @@ export const label = (k: ChangedKind): string =>
   k === 'wall' ? 'Wall'
   : k === 'ceiling' ? 'Ceiling'
   : k === 'countertop' ? 'Countertop'
+  : k === 'backsplash' ? 'Backsplash'
   : k === 'flooring' ? 'Flooring'
   : is<OpeningKind>(k, OPENINGS) ? OPENINGS[k].label
   : is<UtilityKind>(k, UTILITIES) ? UTILITIES[k].label
@@ -84,6 +85,7 @@ const tradeOf = (k: PlanElementKind): Trade =>
   carpentry(k) ? 'framer'
   : is<UtilityKind>(k, UTILITIES) ? UTILITY_TRADES[UTILITIES[k].group]
   : k === 'countertop' ? 'countertop fabricator'
+  : k === 'backsplash' ? 'tile setter'
   : k === 'flooring' ? 'flooring'
   : BOX_TRADES[BOXES[k as BoxKind].group]
 // Plumbing and electrical work is roughed in, then inspected, before it is finished.
@@ -127,16 +129,16 @@ const steps = (c: Change, doc: ProjectDocument): Step[] => {
       if (k === 'wall') return bearing ? [...engineered('Framing', true), ...CLOSE_UP] : [...one('Remove Wall', 'demo', 'demo'), ...CLOSE_UP]
       return carpentry(k) ? [...one(`Remove ${name}`, trade, 'demo'), ...CLOSE_UP] : one(`Remove ${name}`, trade, 'demo')
     case 'relocate':
-      return served ? service(served) : one(`Move ${name}`, trade, carpentry(k) ? 'rough-in' : 'install')
+      return served ? service(served) : one(`Move ${name}`, trade, carpentry(k) ? 'rough-in' : k === 'backsplash' ? 'finish' : 'install')
     case 'add':
       if (k === 'wall') return bearing ? [...engineered('Framing'), ...CLOSE_UP] : [...one('Framing', 'framer', 'rough-in'), ...CLOSE_UP]
       if (carpentry(k)) return [...one(`Frame ${name}`, trade, 'rough-in'), ...CLOSE_UP]
-      return served ? service(served, is<UtilityKind>(k, UTILITIES) ? undefined : name) : one(`Install ${name}`, trade, k === 'flooring' ? 'finish' : 'install')
+      return served ? service(served, is<UtilityKind>(k, UTILITIES) ? undefined : name) : one(`Install ${name}`, trade, k === 'flooring' || k === 'backsplash' ? 'finish' : 'install')
     case 'modify':
       if (k === 'wall') return [...(bearing ? engineered('Change Wall') : one('Change Wall', 'framer', 'rough-in')), ...CLOSE_UP]
-      return one(`Change ${name}`, trade, served || carpentry(k) ? 'rough-in' : k === 'flooring' ? 'finish' : 'install')
+      return one(`Change ${name}`, trade, served || carpentry(k) ? 'rough-in' : k === 'flooring' || k === 'backsplash' ? 'finish' : 'install')
     case 'replace':
-      return [...one(`Remove ${name}`, trade, 'demo'), ...(served ? service(served, name) : one(`Install ${name}`, trade, 'install'))]
+      return [...one(`Remove ${name}`, trade, 'demo'), ...(served ? service(served, name) : one(`Install ${name}`, trade, k === 'backsplash' ? 'finish' : 'install'))]
   }
 }
 
@@ -176,7 +178,7 @@ export const punchList = (all: Task[]) =>
 export const owedBy = (subcontractorId: string, all: Task[]) => punchList(all).filter((t) => t.subcontractorId === subcontractorId && t.status !== 'done')
 
 // The Tasks that install the Purchase of a Change: those of it in the install Phase, and the step that installs it whatever
-// its Phase (Flooring goes in during finish).
+// its Phase (Flooring and Backsplashes go in during finish).
 export const installTasks = (all: Task[], changeId: string) =>
   all.filter((t) => t.changeId === changeId && (t.phase === 'install' || t.id.startsWith(`${changeId}/Install `)))
 

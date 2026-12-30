@@ -31,11 +31,11 @@ Putting a Plan Element removed from the Proposed Plan back as it stands on the E
 _Avoid_: Undelete, undo, revert
 
 **Duplicate**:
-A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Flooring and Spaces can't be duplicated. A Project can be duplicated too: a separate Project holding everything the first one did, for trying another design. Nothing done to one afterwards reaches the other.
+A new Plan Element made from another on the same plan and placed beside it: the same in every way, except that it has no name, Notes or Finished Sides of its own and no links to Utility Points or a Served Element. On the Proposed Plan it is an Add, even when made from a replacement. Walls, Countertops, Backsplashes, Flooring and Spaces can't be duplicated. A Project can be duplicated too: a separate Project holding everything the first one did, for trying another design. Nothing done to one afterwards reaches the other.
 _Avoid_: Copy (the Proposed Plan starts as one), clone
 
 **Stacked here**:
-The Cabinets, Appliances, Fixtures and Countertops that lie at one spot of a plan, listed from highest to lowest so that the Owner-Builder can select any of them. The spot is where they clicked, or else the center of what is selected. Walls, Openings, Flooring, Spaces and Utility Points are never among them.
+The Cabinets, Appliances, Fixtures, Countertops and Backsplashes that lie at one spot of a plan, listed from highest to lowest so that the Owner-Builder can select any of them. The spot is where they clicked, or else the center of what is selected. Walls, Openings, Flooring, Spaces and Utility Points are never among them.
 _Avoid_: Layers, overlapping items
 
 **Space**:
@@ -125,7 +125,7 @@ _Avoid_: Lip, projection
 An area of the plan covered by one floor material.
 
 **Backsplash**:
-A single rectangle of wall covering, such as tile, on one side of one Wall, usually above a Countertop. A taller stretch, such as behind a range, is a second Backsplash. It is a Plan Element of its own and no part of the Countertop below it, so one can be added over a Countertop that is kept.
+A single rectangle of wall covering, such as tile, on one side of one Wall, usually above a Countertop. A taller stretch, such as behind a range, is a second Backsplash. It is a Plan Element of its own and no part of the Countertop below it, so one can be added over a Countertop that is kept. It goes with its Wall as an Opening does: moved, deleted and restored with it.
 _Avoid_: Splashback, wall tile
 
 **Appliance**:
@@ -207,7 +207,7 @@ What one Task does to another that should end before it starts, such as Close up
 _Avoid_: Blocked by, depends on, dependency, predecessor, after
 
 **Trade**:
-A kind of skilled work, such as plumber, electrician, HVAC, framer, drywall, cabinet installer, countertop fabricator, flooring or engineer. The Owner-Builder can be the Trade for a Task they do themselves.
+A kind of skilled work, such as plumber, electrician, HVAC, framer, drywall, cabinet installer, countertop fabricator, tile setter, flooring or engineer. The Owner-Builder can be the Trade for a Task they do themselves.
 _Avoid_: Sub (for the kind of work), contractor
 
 **Phase**:
@@ -223,7 +223,7 @@ A Subcontractor's priced offer to do a specific set of Tasks. The Owner-Builder 
 _Avoid_: Bid, estimate, proposal
 
 **Purchase**:
-A buyable item the Project needs, such as a cabinet, countertop, appliance, fixture or flooring, tracked from needed through ordered to delivered. Each comes from a Change that adds or replaces something, or from a Selection tied to no Change, such as one for paint. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
+A buyable item the Project needs, such as a cabinet, countertop, backsplash, appliance, fixture or flooring, tracked from needed through ordered to delivered. Each comes from a Change that adds or replaces something, or from a Selection tied to no Change, such as one for paint. It may be covered by a Quote when the Subcontractor supplies it. Small materials such as wire, pipe and drywall are not Purchases.
 _Avoid_: Order, material, line item
 
 **Warranty**:
@@ -275,7 +275,7 @@ Said of a Change that no accepted Quote covers and that has no Purchase price, q
 _Avoid_: Unpriced, missing cost, free
 
 **Unit Price**:
-What one square foot of a Countertop or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's and a Flooring's are separate even if their materials have the same name. An added or replaced Countertop's or Flooring's area times its Unit Price is its **quantity cost**: part of the Budget's expected cost until its Purchase has a price or an accepted Quote covers it, and never a price itself.
+What one square foot of a Countertop, Backsplash or Flooring material costs, such as $65 for quartz. It belongs to the material, so everything of that kind in the same material shares it; a Countertop's, a Backsplash's and a Flooring's are separate even if their materials have the same name. A Backsplash's area leaves out any part an Opening overlaps. An added or replaced Countertop's, Backsplash's or Flooring's area times its Unit Price is its **quantity cost**: part of the Budget's expected cost until its Purchase has a price or an accepted Quote covers it, and never a price itself.
 _Avoid_: Rate, price list, square foot price
 
 **Contingency**:
