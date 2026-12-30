@@ -1,5 +1,6 @@
 import {
   AmbientLight,
+  Box3,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -22,16 +23,18 @@ import {
   Spherical,
   Vector2,
   Vector3,
+  VSMShadowMap,
   WebGLRenderer,
   type Material,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FOOT, INCH } from './domain/length.ts'
-import { START, bounds, fitAway, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
+import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
+import { layPattern, surface, surroundings } from './modelSurfaces.ts'
 
-// Turns the solids of src/domain/model.ts into meshes and shows them. The only file that uses three.js: import it only when
+// Turns the solids of src/domain/model.ts into meshes and shows them. Only this and modelSurfaces.ts use three.js: import it only when
 // the 3D Model opens. A place on the plan is at x and z here, with y up, in the plan's own sixteenths of an inch.
 
 // Where the camera is, as the boxes above the model show it: in whole degrees, and `away` to a whole inch.
@@ -51,6 +54,7 @@ const NEAREST = FOOT
 const FURTHEST = 1000 * FOOT
 const CLICK_SLOP = 4 // a press that moves no further than this many screen pixels is still a click
 const IMAGE_EDGE = 3840 // pixels along the longer edge of a saved image
+const SHADOW_PIXELS = 1024 // along each side of the shadow map
 const OPEN_MS = 350 // how long a door or drawer takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
@@ -63,6 +67,10 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   canvas.setAttribute('aria-label', label)
   holder.append(canvas)
   const renderer = new WebGLRenderer({ canvas, context }) // see-through, so the page's own background shows
+
+  // Shadows are worked out again only when something moves, hides or shows, not as the model turns.
+  const { shadowMap } = renderer
+  Object.assign(shadowMap, { enabled: true, type: VSMShadowMap, autoUpdate: false, needsUpdate: true })
 
   const solids = modelSolids(plan)
   const { scene, walls, apart, pieces, doors, free } = build(solids)
@@ -79,7 +87,10 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   }
   const render = () => {
     const out = hidden({ x: camera.position.x, y: camera.position.z, up: camera.position.y })
-    for (const [id, group] of walls) group.visible = !out.has(id)
+    for (const [id, group] of walls) {
+      if (group.visible === out.has(id)) shadowMap.needsUpdate = true
+      group.visible = !out.has(id)
+    }
     renderer.render(scene, camera)
   }
   const place = ({ facing, down, away }: Partial<View>) => {
@@ -113,7 +124,11 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const [before, after] = [sharpen(Math.max(devicePixelRatio, 3)), sharpen(devicePixelRatio)]
   window.addEventListener('beforeprint', before)
   window.addEventListener('afterprint', after)
-  canvas.addEventListener('webglcontextrestored', render)
+  const restored = () => {
+    shadowMap.needsUpdate = true
+    render()
+  }
+  canvas.addEventListener('webglcontextrestored', restored)
 
   // Drawn on the same canvas, which is put back before the browser next shows it: toBlob takes its copy at once.
   const image = async () => {
@@ -162,6 +177,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       d.place(MathUtils.smoothstep(d.at, 0, 1))
       moving ||= d.at !== d.to
     }
+    shadowMap.needsUpdate = true
     render()
     frame = moving ? requestAnimationFrame(move) : 0
   }
@@ -171,6 +187,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       door.at = door.to
       door.place(door.at)
+      shadowMap.needsUpdate = true
       render()
     } else if (!frame) {
       then = performance.now()
@@ -219,6 +236,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     reset,
     show: (what, shown) => {
       apart[what].visible = shown
+      shadowMap.needsUpdate = true
       render()
     },
     image,
@@ -227,7 +245,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       observer.disconnect()
       window.removeEventListener('beforeprint', before)
       window.removeEventListener('afterprint', after)
-      canvas.removeEventListener('webglcontextrestored', render)
+      canvas.removeEventListener('webglcontextrestored', restored)
       controls.dispose()
       free()
       renderer.dispose()
@@ -249,8 +267,40 @@ function lofted(outlines: Point3[][]) {
     return [from[j], from[k], to[k], from[j], to[k], d]
   }))
   const end = (points: Point3[]) => points.slice(2).flatMap((p, i) => [points[0], points[i + 1], p])
-  const geometry = new BufferGeometry().setFromPoints([...sides, ...end(outlines[0]).reverse(), ...end(outlines.at(-1)!)].map((p) => new Vector3(p.x, p.up, p.y)))
-  return toCreasedNormals(geometry, MathUtils.degToRad(CREASE))
+  const place = (p: Point3) => new Vector3(p.x, p.up, p.y)
+  const geometry = new BufferGeometry().setFromPoints([...sides, ...end(outlines[0]).reverse(), ...end(outlines.at(-1)!)].map(place))
+  // Grain runs from each outline to the next: which way, for each triangle.
+  const way = (i: number) => place(outlines[i + 1][0]).sub(place(outlines[i][0]))
+  const ways = [
+    ...outlines.slice(1).flatMap((to, i) => Array<Vector3>(2 * to.length).fill(way(i))),
+    ...[0, outlines.length - 2].flatMap((i) => Array<Vector3>(outlines[0].length - 2).fill(way(i))),
+  ]
+  return { geometry: toCreasedNormals(geometry, MathUtils.degToRad(CREASE)), ways }
+}
+
+const GRAIN = { along: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), across: new Vector3(0, 0, 1) }
+
+// Has a light cast soft shadows over the whole model, lights on the plan aside: its shadow map fits what the model takes up as the light sees it.
+function castShadows(sun: DirectionalLight, solids: Solid[]) {
+  const casting = solids.filter((s) => s.of !== 'light')
+  if (!casting.length) return
+  const { target, points } = bounds(casting)
+  const middle = new Vector3(target.x, target.up, target.y)
+  sun.target.position.copy(middle)
+  sun.position.add(middle)
+  sun.target.updateMatrixWorld()
+  const { camera } = sun.shadow
+  camera.position.copy(sun.position)
+  camera.lookAt(middle)
+  camera.updateMatrixWorld()
+  const { min, max } = new Box3().setFromPoints(points.map((p) => camera.worldToLocal(new Vector3(p.x, p.up, p.y))))
+  const edge = FOOT
+  Object.assign(camera, { left: min.x - edge, right: max.x + edge, bottom: min.y - edge, top: max.y + edge, near: -max.z - edge, far: -min.z + edge })
+  camera.updateProjectionMatrix()
+  sun.castShadow = true
+  sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS)
+  const pixel = Math.max(max.x - min.x, max.y - min.y) / SHADOW_PIXELS
+  Object.assign(sun.shadow, { radius: (3 * INCH) / pixel, blurSamples: 10, normalBias: 2 * pixel, intensity: 0.6 })
 }
 
 // Places a door's or drawer's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
@@ -272,25 +322,34 @@ function build(solids: Solid[]) {
   const apart = { appliances: new Group(), lights: new Group(), walls: new Group() }
   const pieces = new Map<Mesh, Solid>()
   const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
+  const made: { dispose: () => void }[] = []
   scene.add(apart.appliances, apart.lights, apart.walls, new AmbientLight('#ffffff', 1.7))
   for (const [x, y, z, strength] of [[-0.5, 1, 0.9, 1.5], [0.7, 0.5, -1, 0.9]]) { // so that no two sides of a box look alike
     const sun = new DirectionalLight('#ffffff', strength)
     sun.position.set(x, y, z)
     scene.add(sun)
+    if (!made.length) castShadows(sun, solids)
+    made.push(sun)
   }
 
   const box = new BoxGeometry(1, 1, 1)
   const boxEdges = new EdgesGeometry(box)
+  const faces = box.toNonIndexed()
   const line = new LineBasicMaterial({ color: '#222233', transparent: true, opacity: 0.3 })
-  const made: { dispose: () => void }[] = [box, boxEdges, line]
+  made.push(box, boxEdges, faces, line)
   const own = <T extends { dispose: () => void }>(x: T) => (made.push(x), x)
+  const around = own(surroundings())
   const materials = new Map<string, Material>()
-  const material = ({ color, glass, lit, of, shape }: Solid) => {
+  const materialOf = ({ color, material, glass, lit, of, shape }: Solid) => {
     const loft = shape.kind === 'loft' // its outlines may go round either way
-    const key = `${color}${glass ?? ''}${lit ?? ''}${of === 'floor'}${loft}`
+    const key = `${color}${material}${glass ?? ''}${lit ?? ''}${of === 'floor'}${loft}`
     if (!materials.has(key)) {
       // Floors all lie at 0, so they are painted in order, each over the last, and everything else over them.
-      const m = lit ? new MeshBasicMaterial({ color, side: DoubleSide }) : new MeshLambertMaterial({ color, ...(loft && { side: DoubleSide }), ...(glass && { transparent: true, opacity: 0.45, depthWrite: false, side: DoubleSide }), ...(of === 'floor' && { depthWrite: false }) })
+      const m = lit ? new MeshBasicMaterial({ color }) : material ? surface(material, color, around) : new MeshLambertMaterial({ color })
+      if (lit || loft || glass) m.side = DoubleSide
+      if (glass) Object.assign(m, { transparent: true, opacity: 0.45 })
+      if (glass || of === 'floor') m.depthWrite = false
+      if ('map' in m && m.map) own(m.map)
       materials.set(key, own(m))
     }
     return materials.get(key)!
@@ -303,25 +362,32 @@ function build(solids: Solid[]) {
     if (shape.kind === 'box') {
       const middle = ([from, to]: [number, number]) => (from + to) / 2
       const { x, y } = unframe(shape.origin, shape.angle, middle(shape.along), middle(shape.across))
-      mesh = new Mesh(box, material(s))
+      const size = new Vector3(...[shape.along, shape.up, shape.across].map(([from, to]) => to - from))
+      const geometry = s.material ? own(faces.clone()) : box
+      if (s.material) layPattern(geometry, GRAIN[grainOf(shape)], size, [x + 3 * shape.along[0], y + 5 * shape.up[0] + 7 * shape.across[0]])
+      mesh = new Mesh(geometry, materialOf(s))
       mesh.position.set(x, middle(shape.up), y)
       mesh.rotation.y = -MathUtils.degToRad(shape.angle)
-      mesh.scale.copy(new Vector3(...[shape.along, shape.up, shape.across].map(([from, to]) => to - from)))
+      mesh.scale.copy(size)
       edges = boxEdges
     } else if (shape.kind === 'loft') {
-      const geometry = own(lofted(shape.outlines))
-      mesh = new Mesh(geometry, material(s))
+      const { geometry, ways } = lofted(shape.outlines)
+      own(geometry)
+      if (s.material) layPattern(geometry, ways)
+      mesh = new Mesh(geometry, materialOf(s))
       edges = own(new EdgesGeometry(geometry, CREASE))
     } else {
       const area = new Shape(shape.points.map(outline))
       const [from, to] = shape.up
-      const geometry = own(s.of === 'floor' ? new ShapeGeometry(area) : new ExtrudeGeometry(area, { depth: to - from, bevelEnabled: false }))
+      const geometry = own(s.of === 'floor' ? new ShapeGeometry(area).toNonIndexed() : new ExtrudeGeometry(area, { depth: to - from, bevelEnabled: false }))
       geometry.rotateX(-Math.PI / 2)
-      mesh = new Mesh(geometry, material(s))
+      if (s.material) layPattern(geometry, new Vector3(1, 0, 0).applyAxisAngle(new Vector3(0, -1, 0), MathUtils.degToRad(shape.angle)))
+      mesh = new Mesh(geometry, materialOf(s))
       mesh.position.y = from
       if (s.of === 'floor') mesh.renderOrder = i - solids.length
       if (s.of === 'cabinet') edges = own(new EdgesGeometry(geometry))
     }
+    mesh.castShadow = mesh.receiveShadow = s.of !== 'light' && !s.glass // with this kind of shadow map, what one falls on casts one too
     if (edges && s.of !== 'wall' && s.part !== 'panel' && s.part !== 'rack') mesh.add(new LineSegments(edges, line)) // a Wall is in pieces, which edges would show; the others stand out already
     if (s.wallId && !walls.has(s.wallId)) {
       walls.set(s.wallId, new Group())

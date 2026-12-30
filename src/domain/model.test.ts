@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
-import { bounds, ceilingNote, fitAway, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
+import { bounds, ceilingNote, fitAway, grainOf, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
 import { createProject, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setUtilityPoint, setWallHeight, type BoxKind, type MoldingKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
@@ -242,6 +242,33 @@ describe('where things stand', () => {
     const p = drawFlooring(room, 'f', rectangle(0, 0, 120, 120), 'Walnut')
     const floors = modelSolids(p).filter((s) => s.of === 'floor')
     expect(floors.map((s) => [s.id, s.color])).toEqual([['kitchen', STANDARD.floor], ['f', lookColor('walnut', '')]])
+  })
+
+  it('says what each item is made of, and leaves its glass, knobs and toe kick plain', () => {
+    const c = setBoxFinish(place(empty, 'c', 'base-cabinet', 0, 0), 'c', 'White oak')
+    expect(new Set(of(c, 'c').filter((s) => !s.part).map((s) => s.material))).toEqual(new Set(['wood']))
+    for (const s of of(c, 'c').filter((s) => s.part === 'pull' || s.part === 'toe-kick' || s.glass)) expect(s.material).toBeUndefined()
+    expect(of(place(empty, 'c', 'fridge', 0, 0), 'c')[0].material).toBe('metal')
+    expect(of(place(empty, 'c', 'faucet', 0, 0), 'c')[0].material).toBe('metal')
+    expect(of(countertop(rectangle(0, 0, 50, 25)), 't')[0].material).toBe('quartz')
+    expect(of(drawFlooring(empty, 'f', rectangle(0, 0, 60, 60), 'Walnut'), 'f')[0].material).toBe('planks')
+    for (const s of modelSolids(room)) expect(s.material).toBeUndefined()
+  })
+
+  it('runs grain up a tall door and along a wide drawer front', () => {
+    const c = setFrontRow(setBoxSize(place(empty, 'c', 'base-cabinet', 0, 0), 'c', { width: 24 * INCH, depth: 24 * INCH, height: 36 * INCH, elevation: 0 }), 'c', 0, { kind: 'drawer', height: 6 * INCH })
+    const grains = (id: string) => of(c, 'c').filter((s) => s.opens?.id === id && s.shape.kind === 'box').map((s) => s.shape.kind === 'box' && grainOf(s.shape))
+    expect(grains('c/0')[0]).toBe('along') // the drawer's front
+    expect(grains('c/1').slice(0, 2)).toEqual(['up', 'up']) // the sides of a door
+  })
+
+  it('lays boards along the longest edge of a Countertop or Flooring, the same in every piece round a sink', () => {
+    const angles = (p: Plan, id: string) => new Set(of(p, id).map((s) => s.shape.kind === 'prism' && s.shape.angle))
+    expect(angles(countertop(rectangle(0, 0, 50, 25)), 't')).toEqual(new Set([0]))
+    const upright = place(countertop(rectangle(0, 0, 25, 80)), 'sink', 'sink', 12.5, 40)
+    expect(of(upright, 't').length).toBeGreaterThan(1)
+    expect(angles(upright, 't')).toEqual(new Set([90]))
+    expect(angles(drawFlooring(empty, 'f', rectangle(0, 0, 60, 90), 'Oak'), 'f')).toEqual(new Set([90]))
   })
 
   it('takes its color from its Finish, and the standard one without', () => {

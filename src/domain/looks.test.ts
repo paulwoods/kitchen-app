@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lookColor, STANDARD } from './looks.ts'
+import { lookColor, lookMaterial, STANDARD } from './looks.ts'
 
 const look = (words?: string) => lookColor(words, 'standard')
 
@@ -47,5 +47,41 @@ describe('the color of a Finish or material', () => {
   it('is the standard one when blank or unknown, and for a word that only holds another', () => {
     for (const words of [undefined, '', '  ', 'Haven Harbor', 'blackberry', 'soaked']) expect(look(words)).toBe('standard')
     expect(lookColor(undefined, STANDARD.cabinet)).toBe(STANDARD.cabinet)
+  })
+})
+
+describe('the material of a Finish or material', () => {
+  const kinds = ['cabinet', 'appliance', 'countertop', 'flooring'] as const
+  const each = (words?: string) => kinds.map((kind) => lookMaterial(words, kind))
+  const usual = ['paint', 'metal', 'quartz', 'planks']
+
+  it('comes from the same words as the color', () => {
+    expect(lookMaterial('White oak', 'cabinet')).toBe('wood')
+    expect(lookMaterial('Oak, painted white', 'cabinet')).toBe('paint')
+    expect(lookMaterial('Black granite', 'countertop')).toBe('granite')
+    expect(lookMaterial('Unpainted oak', 'cabinet')).toBe('wood')
+    expect(lookMaterial('Oak and brass', 'cabinet')).toBe('wood')
+    expect(lookMaterial('White lacquer on steel', 'appliance')).toBe('paint')
+  })
+
+  it.each([
+    ['Butcher block', 'butcher-block'], ['Natural', 'wood'], ['Granite', 'granite'], ['White marble', 'marble'], ['Quartzite', 'marble'], ['White quartz', 'quartz'],
+    ['Soapstone', 'stone'], ['Concrete', 'stone'], ['Tile', 'tile'], ['White porcelain', 'tile'], ['Ceramic', 'tile'], ['Terracotta', 'tile'],
+    ['Stainless steel', 'metal'], ['Black stainless', 'metal'], ['Brass', 'metal'], ['Chrome', 'chrome'],
+  ])('is known for %s', (words, material) => expect(lookMaterial(words, 'countertop')).toBe(material))
+
+  it('is planks for wood and vinyl Flooring', () => {
+    for (const words of ['Walnut', 'White oak', 'Natural', 'Butcher block', 'Vinyl', 'Gray vinyl']) expect(lookMaterial(words, 'flooring')).toBe('planks')
+    expect(lookMaterial('Porcelain tile', 'flooring')).toBe('tile')
+  })
+
+  it('is the usual one for the kind of item when blank, unknown, or only a color', () => {
+    for (const words of [undefined, '', '  ', 'Haven Harbor', 'soaked', 'Navy', 'white', 'Ash gray', 'Slate gray', 'Steel blue', 'Natural stone', 'Natural white']) expect(each(words)).toEqual(usual)
+  })
+
+  it('is paint wherever the words say paint and its color', () => {
+    expect(each('Painted navy blue')).toEqual(['paint', 'paint', 'paint', 'paint'])
+    expect(each('Painted')).toEqual(usual) // its color is the usual one too
+    expect(each('Painted oak')).toEqual(['wood', 'wood', 'wood', 'planks']) // as its color is that of oak
   })
 })

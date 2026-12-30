@@ -1,6 +1,6 @@
 import { frontRows, itemsOver, toeKick } from './fronts.ts'
 import { FOOT, INCH, formatLength } from './length.ts'
-import { isDark, lookColor, STANDARD } from './looks.ts'
+import { isDark, lookColor, lookMaterial, STANDARD, type Material } from './looks.ts'
 import {
   asUsed,
   boxCorner,
@@ -42,8 +42,8 @@ export type Point3 = Point & { up: number }
 export type Shape =
   // A box in the frame of what it is part of: along and across from `origin` facing `angle`, as `frame` has them.
   | { kind: 'box'; origin: Point; angle: number; along: Span; across: Span; up: Span }
-  // An outline on the plan carried straight up. A floor's is flat: both ends are 0.
-  | { kind: 'prism'; points: Point[]; up: Span }
+  // An outline on the plan carried straight up. A floor's is flat: both ends are 0. Its boards run at `angle`.
+  | { kind: 'prism'; points: Point[]; up: Span; angle: number }
   // Outlines with as many points each, joined up one after the next, and closed at both ends. The whole of an end can be
   // seen from its first point.
   | { kind: 'loft'; outlines: Point3[][] }
@@ -63,6 +63,7 @@ export type Solid = {
   wallId?: string
   opens?: Move & { id: string }
   color: string
+  material?: Material // none for what has no Finish or material of its own, such as a Wall or a knob: it is plain
   glass?: true
   lit?: true // looks lit, whatever light falls on it
   shape: Shape
@@ -75,8 +76,8 @@ export function modelSolids(plan: Plan): Solid[] {
   const high = wallHeights(plan)
   const { heights } = high
   return [
-    ...plan.spaces.map((s) => floor(s.id, s.points, STANDARD.floor)),
-    ...plan.flooring.map((f) => floor(f.id, f.points, lookColor(f.material, STANDARD.flooring))),
+    ...plan.spaces.map((s) => floor(s.id, s.points, { color: STANDARD.floor })),
+    ...plan.flooring.map((f) => floor(f.id, f.points, look(f.material, 'flooring'))),
     ...plan.walls.flatMap((w) => wallSolids(w, heights.get(w.id)!, plan.openings.filter((o) => o.wallId === w.id))),
     ...plan.openings.flatMap((o) => {
       const w = plan.walls.find((w) => w.id === o.wallId)
@@ -84,21 +85,38 @@ export function modelSolids(plan: Plan): Solid[] {
     }),
     ...plan.countertops.flatMap((t) => {
       const up: Span = [Math.max(0, t.height - COUNTERTOP), t.height]
+      const angle = longestEdge(t.points) // before it is cut, so that the pieces match
       const sinks = plan.fixtures.filter((f) => f.kind === 'sink' && f.elevation < up[1] && topOfBox(f) > up[0])
       return sinks
         .reduce((pieces, s) => pieces.flatMap((piece) => cutOut(piece, CORNERS.map((c) => boxCorner(s, c)))), [t.points])
-        .map((points): Solid => ({ id: t.id, of: 'countertop', color: lookColor(t.material, STANDARD.countertop), shape: { kind: 'prism', points, up } }))
+        .map((points): Solid => ({ id: t.id, of: 'countertop', ...look(t.material, 'countertop'), shape: { kind: 'prism', points, up, angle } }))
     }),
     ...plan.cabinets.flatMap((c) => cabinetSolids(plan, c)),
-    ...plan.appliances.flatMap((a) => APPLIANCES[a.kind](parts(a, 'appliance', STANDARD.appliance))),
-    ...plan.fixtures.flatMap((f) => FIXTURES[f.kind](parts(f, 'fixture', STANDARD.appliance))),
+    ...plan.appliances.flatMap((a) => APPLIANCES[a.kind](parts(a, 'appliance', look(a.finish, 'appliance')))),
+    ...plan.fixtures.flatMap((f) => FIXTURES[f.kind](parts(f, 'fixture', look(f.finish, 'appliance')))),
     ...plan.utilityPoints.flatMap((u) => utilitySolids(plan, u, high)),
   ]
 }
 
 export const COUNTERTOP = 1.5 * INCH // how thick a Countertop is, down from its height: the usual, as the plan doesn't say
 
-const floor = (id: string, points: Point[], color: string): Solid => ({ id, of: 'floor', color, shape: { kind: 'prism', points, up: [0, 0] } })
+type Look = Pick<Solid, 'color' | 'material'>
+const look = (text: string | undefined, kind: Parameters<typeof lookMaterial>[1]): Look => ({ color: lookColor(text, STANDARD[kind]), material: lookMaterial(text, kind) })
+
+const floor = (id: string, points: Point[], look: Look): Solid => ({ id, of: 'floor', ...look, shape: { kind: 'prism', points, up: [0, 0], angle: longestEdge(points) } })
+
+// Which way the longest edge of an outline runs, in degrees from 0 up to 180.
+function longestEdge(points: Point[]): number {
+  const edges = points.map((p, i) => ({ x: points[(i + 1) % points.length].x - p.x, y: points[(i + 1) % points.length].y - p.y }))
+  const { x, y } = edges.reduce((a, b) => (Math.hypot(b.x, b.y) > Math.hypot(a.x, a.y) ? b : a))
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 180
+}
+
+// Which way the grain of a box runs: along its length, whichever that is.
+export function grainOf({ along, across, up }: Extract<Shape, { kind: 'box' }>): 'along' | 'across' | 'up' {
+  const [l, d, h] = [along, across, up].map(([from, to]) => to - from)
+  return h >= l && h >= d ? 'up' : l >= d ? 'along' : 'across'
+}
 
 // Walls
 
@@ -293,16 +311,16 @@ function ring([along, out, up]: Place, ra: number, rb = ra, tilt = 0): Place[] {
 
 // Makes the pieces of a box, each given from its left end, its back and its bottom, as you stand facing its front.
 type Parts = ReturnType<typeof parts>
-function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'height' | 'elevation' | 'finish'>, of: Solid['of'], standard: string) {
+function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'height' | 'elevation'>, of: Solid['of'], own: Look) {
   const { width: w, depth: d, height: h } = b
-  const color = lookColor(b.finish, standard)
+  const { color } = own
   const detail = of !== 'cabinet' && isDark(color) ? COLORS.pale : COLORS.dark // glass, knobs and burners, to stand out on it
   const box = (along: Span, out: Span, up: Span, look: Pick<Solid, 'part' | 'glass'> & { color?: string } = {}): Solid => ({
-    id: b.id, of, color, ...look,
+    id: b.id, of, ...(look.color ? { color } : own), ...look,
     shape: { kind: 'box', origin: b.position, angle: b.angle, along: [along[0] - w / 2, along[1] - w / 2], across: [out[0] - d / 2, out[1] - d / 2], up: [b.elevation + up[0], b.elevation + up[1]] },
   })
   const loft = (outlines: Place[][], look: Pick<Solid, 'part' | 'lit'> & { color?: string } = {}): Solid => ({
-    id: b.id, of, color, ...look,
+    id: b.id, of, ...(look.color ? { color } : own), ...look,
     shape: { kind: 'loft', outlines: outlines.map((outline) => outline.map(([along, out, up]) => ({ ...unframe(b.position, b.angle, along - w / 2, out - d / 2), up: b.elevation + up }))) },
   })
   const face = Math.min(0.75 * INCH, d / 4) // how thick a door or drawer front is, within the depth
@@ -384,7 +402,7 @@ const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   if (isMolding(c.kind)) return [molding(c)]
-  const p = parts(c, 'cabinet', STANDARD.cabinet)
+  const p = parts(c, 'cabinet', look(c.finish, 'cabinet'))
   const { w, d, h, face } = p
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
   const kick = toeKick(c)
@@ -444,7 +462,7 @@ function molding(c: Cabinet): Solid {
   const profile = c.kind === 'crown-molding' ? [[0, 1], [0, 0], [1 / 6, 0], ...cove, [1, 1]] : [[0, 1], [0, 0], [1, 0], [1, 1]]
   const runs = profile.map(([part, up]) => moldingRun(c, part).map((p): Point3 => ({ ...p, up: c.elevation + up * c.height })))
   const corners = c.path!.map((_, i) => runs.map((run) => run[i]))
-  return { id: c.id, of: 'cabinet', color: lookColor(c.finish, STANDARD.cabinet), shape: { kind: 'loft', outlines: c.closed ? [...corners, corners[0]] : corners } }
+  return { id: c.id, of: 'cabinet', ...look(c.finish, 'cabinet'), shape: { kind: 'loft', outlines: c.closed ? [...corners, corners[0]] : corners } }
 }
 
 // Four burners on a flat top, up to `h`.
@@ -559,7 +577,7 @@ function utilitySolids(plan: Plan, u: UtilityPoint, { heights, usual }: ReturnTy
   const ceiling = spaceAt(plan, u.position)?.ceilingHeight ?? usual
   const top = Math.min(u.height, ceiling)
   const fixture = (position: Point, angle: number, width: number, depth: number, height: number, bottom: number) =>
-    parts({ id: u.id, position, angle, width, depth, height, elevation: Math.max(0, Math.min(bottom, ceiling - height)) }, u.kind === 'light' ? 'light' : 'utility', COLORS.plate)
+    parts({ id: u.id, position, angle, width, depth, height, elevation: Math.max(0, Math.min(bottom, ceiling - height)) }, u.kind === 'light' ? 'light' : 'utility', { color: COLORS.plate })
   if (u.kind === 'light') {
     const { w, h, disc } = fixture(u.position, 0, LIGHT.across, LIGHT.across, LIGHT.high, top - LIGHT.high)
     return [disc([w / 2, w / 2], 0.4 * w, [0, h], { color: COLORS.lit, lit: true }), disc([w / 2, w / 2], w / 2, [0.3 * h, 0.8 * h])]

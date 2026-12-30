@@ -1,4 +1,6 @@
-// What things look like in the 3D Model: a color from the common words in a Finish or material.
+// What things look like in the 3D Model: a color and a material from the common words in a Finish or material.
+
+export type Material = 'paint' | 'wood' | 'butcher-block' | 'planks' | 'granite' | 'marble' | 'quartz' | 'stone' | 'tile' | 'metal' | 'chrome'
 
 export const STANDARD = {
   cabinet: '#ebe8df', // off-white
@@ -8,10 +10,14 @@ export const STANDARD = {
   floor: '#cfccc6', // a Space with no Flooring
 } as const
 
-// Each word, or words alike, with its color; the first found of a list wins, so what holds another word stands before it.
-type Looks = [words: string, color: string][]
+// What each kind of item is made of when its words don't say.
+const USUAL = { cabinet: 'paint', appliance: 'metal', countertop: 'quartz', flooring: 'planks' } as const satisfies Partial<Record<keyof typeof STANDARD, Material>>
+
+// Each word, or words alike, with its color, and its material if that is not the one of its list; the first found of a list
+// wins, so what holds another word stands before it.
+type Looks = [words: string, color: string, material?: Material][]
 const WOODS: Looks = [
-  ['butcher[- ]block', '#c99a62'], ['oak', '#c9a16b'], ['maple', '#e0c08f'], ['walnut', '#6b4a34'], ['cherry', '#9a4f33'], ['hickory', '#b98a5a'],
+  ['butcher[- ]block', '#c99a62', 'butcher-block'], ['oak', '#c9a16b'], ['maple', '#e0c08f'], ['walnut', '#6b4a34'], ['cherry', '#9a4f33'], ['hickory', '#b98a5a'],
   ['birch', '#e3cba0'], ['ash(?! gr[ae]y)', '#d8c3a0'], ['pine', '#dcb478'], ['mahogany', '#7a3b2a'], ['bamboo', '#d9b978'], ['teak', '#a9713f'], ['alder', '#c08a5c'], ['beech', '#d9b48a'],
 ]
 const COLORS: Looks = [
@@ -20,20 +26,36 @@ const COLORS: Looks = [
   ['red', '#a5342e'], ['orange', '#d07c3a'], ['pink', '#dba9ae'], ['purple', '#6f5a8c'],
 ]
 const METALS_AND_STONE: Looks = [
-  ['stainless|steel', STANDARD.appliance], ['chrome', '#d5d9dd'], ['nickel', '#b8b3a8'], ['brass|gold', '#b9964f'], ['bronze', '#6a5038'], ['copper', '#b87450'], ['iron', '#3c3d40'],
-  ['quartz', '#e6e3dc'], ['quartzite', '#d9d3c8'], ['marble', '#eeeef0'], ['granite', '#85807b'], ['soapstone', '#4f5657'], ['slate', '#5b6168'], ['travertine|limestone', '#d5c6aa'],
-  ['concrete', '#a8a7a3'], ['terracotta', '#b8694a'], ['tile|porcelain|ceramic', '#d8d5cf'],
+  ['stainless|steel(?! gr[ae]y| blue)', STANDARD.appliance], ['chrome', '#d5d9dd', 'chrome'], ['nickel', '#b8b3a8'], ['brass|gold', '#b9964f'], ['bronze', '#6a5038'], ['copper', '#b87450'], ['iron', '#3c3d40'],
+  ['quartz', '#e6e3dc', 'quartz'], ['quartzite', '#d9d3c8', 'marble'], ['marble', '#eeeef0', 'marble'], ['granite', '#85807b', 'granite'], ['soapstone', '#4f5657', 'stone'], ['slate(?! gr[ae]y| blue)', '#5b6168', 'stone'], ['travertine|limestone', '#d5c6aa', 'stone'],
+  ['concrete', '#a8a7a3', 'stone'], ['terracotta', '#b8694a', 'tile'], ['tile|porcelain|ceramic', '#d8d5cf', 'tile'],
 ]
 // Looked for after all of the others, whatever the order of those, so that any of them wins.
 const NATURAL: Looks = [['natural(?! stone)', '#d6b88c']] // light wood, a little paler than oak
 
-const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(`\\b(${words})\\b`, 'i').test(text))?.[1]
+const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(`\\b(${words})\\b`, 'i').test(text))
 
-// "White oak" is oak, but "Oak, painted white" is white, and so is "White quartz".
+// The lists in the order they are looked through: "White oak" is oak, but "Oak, painted white" is white, and so is "White quartz".
+const isPainted = (text: string) => /\b(paint|lacquer|enamel)/i.test(text)
+const inOrder = (text: string) => [...(isPainted(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]), NATURAL]
+
 export function lookColor(text: string | undefined, standard: string): string {
   if (!text) return standard
-  const order = /\b(paint|lacquer|enamel)/i.test(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]
-  return [...order, NATURAL].reduce<string | undefined>((found, looks) => found ?? find(looks, text), undefined) ?? standard
+  for (const looks of inOrder(text)) {
+    const found = find(looks, text)
+    if (found) return found[1]
+  }
+  return standard
+}
+
+// Goes by the word that gave the color. A color's own word may stand beside a stone's or metal's, as in "Black granite", or is of paint.
+export function lookMaterial(text: string | undefined, kind: keyof typeof USUAL): Material {
+  const from = text ? inOrder(text).find((looks) => find(looks, text)) : undefined
+  if (!text || !from) return USUAL[kind]
+  if (from === COLORS && isPainted(text)) return 'paint'
+  if (from === WOODS || from === NATURAL) return kind === 'flooring' ? 'planks' : (find(from, text)![2] ?? 'wood')
+  const found = find(METALS_AND_STONE, text)
+  return found ? (found[2] ?? 'metal') : USUAL[kind]
 }
 
 // Whether a color, as "#rrggbb", is too dark for dark details to show on.

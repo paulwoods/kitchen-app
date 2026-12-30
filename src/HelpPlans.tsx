@@ -862,6 +862,13 @@ export const ModelHelp = () => (
       Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
       granite: “Painted navy blue” is navy, and “Natural” with no other known word is light wood. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops and light oak Flooring.
     </p>
+    <p>
+      The same words give each surface its pattern and shine: wood has grain, butcher block its strips, granite speckles, marble veins, and tile its joints. Wood and vinyl Flooring is in planks, metal is brushed, or polished if it is chrome, and paint is plain. “White oak” is
+      oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles. If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone and Flooring is wood planks. Patterns are at their real size, however large the item is.
+    </p>
+    <p>
+      Soft shadows fall under Wall Cabinets, Countertops and whatever else is in the way of the light, and follow doors and drawers as they open. Anything hidden, such as a Wall or the Appliances, has no shadow. The lights on your plan have none either.
+    </p>
 
     <p>
       Of the Utility Points you see outlets, switches, lights, HVAC registers and exhaust vents, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the

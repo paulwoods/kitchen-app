@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { editProject, openScreen, projectPath, test } from './fixtures'
 
+test.describe.configure({ timeout: 60_000 })
+
 const canvas = (page: Page) => page.locator('.model canvas')
 const box = (page: Page, name: string) => page.locator('.model').getByLabel(name)
 const views = (page: Page) => Promise.all(['Facing', 'Down', 'Away'].map((name) => box(page, name).inputValue()))
 const picture = (page: Page) => canvas(page).evaluate((c) => (c as HTMLCanvasElement).toDataURL())
 const openModel = async (page: Page, id: string) => {
   await page.goto(projectPath(id, '3d-model'))
-  await expect(box(page, 'Facing')).toBeVisible()
+  await expect(box(page, 'Facing')).toBeVisible({ timeout: 20_000 }) // slow to draw without a graphics chip, with other tests running beside it
   // The boxes and the fonts change the room left for the picture, which is fitted again.
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -412,6 +414,39 @@ test('Hide walls hides every Wall and what is on it from any side, until unticke
   await expect(line(page)).toHaveText('Base: 24" wide, 24" deep, 96" high')
   await page.reload() // leaving forgets it
   await expect(hide).not.toBeChecked()
+})
+
+test('Cabinets and Appliances cast soft shadows, which go with what is hidden and come back with it', async ({ page, projectId, request }) => {
+  await still(page)
+  // The Cabinets at the ends are the largest things, so the model is as big without the fridge.
+  const room = (fridge: boolean) => stand(request, projectId, {
+    left: { kind: 'base-cabinet', x: -80, y: 20, w: 24, d: 60, h: 96 }, right: { kind: 'base-cabinet', x: 200, y: 20, w: 24, d: 60, h: 96 }, upper: { kind: 'wall-cabinet', x: 100, y: 9, w: 30, d: 12, h: 30, up: 54 },
+    ...(fridge && { fridge: { kind: 'fridge', x: 30, y: 18, w: 30, d: 30, h: 70 } }),
+  }, (p) => p.walls.push({ id: 'w', start: { x: -1600, y: 0 }, length: 5120, angle: 0, thickness: 72, height: 1536, loadBearing: false }))
+  // How bright the Wall is at a place, in inches as `level` has them.
+  const wall = async (at: Awaited<ReturnType<typeof level>>, x: number, up: number) => {
+    const [px, py] = await at(x - 60, up - 48, -20)
+    return canvas(page).evaluate((c, [px, py]) => {
+      const { left, top, width, height } = c.getBoundingClientRect()
+      const copy = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
+      copy.drawImage(c as HTMLCanvasElement, 0, 0, width, height)
+      return copy.getImageData(px - left, py - top, 1, 1).data[0]
+    }, [px, py])
+  }
+  await room(false)
+  await openModel(page, projectId)
+  await level(page)
+  const bare = await picture(page)
+
+  await room(true)
+  await openModel(page, projectId)
+  const at = await level(page)
+  expect(await wall(at, 100, 50)).toBeLessThan((await wall(at, 150, 80)) - 8) // under the Wall Cabinet, and away from everything
+  const shut = await picture(page)
+  await box(page, 'Appliances').uncheck()
+  expect(await picture(page)).toBe(bare)
+  await box(page, 'Appliances').check()
+  expect(await picture(page)).toBe(shut)
 })
 
 test('a tap opens a door on a phone', async ({ page, projectId, request }) => {
