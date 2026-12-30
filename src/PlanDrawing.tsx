@@ -32,7 +32,7 @@ import { label } from './domain/tasks.ts'
 import { clearanceNote } from './wording.ts'
 
 // What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
-const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H' } as const
+const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H', 'exhaust-vent': 'V' } as const
 const UTILITY_R = 5 * 16 // 5" radius
 export const UtilityMark = ({ kind, x, y, r = UTILITY_R }: { kind: UtilityKind; x: number; y: number; r?: number }) => (
   <g transform={r === UTILITY_R ? undefined : `translate(${x} ${y}) scale(${r / UTILITY_R}) translate(${-x} ${-y})`}>

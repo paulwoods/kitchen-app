@@ -549,11 +549,11 @@ const FIXTURES: Record<Fixture['kind'], (p: Parts) => Solid[]> = {
 
 // Utility Points
 
-const [PLATE, REGISTER, LIGHT] = [{ long: 2.75 * INCH, high: 4.5 * INCH }, { long: 10 * INCH, high: 4 * INCH }, { across: 8 * INCH, high: 0.75 * INCH }]
+const [PLATE, REGISTER, VENT, LIGHT] = [{ long: 2.75 * INCH, high: 4.5 * INCH }, { long: 10 * INCH, high: 4 * INCH }, { long: 8 * INCH, high: 8 * INCH }, { across: 8 * INCH, high: 0.75 * INCH }]
 const THICK = INCH / 4 // how far a plate or grille stands out
 
-// Outlets, switches and registers on what is nearest, facing the room, a register at the floor or ceiling lying flat in it,
-// and lights by themselves. Water, drain and gas are not drawn.
+// Outlets, switches, registers and exhaust vents on what is nearest, facing the room, a register or vent at the floor or
+// ceiling lying flat in it, and lights by themselves. A register has slots, and a vent the round end of its duct. Water, drain and gas are not drawn.
 function utilitySolids(plan: Plan, u: UtilityPoint, { heights, usual }: ReturnType<typeof wallHeights>): Solid[] {
   if (u.kind === 'water-supply' || u.kind === 'drain' || u.kind === 'gas') return []
   const ceiling = spaceAt(plan, u.position)?.ceilingHeight ?? usual
@@ -564,20 +564,22 @@ function utilitySolids(plan: Plan, u: UtilityPoint, { heights, usual }: ReturnTy
     const { w, h, disc } = fixture(u.position, 0, LIGHT.across, LIGHT.across, LIGHT.high, top - LIGHT.high)
     return [disc([w / 2, w / 2], 0.4 * w, [0, h], { color: COLORS.lit, lit: true }), disc([w / 2, w / 2], w / 2, [0.3 * h, 0.8 * h])]
   }
-  const { long, high } = u.kind === 'hvac-register' ? REGISTER : PLATE
+  const vent = u.kind === 'exhaust-vent'
+  const { long, high } = vent ? VENT : u.kind === 'hvac-register' ? REGISTER : PLATE
   const up: Span = [top - high / 2, top + high / 2]
   const on = nearestFace(plan, u, heights, long, up)
   const angle = on?.angle ?? 0
   const slot = { part: 'panel', color: COLORS.dark } as const
-  if (u.kind === 'hvac-register' && (top === 0 || top === ceiling)) {
-    const { w, d, h, box } = fixture(clearOfWalls(plan, u.position, angle, long, high), angle, long, high, THICK, top - THICK)
-    return [box([0, w], [0, d], [0.2 * h, 0.8 * h]), ...slots(w).map((along) => box(along, [0.15 * d, 0.85 * d], [0, h], slot))]
+  if ((vent || u.kind === 'hvac-register') && (top === 0 || top === ceiling)) {
+    const { w, d, h, box, disc } = fixture(clearOfWalls(plan, u.position, angle, long, high), angle, long, high, THICK, top - THICK)
+    return [box([0, w], [0, d], [0.2 * h, 0.8 * h]), ...(vent ? [disc([w / 2, d / 2], 0.4 * w, [0, h], slot)] : slots(w).map((along) => box(along, [0.15 * d, 0.85 * d], [0, h], slot)))]
   }
-  const { w, d, h, box } = fixture(on ? unframe(on.at, angle, 0, THICK / 2) : u.position, angle, long, THICK, high, up[0])
+  const { w, d, h, box, loft } = fixture(on ? unframe(on.at, angle, 0, THICK / 2) : u.position, angle, long, THICK, high, up[0])
   const raised = (along: Span, up: Span, look: Parameters<typeof box>[3]) => box(along, [0.8 * d, d], up, look)
   return [
     box([0, w], [0, 0.8 * d], [0, h]),
-    ...(u.kind === 'hvac-register' ? slots(w).map((along) => raised(along, [0.15 * h, 0.85 * h], slot))
+    ...(vent ? [loft([0.8 * d, d].map((out) => ring([w / 2, out, h / 2], 0.4 * w, 0.4 * w, 90)), slot)]
+      : u.kind === 'hvac-register' ? slots(w).map((along) => raised(along, [0.15 * h, 0.85 * h], slot))
       : u.kind === 'outlet' ? [[0.14, 0.45], [0.55, 0.86]].map(([from, to]) => raised([0.25 * w, 0.75 * w], [from * h, to * h], { color: COLORS.socket }))
       : [raised([0.32 * w, 0.68 * w], [0.22 * h, 0.78 * h], {})]),
   ].map((s) => ({ ...s, ...(on?.wallId && { wallId: on.wallId }) }))

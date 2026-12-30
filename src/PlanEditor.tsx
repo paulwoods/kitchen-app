@@ -139,7 +139,7 @@ const PALETTE: [string, ElementKind[]][] = [
   ['Cabinet', ['base-cabinet', 'wall-cabinet', 'tall-cabinet', 'island', 'base-end-panel', 'wall-end-panel', 'tall-end-panel', 'refrigerator-end-panel', 'riser-molding', 'crown-molding']],
   ['Appliance', ['range', 'cooktop', 'wall-oven', 'fridge', 'dishwasher', 'microwave', 'hood']],
   ['Fixture', ['sink', 'faucet']],
-  ['Utility', ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register']],
+  ['Utility', ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register', 'exhaust-vent']],
 ]
 const isOpeningKind = (k: string): k is OpeningKind => k in OPENINGS
 const isElementKind = (k: string): k is ElementKind => isOpeningKind(k) || k in BOXES || k in UTILITIES

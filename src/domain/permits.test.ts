@@ -33,6 +33,12 @@ describe('Permit suggestions', () => {
     ])
   })
 
+  it('an exhaust vent added or moved suggests a Mechanical one', () => {
+    const vented = editPlan(existing, 'existing', (p) => placeElement(p, 'v1', 'exhaust-vent', { x: 20 * IN, y: 0 }))
+    const doc = editPlan(vented, 'proposed', (d) => placeElement(moveElement(d, 'v1', { x: 16 * IN, y: 0 }), 'v2', 'exhaust-vent', { x: 60 * IN, y: 0 }))
+    expect(suggested(doc)).toEqual(['relocate:v1: mechanical', 'add:v2: mechanical'])
+  })
+
   it('other Changes suggest none', () => {
     const doc = editPlan(existing, 'proposed', (d) => {
       let x = deleteElement(d, 'f1')

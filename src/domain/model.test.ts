@@ -360,6 +360,16 @@ describe('Utility Points', () => {
     const past = place(drawWall(empty, 'w', at(0, 0), at(50, 0)), 'u', 'hvac-register', 70, 20)
     expect(takesUp(of(past, 'u'))[0]).toEqual([65, 75])
   })
+
+  it('puts an exhaust vent on the nearest Wall, or in the ceiling, round where a register is slotted', () => {
+    const vent = place(measured, 'u', 'exhaust-vent', 60, 3)
+    expect(takesUp(of(vent, 'u'))).toEqual([[56, 64], [2.25, 2.5], [86, 94]])
+    expect(of(vent, 'u').every((s) => s.wallId === 'north')).toBe(true)
+    const above = of(high(place(measured, 'u', 'exhaust-vent', 60, 20), 108), 'u')
+    expect(takesUp(above)).toEqual([[56, 64], [16, 24], [107.75, 108]])
+    expect(above.some((s) => s.wallId)).toBe(false)
+    for (const solids of [of(vent, 'u'), above]) expect(solids.map((s) => s.shape.kind)).toEqual(['box', 'loft'])
+  })
 })
 
 describe('Moldings', () => {

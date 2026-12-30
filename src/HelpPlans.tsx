@@ -89,7 +89,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Fixture</th><td>Sink and Faucet. They stay just where you drop them.</td></tr>
         <tr>
           <th scope="row">Utility</th>
-          <td>Water supply, Drain, Outlet, Switch, Light, Gas and HVAC register. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen.</td>
+          <td>Water supply, Drain, Outlet, Switch, Light, Gas, HVAC register and Exhaust vent. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen, or, for an Exhaust vent, where a hood's duct leaves it through a Wall or the ceiling.</td>
         </tr>
       </tbody>
     </table>
@@ -371,6 +371,9 @@ export const ExistingHelp = () => (
     <p>
       From then on, moving the sink moves its Drain too. Choose <b>Nothing (detached)</b> to separate them. If you delete the sink, its Utility Points stay where they are,
       serving nothing.
+    </p>
+    <p>
+      For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and choose the hood under <b>Serves</b>. Don't use an HVAC register for it: a register blows air in.
     </p>
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
@@ -716,7 +719,7 @@ export const ElevationsHelp = () => (
       <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
       <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
       <li>
-        A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas and <b>H</b> HVAC register. A dashed circle is behind a Cabinet or
+        A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas, <b>H</b> HVAC register and <b>V</b> exhaust vent. A dashed circle is behind a Cabinet or
         Appliance. Point at one to see its name.
       </li>
       <li>On a Wall's Elevation, a Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
@@ -770,11 +773,11 @@ export const ModelHelp = () => (
       0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
     </p>
     <p>
-      A Wall between you and the room hides, with its doors and windows and any outlets, switches and registers on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
+      A Wall between you and the room hides, with its doors and windows and any outlets, switches, registers and exhaust vents on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
       Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
     </p>
     <p>
-      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any outlets, switches and registers on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
+      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any outlets, switches, registers and exhaust vents on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
       <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
     </p>
 
@@ -783,7 +786,7 @@ export const ModelHelp = () => (
       <li>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</li>
       <li>Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
       <li>The doors in your Walls open the way the plan draws them. A Saloon door opens to one side only, and a Pocket door leaves its edge showing, so that you can click it to close it.</li>
-      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light or register it shows the height. Click past everything to clear it.</li>
+      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light, register or exhaust vent it shows the height. Click past everything to clear it.</li>
     </ul>
     <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
 
@@ -798,8 +801,8 @@ export const ModelHelp = () => (
     </p>
 
     <p>
-      Of the Utility Points you see outlets, switches, lights and HVAC registers, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
-      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is.
+      Of the Utility Points you see outlets, switches, lights, HVAC registers and exhaust vents, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
+      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is. An exhaust vent goes in the same places, as a plate with a round opening. A new one is 90" high, on the Wall: for one in the ceiling, make its <b>Height off floor</b> the Ceiling Height.
     </p>
     <p>
       Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings follow their whole line, round every corner.

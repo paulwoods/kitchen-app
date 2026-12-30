@@ -1142,6 +1142,42 @@ test('a Utility Point is detached from what it serves, and Undo links it again',
   await expect(serves).toHaveValue(fridge)
 })
 
+for (const screen of ['existing', 'proposed'] as const)
+  test(`an exhaust vent placed on the ${screen} screen serves a hood and moves with it`, async ({ page, projectId }) => {
+    const hood = '94272488-2c83-4b3c-b7f7-0bd753c0320c'
+    await page.goto(projectPath(projectId, screen))
+    await page.getByRole('navigation', { name: 'Palette' }).getByRole('button', { name: 'Exhaust vent', exact: true }).click()
+    const at = await planToClient(page, 3712, 416) // the Wall behind the hood
+    await page.mouse.click(at.x, at.y)
+    await expect(page.locator('aside h2').first()).toHaveText('Exhaust vent')
+    await openSection(page, 'Size and position')
+    await expect(page.getByLabel('Height off floor')).toHaveValue('90"')
+    await openSection(page, 'Details')
+    await page.getByLabel('Serves').selectOption(hood)
+    await expect(page.getByLabel('Rating')).toHaveCount(0)
+    const vent = page.locator('.workspace > svg g.utility.hvac', { hasText: 'V' })
+    await expect(vent).toHaveCount(1)
+    const x = () => vent.locator('circle').evaluate((c: SVGCircleElement) => c.cx.baseVal.value)
+    const before = await x()
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded() // on a phone the panel is below the plan
+    const front = await planToClient(page, 3712, 640) // the hood, clear of the vent
+    await page.mouse.click(front.x, front.y)
+    await expect(page.locator('aside p', { hasText: 'Utility Points:' })).toHaveText('Utility Points: Exhaust vent')
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+    await dragOut(page, [3712, 640], [4112, 640])
+    await page.mouse.up()
+    await expect.poll(x).toBeGreaterThan(before + 300)
+    if (screen === 'existing') return
+
+    await openScreen(page, 'Elevations')
+    await expect(page.locator('.elevation .utility')).toHaveText(['Exhaust ventV'])
+    await openScreen(page, 'Tasks')
+    await expect(page.getByText('HVAC rough-in').first()).toBeAttached()
+    await openScreen(page, 'Permits')
+    await expect(page.locator('main')).toContainText('Exhaust vent')
+    await expect(page.locator('main')).toContainText('Mechanical')
+  })
+
 const FOOT = 192
 // Walls 100' right of the sheet an empty plan opens on: 40' by 25' on the Existing Plan, of which the Proposed Plan keeps the
 // 20' one along the top left. The Change Plan shows the others as removed.

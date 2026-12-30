@@ -77,7 +77,7 @@ export type Space = { id: string; points: Point[]; name: string; ceilingHeight?:
 // A rectangle on one side of one Wall: `offset` is where it starts along the Wall, and `elevation` its bottom off the floor.
 export type Backsplash = { id: string; replaces?: string; wallId: string; side: 1 | -1; offset: number; width: number; elevation: number; height: number; material?: string }
 
-export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register'
+export type UtilityKind = 'water-supply' | 'drain' | 'outlet' | 'switch' | 'light' | 'gas' | 'hvac-register' | 'exhaust-vent'
 // `height` is off the floor; `rating` (e.g. "120 V 20 A") only on electrical points; `servedId` links its Served Element.
 export type UtilityPoint = { id: string; replaces?: string; kind: UtilityKind; position: Point; height: number; rating?: string; servedId?: string }
 
@@ -789,6 +789,7 @@ export const UTILITIES: Record<UtilityKind, ReturnType<typeof utility>> = {
   light: utility('electrical', 'Light', 96, '120 V 15 A'),
   gas: utility('gas', 'Gas', 6),
   'hvac-register': utility('hvac', 'HVAC register', 0),
+  'exhaust-vent': utility('hvac', 'Exhaust vent', 90), // clear of the top of a hood at its starting height, and under an 8' ceiling
 }
 
 export type ElementKind = OpeningKind | BoxKind | UtilityKind

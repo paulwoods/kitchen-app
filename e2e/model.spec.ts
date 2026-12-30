@@ -284,6 +284,28 @@ test('outlets, switches and registers on a hidden Wall hide with it, and one cli
   expect(await picture(page)).toBe(behind)
 })
 
+test('an exhaust vent shows on a Wall and in the ceiling, and one clicked tells its height', async ({ page, projectId, request }) => {
+  const room = (height?: number, y = 48) => stand(request, projectId, {}, (p) => {
+    const corners = [[0, 0], [120, 0], [120, 120], [0, 120]].map(([x, y]) => ({ x: x * 16, y: y * 16 }))
+    corners.forEach((start, i) => p.walls.push({ id: `w${i}`, start, length: 1920, angle: i * 90, thickness: 72, loadBearing: false }))
+    if (height) (p as unknown as { utilityPoints: object[] }).utilityPoints.push({ id: 'vent', kind: 'exhaust-vent', position: { x: 960, y }, height: height * 16 })
+  })
+  const seen = async (down: string) => {
+    await openModel(page, projectId)
+    await type(page, 'Down', down)
+    return picture(page)
+  }
+  await room()
+  const [bare, below] = [await seen('0'), await seen('-30')]
+  await room(48)
+  expect(await seen('0')).not.toBe(bare)
+  const at = await level(page)
+  await page.mouse.click(...(await at(0, 0, -57.5)))
+  await expect(line(page)).toHaveText('Exhaust vent: 48" off the floor')
+  await room(96, 960)
+  expect(await seen('-30')).not.toBe(below)
+})
+
 test('it opens every Door Type, and none by a drag', async ({ page, projectId, request }) => {
   await still(page)
   const types = ['swing', 'double-swing', 'saloon', 'pocket', 'barn']
