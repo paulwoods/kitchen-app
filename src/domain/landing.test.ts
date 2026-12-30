@@ -13,7 +13,7 @@ const put = (id: string, kind: BoxKind, x: number, y: number, width: number, siz
 const top = (id: string, ...corners: Pair[]): Edit => (p) => drawCountertop(p, id, corners.map(([x, y]) => ({ x: x * IN, y: y * IN })))
 const slab = (id: string, x0: number, y0: number, x1: number, y1: number) => top(id, [x0, y0], [x1, y0], [x1, y1], [x0, y1])
 const project = (...edits: Edit[]) => editPlan(createProject('p', 'k'), 'existing', (p) => edits.reduce((q, edit) => edit(q), p))
-const landings = (...edits: Edit[]) => clearanceWarnings(project(...edits)).flatMap((w) => (w.rule === 'landing-area' && !('or' in w) ? [w] : []))
+const landings = (...edits: Edit[]) => clearanceWarnings(project(...edits)).flatMap((w) => (w.rule === 'landing-area' && !('places' in w) ? [w] : []))
 // The lengths on the left and right, in inches, that the warning about the first item placed gives; undefined if it has none.
 const said = (...edits: Edit[]) => landings(...edits).find((w) => /^landing-area:(r|s)$/.test(w.id))?.measurement.map((m) => m / IN)
 
@@ -200,7 +200,7 @@ describe('too little landing area beside a sink', () => {
 })
 
 // Those of an item that needs 15" in any one place.
-const oneOf = (...edits: Edit[]) => clearanceWarnings(project(...edits)).flatMap((w) => ('or' in w ? [w] : []))
+const oneOf = (...edits: Edit[]) => clearanceWarnings(project(...edits)).flatMap((w) => ('places' in w ? [w] : []))
 // The length beside it, in inches; undefined if it has no warning.
 const besideOf = (...edits: Edit[]) => oneOf(...edits).filter((w) => w.ids[0] === 'a').map((w) => w.measurement / IN)[0]
 const doors = (kind: 'left' | 'right' | 'pair'): Edit => (p) => setApplianceDoors(p, 'a', kind)
@@ -215,7 +215,7 @@ describe('too little landing area for a fridge', () => {
   it('needs 15" on the handle side of a single door, the one opposite its hinge', () => {
     expect(oneOf(single, base('c', 14, 29))).toEqual([]) // hinged left unless set
     expect(oneOf(single, base('c', 14, 29), doors('right'))).toEqual([
-      { id: 'landing-area:a', rule: 'landing-area', ids: ['a'], measurement: 0, needs: 15 * IN, handle: true, or: ['across'], at: { x: -14 * IN, y: 3 * IN } },
+      { id: 'landing-area:a', rule: 'landing-area', ids: ['a'], measurement: 0, needs: 15 * IN, handle: true, places: ['across'], at: { x: -14 * IN, y: 3 * IN } },
     ])
     expect(oneOf(single, base('c', -29, -14), doors('right'))).toEqual([])
     expect(oneOf(single, base('c', 14, 20))).toMatchObject([{ measurement: 6 * IN, at: { x: 17 * IN } }])
@@ -225,8 +225,19 @@ describe('too little landing area for a fridge', () => {
     expect(oneOf(pair, base('c', 18, 33))).toEqual([])
     expect(oneOf(pair, base('c', -33, -18))).toEqual([])
     const [warning] = oneOf(pair, base('l', -24, -18), base('c', 18, 32))
-    expect(warning).toMatchObject({ measurement: 14 * IN, or: ['across'], at: { x: 0, y: 3 * IN } })
+    expect(warning).toMatchObject({ measurement: 14 * IN, places: ['across'], at: { x: 0, y: 3 * IN } })
     expect(warning).not.toHaveProperty('handle')
+  })
+
+  it('is measured along the edge of the counter beside it, however much deeper the fridge is', () => {
+    // Each with its back at y = -12", as the run is.
+    const deep = (depth: number) => put('a', 'fridge', 0, -12 + depth / 2, 28, { depth: depth * IN })
+    for (const depth of [24, 30, 36]) {
+      // 9" of counter, then a run around the corner that faces left, its counter's edge at x = 23".
+      for (const width of [9, 12, 24]) expect(besideOf(deep(depth), base('c', 14, 48.5), put('b', 'base-cabinet', 36.5, 12 + width / 2, width, { angle: 90 })), `${depth}" deep, ${width}" around`).toBe(9)
+      for (const shallow of [16, 18, 21]) expect(besideOf(deep(depth), put('c', 'base-cabinet', 29, -12 + shallow / 2, 30, { depth: shallow * IN })), `${depth}" deep, counter ${shallow}"`).toBeUndefined()
+      expect(besideOf(deep(depth), put('p', 'refrigerator-end-panel', 14.375, 0, 0.75), base('c', 14.75, 29.75)), `${depth}" deep, past a panel`).toBeUndefined()
+    }
   })
 
   it('or 15" of its width across from it, no more than 48" away', () => {
@@ -268,12 +279,13 @@ describe('too little landing area for a microwave', () => {
     expect(oneOf(microwave, base('b', -15, 0))).toEqual([])
     expect(besideOf(microwave, base('b', -15, -1))).toBe(0)
     expect(oneOf(put('a', 'microwave', 0, 0, 24, { elevation: 10 * IN }), base('b', -15, 15))).toEqual([])
+    expect(oneOf(microwave, put('b', 'base-cabinet', 0, -7, 36, { depth: 10 * IN }))).toEqual([]) // however deep
     expect(besideOf(microwave, put('t', 'cooktop', 0, 0, 30), base('b', -20, 20))).toBe(5) // the cooktop is on it
   })
 
   it('or 15" beside its handle, from the side of the Tall Cabinet it is in', () => {
     const tall = put('t', 'tall-cabinet', 0, 0, 33)
-    expect(oneOf(microwave, tall)).toMatchObject([{ measurement: 0, handle: true, or: ['over'] }])
+    expect(oneOf(microwave, tall)).toMatchObject([{ measurement: 0, handle: true, places: ['over'] }])
     expect(oneOf(microwave, tall, base('c', 16.5, 31.5))).toEqual([])
     expect(besideOf(microwave, tall, base('c', 16.5, 30.5))).toBe(14)
     expect(besideOf(microwave, tall, base('c', 16.5, 31.5), doors('right'))).toBe(0)
@@ -302,7 +314,7 @@ describe('too little landing area for a wall oven', () => {
     const under = put('a', 'wall-oven', 0, 0, 30, { elevation: 4 * IN, height: 28 * IN })
     expect(oneOf(under, base('b', -16.5, 16.5))).toEqual([])
     expect(oneOf(under, base('b', -16.5, 16.5), slab('t', -16.5, -12, 16.5, 13.5))).toEqual([])
-    expect(oneOf(oven, tall)).toMatchObject([{ measurement: 0, or: ['across', 'over'], at: { x: 0, y: 0 } }])
+    expect(oneOf(oven, tall)).toMatchObject([{ measurement: 0, places: ['across', 'over'], at: { x: 0, y: 0 } }])
     expect(oneOf(oven, tall, base('c', 16.5, 31.5))).toEqual([])
     expect(oneOf(oven, tall, base('c', -31.5, -16.5))).toEqual([])
     expect(oneOf(oven, tall, put('i', 'island', 0, 12 + 48 + 19.5, 48))).toEqual([])

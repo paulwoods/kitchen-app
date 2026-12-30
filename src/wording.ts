@@ -78,10 +78,10 @@ export function clearanceNote(plan: Plan, warning: ClearanceWarning): { name: st
     const cabinet = plan.cabinets.find((c) => c.id === id)
     return cabinet ? (cabinet.name ?? cabinet.code ?? boxKindLabel(cabinet.kind)) : servedName(plan, servedElements(plan).find((b) => b.id === id)!)
   })
-  if ('or' in warning) {
-    const { measurement, needs, handle, or } = warning
-    const places = [handle ? 'there' : 'on one side', ...or.map((place) => LANDING_PLACE_WORDS[place])]
-    return { name: 'Too little landing area', text: `${one}: ${formatLength(measurement)} of counter beside ${handle ? 'its handle' : 'it'}; it needs ${formatLength(needs)} ${new Intl.ListFormat('en', { type: 'disjunction' }).format(places)}.` }
+  if ('places' in warning) {
+    const { measurement, needs, handle, places } = warning
+    const anyOf = [handle ? 'there' : 'on one side', ...places.map((place) => LANDING_PLACE_WORDS[place])]
+    return { name: 'Too little landing area', text: `${one}: ${formatLength(measurement)} of counter beside ${handle ? 'its handle' : 'it'}; it needs ${formatLength(needs)} ${new Intl.ListFormat('en', { type: 'disjunction' }).format(anyOf)}.` }
   }
   if (warning.rule === 'landing-area') {
     const { measurement: [left, right], needs } = warning
@@ -131,7 +131,7 @@ export const warningNote = (plan: Plan, w: PlanWarning) => (w.rule === 'hookup' 
 export function acceptedNote(plan: Plan, w: PlanWarning) {
   const { name, text } = warningNote(plan, w)
   if (w.rule === 'hookup') return `Accepted: ${text}`
-  const measured = 'or' in w ? `${formatLength(w.measurement)} beside ${w.handle ? 'its handle' : 'it'}` : w.rule === 'landing-area' ? `${formatLength(w.measurement[0])} on the left and ${formatLength(w.measurement[1])} on the right` : formatLength(w.measurement)
+  const measured = 'places' in w ? `${formatLength(w.measurement)} beside ${w.handle ? 'its handle' : 'it'}` : w.rule === 'landing-area' ? `${formatLength(w.measurement[0])} on the left and ${formatLength(w.measurement[1])} on the right` : formatLength(w.measurement)
   return `Accepted: ${name[0].toLowerCase()}${name.slice(1)}, ${measured}`
 }
 

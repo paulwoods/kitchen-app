@@ -1,5 +1,5 @@
 import { itemsOver } from './fronts.ts'
-import { crossings, ENDS_IT, landingAcross, landingAreas, landingOver } from './landing.ts'
+import { crossings, ENDS_IT, landingAcross, landingAreas, landingOver, seenFrom as pointFrom } from './landing.ts'
 import { INCH } from './length.ts'
 import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
@@ -24,12 +24,13 @@ export type ClearanceWarning = PairWarning | LandingWarning | OnePlaceWarning
 type PairWarning = { id: string; rule: keyof typeof GUIDELINES | 'door-conflict' | 'range-window'; ids: [string, string]; measurement: number; at: Point; counters?: number; doors?: true }
 // One with too little counter beside it: the lengths on its left and right, and what it `needs` on one side and on the other.
 type LandingWarning = { id: string; rule: 'landing-area'; ids: [string]; measurement: Pair; needs: Pair; at: Point }
-// One without the length it `needs` in any one place: the length beside it, with a `handle` on that side and else on the longer, or where `or` says.
+// One without the length it `needs` in any one place, beside it or in its other `places`. The length is that beside it: on the side of its
+// `handle` if only that counts, and otherwise the longer.
 export type LandingPlace = 'across' | 'over'
-type OnePlaceWarning = { id: string; rule: 'landing-area'; ids: [string]; measurement: number; needs: number; handle?: true; or: LandingPlace[]; at: Point }
+type OnePlaceWarning = { id: string; rule: 'landing-area'; ids: [string]; measurement: number; needs: number; handle?: true; places: LandingPlace[]; at: Point }
 
 // Points as `b` has them: x along its width, y out towards its front.
-const seenFrom = (b: Box, pts: Point[]): Point[] => pts.map((p) => frame(b.position, b.angle, p)).map(({ along, across }) => ({ x: along, y: across }))
+const seenFrom = (b: Box, pts: Point[]): Point[] => pts.map((p) => pointFrom(b, p))
 const outline = (b: Box) => CORNERS.map((c) => boxCorner(b, c))
 
 // The shortest straight line between two boxes' footprints: its length, 0 if they overlap, and its middle. Where there
@@ -383,7 +384,8 @@ function landingWarnings(doc: ProjectDocument): LandingWarning[] {
   })
 }
 
-// An item with what it is in, over or under that ends a Landing Area, as one box: counter beside it starts at the side of that.
+// The box around an item and whatever holds it, or is over or under it, that ends a Landing Area, such as a Tall Cabinet or range: counter
+// beside the item starts at the side of that.
 function withHolders(plan: Plan, a: Appliance): Box {
   const holders = [...cabinetsHolding(plan, a), ...itemsOver(plan, a, ENDS_IT)].filter((b) => ENDS_IT.includes(b.kind))
   const pts = [a, ...holders].flatMap((b) => seenFrom(a, outline(b)))
@@ -397,17 +399,18 @@ function onePlaceWarnings(doc: ProjectDocument): OnePlaceWarning[] {
   const plan = proposedPlan(doc)
   const standing = [...plan.cabinets, ...plan.appliances].filter(atAisle)
   return plan.appliances.flatMap((a): OnePlaceWarning[] => {
-    const or = LANDING_PLACES[a.kind]
-    if (!or) return []
+    const places = LANDING_PLACES[a.kind]
+    if (!places) return []
+    // Along a slanted Wall, to within rounding, as above.
     const enough = (length: number) => length >= LANDING_NEED - (a.angle % 90 ? EPS : 0)
     const item = withHolders(plan, a)
     const [left, right] = landingAreas(doc, item).map((area) => area.straight)
     const doors = applianceDoors(a)
-    const handle = doors === 'left' ? 1 : doors === 'right' ? -1 : 0
-    const measurement = handle ? (handle > 0 ? right : left) : Math.max(left, right)
-    if (enough(measurement) || or.some((place) => enough(place === 'across' ? landingAcross(doc, a, standing) : landingOver(doc, a)))) return []
-    const at = wholePoint(unframe(item.position, item.angle, (handle * (item.width + measurement)) / 2, 0))
-    return [{ id: `landing-area:${a.id}`, rule: 'landing-area', ids: [a.id], measurement, needs: LANDING_NEED, ...(handle && { handle: true }), or, at }]
+    const handleSide = doors === 'left' ? 1 : doors === 'right' ? -1 : 0 // opposite its hinges
+    const measurement = handleSide ? (handleSide > 0 ? right : left) : Math.max(left, right)
+    if (enough(measurement) || places.some((place) => enough(place === 'across' ? landingAcross(doc, a, standing) : landingOver(doc, a)))) return []
+    const at = wholePoint(unframe(item.position, item.angle, (handleSide * (item.width + measurement)) / 2, 0))
+    return [{ id: `landing-area:${a.id}`, rule: 'landing-area', ids: [a.id], measurement, needs: LANDING_NEED, ...(handleSide && { handle: true }), places, at }]
   })
 }
 

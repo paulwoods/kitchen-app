@@ -35,6 +35,12 @@ function outlines(doc: ProjectDocument, item: Box, fits: (top: number) => boolea
   }
 }
 
+// A point as `b` has it: x along its width, y out towards its front.
+export const seenFrom = (b: Box, p: Point): Point => {
+  const { along, across } = frame(b.position, b.angle, p)
+  return { x: along, y: across }
+}
+
 // Where a line straight up and down at x crosses the edges of an outline.
 export const crossings = (pts: Point[], x: number) => pts.flatMap((s, i) => {
   const t = pts[(i + 1) % pts.length]
@@ -45,6 +51,8 @@ function spansAt(pts: Point[], x: number): Pair[] {
   const ys = crossings(pts, x).sort((a, b) => a - b)
   return ys.flatMap((y, i): Pair[] => (i % 2 ? [[ys[i - 1], y]] : []))
 }
+
+const deep = ([from, to]: Pair) => to - from >= DEPTH - 0.5
 
 // Those that overlap or touch, as one.
 const joined = (spans: Pair[]) => [...spans].sort((a, b) => a[0] - b[0]).reduce<Pair[]>((all, [from, to]) => {
@@ -88,7 +96,7 @@ function counterRun({ counters, ends, panels, fronts }: Outlines, front: number,
     const reach = Math.max(...near.map(([, to]) => to)) - front
     const aroundCorner = () => turned.some((pts) => spansAt(pts, x).some(([, to]) => to > front + GAP))
     if (reach > STEP_OUT + overhang || (reach > GAP && aroundCorner())) return on(ends, front) ? 'end' : 'corner'
-    const counter = near.find(([from, to]) => to - from >= DEPTH - 0.5)
+    const counter = near.find(deep)
     if (counter && on(ends, counter[1])) return 'end'
     return on(panels, front) ? 'panel' : counter ? 'counter' : 'gap'
   }
@@ -111,12 +119,15 @@ export function landingAreas(doc: ProjectDocument, item: Box): [LandingArea, Lan
   const overhang = projectOverhang(doc)
   const side = (way: 1 | -1): LandingArea => {
     const beside = placed(all, (p) => {
-      const { along, across } = frame(item.position, item.angle, p)
-      return { x: way * along - item.width / 2, y: across }
+      const { x, y } = seenFrom(item, p)
+      return { x: way * x - item.width / 2, y }
     })
-    // The front of the counter a sink or cooktop is in, or the item's own.
+    // The front of the counter a sink or cooktop is in, or the item's own, or that of the counter beside it if the item is deeper, as a fridge is.
     const host = joined(beside.counters.flatMap((pts) => spansAt(pts, -item.width / 2))).find(([from, to]) => from <= 0 && to >= 0)
-    const front = host?.[1] ?? item.depth / 2
+    const own = item.depth / 2
+    const starts = [0, ...beside.counters.flat().map((p) => p.x).filter((x) => x > 0 && x <= GAP + EPS)].sort((a, b) => a - b)
+    const [next] = starts.flatMap((x) => joined(beside.counters.flatMap((pts) => spansAt(pts, x + 0.02))).filter(([from, to]) => from < own && to > -own + EPS))
+    const front = host?.[1] ?? Math.min(own, next?.[1] ?? own)
     const { length, corner } = counterRun(beside, front, overhang)
     const beyond = corner !== undefined && length >= GAP ? counterRun(placed(beside, ({ x, y }) => ({ x: y - front, y: corner - x })), 0, overhang).length : 0
     return { straight: Math.round(length), around: Math.round(length + beyond) }
@@ -135,20 +146,15 @@ function longestWithin(item: Box, all: Point[][], at: (x: number) => boolean): n
   }
   return Math.round(longest)
 }
-const seenFrom = (item: Box) => (p: Point): Point => {
-  const { along, across } = frame(item.position, item.angle, p)
-  return { x: along, y: across }
-}
-const deep = ([from, to]: Pair) => to - from >= DEPTH - 0.5
 
 // How much of an item's width has counter across from it, near enough and with none of `standing`, nor a Wall, between.
 export function landingAcross(doc: ProjectDocument, item: Box, standing: Box[]): number {
-  const { counters, ends } = placed(outlines(doc, item), seenFrom(item))
+  const { counters, ends } = placed(outlines(doc, item), (p) => seenFrom(item, p))
   // What a counter can lie on may stick out from under it.
   const between = [
     ...proposedPlan(doc).walls.map((w) => ({ pts: wallCorners(w), under: false })),
     ...standing.filter((b) => b.id !== item.id).map((b) => ({ pts: CORNERS.map((c) => boxCorner(b, c)), under: UNDER_COUNTER.includes(b.kind) })),
-  ].map(({ pts, under }) => ({ pts: pts.map(seenFrom(item)), under }))
+  ].map(({ pts, under }) => ({ pts: pts.map((p) => seenFrom(item, p)), under }))
   const furthest = item.depth / 2 + ACROSS + (item.angle % 90 ? EPS : 0.5)
   return longestWithin(item, [...counters, ...ends, ...between.map((b) => b.pts)], (x) => {
     const counter = joined(counters.flatMap((pts) => spansAt(pts, x))).find(([from]) => from > 0)
@@ -159,10 +165,10 @@ export function landingAcross(doc: ProjectDocument, item: Box, standing: Box[]):
   })
 }
 
-// How much of an item's width has counter running over or under it.
+// How much of an item's width has counter running over or under it, however deep.
 export function landingOver(doc: ProjectDocument, item: Box): number {
-  const { counters, ends } = placed(outlines(doc, item, (top) => top <= item.elevation + EPS || top >= topOfBox(item) - EPS), seenFrom(item))
+  const { counters, ends } = placed(outlines(doc, item, (top) => top <= item.elevation + EPS || top >= topOfBox(item) - EPS), (p) => seenFrom(item, p))
   const onIt = ([from, to]: Pair) => Math.min(to, item.depth / 2) - Math.max(from, -item.depth / 2) > GAP
   return longestWithin(item, [...counters, ...ends], (x) =>
-    joined(counters.flatMap((pts) => spansAt(pts, x))).some((span) => deep(span) && onIt(span)) && !ends.some((pts) => spansAt(pts, x).some(onIt)))
+    joined(counters.flatMap((pts) => spansAt(pts, x))).some(onIt) && !ends.some((pts) => spansAt(pts, x).some(onIt)))
 }

@@ -689,7 +689,7 @@ export const ProposedHelp = () => (
         Panel, or a gap of up to 3", doesn't end it but adds nothing to it. Only the 24" side of a sink may go on around an inside corner, if there is 3" or more of counter before the corner. Counter between two items counts in full for both.
       </li>
       <li>
-        The counter has to be 16" deep or more, and 28" to 45" off the floor. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter, with the Project's Overhang at its front, and at every side of an Island.
+        The counter has to be 16" deep or more, and 28" to 45" off the floor; above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter, with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
         These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink, range or fridge, and the warning goes. For a door in a

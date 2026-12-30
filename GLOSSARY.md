@@ -150,7 +150,7 @@ The opening an Appliance or Fixture fits into: a width, height and depth, each b
 _Avoid_: Opening (a door or window), rough opening, hole
 
 **Doors**:
-How a fridge's or microwave's doors are hinged: on the left or right, as you stand facing it, or for a fridge a pair of doors. Until the Owner-Builder sets them, they are the usual ones for its kind and width. They describe the item, not work to be done, so they never produce a Change.
+How a fridge's or microwave's doors are hinged: on the left or right, as you stand facing it, or for a fridge a pair of doors. The handle of a single door is on the side opposite its hinges. Until the Owner-Builder sets them, they are the usual ones for its kind and width. They describe the item, not work to be done, so they never produce a Change.
 _Avoid_: Swing, handing, French doors
 
 **Hookup Warning**:
