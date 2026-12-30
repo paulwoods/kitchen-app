@@ -653,6 +653,11 @@ export const ProposedHelp = () => (
         a Wall between them, have no aisle.
       </li>
       <li>
+        There should be 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it, such as the run around an inside corner. A warning such as <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and
+        Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side. Each side is checked by itself, so there can be two. It is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range,
+        fridge, Tall Cabinet or wall oven that stands on the floor, and only as far out as the door reaches, 27". What is in line with the dishwasher or opposite it doesn't count, and nor does a Wall. The mark is between the two.
+      </li>
+      <li>
         An open door should hit no Cabinet, Appliance or other door. A warning such as <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> says how far it reaches into the
         other: the least that either would have to move to clear it, in whichever direction that is. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
       </li>
@@ -666,7 +671,7 @@ export const ProposedHelp = () => (
         is over that part. For a cooktop, it is the Wall behind the Base Cabinet it is in; one in an Island is never marked. The plan doesn't say whether a window opens, so every window counts.
       </li>
       <li>
-        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, an Appliance away from what its door hits, or a range out from under the window, and the warning goes. For a door in a
+        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, and the warning goes. For a door in a
         Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough.
       </li>
       <li>

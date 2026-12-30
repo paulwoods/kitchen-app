@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acceptClearance, acceptedClearances, clearanceWarnings } from './clearance.ts'
 import { changes, drawnPlan } from './changes.ts'
-import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, flipDoor, moveElement, placeElement, setApplianceDoors, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOverhang, type ApplianceDoors, type BoxKind, type BoxSize, type DoorType, type Plan, type Point } from './project.ts'
+import { BOXES, createProject, deleteElement, drawCountertop, drawWall, editPlan, flipDoor, moveElement, placeElement, setApplianceDoors, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOverhang, type ApplianceDoors, type Box, type BoxKind, type BoxSize, type DoorType, type Plan, type Point } from './project.ts'
 
 const IN = 16
 // A 24" by 24" dishwasher centred on 0, 0 and a sink 32" wide: `gap` inches to the right of it, and as far down.
@@ -200,6 +200,110 @@ describe('a work aisle too narrow', () => {
     expect(clearanceWarnings(editPlan(accepted, 'proposed', both))).toEqual([])
     expect(clearanceWarnings(editPlan(accepted, 'proposed', (p) => moveElement(p, 'b', { x: 0, y: IN })))).toHaveLength(1)
     expect(clearanceWarnings(acceptClearance(accepted, 'work-aisle:a,b', false))).toHaveLength(1)
+  })
+})
+
+const beside = (...edits: ((p: Plan) => Plan)[]) => clearanceWarnings(project(...edits)).filter((w) => w.rule === 'dishwasher-side')
+
+describe('too little room to stand beside an open dishwasher', () => {
+  // The dishwasher's sides are at -12" and 12", its front at 12", and its open door reaches to 39". The run beside it is round an inside
+  // corner: a Cabinet 24" deep and 27" wide, its counter edge `gap` from the dishwasher's right side, or its left.
+  const dw = put('dw', 'dishwasher', 0, 0)
+  // Exactly there, as placing one snaps to the inch, and to a Wall.
+  const exactly = (id: string, position: Point, angle?: number) => (p: Plan): Plan => {
+    const there = <T extends Box>(boxes: T[]) => boxes.map((b) => (b.id === id ? { ...b, position, ...(angle !== undefined && { angle }) } : b))
+    return { ...p, cabinets: there(p.cabinets), appliances: there(p.appliances) }
+  }
+  const set = (id: string, kind: BoxKind, x: number, y: number, angle: number, size: BoxSize = {}) => (p: Plan) => exactly(id, { x: x * IN, y: y * IN })(put(id, kind, x, y, angle, size)(p))
+  const right = (gap: number, id = 'r', kind: BoxKind = 'base-cabinet', lip = 1.5) => set(id, kind, 12 + gap + lip + 12, 25.5, 90, { width: 27 * IN, depth: 24 * IN, elevation: 0 })
+  const left = (gap: number, id = 'l') => set(id, 'base-cabinet', -(12 + gap + 1.5 + 12), 25.5, 270, { width: 27 * IN, depth: 24 * IN })
+  const said = (...edits: ((p: Plan) => Plan)[]) => beside(dw, ...edits).map((w) => [w.ids[1], w.measurement / IN])
+
+  it('is under 21" to a counter edge around an inside corner, with a marker between the two', () => {
+    expect(beside(dw, right(6))).toEqual([{ id: 'dishwasher-side:dw,r', rule: 'dishwasher-side', ids: ['dw', 'r'], measurement: 6 * IN, at: { x: 15 * IN, y: 25.5 * IN } }])
+    expect(said(right(21))).toEqual([])
+    expect(said(right(21 - 1 / 16))).toEqual([['r', 21 - 1 / 16]])
+  })
+
+  it('is looked for on each side by itself', () => {
+    expect(said(left(6))).toEqual([['l', 6]])
+    expect(said(left(6), right(30))).toEqual([['l', 6]])
+    expect(said(left(6), right(10)).sort()).toEqual([['l', 6], ['r', 10]])
+  })
+
+  it('names the nearest item on a side, and of those equally near, always the same one', () => {
+    const run = [put('r1', 'base-cabinet', 32, 20, 90), put('r2', 'base-cabinet', 32, 44, 90)]
+    expect(said(...run)).toEqual([['r1', 6.5]])
+    expect(said(...run.reverse())).toEqual([['r1', 6.5]])
+    expect(said(...run, exactly('r2', { x: 31 * IN, y: 44 * IN }))).toEqual([['r2', 5.5]])
+  })
+
+  it('is measured to the counter edge of what goes under one, and the front of anything else that stands on the floor', () => {
+    for (const kind of ['base-cabinet', 'dishwasher', 'island'] as const) expect(said(right(6, 'r', kind))[0], kind).toEqual(['r', 6])
+    for (const kind of ['tall-cabinet', 'range', 'fridge', 'wall-oven'] as const) expect(said(right(6, 'r', kind, 0)), kind).toEqual([['r', 6]])
+    for (const kind of ['wall-cabinet', 'hood', 'microwave', 'base-end-panel', 'cooktop', 'sink'] as const) expect(said(right(6, 'r', kind, 0)), kind).toEqual([])
+    expect(said(right(6, 'r', 'wall-oven', 0), (p) => setBoxSize(p, 'r', { elevation: 30 * IN }))).toEqual([])
+    expect(clearanceWarnings(setOverhang(project(dw, right(6)), 0)).map((w) => w.measurement)).toEqual([7.5 * IN])
+  })
+
+  it('goes by the edge of a Countertop where there is one, though it turns the corner over the dishwasher', () => {
+    // An L over both: along the dishwasher's run to 13 1/2", then down the run beside it, whose Cabinet starts at 19 1/2".
+    const top = (edge: number) => (p: Plan) => drawCountertop(p, 't', [[-12, -12], [44, -12], [44, 39], [edge, 39], [edge, 13.5], [-12, 13.5]].map(([x, y]) => ({ x: x * IN, y: y * IN })))
+    expect(said(right(6), top(18))).toEqual([['r', 6]])
+    expect(said(right(6), top(16))).toEqual([['r', 4]])
+    expect(said(right(21), top(34.5))).toEqual([]) // no Overhang there: 22 1/2" away
+    expect(said(right(-1), top(12))).toEqual([['r', 0]]) // right up to the dishwasher
+  })
+
+  it('is measured to the back of an item turned away, which has no Overhang', () => {
+    expect(said(set('r', 'base-cabinet', 12 + 6 + 12, 25.5, 270))).toEqual([['r', 6]])
+  })
+
+  it('is none for what is in line with the dishwasher, opposite it, or past where its door reaches', () => {
+    expect(said(put('a', 'base-cabinet', 24, 0), put('b', 'base-cabinet', -24, 0), put('i', 'island', 0, 80))).toEqual([])
+    expect(said(put('a', 'base-cabinet', 26, 20))).toEqual([]) // set forward, but facing the same way
+    expect(said(put('i', 'island', 20, 60, 90))).toEqual([]) // not wholly to one side
+    const from = (y: number) => said(put('r', 'base-cabinet', 32, y + 12, 90))
+    expect(from(38)).toHaveLength(1)
+    expect(from(39)).toEqual([])
+    expect(said(put('r', 'base-cabinet', 32, 25, 45))).toEqual([])
+  })
+
+  it('is one for an Island by whichever of its sides faces the space, however it is turned', () => {
+    // 48" wide and 36" deep.
+    for (const [turn, reach] of [[0, 24], [90, 18], [180, 24], [270, 18]]) expect(said(set('i', 'island', 12 + 6 + 1.5 + reach, 40, turn)), `turned ${turn}`).toEqual([['i', 6]])
+    expect(said(put('i', 'island', 0, 0), put('r', 'base-cabinet', 60, 25, 90))).toEqual([]) // built into it
+  })
+
+  it('is none for a Wall, nor for what is behind one', () => {
+    const partition = wall('w', { x: 15, y: -20 }, { x: 15, y: 60 })
+    expect(said(partition)).toEqual([])
+    expect(said(right(6), partition)).toEqual([])
+    expect(said(right(6), wall('w', { x: 15, y: -20 }, { x: 15, y: 20 }))).toEqual([['r', 6]]) // it ends part way
+  })
+
+  it('is the same with the whole kitchen turned', () => {
+    const doc = (angle: number, gap: number) => {
+      const turned = (id: string) => (p: Plan) => {
+        const b = [...p.cabinets, ...p.appliances].find((o) => o.id === id)!
+        const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+        return exactly(id, { x: Math.round(b.position.x * c - b.position.y * s), y: Math.round(b.position.x * s + b.position.y * c) }, b.angle + angle)(p)
+      }
+      return beside(dw, right(gap), left(30), turned('r'), turned('l'), turned('dw'))
+    }
+    for (const angle of [30, 90, 137, 180, 270]) {
+      const [warning, ...more] = doc(angle, 6)
+      expect(warning.ids, `turned ${angle}`).toEqual(['dw', 'r'])
+      expect(Math.abs(warning.measurement - 6 * IN), `turned ${angle}`).toBeLessThanOrEqual(1) // positions are whole sixteenths
+      expect(more).toEqual([])
+      expect(doc(angle, 21.25), `turned ${angle}`).toEqual([])
+    }
+  })
+
+  it('is accepted at its measurement', () => {
+    const accepted = acceptClearance(project(dw, right(6)), 'dishwasher-side:dw,r', true)
+    expect(clearanceWarnings(accepted)).toEqual([])
+    expect(clearanceWarnings(editPlan(accepted, 'proposed', exactly('r', { x: 32.5 * IN, y: 25.5 * IN }))).map((w) => w.measurement)).toEqual([7 * IN])
   })
 })
 

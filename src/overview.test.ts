@@ -111,6 +111,13 @@ describe('each line of Needs attention', () => {
     expect(facing('dishwasher', 468)).toEqual(['Dishwasher 1 and Dishwasher 2, both open, overlap by 10". The guideline is that an open door hits no Cabinet, Appliance or other door.'])
   })
 
+  it('says how much room there is to stand beside a dishwasher', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', (p) => setBoxSize(placeElement(placeElement(p, 'dw', 'dishwasher', { x: 0, y: 0 }), 'r', 'range', { x: 31 * IN, y: 27 * IN }), 'r', { angle: 90 }))
+    const [warning] = clearanceWarnings(doc)
+    expect(clearanceNote(doc.existingPlan, warning)).toEqual({ name: 'Too little room beside dishwasher', text: 'There is 6" to stand between Dishwasher and Range. The guideline is 21" at least.' })
+    expect(acceptedNote(doc.existingPlan, warning)).toBe('Accepted: too little room beside dishwasher, 6"')
+  })
+
   it('says how much of a range is under a window', () => {
     const doc = editPlan(createProject('p', 'k'), 'existing', (p) => placeElement(placeElement(drawWall(p, 'w', { x: 0, y: 0 }, { x: 200 * IN, y: 0 }), 'win', 'window', { x: 60 * IN, y: 0 }), 'r', 'range', { x: 78 * IN, y: 14 * IN }))
     const [warning] = clearanceWarnings(doc)

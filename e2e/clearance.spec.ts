@@ -174,3 +174,27 @@ test('a door that hits something, and a range under a window, are marked, said i
   await expect(marker(page)).toHaveCount(1)
   await expect(panel(page)).toHaveCount(0)
 })
+
+test('too little room beside a dishwasher is marked, said in the panel of both items, and can be accepted', async ({ page, request, projectId }) => {
+  const SAID = 'Too little room beside dishwasher: There is 6" to stand between DW and Prep. The guideline is 21" at least.'
+  // Round an inside corner: its counter edge is 1 1/2" out from its front, 6" from the dishwasher's side.
+  const PREP = { x: DW.x + (12 + 6 + 1.5 + 12) * 16, y: DW.y + 26 * 16 }
+  await editProject(request, projectId, (p) => {
+    p.proposedPlan.fixtures = []
+    p.proposedPlan.cabinets.push({ id: 'beside', kind: 'base-cabinet', name: 'Prep', position: PREP, angle: 90, width: 384, depth: 384, height: 552, elevation: 0 })
+  })
+  await page.goto(projectPath(projectId, 'proposed'))
+  const mark = page.getByRole('img', { name: SAID })
+  await expect(mark).toBeVisible()
+  for (const at of [DW, PREP]) {
+    await page.evaluate(() => window.scrollTo(0, 0)) // the buttons are below the plan on a phone
+    const { x, y } = await planToClient(page, at.x, at.y)
+    await page.mouse.click(x, y)
+    await expect(panel(page)).toHaveText(SAID)
+  }
+  await page.locator('aside').getByRole('button', { name: 'Accept' }).click()
+  await expect(marker(page)).toHaveCount(0)
+  await expect(page.locator('aside').getByText('Accepted: too little room beside dishwasher, 6"', { exact: true })).toBeVisible()
+  await page.locator('aside').getByRole('button', { name: 'Undo' }).click()
+  await expect(mark).toBeVisible()
+})
