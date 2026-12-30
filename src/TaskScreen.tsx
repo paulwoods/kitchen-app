@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { newId } from './id.ts'
 import { PHASES, STATUSES, TRADES, addTask, deleteTask, editTask, keepTask, tasks, tasksIn, type Phase, type Status, type TaskOverride, type Trade } from './domain/tasks.ts'
-import { subcontractors } from './domain/subcontractors.ts'
 import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput } from './BlurInput.tsx'
 import { Notes } from './PacketLists.tsx'
 import { affectedTasks } from './domain/affected.ts'
 import { timeline } from './domain/timeline.ts'
+import { PunchList, SubcontractorOptions } from './PunchList.tsx'
 import { TimelineDrawing } from './TimelineDrawing.tsx'
 import { useFilters } from './useFilters.tsx'
 import { localDay, Options, titled, useScreen, useToday, type ScreenProps } from './useScreen.tsx'
@@ -17,7 +17,8 @@ import { taskNotes, taskRecord } from './wording.ts'
 // can be kept or discarded. A Task scheduled out of Phase order, before its Purchase arrives or before the rough-in
 // Inspection it waits on has passed is flagged, never refused. An Inspection shows its result. A done Task whose
 // Change has changed or gone since is flagged prominently. The search and filters choose which Tasks are listed.
-// The Timeline shows the same Tasks by date, only to read: picking a bar goes to that Task's row in the table.
+// The punch list has a table and a form of its own, below them all. The Timeline shows the same Tasks by date, less the
+// Punch Items, only to read: picking a bar goes to that Task's row in the table.
 export function TaskScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'tasks')
   const { bar, shows, add } = useFilters('tasks', shown, run)
@@ -36,16 +37,16 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
   }
   const today = localDay(useToday())
   const all = tasks(shown)
-  const onTimeline = view === 'timeline' && all.length > 0 // Undo can take the last Task away
+  const ordinary = all.filter((t) => !t.punch)
+  const onTimeline = view === 'timeline' && ordinary.length > 0 // Undo can take the last Task away
   const notes = taskNotes(shown)
-  const subs = subcontractors(shown)
   const affected = affectedTasks(shown)
 
   return (
     <div className="editor">
       {header}
       <main className="tasks">
-        {all.length > 0 && (
+        {ordinary.length > 0 && (
           <div className="views" role="group" aria-label="View">
             <button aria-pressed={view === 'table'} onClick={() => show('table')}>Table</button>
             <button aria-pressed={view === 'timeline'} onClick={() => show('timeline')}>Timeline</button>
@@ -53,7 +54,8 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
         )}
         {bar}
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
-        {onTimeline && all.some((t) => shows(t.id)) && (
+        {onTimeline && !ordinary.some((t) => shows(t.id)) && all.some((t) => shows(t.id)) && <p>Punch Items are not on the Timeline: press Table to see them.</p>}
+        {onTimeline && ordinary.some((t) => shows(t.id)) && (
           <>
             <style>{'@page { size: letter landscape }'}</style>
             <TimelineDrawing timeline={timeline(shown, today, shows)} onPick={(id) => show('table', id)} />
@@ -85,14 +87,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
                         </td>
                         <td data-label="Subcontractor">
                           <select aria-label={`Subcontractor for ${t.name}`} value={t.subcontractorId ?? ''} onChange={(e) => run((d) => editTask(d, t.id, { subcontractorId: e.target.value || undefined }))}>
-                            <option value="">Unassigned</option>
-                            {subs
-                              .filter((sub) => sub.trades.includes(t.trade) || sub.id === t.subcontractorId)
-                              .map((sub) => (
-                                <option key={sub.id} value={sub.id}>
-                                  {sub.name}
-                                </option>
-                              ))}
+                            <SubcontractorOptions project={shown} trade={t.trade} assigned={t.subcontractorId} />
                           </select>
                         </td>
                         <td data-label="Status">
@@ -139,6 +134,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
             <button className="primary">Add Task</button>
           </form>
         )}
+        {!onTimeline && <PunchList project={shown} run={run} add={add} shows={shows} />}
       </main>
     </div>
   )

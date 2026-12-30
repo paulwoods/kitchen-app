@@ -27,8 +27,9 @@ export function BlurInput({ label, value, onCommit, ...rest }: Props) {
   )
 }
 
-// A quiet field for several lines of text, where Enter starts a new one. Space around the text is dropped.
-export function QuietTextarea({ label, value = '', onCommit }: { label: string; value?: string; onCommit: (v: string) => void }) {
+// A quiet field for several lines of text, where Enter starts a new one. Space around the text is dropped. If `onCommit`
+// returns false to refuse it, the saved text is put back. With `oneLine` it only wraps: Enter commits, and pasted lines run on.
+export function QuietTextarea({ label, value = '', oneLine, onCommit }: { label: string; value?: string; oneLine?: boolean; onCommit: (v: string) => void | false }) {
   return (
     <textarea
       key={value}
@@ -36,9 +37,13 @@ export function QuietTextarea({ label, value = '', onCommit }: { label: string; 
       placeholder="–"
       defaultValue={value}
       onBlur={(e) => {
-        const text = e.target.value.trim()
-        if (text === value) e.target.value = value
-        else onCommit(text)
+        const text = oneLine ? e.target.value.trim().replace(/\s+/g, ' ') : e.target.value.trim()
+        if (text === value || onCommit(text) === false) e.target.value = value
+      }}
+      onKeyDown={(e) => {
+        if (!oneLine || e.key !== 'Enter') return
+        e.preventDefault()
+        e.currentTarget.blur()
       }}
     />
   )

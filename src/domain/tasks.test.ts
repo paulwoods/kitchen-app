@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { editPlan, type ProjectDocument, createProject, deleteElement, drawSpace, drawWall, setCeilingHeight, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallLoadBearing, setWallThickness, drawCountertop, setSideLength } from './project.ts'
 import { permitSuggestions } from './permits.ts'
 import { purchases } from './purchases.ts'
-import { PHASES, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, tasks } from './tasks.ts'
+import { PHASES, addPunchItem, addTask, phaseOrderWarnings, deleteTask, editTask, keepTask, punchList, tasks, tasksIn } from './tasks.ts'
 
 const IN = 16
 const wall = (loadBearing: boolean) => editPlan(createProject('p', 'k'), 'existing', (p) => setWallLoadBearing(drawWall(p, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w1', loadBearing))
@@ -195,5 +195,30 @@ describe('Tasks for a changed Ceiling Height', () => {
   it('go when it is set back, leaving an edited one Orphaned', () => {
     const edited = editTask(height(measured, 'proposed', 96), 'modify:k/Change ceiling', { start: '2027-01-04' })
     expect(tasks(height(edited, 'proposed', 90))).toEqual([expect.objectContaining({ name: 'Change ceiling', changeId: 'modify:k', orphaned: true })])
+  })
+})
+
+describe('the punch list', () => {
+  const item = (doc: ProjectDocument, id: string, name: string, end?: string) => addPunchItem(doc, id, { name, trade: 'painter', end })
+  const names = (doc: ProjectDocument) => punchList(tasks(doc)).map((t) => t.name)
+
+  it('has a Punch Item with only a description and a Trade, open, and the finish Phase leaves it out', () => {
+    const doc = item(addTask(wall(false), 't', { name: 'Paint', trade: 'painter', phase: 'finish' }), 'a', 'Caulk')
+    expect(punchList(tasks(doc))).toMatchObject([{ name: 'Caulk', trade: 'painter', phase: 'finish', status: 'not started' }])
+    expect(tasksIn('finish', tasks(doc)).map((t) => t.name)).toEqual(['Paint'])
+  })
+
+  it('lists open ones by Fix by date, undated ones last, then done ones', () => {
+    let doc = item(wall(false), 'a', 'done early', '2027-01-01')
+    doc = item(item(item(doc, 'b', 'undated'), 'c', 'later', '2027-03-01'), 'd', 'sooner', '2027-02-01')
+    expect(names(editTask(doc, 'manual:a', { status: 'done' }))).toEqual(['sooner', 'later', 'undated', 'done early'])
+  })
+
+  it('an edit of any field keeps the others', () => {
+    const whole = { name: 'Door rubs', trade: 'painter', subcontractorId: 'ann', end: '2027-02-01', about: ['w1', 'gone'] } as const
+    const doc = addPunchItem(wall(false), 'a', { ...whole, about: [...whole.about] })
+    for (const change of [{ name: 'Door sticks' }, { trade: 'framer' }, { subcontractorId: 'bob' }, { end: '2027-03-01' }, { status: 'done' }, { about: ['w1'] }] as const) {
+      expect(punchList(tasks(editTask(doc, 'manual:a', change as Parameters<typeof editTask>[2])))[0]).toMatchObject({ ...whole, punch: true, phase: 'finish', ...change })
+    }
   })
 })

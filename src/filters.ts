@@ -12,7 +12,7 @@ import { quotes, subcontractors } from './domain/subcontractors.ts'
 import { INSPECTIONS, STATUSES, TRADES, inspectionTaskId, tasks } from './domain/tasks.ts'
 import type { Screen } from './router.ts'
 import { changeName, titled } from './useScreen.tsx'
-import { PERMIT_DECISIONS, UNLINKED, affectedPurchase, attachmentRows, coveringQuote, paidFor, paymentTargets, permitName, selectionNotes, subcontractorName, taskNotes } from './wording.ts'
+import { PERMIT_DECISIONS, UNLINKED, aboutNames, affectedPurchase, attachmentRows, coveringQuote, paidFor, paymentTargets, permitName, planNames, selectionNotes, subcontractorName, taskNotes } from './wording.ts'
 
 // What each list can be searched and filtered by, and what is set, which the address keeps.
 
@@ -35,9 +35,10 @@ function attention(doc: ProjectDocument, on: Problem['on']) {
 function taskRows(doc: ProjectDocument): Row[] {
   const notes = taskNotes(doc)
   const flagged = attention(doc, 'task')
+  const names = planNames(doc)
   return tasks(doc).map((t) => ({
     id: t.id,
-    words: [t.name, titled(t.status), subcontractorName(doc, t.subcontractorId) ?? 'Unassigned', titled(t.trade), titled(t.phase), ...notes(t).map((n) => n.text)],
+    words: [t.name, titled(t.status), subcontractorName(doc, t.subcontractorId) ?? 'Unassigned', titled(t.trade), titled(t.phase), ...notes(t).map((n) => n.text), ...(t.punch ? ['Punch list', ...aboutNames(names, t.about)] : [])],
     is: { trade: [t.trade], status: [t.status], subcontractor: t.subcontractorId ? [t.subcontractorId] : [], attention: flagged(t.id) },
   }))
 }

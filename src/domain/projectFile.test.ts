@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addPermit } from './permits.ts'
 import { editPlan, createProject, drawSpace, drawWall, duplicateProject, moveElement, placeElement, renameProject, setCeilingHeight } from './project.ts'
-import { editTask } from './tasks.ts'
+import { addPunchItem, addTask, editTask } from './tasks.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 
 const IN = 16
@@ -87,4 +87,17 @@ describe('managing Projects', () => {
     expect(renameProject(doc, '  Galley  ').name).toBe('Galley')
     expect(renameProject(doc, '  ')).toBe(doc)
   })
+})
+
+it('keeps Punch Items, in a file and a duplicate, and refuses damaged ones', () => {
+  const id = 'manual:a'
+  const punched = addPunchItem(doc, 'a', { name: 'Door rubs', trade: 'framer', subcontractorId: 'ann', end: '2027-02-01', about: ['s1', 'k'] })
+  expect(importProject(exportProject(punched)).project).toEqual(punched)
+  expect(duplicateProject(punched, 'p2', 'Copy').taskOverrides).toEqual(punched.taskOverrides)
+  const saved = punched.taskOverrides![id]!
+  for (const wrong of [{ about: 's1' }, { about: [7] }, { punch: 'yes' }, { phase: 'demo' }, { status: 'blocked' }, { start: '2027-01-01' }, { end: 7 }])
+    expect(() => checkProject({ ...punched, taskOverrides: { [id]: { ...saved, ...wrong } } }), JSON.stringify(wrong)).toThrow('damaged')
+  expect(() => checkProject({ ...punched, taskOverrides: { 'relocate:s1/Plumber finish': saved } })).toThrow('damaged') // never from a Change
+  const deleted = addTask({ ...doc, taskOverrides: { 'relocate:s1/Inspection': null } }, 'b', { name: 'Paint', trade: 'painter', phase: 'demo', status: 'blocked', start: '2027-01-01' })
+  expect(checkProject(deleted)).toEqual(deleted)
 })

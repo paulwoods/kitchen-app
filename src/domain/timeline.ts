@@ -22,11 +22,11 @@ export type Timeline = {
   undated: Task[]
 }
 
-// The Timeline of the Tasks that `shows` lets by, and of every Purchase with a date it is expected: whole weeks, Monday to
+// The Timeline of the Tasks that `shows` lets by, but for the Punch Items, and of every Purchase with a date it is expected: whole weeks, Monday to
 // Sunday, from the first date to the last. A Task with one date is a day long, and one whose dates are the wrong way
 // round covers both. With no Task dated there are no `phases`, and so nothing to draw.
 export function timeline(doc: ProjectDocument, today: string, shows: (id: string) => boolean = () => true): Timeline {
-  const all = tasks(doc).filter((t) => shows(t.id))
+  const all = tasks(doc).filter((t) => !t.punch && shows(t.id))
   const spans = new Map(all.flatMap((t) => {
     const days = [dayOf(t.start), dayOf(t.end)].filter((d) => !Number.isNaN(d))
     return days.length ? [[t, { first: Math.min(...days), last: Math.max(...days) }] as const] : []

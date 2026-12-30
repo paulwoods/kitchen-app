@@ -184,7 +184,7 @@ test('the packet lists the Tasks as the Tasks screen does, with every warning', 
   await saveBusyProject(request, projectId)
   await page.goto(projectPath(projectId, 'tasks'))
   await expect(page.locator('.task').first()).toBeVisible()
-  const onScreen = { phases: await page.locator('.tasks h2').allTextContents(), names: await page.locator('.task b').allTextContents(), notes: await page.locator('.task .note').allTextContents() }
+  const onScreen = { phases: await page.locator('.tasks h2[id^="phase-"]').allTextContents(), names: await page.locator('.task b').allTextContents(), notes: await page.locator('.task .note').allTextContents() }
 
   await page.goto(projectPath(projectId, 'packet'))
   const section = page.locator('#tasks')

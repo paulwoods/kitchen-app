@@ -58,7 +58,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   })
 }
 
-// A Task starting, a Purchase expected or a Selection to decide by a `date`, or `overdue` since then.
+// A Task starting, a Punch Item to fix, a Purchase expected or a Selection to decide by a `date`, or `overdue` since then.
 export type ComingLine = Line & { overdue: boolean; date: string }
 export const COMING_DAYS = 14
 
@@ -69,6 +69,10 @@ export function comingUp(doc: ProjectDocument, today: string): ComingLine[] {
   const line = (overdue: boolean, date: string, name: string, text: string, screen: Screen): ComingLine => ({ overdue, date, name, text, screen, search: writeFilters({ q: name }) })
   const lines = [
     ...tasks(doc).filter((t) => t.status !== 'done').flatMap((t) => {
+      if (t.punch) {
+        if (t.end && t.end < today) return [line(true, t.end, t.name, 'Overdue: fix by', 'tasks')]
+        return soon(t.end) ? [line(false, t.end!, t.name, 'Fix by', 'tasks')] : []
+      }
       const due = t.end ?? t.start
       if (due && due < today) return [line(true, due, t.name, `Overdue: planned ${t.end ? 'end' : 'start'}`, 'tasks')]
       return soon(t.start) ? [line(false, t.start!, t.name, 'Starts', 'tasks')] : []

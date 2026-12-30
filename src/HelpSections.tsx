@@ -229,12 +229,12 @@ function OverviewHelp() {
       </ul>
       <h3>See what is coming up</h3>
       <p>
-        <b>Coming up</b> lists the <To screen="tasks" /> that start, the <To screen="purchases" /> expected and the <To screen="selections" /> to <a href="#decide-by">decide by</a> today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
+        <b>Coming up</b> lists the <To screen="tasks" /> that start, the <a href="#punch-items">Punch Items</a> to fix by a date, the <To screen="purchases" /> expected and the <To screen="selections" /> to <a href="#decide-by">decide by</a> today or in the next 14 days, by date. Press a line to find it on its screen. Today is the date on your device. With nothing to show, it says
         “Nothing is overdue, starts or is expected in the next 14 days.”
       </p>
       <ul>
-        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its Decide-by date.</li>
-        <li>To clear a red line, set the Task to Done or the Purchase to Delivered, choose an option for the Selection, or give it a new date.</li>
+        <li><b>Red</b> lines come first and are <b>Overdue</b>: a Task that isn't Done though its end has passed, or its start if you gave it no end; a Punch Item still open after its Fix by date; a Purchase that is Ordered but hasn't been Delivered by the date it was expected; or a Selection with nothing chosen by its Decide-by date.</li>
+        <li>To clear a red line, set the Task to Done, tick the Punch Item or set the Purchase to Delivered, choose an option for the Selection, or give it a new date.</li>
         <li>Only what has a date is listed. A Task already under way, with its end still to come, is not.</li>
       </ul>
       <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> does not include it.</p>
@@ -245,7 +245,7 @@ function OverviewHelp() {
 function PacketHelp() {
   return (
     <>
-      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, with a <a href="#timeline">Timeline</a> after the Tasks if any has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
+      <p>The Project Packet is the whole Project in one document to read or print: a cover with the main figures, the three plans, the Elevations of the Proposed Plan's Walls and Island Groups, the Changes, every list from Cabinets to Budget, with the whole punch list, done or not, after the Tasks, then a <a href="#timeline">Timeline</a> if any Task has a date, and a list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to, not the photos and PDFs themselves.</p>
       <h3>Read it</h3>
       <p>Press a line of its <b>Contents</b> to jump to that part. The packet is only to read: to correct something, go to its own screen. It always shows the Project as it stands now.</p>
       <h3 id="packet-elevations">Which Elevations it has</h3>

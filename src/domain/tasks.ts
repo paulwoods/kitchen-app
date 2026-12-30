@@ -27,19 +27,21 @@ export type InspectionRecord = { result: InspectionResult; notes?: string }
 // An Orphaned Task (`orphaned`) belongs to a Change that no longer exists; it is flagged, never silently deleted.
 // `start` and `end` are its planned dates, as `YYYY-MM-DD`, once the Owner-Builder schedules it; `subcontractorId`
 // is who does it, once assigned. An Inspection is a Task of the Permit `permitId`, with its `inspection` result.
-// `doneFor` is what its Change came to (see `changeSnapshots`) when it was marked done.
+// `doneFor` is what its Change came to (see `changeSnapshots`) when it was marked done. A Punch Item (`punch`) is always added by
+// hand, in the finish Phase and either not started (open) or done; it has no start, its `end` is when to fix it by, and `about`
+// is the ids of the Plan Elements and Spaces it is about, some perhaps no longer on the Proposed Plan.
 export type Task = {
   id: string; name: string; trade: Trade; phase: Phase; status: Status; start?: string; end?: string; subcontractorId?: string; changeId?: string; orphaned?: true
-  permitId?: string; inspection?: InspectionRecord & { kind: InspectionKind }; doneFor?: string
+  permitId?: string; inspection?: InspectionRecord & { kind: InspectionKind }; doneFor?: string; punch?: true; about?: string[]
 }
 
 // What the Owner-Builder made of a Task, as the Project document stores it: an edited or hand-added Task as it now
 // reads, or `null` for a generated Task deleted. An edited one is keyed by the generated Task's id; one added by
 // hand, or an Orphaned Task kept, by an id of its own.
-export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string; subcontractorId?: string; doneFor?: string }
+export type TaskOverride = { name: string; trade: Trade; phase: Phase; status?: Status; start?: string; end?: string; subcontractorId?: string; doneFor?: string; punch?: true; about?: string[] }
 export type TaskOverrides = Record<string, TaskOverride | null>
 
-const HAND_ADDED = 'manual:'
+export const HAND_ADDED = 'manual:'
 export const inspectionTaskId = (permitId: string, kind: InspectionKind) => `permit:${permitId}/${kind}`
 // The Inspection Tasks of every Permit, before the Owner-Builder's edits.
 const inspectionTasks = (doc: ProjectDocument): Task[] =>
@@ -162,9 +164,14 @@ export function tasks(doc: ProjectDocument): Task[] {
   ]
 }
 
-// The Tasks of a Phase by planned start. Undated ones go last; the sort is stable, so they keep their template order.
+// The Tasks of a Phase by planned start, but for the Punch Items, which are listed apart. Undated ones go last; the sort is
+// stable, so they keep their template order.
 export const tasksIn = (phase: Phase, all: Task[]) =>
-  all.filter((t) => t.phase === phase).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+  all.filter((t) => t.phase === phase && !t.punch).sort((a, b) => (a.start ?? '9999').localeCompare(b.start ?? '9999'))
+
+// The punch list: the open Punch Items by the date to fix them by, undated ones last, then the done ones alike.
+export const punchList = (all: Task[]) =>
+  all.filter((t) => t.punch).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || (a.end ?? '9999').localeCompare(b.end ?? '9999'))
 
 // The Tasks that install the Purchase of a Change: those of it in the install Phase, and the step that installs it whatever
 // its Phase (Flooring goes in during finish).
@@ -173,11 +180,11 @@ export const installTasks = (all: Task[], changeId: string) =>
 
 const withOverrides = (doc: ProjectDocument, patch: TaskOverrides): ProjectDocument => ({ ...doc, taskOverrides: { ...doc.taskOverrides, ...patch } })
 const task = (doc: ProjectDocument, id: string) => tasks(doc).find((t) => t.id === id)
-const asOverride = ({ name, trade, phase, status, start, end, subcontractorId, doneFor }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId, doneFor })
+const asOverride = ({ name, trade, phase, status, start, end, subcontractorId, doneFor, punch, about }: Task): TaskOverride => ({ name, trade, phase, status, start, end, subcontractorId, doneFor, punch, about })
 
 // Edits a Task (its name, Trade or Phase); an unknown Task leaves the document as it was. Marking it done records
 // what its Change then came to, so a later edit of the Change flags it.
-export function editTask(doc: ProjectDocument, id: string, change: Partial<Omit<TaskOverride, 'doneFor'>>): ProjectDocument {
+export function editTask(doc: ProjectDocument, id: string, change: Partial<Omit<TaskOverride, 'doneFor' | 'punch'>>): ProjectDocument {
   const t = task(doc, id)
   if (!t) return doc
   const status = change.status ?? t.status
@@ -196,6 +203,11 @@ export function deleteTask(doc: ProjectDocument, id: string): ProjectDocument {
 // Adds a Task by hand, linked to no Change, under a fresh id of the caller's choosing (as `replaceElement` takes one).
 export function addTask(doc: ProjectDocument, id: string, task: TaskOverride): ProjectDocument {
   return withOverrides(doc, { [HAND_ADDED + id]: task })
+}
+
+// Adds a Punch Item, under a fresh id as `addTask` does.
+export function addPunchItem(doc: ProjectDocument, id: string, item: Pick<TaskOverride, 'name' | 'trade' | 'subcontractorId' | 'end' | 'about'>): ProjectDocument {
+  return addTask(doc, id, { ...item, phase: 'finish', punch: true })
 }
 
 // Keeps an Orphaned Task as a Task in its own right, so it stays whatever becomes of the Proposed Plan.

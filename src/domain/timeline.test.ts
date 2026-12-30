@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createProject, type ProjectDocument } from './project.ts'
 import { purchases } from './purchases.ts'
-import { addTask, type TaskOverride } from './tasks.ts'
+import { addPunchItem, addTask, type TaskOverride } from './tasks.ts'
 import { timeline } from './timeline.ts'
 
 const project = (tasks: Record<string, Partial<TaskOverride>>, more: Partial<ProjectDocument> = {}): ProjectDocument => ({
@@ -70,6 +70,12 @@ it('has no bars when no Task has a date a calendar can hold, whatever is being d
   const doc = project({ A: {}, B: { start: 'soon' } }, { selections: [{ id: 'paint', name: 'Paint', options: [] }] })
   const t = timeline({ ...doc, purchaseDetails: { [purchases(doc)[0].id]: { expected: '2027-01-20' } } }, '2027-01-20')
   expect([t.phases, t.undated.map((x) => x.name)]).toEqual([[], ['A', 'B']])
+})
+
+it('leaves out Punch Items, and the days only they have', () => {
+  const doc = addPunchItem(project({ Demo: { start: '2027-01-06' } }), 'p', { name: 'Caulk', trade: 'painter', end: '2027-06-01' })
+  const undated = addPunchItem(doc, 'q', { name: 'Filler', trade: 'painter' })
+  expect(timeline(undated, '')).toEqual(timeline(project({ Demo: { start: '2027-01-06' } }), ''))
 })
 
 it('stays a size a browser can draw when a year is mistyped', () => {

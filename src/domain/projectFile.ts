@@ -1,5 +1,6 @@
 import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
+import { HAND_ADDED } from './tasks.ts'
 import { createProject, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument } from './project.ts'
 
 // A Project as a JSON file, for Export and Import; the server checks every saved Project with checkProject.
@@ -94,6 +95,11 @@ const isMoldingPath = ({ path, closed, roomSide }: Json) =>
 const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as BoxKind) && isMoldingPath(c))) && optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
 const isPlan = (v: unknown) =>
   isObject(v) && Object.keys(EMPTY_PLAN).every((k) => optional(v[k], isList)) && optional(v.openings, (l) => (l as Json[]).every(isOpening)) && optional(v.cabinets, (l) => (l as Json[]).every(isCabinet))
+// What was made of a Task may say what it is about; a Punch Item is only ever added by hand, in the finish Phase, and open or done.
+const isTask = ([id, t]: [string, unknown]) =>
+  !isObject(t) ||
+  (optional(t.about, (all) => Array.isArray(all) && all.every((e) => typeof e === 'string')) &&
+    optional(t.punch, (v) => v === true && id.startsWith(HAND_ADDED) && t.phase === 'finish' && t.start === undefined && optional(t.end, isText) && optional(t.status, oneOf('not started', 'done'))))
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&
@@ -101,6 +107,7 @@ const isProject = (v: unknown): v is ProjectDocument =>
   isPlan(v.existingPlan) && optional(v.proposedPlan, isPlan) &&
   ['subcontractors', 'quotes', 'permits', 'payments', 'cabinetLines'].every((k) => optional(v[k], isList)) &&
   ['taskOverrides', 'purchaseDetails', 'permitDecisions', 'allowances'].every((k) => optional(v[k], isObject)) &&
+  Object.entries(v.taskOverrides ?? {}).every(isTask) &&
   optional(v.unitPrices, (prices) => isObject(prices) && Object.values(prices).every((n) => typeof n === 'number' && n >= 0)) &&
   optional(v.acceptedClearances, (accepted) => isObject(accepted) && Object.values(accepted).every((n) => typeof n === 'number')) &&
   optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => optional(s.changeId, (id) => typeof id === 'string') && typeof s.name === 'string' && isList(s.options) && optional(s.allowance, (n) => typeof n === 'number' && n >= 0))) &&

@@ -5,8 +5,9 @@ import { addPayment, budget, deletePayment, payments, setAllowance, setContingen
 import { changes } from './domain/changes.ts'
 import { newId } from './id.ts'
 import { COUNTS_ALL, useFilters } from './useFilters.tsx'
+import { quotes } from './domain/subcontractors.ts'
 import { cents, changeName, dollars, dollarsTyped, useScreen, type ScreenProps } from './useScreen.tsx'
-import { UNLINKED, paidFor, paymentTargets, quantitySum } from './wording.ts'
+import { UNLINKED, paidFor, paymentTargets, quantitySum, stillOwes } from './wording.ts'
 
 // The Budget per Change and overall: expected cost (with Contingency), what is committed, what has been paid and what
 // is still owed. An Allowance can be set per Change until a real price supersedes it, and Payments are recorded
@@ -27,6 +28,8 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
   )
   const amount = cents(draft.amount || undefined)
   const target = targets.get(draft.target)
+  const paying = target?.[1]
+  const owes = paying && 'quoteId' in paying && stillOwes(shown, quotes(shown).find((q) => q.id === paying.quoteId)?.subcontractorId)
 
   return (
     <div className="editor">
@@ -103,6 +106,7 @@ export function BudgetScreen({ project, onChange }: ScreenProps) {
               {[...targets].map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
             </select>
             <button className="primary">Record Payment</button>
+            {owes && <p role="status" className="note">{owes}</p>}
           </form>
           {!targets.size && <p className="hint">Record a Quote, Purchase or Permit first: every Payment is against one.</p>}
         </section>

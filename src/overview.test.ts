@@ -6,7 +6,7 @@ import { createProject, deleteElement, drawWall, editPlan, moveElement, placeEle
 import { editPurchase } from './domain/purchases.ts'
 import { addOption, addSelection, chooseOption, editOption, setNeededBy } from './domain/selections.ts'
 import { acceptQuote, addQuote, addSubcontractor } from './domain/subcontractors.ts'
-import { INSPECTIONS, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
+import { INSPECTIONS, addPunchItem, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
 import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
 import { acceptedNote, clearanceNote } from './wording.ts'
 
@@ -166,6 +166,19 @@ describe('Coming up', () => {
     expect(said(task({ end: '2027-01-24' }))).toEqual(['overdue 2027-01-24 Paint Overdue: planned end'])
     expect(said(task({ start: '2027-01-20', end: '2027-01-25' }))).toEqual([]) // under way, and ends today
     expect(said(task({ start: '2027-01-25', end: '2027-03-01' }))).toEqual(['2027-01-25 Paint Starts'])
+  })
+
+  it.each([
+    ['yesterday', '2027-01-24', ['overdue 2027-01-24 Caulk Overdue: fix by']],
+    ['today', '2027-01-25', ['2027-01-25 Caulk Fix by']],
+    ['14 days on', '2027-02-08', ['2027-02-08 Caulk Fix by']],
+    ['15 days on', '2027-02-09', []],
+  ])('has an open Punch Item to fix by %s, until it is done', (_, end, lines) => {
+    const doc = addPunchItem(decided, 'c', { name: 'Caulk', trade: 'painter', end })
+    expect(said(doc)).toEqual(lines)
+    expect(said(editTask(doc, 'manual:c', { status: 'done' }))).toEqual([])
+    expect(attentionLines(doc)).toEqual([])
+    expect(counts(doc).tasks['not started']).toBe(counts(decided).tasks['not started'] + 1)
   })
 
   it('leaves out a Task that is done, but not one in progress or Blocked', () => {

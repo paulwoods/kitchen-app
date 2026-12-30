@@ -47,7 +47,7 @@ How high the ceiling of a Space is off the floor. A Space whose Ceiling Height d
 _Avoid_: Room height, headroom
 
 **Plan Element**:
-Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixture, flooring area or Utility Point.
+Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixture, flooring area, Backsplash or Utility Point.
 _Avoid_: Object, item, component, shape
 
 **Wall**:
@@ -124,6 +124,10 @@ _Avoid_: Lip, projection
 **Flooring**:
 An area of the plan covered by one floor material.
 
+**Backsplash**:
+A single rectangle of wall covering, such as tile, on one side of one Wall, usually above a Countertop. A taller stretch, such as behind a range, is a second Backsplash. It is a Plan Element of its own and no part of the Countertop below it, so one can be added over a Countertop that is kept.
+_Avoid_: Splashback, wall tile
+
 **Appliance**:
 A range, cooktop, wall oven, fridge, dishwasher, microwave or hood.
 
@@ -176,7 +180,7 @@ The screen that shows how a whole Project stands: what Needs attention, the main
 _Avoid_: Dashboard, home, summary
 
 **Coming up**:
-The Tasks that start, the Purchases expected and the open Selections to decide by in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), a Purchase ordered but not delivered by the date it was expected, or a Selection still open after its Decide-by date. A Selection whose Purchase is ordered or delivered is not listed.
+The Tasks that start, the Punch Items to fix by a date, the Purchases expected and the open Selections to decide by in the next 14 days, counting from today on the device, after anything **overdue**: a Task not done by its planned end (or its start, if it has no end), a Punch Item still open after its Fix by date, a Purchase ordered but not delivered by the date it was expected, or a Selection still open after its Decide-by date. A Selection whose Purchase is ordered or delivered is not listed.
 _Avoid_: Schedule, agenda, late
 
 **Project Packet**:
@@ -192,7 +196,7 @@ A Task for a small fix still owed near the end of the Project, such as a door th
 _Avoid_: Snag, defect, touch-up, to-do
 
 **Timeline**:
-A drawing of the Project's Tasks by date: a bar for each Task from its planned start to its planned end, grouped by Phase, with today and the date each Purchase is expected marked. It is only to read, is worked out from the Tasks and Purchases, and is another way to see the Tasks screen. The Project Packet has one of every Task, once any has a date.
+A drawing of the Project's Tasks by date, less its Punch Items: a bar for each Task from its planned start to its planned end, grouped by Phase, with today and the date each Purchase is expected marked. It is only to read, is worked out from the Tasks and Purchases, and is another way to see the Tasks screen. The Project Packet has one of all these Tasks, once any has a date.
 _Avoid_: Gantt chart, schedule, calendar
 
 **Orphaned Task**:

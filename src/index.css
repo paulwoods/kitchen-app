@@ -321,8 +321,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 :is(.cabinet-lines, .option-table) .sku-link a { padding-left: 8px; }
 .cabinet-lines .error { width: 220px; white-space: normal; overflow-wrap: anywhere; }
 .cabinet-lines small { font-weight: normal; }
-.cabinet-lines textarea { display: block; resize: vertical; field-sizing: content; }
-@media screen { .cabinet-lines .notes { min-width: 200px; } .cabinet-lines textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
+:is(.cabinet-lines, .punch-table) textarea { display: block; resize: vertical; field-sizing: content; }
+@media screen { .cabinet-lines .notes { min-width: 200px; } :is(.cabinet-lines, .punch-table) textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
 .cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The Overview: a line for each thing that needs attention, then the cards, then a line for each thing coming up.
@@ -371,7 +371,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .few-columns { --columns: few; } /* these fit in less room than most, */
   .many-columns { --columns: many; } /* and these need more */
   .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
-  .quiet td:not(:has(input, select, textarea, button, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
+  .quiet td:not(:has(input, select, textarea, button, summary, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
   .quiet tbody small { padding: 0 7px; }
   .money input:not(:hover, :focus)::-webkit-inner-spin-button { display: none; } /* so a figure ends under its heading */
   .option-table.quiet tbody th { padding-inline: 1px; } /* its name is a field */
@@ -397,8 +397,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
     .quiet :is(tbody, tfoot) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 12px; padding: 4px 8px 8px; border: 1px solid var(--rule); border-radius: var(--radius); }
     .quiet :is(tbody, tfoot) :is(td, th) { padding: 0; border: 0; }
     .quiet td[data-label]::before { content: attr(data-label); display: block; padding-left: 7px; font-size: 12px; color: var(--ink-soft); }
-    .quiet td:not(:has(input, select, textarea, button, .badge)) { padding: 0 7px calc(var(--control-h) / 2 - 10px); }
-    .quiet td[data-label]:not(:has(input, select, textarea, button, .badge))::before { padding: 0; margin-bottom: calc(var(--control-h) / 2 - 10px); }
+    .quiet td:not(:has(input, select, textarea, button, summary, .badge)) { padding: 0 7px calc(var(--control-h) / 2 - 10px); }
+    .quiet td[data-label]:not(:has(input, select, textarea, button, summary, .badge))::before { padding: 0; margin-bottom: calc(var(--control-h) / 2 - 10px); }
     .quiet td:empty { display: none; }
     .quiet .money, .quiet .money input { text-align: left; }
     .quiet :is(tbody, tfoot) :is(th, .actions) { grid-column: 1 / -1; padding: 0 7px; }
@@ -487,6 +487,30 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .task-table th:nth-child(4) { width: 150px; }
 .task-table th:is(:nth-child(5), :nth-child(6), :nth-child(7)) { width: 118px; }
 .task-table th:nth-child(8) { width: 88px; }
+/* The punch list: a description is a field as tall as its words, and what it is about opens to a box to tick for each. */
+.punch-table th:nth-child(2) { width: 24%; }
+.punch-table th:nth-child(3) { width: 178px; }
+.punch-table th:nth-child(4) { width: 150px; }
+.punch-table th:nth-child(5) { width: 118px; }
+.punch-table th:nth-child(6) { width: 56px; }
+.punch-table th:nth-child(7) { width: 88px; }
+.punch-table textarea { flex: 1 1 0; width: auto; min-width: 0; resize: none; font-weight: 600; }
+.punch-table input[type='checkbox'] { width: auto; }
+.about-picks summary { cursor: pointer; overflow-wrap: anywhere; }
+.about-picks fieldset { max-height: 260px; overflow-y: auto; margin: 4px 0 0; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); }
+.about-picks label { display: flex; align-items: center; gap: 6px; min-height: var(--control-h); }
+.about-picks .unset { color: var(--ink-muted); }
+.tasks form .about-picks { flex: 1 1 200px; }
+.tasks form :is(.about-picks, .fix-by) input { flex: none; }
+.tasks form .description { flex: 1 1 300px; }
+.fix-by { display: inline-flex; align-items: center; gap: 6px; }
+.tasks form .note { flex-basis: 100%; margin: 0; color: var(--warn-fg); }
+@media screen {
+  .about-picks summary { padding: calc(var(--control-h) / 2 - 10px) 7px; }
+  .punch-table [type='checkbox'] { margin: calc(var(--control-h) / 2 - 8px) 7px; min-height: 0; }
+  .punch-table tbody th { padding-inline: 1px; }
+}
+.tick { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--ink); }
 .subcontractor-table th:nth-child(4) { width: 124px; }
 .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 118px; }
 .purchase-table .item { display: flex; flex-wrap: wrap; align-items: center; } /* the link goes under the field rather than cut a SKU short */
@@ -627,7 +651,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .packet .purchases tbody td:has(> .badge) { padding: 4px 1px; }
 }
 .packet .purchases .group { padding-top: 12px; font-size: 14px; color: var(--ink-soft); }
-.packet :is(.whole, .money, .badge) { white-space: nowrap; }
+.whole, .packet :is(.money, .badge) { white-space: nowrap; }
 .packet th b { font-weight: inherit; }
 @media screen { .packet .purchases th[scope="row"] { min-width: 180px; } } /* a phone scrolls the table rather than squeeze its names */
 :is(.packet .purchases, .quiet) .note { width: fit-content; margin: 2px 0; font-weight: normal; color: var(--warn-fg); }
@@ -711,6 +735,13 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .task-table th:nth-child(4) { width: 130px; }
   .task-table th:nth-child(5) { width: 80px; }
   .task-table th:is(:nth-child(6), :nth-child(7)) { width: 86px; }
+  .punch-table th:nth-child(3) { width: 142px; }
+  .punch-table th:nth-child(4) { width: 130px; }
+  .punch-table th:nth-child(5) { width: 86px; }
+  .punch-table [type='checkbox'] { appearance: auto; }
+  .punch-list:not(:has(table)) { display: none; }
+  .about-picks summary { display: block; }
+  .about-picks :is(fieldset, .unset) { display: none; }
   .purchase-table th:is(:nth-child(6), :nth-child(8), :nth-child(9)) { width: 82px; }
   .purchase-table th:is(:nth-child(4), :nth-child(5)) { width: 68px; }
   .purchase-table th:nth-child(7) { width: 46px; }

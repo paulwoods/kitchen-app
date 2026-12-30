@@ -100,7 +100,7 @@ export const TasksHelp = () => (
     <h3 id="timeline">See the Tasks on a Timeline</h3>
     <p>
       Press <b>Timeline</b> at the top of the page to see the same Tasks by date, and <b>Table</b> to go back. Each Task has a bar from its start to its end, under its Phase, with its status in words beside its name. A Task with only one date has a bar one day long.
-      Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.”
+      Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.” <a href="#punch-items">Punch Items</a> are never on it.
     </p>
     <ul>
       <li>A bar's colour is the Task's status: grey for Not started, blue for In progress, red for Blocked and green for Done.</li>
@@ -112,7 +112,7 @@ export const TasksHelp = () => (
     <p>
       The Timeline is only to look at. To change a Task, click its bar, or move to it with Tab and press Enter: the table opens at that Task. <a href="#filters">Search and filters</a> choose the Tasks on it as they do in the table, but the Purchases always show.
     </p>
-    <p><b>Print</b> prints the one you are looking at. The Timeline takes one page on its side, however many Tasks there are. The <To screen="packet" /> has a Timeline of every Task.</p>
+    <p><b>Print</b> prints the one you are looking at. The Timeline takes one page on its side, however many Tasks there are. The <To screen="packet" /> has a Timeline of them all.</p>
 
     <h3>Assign a Subcontractor</h3>
     <p>
@@ -122,10 +122,31 @@ export const TasksHelp = () => (
 
     <h3>Add a Task by hand</h3>
     <ol>
-      <li>At the foot of the page, type what is to be done, such as “Order dumpster”.</li>
+      <li>In the box below the Phases, type what is to be done, such as “Order dumpster”.</li>
       <li>Choose its Phase and Trade.</li>
       <li>Press <b>Add Task</b>.</li>
     </ol>
+
+    <h3 id="punch-items">Keep a punch list</h3>
+    <p>
+      Near the end there are always small fixes still owed: a door that rubs, a missing filler, caulk. Each is a Punch Item, a Task of its own kind under <b>Punch list</b>, at the foot of the page. It is about work already agreed, so
+      no Quote covers it.
+    </p>
+    <ol>
+      <li>In the box under Punch list, describe the fix, and choose the Trade that owes it.</li>
+      <li>If you like, choose the Subcontractor and a <b>Fix by</b> date. Only Subcontractors of that Trade are offered.</li>
+      <li>To say where it is, press <b>About…</b> and tick each Space or item of the <To screen="proposed" /> it is about. One with no name or code of its own is listed by its kind, its size and its Space, such as “Window 36" (Kitchen)”; those still alike are numbered, such as “Outlet (Kitchen) #2”.</li>
+      <li>Press <b>Add Punch Item</b>.</li>
+    </ol>
+    <ul>
+      <li>Everything in its row can be changed where it stands, the description too. Press what it is about to tick or untick more.</li>
+      <li>Tick <b>Done</b> once it is fixed, and untick it if it wasn't after all. Those still open come first, by Fix by date, then those that are done.</li>
+      <li>An item you remove from the Proposed Plan is no longer listed as what a Punch Item is about, but is again if you bring it back. The Punch Item itself stays.</li>
+      <li>The status filter counts an open one as Not started.</li>
+    </ul>
+    <p>
+      A Subcontractor's open Punch Items are on the sheet you <a href="#print-tasks">print for them</a>, and <To screen="budget" /> reminds you of them when you record a Payment to them.
+    </p>
 
     <h3>Delete a Task</h3>
     <p>Press <b>Delete</b>. You aren't asked to confirm, but <b>Undo</b> brings the Task back until you leave the screen.</p>
@@ -175,7 +196,7 @@ export const SubcontractorsHelp = () => (
     <p>A Quote is a Subcontractor's price for a set of Tasks.</p>
     <ol>
       <li>Under Quotes, choose who the <b>Quote is from</b> and type the <b>Price ($)</b>.</li>
-      <li>Under <b>Tasks covered</b>, tick each Task the price includes. The Phase in brackets tells Tasks with the same name apart.</li>
+      <li>Under <b>Tasks covered</b>, tick each Task the price includes. The Phase in brackets tells Tasks with the same name apart. <a href="#punch-items">Punch Items</a> are not offered, as they are fixes to work already agreed.</li>
       <li>Press <b>Add Quote</b>. The button works once all three are filled in.</li>
     </ol>
 
@@ -199,7 +220,7 @@ export const SubcontractorsHelp = () => (
 
     <h3 id="print-tasks">Print one Subcontractor's Tasks</h3>
     <p>
-      Press <b>Print Tasks</b> in their row. The sheet lists the Tasks assigned to them with dates and status, and no prices. “No Tasks assigned.” means you haven't given them any
+      Press <b>Print Tasks</b> in their row. The sheet lists the Tasks assigned to them with dates and status, and no prices. Below them is a <b>Punch list</b> of the <a href="#punch-items">Punch Items</a> they still owe, each with a box to tick on paper, what it is about and when to fix it by. “No Tasks assigned.” means you haven't given them any
       yet. The <b>Print</b> button at the top prints this whole screen instead, Quotes included, with only the Subcontractors your filter shows.
     </p>
     <p>To keep the Subcontractor's own paperwork with a Quote, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
@@ -464,6 +485,9 @@ export const BudgetHelp = () => (
       <li>Under <b>For…</b>, choose the Quote, Purchase or Permit it was for.</li>
       <li>Press <b>Record Payment</b>.</li>
     </ol>
+    <p>
+      <b>“Ace Cabinets still owes 3 Punch Items.”</b> shows when you choose a Quote from a Subcontractor with open <a href="#punch-items">Punch Items</a>, in case you want them fixed before you pay. You can record the Payment all the same.
+    </p>
     <p>
       “Record a Quote, Purchase or Permit first” shows when there is nothing to pay for yet. A Payment shows “?” under Payee if you left out who you paid, and “something since deleted” if
       what it was for is gone; the money is still counted as paid.

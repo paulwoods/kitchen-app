@@ -11,12 +11,12 @@ import type { ProjectDocument } from './domain/project.ts'
 import { expectedDelivery, purchases } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, selectionName, selectionStatus, selections } from './domain/selections.ts'
 import { quotes, subcontractors } from './domain/subcontractors.ts'
-import { INSPECTIONS, PHASES, inspectionTaskId, tasks, tasksIn } from './domain/tasks.ts'
+import { INSPECTIONS, PHASES, inspectionTaskId, punchList, tasks, tasksIn } from './domain/tasks.ts'
 import { unitPriceRows } from './domain/unitPrices.ts'
 import { SCREEN_TITLES, type Screen } from './router.ts'
 import { changeName, dollars, titled, WebLink } from './useScreen.tsx'
 import {
-  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
+  AFFECTED_QUOTE, NO_MATERIAL, PERMIT_DECISIONS, PERMIT_REMINDER, TOTAL_COVERS, UNLINKED, aboutNames, affectedPurchase, area, attachmentRows, coveringQuote, decideByText, leftOut, paidFor, paymentTargets, permitName, planNames, quantitySum, quoteGroups, selectionNotes, subcontractorName, taskNotes, type Note,
 } from './wording.ts'
 
 // The Project Packet's sections that list rather than draw: what their screens tell the Owner-Builder, as plain text in
@@ -89,9 +89,12 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
 export function TaskList({ project }: { project: ProjectDocument }) {
   const all = tasks(project)
   const notes = taskNotes(project)
+  const punch = punchList(all)
+  const names = planNames(project)
   return (
     <ListSection screen="tasks">
-      {!all.length ? <None /> : (
+      {!all.length && <None />}
+      {all.length > punch.length && (
         <Table columns={['Task', 'Trade', 'Subcontractor', 'Status', 'Start', 'End']}>
           {PHASES.map((phase) => ({ phase, group: tasksIn(phase, all) })).filter(({ group }) => group.length).map(({ phase, group }) => (
             <tbody key={phase}>
@@ -105,6 +108,21 @@ export function TaskList({ project }: { project: ProjectDocument }) {
             </tbody>
           ))}
         </Table>
+      )}
+      {punch.length > 0 && (
+        <>
+          <h3>Punch list</h3>
+          <Table columns={['Description', 'About', 'Trade', 'Subcontractor', 'Status', 'Fix by']}>
+            <tbody>
+              {punch.map((t) => (
+                <tr key={t.id}>
+                  <th scope="row"><b>{t.name}</b></th><td>{aboutNames(names, t.about).join(', ')}</td>
+                  <td>{titled(t.trade)}</td><td>{subcontractorName(project, t.subcontractorId)}</td><td><Badge status={t.status}>{t.status === 'done' ? 'Done' : 'Open'}</Badge></td><td className="whole">{t.end}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </>
       )}
     </ListSection>
   )

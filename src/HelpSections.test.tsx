@@ -43,7 +43,15 @@ it('explains the Comparison of two Projects', () => {
 
 it('explains the Timeline, on the Tasks screen and in the packet', () => {
   for (const words of ['Press Timeline', 'and Table to go back', 'one day long', 'No dates', 'None of these Tasks has a date yet.', 'striped bar is an Inspection', 'Result: passed', 'Purchases expected', 'marked Today', 'press Enter', 'one page on its side']) expect(text('tasks').replace(/\s+/g, ' ')).toContain(words)
-  expect(text('packet')).toContain('Timeline after the Tasks')
+  expect(text('packet')).toContain('punch list, done or not, after the Tasks, then a Timeline')
+})
+
+it('explains Punch Items, wherever they show', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['Keep a punch list', 'About…', 'Fix by', 'Add Punch Item', 'Tick Done', 'no Quote covers it', 'Outlet (Kitchen) #2']) expect(said('tasks')).toContain(words)
+  expect(said('subcontractors')).toContain('Punch Items they still owe')
+  expect(said('budget')).toContain('Ace Cabinets still owes 3 Punch Items.')
+  expect(said('overview')).toContain('a Punch Item still open after its Fix by date')
 })
 
 it('explains the message about a value that could not be saved', () => {

@@ -3,16 +3,17 @@ import { flushSync } from 'react-dom'
 import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { newId } from './id.ts'
 import { acceptQuote, addQuote, addSubcontractor, subcontractors, whyNotAccept, withdrawQuote, type Quote } from './domain/subcontractors.ts'
-import { PHASES, tasks, tasksIn, type Trade } from './domain/tasks.ts'
+import { PHASES, punchList, tasks, tasksIn, type Trade } from './domain/tasks.ts'
 import { affectedQuotes } from './domain/affected.ts'
 import { HIRED } from './filters.ts'
 import { useFilters } from './useFilters.tsx'
 import { dollars, titled, useScreen, type ScreenProps } from './useScreen.tsx'
-import { AFFECTED_QUOTE, quoteGroups, quoteName, subcontractorName } from './wording.ts'
+import { AFFECTED_QUOTE, aboutNames, planNames, quoteGroups, quoteName, subcontractorName } from './wording.ts'
 
 // The Subcontractors and their Quotes: Subcontractors are recorded with their Trades, Quotes with a price and the
 // Tasks they cover, and Quotes covering the same Tasks sit side by side to be compared and one accepted (or the
-// acceptance withdrawn). The search and filter are for the Subcontractors only. One Subcontractor's Tasks print as a sheet to hand them.
+// acceptance withdrawn). The search and filter are for the Subcontractors only. One Subcontractor's Tasks print as a sheet to hand them,
+// with the Punch Items they still owe.
 export function SubcontractorScreen({ project, onChange }: ScreenProps) {
   const { shown, run, header } = useScreen(project, onChange, 'subcontractors')
   const { bar, shows, add } = useFilters('subcontractors', shown, run)
@@ -42,6 +43,8 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
   const sheetSub = subs.find((s) => s.id === sheet)
   if (sheetSub) {
     const theirs = PHASES.flatMap((phase) => tasksIn(phase, all)).filter((t) => t.subcontractorId === sheetSub.id)
+    const owed = punchList(all).filter((t) => t.subcontractorId === sheetSub.id && t.status !== 'done')
+    const names = planNames(shown)
     return (
       <div className="editor">
         {header}
@@ -59,6 +62,19 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
               ))}
             </tbody>
           </table>
+          {owed.length > 0 && (
+            <>
+              <h2 id="punch-list">Punch list</h2>
+              <table className="purchases" aria-labelledby="punch-list">
+                <thead>
+                  <tr><th>Done</th><th>Description</th><th>About</th><th>Fix by</th></tr>
+                </thead>
+                <tbody>
+                  {owed.map((t) => <tr key={t.id}><td><span className="tick" /></td><td>{t.name}</td><td>{aboutNames(names, t.about).join(', ')}</td><td className="whole">{t.end}</td></tr>)}
+                </tbody>
+              </table>
+            </>
+          )}
         </main>
       </div>
     )
@@ -160,7 +176,7 @@ export function SubcontractorScreen({ project, onChange }: ScreenProps) {
           <input aria-label="Price in dollars" type="number" min="0" step="0.01" placeholder="Price ($)" value={quote.price} onChange={(e) => setQuote({ ...quote, price: e.target.value })} />
           <fieldset className="picks">
             <legend>Tasks covered</legend>
-            {all.map((t) => (
+            {all.filter((t) => !t.punch).map((t) => (
               <label key={t.id}>
                 <input type="checkbox" checked={quote.taskIds.includes(t.id)} onChange={() => setQuote({ ...quote, taskIds: toggle(quote.taskIds, t.id) })} />
                 {t.name} <small>({titled(t.phase)})</small>

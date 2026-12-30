@@ -6,7 +6,7 @@ import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning } from './domain/clearance.ts'
 import { formatLength } from './domain/length.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
-import { BOXES, OPENINGS, boxName, isCasework, servedElements, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
+import { BOXES, OPENINGS, UTILITIES, boxName, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Plan, type ProjectDocument } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
 import { chosenOption, decideBy, isChangeGone, isOwnPurchase, overriddenPrice, purchaseId, type Selection } from './domain/selections.ts'
 import { quoteMismatches, quotes, subcontractors, type Quote } from './domain/subcontractors.ts'
@@ -28,6 +28,41 @@ export function servedName(plan: Plan, b: Box) {
 
 // A box's kind in full where it stands alone: "Wall Cabinet", not "Wall".
 export const boxKindLabel = (kind: Box['kind']) => `${BOXES[kind].label}${BOXES[kind].group === 'cabinets' && kind !== 'island' && isCasework(kind as Cabinet['kind']) ? ' Cabinet' : ''}`
+
+// Every Space and Plan Element of the Proposed Plan by id, named so that the Owner-Builder can tell which is meant: "Sink
+// (Kitchen)" or, for one with no name of its own, 'Wall 144" (Kitchen)'. Those still named alike are numbered.
+// ponytail: the numbers go by the plan's order, so they shift when one of them is removed; name the Cabinets to tell them apart.
+export function planNames(doc: ProjectDocument): Map<string, string> {
+  const plan = proposedPlan(doc)
+  const cabinet = (c: Cabinet) => c.name ?? c.code ?? `${boxKindLabel(c.kind)}${isMolding(c.kind) ? '' : ` ${formatLength(c.width)}`}`
+  const elements = [
+    ...plan.cabinets.map((c) => [c.id, cabinet(c)]),
+    ...servedElements(plan).map((b) => [b.id, servedName(plan, b)]),
+    ...plan.countertops.map((c) => [c.id, 'Countertop']),
+    ...plan.flooring.map((f) => [f.id, 'Flooring']),
+    ...plan.walls.map((w) => [w.id, `Wall ${formatLength(w.length)}`]),
+    ...plan.openings.map((o) => [o.id, `${OPENINGS[o.kind].label} ${formatLength(o.width)}`]),
+    ...plan.utilityPoints.map((u) => [u.id, UTILITIES[u.kind].label]),
+  ].map(([id, name]) => {
+    const space = spaceOf(plan, id)?.name
+    return [id, space ? `${name} (${space})` : name]
+  })
+  const alike = new Map<string, string[]>()
+  const named = [...plan.spaces.map((s) => [s.id, s.name]), ...elements]
+  for (const [id, name] of named) alike.set(name, [...(alike.get(name) ?? []), id])
+  return new Map(named.map(([id, name]) => {
+    const same = alike.get(name)!
+    return [id, same.length > 1 ? `${name} #${same.indexOf(id) + 1}` : name]
+  }))
+}
+// The names of what a Punch Item is about, less any no longer on the Proposed Plan.
+export const aboutNames = (names: Map<string, string>, about: string[] = []) => [...names].filter(([id]) => about.includes(id)).map(([, name]) => name)
+
+// What a Subcontractor still owes, to note as they are paid, such as "Ace Cabinets still owes 3 Punch Items."; undefined if nothing.
+export function stillOwes(doc: ProjectDocument, subcontractorId?: string): string | undefined {
+  const open = tasks(doc).filter((t) => t.punch && t.status !== 'done' && t.subcontractorId && t.subcontractorId === subcontractorId).length
+  return open ? `${subcontractorName(doc, subcontractorId) ?? '?'} still owes ${open} Punch ${open === 1 ? 'Item' : 'Items'}.` : undefined
+}
 
 // What a Clearance Warning says: its rule, then the items, the distance it measures and the guideline.
 const AISLE_BETWEEN = ['between fronts', 'between the counter edge of one and the front of the other', 'between counter edges']
@@ -153,7 +188,7 @@ export const taskRecord = (id: string) => `task:${lastingId(id)}`
 // Everything an Attachment can be attached to, by name.
 export const attachmentRecords = (doc: ProjectDocument) =>
   new Map<string, string>([
-    ...tasks(doc).map((t): [string, string] => [taskRecord(t.id), `Task: ${t.name} (${titled(t.phase)})`]),
+    ...tasks(doc).map((t): [string, string] => [taskRecord(t.id), t.punch ? `Punch Item: ${t.name}` : `Task: ${t.name} (${titled(t.phase)})`]),
     ...permits(doc).flatMap((p) => INSPECTIONS.map((kind): [string, string] => [taskRecord(inspectionTaskId(p.id, kind)), `Inspection: ${titled(kind)}, ${permitName(p)}`])),
     ...[...paymentTargets(doc)].map(([key, [name]]): [string, string] => [key, name]),
     ...payments(doc).map((p): [string, string] => [`payment:${p.id}`, `Payment: ${dollars(p.amount)} on ${p.date}${p.payee ? ` to ${p.payee}` : ''}`]),
