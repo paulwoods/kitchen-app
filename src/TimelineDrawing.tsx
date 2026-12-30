@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, FocusEvent, ReactNode } from 'react'
 import type { Task } from './domain/tasks.ts'
 import type { Timeline } from './domain/timeline.ts'
 import { titled } from './useScreen.tsx'
@@ -7,6 +7,8 @@ const words = (date: string, style: Intl.DateTimeFormatOptions) => new Date(`${d
 const result = (t: Task) => t.inspection && `Result: ${t.inspection.result}`
 // What a bar tells whoever can't see it, e.g. "Remove Wall, 2027-01-01 to 2027-01-02, Done".
 const told = (t: Task) => [t.name, [...new Set([t.start, t.end])].filter(Boolean).join(' to '), titled(t.status), result(t)].filter(Boolean).join(', ')
+// Scrolls a bar reached by keyboard out from under the names. One being clicked stays where it is.
+const reveal = ({ currentTarget: bar }: FocusEvent) => bar.matches(':focus-visible') && bar.scrollIntoView({ inline: 'center', block: 'nearest' })
 const WEEKS_NAMED = 12 // as many as have room for their dates across a page
 const HEADINGS = 2 // the weeks' dates, then Today
 const UNDATED_COLUMNS = 4 // on paper, as in index.css
@@ -14,8 +16,7 @@ const UNDATED_COLUMNS = 4 // on paper, as in index.css
 // The Timeline, on screen, printed and in the Project Packet: a row for each dated Task under its Phase, then one for each
 // Purchase expected, and the Tasks with no dates below. Only to read; `onPick` makes each bar a button. On paper each
 // row is one line, no taller than lets them all fit a page: index.css divides the page by `--lines`.
-export function TimelineDrawing({ timeline: { from, to, weeks, today, phases, deliveries, undated }, onPick }: { timeline: Timeline; onPick?: (id: string) => void }) {
-  const total = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1 // days
+export function TimelineDrawing({ timeline: { from, to, days: total, weeks, today, phases, deliveries, undated }, onPick }: { timeline: Timeline; onPick?: (id: string) => void }) {
   const across = (days: number) => `${(days / total) * 100}%`
   const every = Math.ceil(weeks.length / WEEKS_NAMED)
   const rows: ReactNode[] = []
@@ -36,7 +37,7 @@ export function TimelineDrawing({ timeline: { from, to, weeks, today, phases, de
         className: `pick bar ${t.status.replace(' ', '-')}${t.inspection ? ' inspection' : ''}`,
         style: { left: across(at), width: across(days) }, title: told(t), 'aria-label': told(t),
       }
-      row(t.id, t.name, <>{titled(t.status)}{t.inspection && <small> {result(t)}</small>}</>, onPick ? <button {...bar} onClick={() => onPick(t.id)} /> : <span role="img" {...bar} />)
+      row(t.id, t.name, <>{titled(t.status)}{t.inspection && <small> {result(t)}</small>}</>, onPick ? <button {...bar} onClick={() => onPick(t.id)} onFocus={reveal} /> : <span role="img" {...bar} />)
     }
   }
   if (deliveries.length) row('deliveries', 'Purchases expected')

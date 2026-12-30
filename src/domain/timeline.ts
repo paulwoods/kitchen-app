@@ -14,6 +14,7 @@ export type Delivery = { purchase: Purchase; date: string; at: number }
 export type Timeline = {
   from: string
   to: string
+  days: number // from the first to the last
   weeks: { date: string; at: number }[]
   today?: number
   phases: { phase: Phase; bars: Bar[] }[]
@@ -35,16 +36,18 @@ export function timeline(doc: ProjectDocument, today: string, shows: (id: string
     return date && !Number.isNaN(dayOf(date)) ? [{ purchase, date, day: dayOf(date) }] : []
   }).sort((a, b) => a.day - b.day)
   const undated = PHASES.flatMap((phase) => tasksIn(phase, all)).filter((t) => !spans.has(t))
-  if (!spans.size) return { from: today, to: today, weeks: [], phases: [], deliveries: [], undated }
+  if (!spans.size) return { from: today, to: today, days: 1, weeks: [], phases: [], deliveries: [], undated }
 
   const from = monday(Math.min(...[...spans.values()].map((s) => s.first), ...due.map((d) => d.day)))
   const to = monday(Math.max(...[...spans.values()].map((s) => s.last), ...due.map((d) => d.day))) + 6
-  const count = (to + 1 - from) / 7
+  const days = to + 1 - from
+  const count = days / 7
   const step = Math.ceil(count / MOST_WEEKS) // a mistyped year, such as 0207, would give more lines than a browser can draw
   const now = dayOf(today)
   return {
     from: dateOf(from),
     to: dateOf(to),
+    days,
     weeks: Array.from({ length: Math.ceil(count / step) }, (_, i) => ({ date: dateOf(from + i * step * 7), at: i * step * 7 })),
     today: now >= from && now <= to ? now - from : undefined,
     phases: PHASES.map((phase) => ({

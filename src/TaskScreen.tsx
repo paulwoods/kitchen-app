@@ -36,6 +36,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
   }
   const today = localDay(useToday())
   const all = tasks(shown)
+  const onTimeline = view === 'timeline' && all.length > 0 // Undo can take the last Task away
   const notes = taskNotes(shown)
   const subs = subcontractors(shown)
   const affected = affectedTasks(shown)
@@ -52,13 +53,13 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
         )}
         {bar}
         {!all.length && <p className="hint">No Tasks yet: a Change to the Proposed Plan generates them.</p>}
-        {view === 'timeline' && all.some((t) => shows(t.id)) && (
+        {onTimeline && all.some((t) => shows(t.id)) && (
           <>
             <style>{'@page { size: letter landscape }'}</style>
             <TimelineDrawing timeline={timeline(shown, today, shows)} onPick={(id) => show('table', id)} />
           </>
         )}
-        {view === 'table' && PHASES.map((phase) => {
+        {!onTimeline && PHASES.map((phase) => {
           const group = tasksIn(phase, all).filter((t) => shows(t.id))
           return (
             group.length > 0 && (
@@ -119,7 +120,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
             )
           )
         })}
-        {view === 'table' && (
+        {!onTimeline && (
           <form
             onSubmit={(e) => {
               e.preventDefault()

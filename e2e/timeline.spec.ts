@@ -75,6 +75,40 @@ test("a click on a bar, or Enter, goes to its Task's row in the table", async ({
   await expect(page.getByRole('button', { name: 'Table' })).toBeFocused()
 })
 
+test('a bar reached by keyboard comes out from under the names', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.setViewportSize({ width: 390, height: 900 })
+  await open(page, projectId)
+  const clear = () => page.locator('.bar:focus').evaluate((bar) => {
+    const [b, name, chart] = [bar, bar.closest('.chart')!.querySelector('.name')!, bar.closest('.table-scroll')!].map((e) => e.getBoundingClientRect())
+    return b.left >= name.right && b.right <= chart.right
+  })
+  const count = await bars(page).count()
+  for (const [key, step] of [['Tab', 1], ['Shift+Tab', -1]] as const) for (let i = 0; i < count; i++) {
+    if (i + step < 0 || i + step >= count) continue
+    const next = bars(page).nth(i + step)
+    await bars(page).nth(i).focus()
+    // Puts the next one behind the names, if it is far enough along to go there.
+    await next.evaluate((bar) => { bar.closest('.table-scroll')!.scrollLeft += bar.getBoundingClientRect().left - 60 })
+    await page.keyboard.press(key)
+    await expect(next).toBeFocused()
+    await expect.poll(clear, `${key} from bar ${i}`).toBe(true)
+  }
+})
+
+test('undoing the only Task goes back to the form that adds one', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const key of Object.keys(p)) if (!['id', 'name', 'existingPlan'].includes(key)) delete p[key]
+  })
+  await page.goto(projectPath(projectId, 'tasks'))
+  await page.getByLabel('Task name').fill('Order dumpster')
+  await page.getByRole('button', { name: 'Add Task' }).click()
+  await page.getByRole('button', { name: 'Timeline' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('No Tasks yet')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add Task' })).toBeVisible()
+})
+
 test('it fits the width, and where a day would be too narrow the chart alone scrolls, its names staying put', async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await open(page, projectId)

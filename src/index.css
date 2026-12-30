@@ -415,7 +415,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .views button:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .views button + button { margin-left: -1px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .task:focus { outline: 2px solid var(--accent); outline-offset: -2px; } /* the one whose bar was picked */
-.timeline { --line: var(--control-h); --day: 7px; --name: 380px; margin-top: 12px; }
+.timeline { --line: var(--control-h); --day: 7px; --name: min(380px, 30vw); margin-top: 12px; }
 .timeline p { margin: 8px 0 4px; }
 .timeline .chart { display: grid; grid-template-columns: fit-content(var(--name)) minmax(calc(var(--days) * var(--day)), 1fr); grid-auto-rows: minmax(var(--line), auto); grid-template-rows: 20px 20px; width: max-content; min-width: 100%; padding-right: 8px; } /* the padding is for a bar's reach past the last day */
 .timeline .chart > :not(.weeks) { display: contents; }
@@ -423,6 +423,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .timeline .name { grid-column: 1; position: sticky; left: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-content: center; align-items: center; column-gap: 16px; padding: 2px 12px 2px 0; background: var(--surface); overflow-wrap: anywhere; }
 .timeline .status { color: var(--ink-soft); }
 .timeline .track { grid-column: 2; position: relative; }
+.timeline .table-scroll { scroll-padding: 0 8px 0 var(--name); } /* what a bar given the focus is scrolled clear of */
 .timeline .weeks { grid-column: 2; position: relative; font-size: 12px; white-space: nowrap; color: var(--ink-soft); }
 .timeline .weeks > span { position: absolute; top: 0; bottom: 0; line-height: 20px; }
 .timeline .week { padding-left: 4px; border-left: 1px solid var(--rule); }
