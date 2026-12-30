@@ -190,6 +190,10 @@ _Avoid_: Job, step, to-do, work item
 **Orphaned Task**:
 A Task whose Change no longer exists because the Owner-Builder edited the Proposed Plan. It is flagged for the Owner-Builder to keep or discard, never silently deleted.
 
+**Waits on**:
+What one Task does to another that should end before it starts, such as Close up waiting on Inspection. Generated Tasks start out waiting on the ones before them; the Owner-Builder can add or remove any of these links. A Task that starts too early for one it waits on gets a warning, never a refusal, and Tasks never wait on each other in a loop. It is about order only: a Task that is stuck is Blocked, which is a status.
+_Avoid_: Blocked by, depends on, dependency, predecessor, after
+
 **Trade**:
 A kind of skilled work, such as plumber, electrician, HVAC, framer, drywall, cabinet installer, countertop fabricator, flooring or engineer. The Owner-Builder can be the Trade for a Task they do themselves.
 _Avoid_: Sub (for the kind of work), contractor
