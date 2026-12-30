@@ -2,6 +2,7 @@ import {
   AmbientLight,
   BoxGeometry,
   BufferGeometry,
+  Color,
   DirectionalLight,
   DoubleSide,
   EdgesGeometry,
@@ -40,6 +41,8 @@ export type ModelScene = {
   turn: (change: Partial<View>) => View
   reset: () => void
   show: (what: 'appliances' | 'lights' | 'walls', shown: boolean) => void
+  // The view as it is on screen, on white, as a large PNG; null if the browser can't make it.
+  image: () => Promise<Blob | null>
   dispose: () => void
 }
 
@@ -47,6 +50,7 @@ const FOV = 45
 const NEAREST = FOOT
 const FURTHEST = 1000 * FOOT
 const CLICK_SLOP = 4 // a press that moves no further than this many screen pixels is still a click
+const IMAGE_EDGE = 3840 // pixels along the longer edge of a saved image
 const OPEN_MS = 350 // how long a door or drawer takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
@@ -110,6 +114,26 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   window.addEventListener('beforeprint', before)
   window.addEventListener('afterprint', after)
   canvas.addEventListener('webglcontextrestored', render)
+
+  // Drawn on the same canvas, which is put back before the browser next shows it: toBlob takes its copy at once.
+  const image = async () => {
+    const { x: w, y: h } = renderer.getSize(new Vector2())
+    const ratio = renderer.getPixelRatio()
+    let edge = Math.min(IMAGE_EDGE, context.getParameter(context.MAX_RENDERBUFFER_SIZE), ...context.getParameter(context.MAX_VIEWPORT_DIMS))
+    for (let part = 0; part < 1; edge = Math.floor(edge * part)) {
+      const [width, height] = [w, h].map((side) => Math.max(1, Math.round((side * edge) / Math.max(w, h))))
+      renderer.setDrawingBufferSize(width, height, 1)
+      part = Math.min(context.drawingBufferWidth / width, context.drawingBufferHeight / height) // short of memory, a browser draws smaller than asked
+      if (!part) break
+    }
+    scene.background = new Color('#ffffff')
+    render()
+    const made = new Promise<Blob | null>((done) => (context.isContextLost() ? done(null) : canvas.toBlob(done)))
+    scene.background = null
+    renderer.setDrawingBufferSize(w, h, ratio)
+    render()
+    return made
+  }
 
   // What is seen at a place on the screen: a ray meets what is hidden too, so that is left out.
   const pick = (e: MouseEvent): Solid | undefined => {
@@ -197,6 +221,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       apart[what].visible = shown
       render()
     },
+    image,
     dispose: () => {
       cancelAnimationFrame(frame)
       observer.disconnect()

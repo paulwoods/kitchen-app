@@ -11,6 +11,7 @@ import { BudgetScreen } from './BudgetScreen.tsx'
 import { CabinetScreen } from './CabinetScreen.tsx'
 import { ComparisonScreen } from './ComparisonScreen.tsx'
 import { ElevationScreen } from './ElevationScreen.tsx'
+import { download } from './download.ts'
 import { ExportDialog } from './ExportDialog.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { ModelScreen } from './ModelScreen.tsx'
@@ -113,13 +114,7 @@ export default function App() {
   }
 
   // Downloads a Project as a JSON file named after it. Throws if that is too large for the browser to build.
-  const download = (p: ProjectDocument, attachments?: FileAttachment[]) => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([exportProject(p, attachments)], { type: 'application/json' }))
-    a.download = `${p.name.replace(/[^\w -]+/g, '_')}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const downloadProject = (p: ProjectDocument, attachments?: FileAttachment[]) => download(new Blob([exportProject(p, attachments)], { type: 'application/json' }), p.name, '.json')
 
   // Exports a Project, asking first whether to include its Attachments if it has any. With the server out of reach there is
   // no telling, so it goes without them and says so.
@@ -137,7 +132,7 @@ export default function App() {
     } catch {
       setExported(`${p.name} was exported. If it has Attachments, they aren't in the file.`)
     }
-    download(p)
+    downloadProject(p)
   }
 
   // An imported Project is added alongside the others, never over one: it takes a new id if its own is taken. Its
@@ -234,7 +229,7 @@ export default function App() {
       <Page title={APP} actions={actions}>
         {importing && <p role="status" className="notice">{importing}</p>}
         {exported && <p role="status" className="notice">{exported}</p>}
-        {exporting && <ExportDialog {...exporting} onDownload={(attachments) => download(exporting.project, attachments)} onClose={() => setExporting(null)} />}
+        {exporting && <ExportDialog {...exporting} onDownload={(attachments) => downloadProject(exporting.project, attachments)} onClose={() => setExporting(null)} />}
         {!projects.length ? <p className="hint">{storageError ? 'No Projects to show.' : 'No Projects yet: type a name above and press New Project.'}</p> : (
           <section className="few-columns">
             <p className="hint">Delete asks once more before it removes a Project.</p>

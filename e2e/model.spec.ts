@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import { editProject, openScreen, projectPath, test } from './fixtures'
 
@@ -468,6 +469,7 @@ test('an empty plan and a browser that cannot show 3D each get a message', async
   })
   await page.goto(projectPath(projectId, '3d-model'))
   await expect(page.getByText("This browser can't show 3D pictures.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save image' })).toHaveCount(0)
   await expect(canvas(page)).toHaveCount(0)
   await editProject(request, projectId, (p) => { for (const list of Object.values(p.proposedPlan)) if (Array.isArray(list)) list.length = 0 })
   await page.reload()
@@ -508,6 +510,127 @@ test('it prints as it is on screen, on one landscape page', async ({ page, proje
   await page.emulateMedia({ media: 'print' })
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('header h1')).toBeVisible()
-  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), box(page, 'Lights'), box(page, 'Hide walls'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' })]) await expect(hidden).toBeHidden()
+  for (const hidden of [box(page, 'Facing'), box(page, 'Appliances'), box(page, 'Lights'), box(page, 'Hide walls'), page.getByText('Ceiling Height not measured'), page.getByRole('button', { name: 'Reset view' }), page.getByRole('button', { name: 'Save image' })]) await expect(hidden).toBeHidden()
   await expect(page).toHaveScreenshot()
+})
+
+// Presses Save image, and gives what it downloads as a data URL.
+async function saveImage(page: Page, name = 'test 1 3D Model.png') {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save image' }).click()])
+  expect(download.suggestedFilename()).toBe(name)
+  return `data:image/png;base64,${readFileSync(await download.path(), 'base64')}`
+}
+// The size of a picture, and the red, green, blue and opacity of each of its corners.
+const measure = (page: Page, url: string) => page.evaluate(async (url) => {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const { width, height } = image
+  const c = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
+  c.drawImage(image, 0, 0)
+  return { width, height, corners: [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1]].map(([x, y]) => [...c.getImageData(x, y, 1, 1).data]) }
+}, url)
+// How far apart two pictures are on white, whatever their sizes: the mean difference of their pixels, of 255.
+const apart = (page: Page, one: string, other: string) => page.evaluate(async (urls) => {
+  const [a, b] = await Promise.all(urls.map(async (url) => {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: 300, height: 300 }).getContext('2d')!
+    c.fillStyle = '#ffffff'
+    c.fillRect(0, 0, 300, 300)
+    c.imageSmoothingQuality = 'high'
+    c.drawImage(image, 0, 0, 300, 300)
+    return c.getImageData(0, 0, 300, 300).data
+  }))
+  return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length
+}, [one, other])
+const WHITE = [255, 255, 255, 255]
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`Save image downloads the view, large and on white, and leaves the model as it was, in ${colorScheme} mode`, async ({ page, projectId, request, baseURL }) => {
+    const asked: string[] = []
+    page.on('request', (r) => asked.push(r.url()))
+    await page.emulateMedia({ colorScheme })
+    await editProject(request, projectId, (p) => { p.name = 'Smith/Jones: kitchen' })
+    await furnish(request, projectId)
+    await openModel(page, projectId)
+    await type(page, 'Facing', '30')
+    const size = () => canvas(page).evaluate((c: HTMLCanvasElement) => [c.width, c.height])
+    const [before, turned, was] = [await picture(page), await views(page), await size()]
+    const [w, h] = was
+
+    const saved = await saveImage(page, 'Smith_Jones_ kitchen 3D Model.png')
+    const { width, height, corners } = await measure(page, saved)
+    expect(Math.max(width, height)).toBe(3840)
+    expect(Math.abs(Math.min(width, height) - (3840 * Math.min(w, h)) / Math.max(w, h))).toBeLessThanOrEqual(1)
+    expect(width > height).toBe(w > h)
+    expect(corners).toEqual([WHITE, WHITE, WHITE, WHITE])
+    expect(await apart(page, saved, before)).toBeLessThan(1)
+
+    expect(await picture(page)).toBe(before)
+    expect(await views(page)).toEqual(turned)
+    expect(await size()).toEqual(was)
+    expect(asked.filter((url) => ![baseURL!, 'data:', 'blob:'].some((from) => url.startsWith(from)))).toEqual([])
+  })
+
+test('the image has the doors open, the Walls hidden and the Appliances left out as on screen', async ({ page, projectId, request }) => {
+  await still(page)
+  await stand(request, projectId, { cabinet: { kind: 'wall-cabinet', x: 60, y: 60, w: 36, d: 24, h: 60, up: 18 }, fridge: { kind: 'fridge', x: 95, y: 60, w: 30, d: 24, h: 70 } }, (p) => {
+    p.walls.push({ id: 'w', start: { x: 0, y: 0 }, length: 1920, angle: 0, thickness: 72, height: 1536, loadBearing: false })
+  })
+  await openModel(page, projectId)
+  const at = await level(page)
+  let before = await picture(page)
+  for (const change of [
+    async () => page.mouse.click(...(await at(-8, 0, 12))),
+    () => box(page, 'Hide walls').check(),
+    () => box(page, 'Appliances').uncheck(),
+  ]) {
+    await change()
+    const now = await picture(page)
+    const saved = await saveImage(page)
+    const off = await apart(page, saved, now)
+    expect(off).toBeLessThan(1)
+    expect(await apart(page, saved, before)).toBeGreaterThan(off)
+    before = now
+  }
+})
+
+for (const limit of ['says it can draw', 'turns out to draw'] as const)
+  test(`a device that ${limit} no more than 1500 pixels saves the same shape, smaller`, async ({ page, projectId }) => {
+    await page.addInitScript((says) => {
+      const gl = WebGL2RenderingContext.prototype
+      if (says) {
+        const real = gl.getParameter
+        gl.getParameter = function (this: WebGL2RenderingContext, what: number) {
+          return what === gl.MAX_RENDERBUFFER_SIZE ? 1500 : Reflect.apply(real, this, [what])
+        }
+      } else for (const [buffer, side] of [['drawingBufferWidth', 'width'], ['drawingBufferHeight', 'height']] as const)
+        Object.defineProperty(gl, buffer, { get(this: WebGL2RenderingContext) { return Math.min(this.canvas[side], 1500) } })
+    }, limit === 'says it can draw')
+    await openModel(page, projectId)
+    const before = await picture(page)
+    const { width: w, height: h } = await measure(page, before)
+    const saved = await saveImage(page)
+    const { width, height } = await measure(page, saved)
+    expect(Math.max(width, height)).toBe(1500)
+    expect(Math.abs(Math.min(width, height) - (1500 * Math.min(w, h)) / Math.max(w, h))).toBeLessThanOrEqual(1)
+    expect(await apart(page, saved, before)).toBeLessThan(1)
+  })
+
+test('it says when the image cannot be made, until one is', async ({ page, projectId }) => {
+  await openModel(page, projectId)
+  await page.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (done) {
+      HTMLCanvasElement.prototype.toBlob = real
+      done(null)
+    }
+  })
+  const message = page.getByRole('alert')
+  await page.getByRole('button', { name: 'Save image' }).click()
+  await expect(message).toHaveText('The image could not be made. Reload the page, then try again.')
+  await saveImage(page)
+  await expect(message).toHaveCount(0)
 })

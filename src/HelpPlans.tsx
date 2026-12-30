@@ -871,6 +871,12 @@ export const ModelHelp = () => (
       Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings follow their whole line, round every corner.
     </p>
 
+    <h3>Save it as an image</h3>
+    <p>
+      Press <b>Save image</b> to download the view as a picture to send to someone or put in a document. It is what you see on screen, open doors and hidden Walls included, but larger and sharper: 3840 pixels along its longer edge, or as many as your
+      device can draw. It is always on white. The file is named after the Project, such as <b>Smith kitchen 3D Model.png</b>. If the image can't be made, a message above the model says so.
+    </p>
+
     <h3>Print it</h3>
     <p>Press <b>Print</b>. You get the model just as you have it on screen, open doors included, on white, on one page on its side. It is not to scale.</p>
   </>

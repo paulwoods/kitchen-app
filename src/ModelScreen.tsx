@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BlurInput } from './BlurInput.tsx'
+import { download } from './download.ts'
 import { formatLength, parseLength } from './domain/length.ts'
 import { ceilingNote, itemLine, modelSolids } from './domain/model.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
@@ -19,6 +20,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   const [appliances, setAppliances] = useState(true)
   const [lights, setLights] = useState(true)
   const [hideWalls, setHideWalls] = useState(false)
+  const [notSaved, setNotSaved] = useState(false)
   const empty = !modelSolids(plan).length
 
   useEffect(() => {
@@ -44,6 +46,11 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
     const now = change && scene.current?.turn(change)
     if (!now || (view && now.facing === view.facing && now.down === view.down && now.away === view.away)) return false
   }
+  const saveImage = async () => {
+    const image = await scene.current?.image().catch(() => null)
+    setNotSaved(!image)
+    if (image) download(image, project.name, ' 3D Model.png')
+  }
   const toPlan = <Link href={projectPath(project.id, 'proposed')}>{SCREEN_TITLES.proposed}</Link>
   const note = ceilingNote(plan)
 
@@ -51,6 +58,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
     <div className="editor">
       <ScreenHeader project={project} screen="3d-model" printTitle="The model as you see it, on one page">
         {status === 'shown' && <button onClick={() => scene.current?.reset()}>Reset view</button>}
+        {status === 'shown' && <button onClick={saveImage}>Save image</button>}
       </ScreenHeader>
       <style>{'@page { size: letter landscape }'}</style>
       <main className="model">
@@ -58,6 +66,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
         {status === 'no 3D' && <p>This browser can't show 3D pictures. Try another browser, or another device. Your plans are not affected: see the {toPlan}.</p>}
         {status === 'not loaded' && <p>The 3D Model could not be loaded. Check your connection, then reload the page.</p>}
         {!empty && status === 'loading' && <p>Loading…</p>}
+        {notSaved && <p role="alert" className="error">The image could not be made. Reload the page, then try again.</p>}
         {view && (
           <div className="filters">
             <label>Facing (°) <BlurInput type="number" step="any" required label="Facing (°)" value={String(view.facing)} onCommit={(v) => turn({ facing: Number(v) })} /></label>
