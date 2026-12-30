@@ -45,6 +45,7 @@ export function TaskScreen({ project, onChange }: ScreenProps) {
   // The offer to move the Tasks that wait on the one just moved. It is about the Project as that edit left it, so any other edit ends it.
   const [offer, setOffer] = useState<{ doc: ProjectDocument; id: string; name: string; days: number; count: number }>()
   const offered = offer?.doc === shown ? offer : undefined
+  if (offer && !offered) setOffer(undefined) // for good, so that Undo or Redo doesn't bring it back
   const offerBox = useRef<HTMLDivElement>(null)
   const movedRow = useRef<HTMLTableRowElement>(null)
   useEffect(() => {

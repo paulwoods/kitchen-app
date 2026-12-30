@@ -248,6 +248,11 @@ export function phaseOrderWarnings(doc: ProjectDocument): Map<string, Task> {
 // The links between Tasks: what each waits on, by id. A Punch Item has none.
 type Links = Map<string, Set<string>>
 
+// Where a step comes in its Change's template, by its name there: an Orphaned Task's template is gone, but its id still says
+// which step it was. Every template goes in this order.
+const STEP_ORDER = [/^Structural engineer$/, /^Permit$/, /^Remove /, /rough-in$|^Fram|^Change |^Move /, /^Inspection$/, /^Install |^Close up$/, /inish$/]
+const stepRank = (t: Task) => STEP_ORDER.findIndex((step) => step.test(t.id.slice(t.id.lastIndexOf('/') + 1)))
+
 // The automatic links, as [a Task, one it waits on], whatever the Owner-Builder made of them: each step of a Change waits on
 // the step before it, a Permit's rough-in Inspection on the rough-in Tasks of the Changes it covers, and their close-up Tasks
 // on that Inspection. In place of a deleted Task is whatever that one would wait on.
@@ -256,9 +261,14 @@ function automaticLinks(doc: ProjectDocument): [string, string][] {
   const made = generatedTasks(doc)
   const every = [...made.map((t) => ({ ...t, ...overrides[t.id] })), ...tasks(doc).filter((t) => t.orphaned)]
   const direct = new Map(every.map((t) => [t.id, [] as string[]]))
-  made.forEach((t, i) => {
-    if (t.changeId && made[i - 1]?.changeId === t.changeId) direct.get(t.id)!.push(made[i - 1].id)
-  })
+  const last = new Map<string, string>() // by Change, the step before
+  for (const t of every.filter((t) => t.changeId).sort((a, b) => stepRank(a) - stepRank(b))) {
+    const before = last.get(t.changeId!)
+    last.set(t.changeId!, t.id)
+    // An unedited step goes with its Change: a Task that was made not to wait on it doesn't wait on the step before it either.
+    const cut = Object.entries(t.waits ?? {}).some(([on, added]) => !added && on.startsWith(`${t.changeId}/`) && !direct.has(on))
+    if (before && !cut) direct.get(t.id)!.push(before)
+  }
   for (const p of doc.permits ?? []) {
     const inspection = inspectionTaskId(p.id, 'rough-in')
     for (const t of every) {

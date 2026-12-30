@@ -196,4 +196,7 @@ test('moving a Task offers to move those that wait on it, as one Undo step', asy
   await expect(offer).toBeVisible()
   await page.getByLabel('Status of Finish', { exact: true }).selectOption('done') // any other change ends the offer
   await expect(offer).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click() // and undoing that doesn't bring it back
+  await expect(page.getByLabel('Status of Finish', { exact: true })).toHaveValue('not started')
+  await expect(offer).toHaveCount(0)
 })

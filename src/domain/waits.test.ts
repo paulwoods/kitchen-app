@@ -102,6 +102,21 @@ describe('deleting a Task', () => {
 })
 
 describe('keeping an Orphaned Task', () => {
+  // Put back the Wall: the Change goes, and of its Tasks those the Owner-Builder edited stay, Orphaned.
+  const orphans = (doc: ProjectDocument, ...steps: string[]) => ({ ...steps.reduce((d, s) => editTask(d, W(s), { status: 'blocked' }), doc), proposedPlan: wall(true).existingPlan })
+
+  it('finds them still waiting on each other as their Change had them, and leaves them so', () => {
+    const gone = orphans(removed, 'Finish', 'Framing', 'Inspection')
+    expect(tasks(gone).every((t) => t.orphaned)).toBe(true)
+    const LINKS = { Inspection: ['Framing'], Finish: ['Inspection'] } // Close up, never edited, went with the Change
+    expect(said(gone)).toEqual(LINKS)
+    expect(said(keepTask(keepTask(keepTask(gone, W('Framing')), W('Inspection')), W('Finish')))).toEqual({ [W('Inspection')]: ['Framing'], [W('Finish')]: ['Inspection'] })
+  })
+
+  it('finds a link the Owner-Builder removed still removed, even one to a Task gone since', () => {
+    expect(said(orphans(removeWait(removed, W('Finish'), W('Close up')), 'Framing', 'Finish'))).toEqual({})
+  })
+
   it('keeps its links in both directions, under its new id', () => {
     let doc = byHand(permitted, 'a', 'b')
     doc = addWait(addWait(doc, W('Framing'), 'manual:a'), 'manual:b', W('Framing'))
