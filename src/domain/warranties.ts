@@ -39,7 +39,7 @@ export function editWarranty(doc: ProjectDocument, id: string, change: Partial<P
 export const deleteWarranty = (doc: ProjectDocument, id: string): ProjectDocument =>
   warranties(doc).some((w) => w.id === id) ? { ...doc, warranties: warranties(doc).filter((w) => w.id !== id) } : doc
 
-// The day it starts: as typed, or else the day its Purchase was delivered, read as recorded so it outlasts the Purchase.
+// The day it starts: as typed, or else the day its Purchase was delivered, read as recorded so it is still known once its Change is gone.
 export const warrantyStart = (doc: ProjectDocument, w: Warranty): string | undefined =>
   w.start ?? ('purchaseId' in w.for ? doc.purchaseDetails?.[w.for.purchaseId]?.delivered : undefined)
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AttachmentsButton } from './AttachmentsButton.tsx'
 import { DateInput, QuietInput, QuietTextarea } from './BlurInput.tsx'
-import { LENGTH_UNITS, addWarranty, deleteWarranty, editWarranty, isEnded, sortedWarranties, warranties, warrantyStart, type LengthUnit, type WarrantyLength } from './domain/warranties.ts'
+import { LENGTH_UNITS, addWarranty, deleteWarranty, editWarranty, isEnded, isLength, sortedWarranties, warranties, warrantyStart, type LengthUnit, type WarrantyLength } from './domain/warranties.ts'
 import { newId } from './id.ts'
 import { Notes } from './PacketLists.tsx'
 import { useFilters } from './useFilters.tsx'
@@ -45,7 +45,11 @@ export function WarrantyScreen({ project, onChange }: ScreenProps) {
                   return (
                     <tr key={w.id}>
                       <th scope="row"><div className="named"><b>{name}</b><AttachmentsButton projectId={project.id} record={`warranty:${w.id}`} name={which} /></div>{mark && <Notes notes={[{ tone: 'warning', text: mark }]} />}</th>
-                      <td data-label="Given by"><QuietInput label={`Who gave ${which}`} value={w.givenBy} placeholder={warrantyGiver(shown, w)} onCommit={(givenBy) => edit({ givenBy })} /></td>
+                      <td data-label="Given by"><QuietInput label={`Who gave ${which}`} value={w.givenBy} placeholder={warrantyGiver(shown, w)} onCommit={(v) => {
+                        const givenBy = v?.trim() || undefined
+                        if (givenBy === w.givenBy) return false
+                        edit({ givenBy })
+                      }} /></td>
                       <td data-label="Start">
                         <DateInput label={`Start of ${which}`} value={w.start} onCommit={(v) => edit({ start: v })} />
                         {!w.start && start && <small>from {start}</small>}
@@ -55,7 +59,7 @@ export function WarrantyScreen({ project, onChange }: ScreenProps) {
                           {length.unit !== 'lifetime' && (
                             <QuietInput label={`Length of ${which}`} type="number" min="1" step="1" required value={String(length.count)} onCommit={(v) => {
                               const next = lengthOf(length.unit, v!)
-                              if (next.unit === 'lifetime' || !Number.isInteger(next.count) || next.count < 1) return false
+                              if (!isLength(next)) return false
                               edit({ length: next })
                             }} />
                           )}

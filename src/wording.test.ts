@@ -5,7 +5,7 @@ import { editPurchase } from './domain/purchases.ts'
 import { addWarranty, deleteWarranty, warranties, type Warranty } from './domain/warranties.ts'
 import { addPunchItem, editTask, punchList, tasks } from './domain/tasks.ts'
 import { LISTS, matches } from './filters.ts'
-import { aboutNames, attachmentRecords, attachmentRows, planNames, stillOwes, warrantyEndText, warrantyGiver, warrantyName } from './wording.ts'
+import { aboutNames, attachmentRecords, attachmentRows, planNames, stillOwes, warrantyEndText, warrantyGiver, warrantyName, warrantyOffers } from './wording.ts'
 
 const IN = 16
 const at = (x: number, y: number) => ({ x: x * IN, y: y * IN })
@@ -65,6 +65,11 @@ describe('a Warranty', () => {
     expect(said(doc)).toBe('Fridge (RF28)')
     expect(warrantyGiver(doc, warranties(doc)[0])).toBe('Barn')
     expect(said(editPlan(doc, 'proposed', (p) => deleteElement(p, 'f')))).toBe('Fridge (old)')
+  })
+
+  it("is offered under its Item once, for a Purchase whose Change is gone", () => {
+    const gone = editPlan(add(), 'proposed', (p) => deleteElement(p, 'f'))
+    expect([...warrantyOffers(gone).values()].map((o) => o.name)).toEqual(['RF28'])
   })
 
   it('names its Attachments, which stay when it is deleted', () => {

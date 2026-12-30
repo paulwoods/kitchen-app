@@ -51,6 +51,13 @@ test('a Warranty is added, edited in place, ended, deleted and brought back', as
   await row(page, 0).getByRole('combobox').selectOption('Months')
   await expect(ends(page, 0)).toHaveText('2027-08-20')
 
+  // Spaces are no one's name.
+  const giver = row(page, 0).locator('[data-label="Given by"] input')
+  await giver.fill('  ')
+  await giver.press('Enter')
+  await expect(giver).toHaveValue('')
+  await expect(giver).toHaveAttribute('placeholder', 'Appliance Barn')
+
   // Started long ago, it has ended and goes last. Clearing the start goes back to the delivered date.
   const start = page.getByLabel(/^Start of the Warranty on Fridge.*\(18 months\)$/)
   await start.fill('2020-01-31')

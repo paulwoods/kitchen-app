@@ -144,7 +144,7 @@ describe('in a Project file', () => {
   })
 
   it.each([
-    { for: undefined }, { for: {} }, { for: { purchaseId: 7 } }, { for: { purchaseId: 'a', quoteId: 'q' } }, { name: 7 }, { id: 7 }, { start: 7 }, { givenBy: {} }, { terms: [] },
+    { for: undefined }, { for: {} }, { for: { purchaseId: 7 } }, { for: { purchaseId: 'a', quoteId: 'q' } }, { name: 7 }, { id: 7 }, { start: 7 }, { start: '' }, { start: 'soon' }, { givenBy: {} }, { terms: [] },
     { length: undefined }, { length: 'lifetime' }, { length: { unit: 'days', count: 3 } }, { length: { unit: 'years' } }, { length: { unit: 'years', count: 0 } }, { length: { unit: 'years', count: 1.5 } }, { length: { unit: 'years', count: '1' } }, { length: { unit: 'lifetime', count: 2 } },
   ])('is refused if it is damaged: %j', (wrong) => {
     expect(() => checkProject({ ...doc, warranties: [{ ...onFridge(), ...wrong }] })).toThrow('damaged')

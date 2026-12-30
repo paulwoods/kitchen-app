@@ -153,10 +153,10 @@ const isTask = ([id, t]: [string, unknown]) =>
   (optional(t.about, (all) => Array.isArray(all) && all.every((e) => typeof e === 'string')) &&
     optional(t.waits, (w) => isObject(w) && Object.values(w).every((v) => typeof v === 'boolean')) &&
     optional(t.punch, (v) => v === true && id.startsWith(HAND_ADDED) && t.phase === 'finish' && t.start === undefined && optional(t.end, isText) && optional(t.status, oneOf('not started', 'done'))))
-// Its length, as when it ends is worked out from that, and what it is for.
+// Its length and start, as when it ends is worked out from them, and what it is for. A date field takes years of up to six digits.
 const isWarranty = (w: Json) =>
   isObject(w.for) && Object.keys(w.for).length === 1 && isText(w.for.purchaseId ?? w.for.quoteId) && typeof w.name === 'string' && isLength(w.length) &&
-  [w.start, w.givenBy, w.terms].every((v) => optional(v, (t) => typeof t === 'string'))
+  optional(w.start, (d) => typeof d === 'string' && /^\d{4,6}-\d\d-\d\d$/.test(d)) && [w.givenBy, w.terms].every((v) => optional(v, (t) => typeof t === 'string'))
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&

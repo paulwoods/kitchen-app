@@ -424,10 +424,10 @@ export const WarrantiesHelp = () => (
     <ul>
       <li><b>“Returned”</b>: its Purchase is set to Returned.</li>
       <li><b>“Quote not accepted”</b>: you withdrew the Quote.</li>
-      <li><b>“No longer in the Project”</b>: its Purchase or Quote is gone, perhaps because you edited the plans.</li>
+      <li><b>“No longer in the Project”</b>: its Purchase is gone, because you took the item off the plans or deleted its Selection.</li>
     </ul>
     <p>While it has one of these, it isn't under Coming up. The mark goes when the Purchase or Quote is back as it was.</p>
-    <Note>This is only a record. What a Warranty costs, such as a service plan you bought, doesn't go into the <To screen="budget" />.</Note>
+    <Note>This is only a record. What you pay for a Warranty doesn't go into the <To screen="budget" />.</Note>
     <p>To keep the warranty card or a receipt with it, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )

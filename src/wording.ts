@@ -182,8 +182,9 @@ export const coveringQuote = (doc: ProjectDocument, q: Quote) => `${quoteName(do
 const whatHappened = (p: Purchase) => (!p.orphaned ? 'Its Change has changed' : isOwnPurchase(p.id) ? 'Its Selection was deleted' : 'Its Change is gone')
 export const affectedPurchase = (p: Purchase) => `${whatHappened(p)} since it was ordered: cancel or return it?`
 
-// A Purchase with its Item, if it has one, to tell it from others of its kind.
-const itemised = (p: Purchase) => `${p.name}${p.item ? ` (${p.item})` : ''}`
+const quoteTitle = (doc: ProjectDocument, q: Quote) => `Quote: ${quoteName(doc, q)}`
+// A Purchase with its Item, if it has one, to tell it from others of its kind. One whose Change is gone goes by its Item alone.
+const itemised = (p: Purchase) => `${p.name}${p.item && p.item !== p.name ? ` (${p.item})` : ''}`
 
 // What a Warranty is for, by the name it has now, or had when the Warranty was added once it or its Change is gone.
 export function warrantyName(doc: ProjectDocument, { for: f, name }: Warranty): string {
@@ -192,14 +193,14 @@ export function warrantyName(doc: ProjectDocument, { for: f, name }: Warranty): 
     return p && !p.orphaned ? itemised(p) : name
   }
   const q = quotes(doc).find((x) => x.id === f.quoteId)
-  return q ? `Quote: ${quoteName(doc, q)}` : name
+  return q ? quoteTitle(doc, q) : name
 }
 // Everything one can be added for, with its name, keyed as a Payment's targets are.
 export function warrantyOffers(doc: ProjectDocument) {
   const targets = warrantyTargets(doc)
   return new Map<string, Pick<Warranty, 'for' | 'name'>>([
     ...targets.purchases.map((p) => [`purchase:${p.id}`, { for: { purchaseId: p.id }, name: itemised(p) }] as const),
-    ...targets.quotes.map((q) => [`quote:${q.id}`, { for: { quoteId: q.id }, name: `Quote: ${quoteName(doc, q)}` }] as const),
+    ...targets.quotes.map((q) => [`quote:${q.id}`, { for: { quoteId: q.id }, name: quoteTitle(doc, q) }] as const),
   ])
 }
 // Who gives it unless the Owner-Builder says otherwise: its Purchase's Supplier, or its Quote's Subcontractor.
@@ -260,7 +261,7 @@ export const UNLINKED = 'Not tied to a Change'
 // Everything a Payment can be for, by name, keyed `<kind>:<id>`.
 export const paymentTargets = (doc: ProjectDocument) =>
   new Map<string, [string, Payment['for']]>([
-    ...quotes(doc).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [`Quote: ${quoteName(doc, q)}`, { quoteId: q.id }]]),
+    ...quotes(doc).map((q): [string, [string, Payment['for']]] => [`quote:${q.id}`, [quoteTitle(doc, q), { quoteId: q.id }]]),
     ...purchases(doc).map((p): [string, [string, Payment['for']]] => [`purchase:${p.id}`, [`Purchase: ${itemised(p)}`, { purchaseId: p.id }]]),
     ...permits(doc).map((p): [string, [string, Payment['for']]] => [`permit:${p.id}`, [`Permit: ${titled(p.type)}${p.number ? ` ${p.number}` : ''}`, { permitId: p.id }]]),
   ])

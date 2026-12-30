@@ -60,7 +60,7 @@ export function attentionLines(doc: ProjectDocument): AttentionLine[] {
   })
 }
 
-// A Task starting, a Punch Item to fix, a Purchase expected a Selection to decide by or a Warranty ending on a `date`, or
+// A Task starting, a Punch Item to fix, a Purchase expected, a Selection to decide by or a Warranty ending on a `date`, or
 // `overdue` since then, which a Warranty never is.
 export type ComingLine = Line & { overdue: boolean; date: string }
 export const COMING_DAYS = 14
