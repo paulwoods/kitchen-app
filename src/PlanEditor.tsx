@@ -90,6 +90,11 @@ import {
   UTILITIES,
   linkUtilityPoint,
   SERVICES,
+  APPLIANCE_DOORS,
+  applianceDoors,
+  DOOR_CHOICES,
+  setApplianceDoors,
+  type ApplianceDoors,
   setCutout,
   setHookups,
   CUTOUT_KINDS,
@@ -258,6 +263,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   )
   const cabinet = plan.cabinets.find((c) => c.id === picked)
   const molding = cabinet?.path && cabinet
+  const appliance = plan.appliances.find((a) => a.id === picked)
+  const doorChoices = appliance && DOOR_CHOICES[appliance.kind]
   const countertop = plan.countertops.find((t) => t.id === picked)
   const backsplash = plan.backsplashes.find((b) => b.id === picked)
   const flooring = plan.flooring.find((f) => f.id === picked)
@@ -913,6 +920,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
             {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
             {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
+            {appliance && doorChoices && (
+              <label>
+                Doors
+                <select value={appliance.doors ?? ''} onChange={(e) => record(edit(setApplianceDoors, appliance.id, (e.target.value || undefined) as ApplianceDoors | undefined))}>
+                  <option value="">Usual: {APPLIANCE_DOORS[applianceDoors({ ...appliance, doors: undefined })!].toLowerCase()}</option>
+                  {doorChoices.map((d) => <option key={d} value={d}>{APPLIANCE_DOORS[d]}</option>)}
+                </select>
+              </label>
+            )}
             {cabinet && isCasework(cabinet.kind) && (['finishedLeft', 'finishedRight'] as const).map((side) => (
               <label key={side} className="check">
                 <input

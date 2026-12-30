@@ -149,6 +149,10 @@ _Avoid_: Need, requirement, spec, connection
 The opening an Appliance or Fixture fits into: a width, height and depth, each blank until the Owner-Builder gives it. Only a cooktop, wall oven, microwave, dishwasher, fridge or sink has one. It is for the cabinet installer and countertop fabricator to work from: the item is still drawn at its overall size, and a cutout never produces a Change. It belongs to one model, so a replacement starts with none.
 _Avoid_: Opening (a door or window), rough opening, hole
 
+**Doors**:
+How a fridge's or microwave's doors are hinged: on the left or right, as you stand facing it, or for a fridge a pair of doors. Until the Owner-Builder sets them, they are the usual ones for its kind and width. They describe the item, not work to be done, so they never produce a Change.
+_Avoid_: Swing, handing, French doors
+
 **Hookup Warning**:
 A note that an Appliance or Fixture on the Proposed Plan has a Hookup that no Utility Point linked to it provides, or whose circuit has other volts or too few amps. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until the Hookup or the circuit changes.
 _Avoid_: Mismatch, error, code check

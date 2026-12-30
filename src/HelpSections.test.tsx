@@ -137,6 +137,12 @@ it('explains Clearance Warnings, on the Proposed Plan and the Overview', () => {
   expect(text('overview')).toContain('Clearance Warning')
 })
 
+it("explains the Doors of a fridge or microwave, and that they are checked", () => {
+  for (const words of ['Hinged left', 'Hinged right', 'Pair of doors', 'Usual: pair of doors', 'a pair for a fridge 30" wide or more']) expect(text('existing').replace(/\s+/g, ' ')).toContain(words)
+  expect(text('proposed').replace(/\s+/g, ' ')).toContain('The doors of a fridge or microwave are checked over the quarter circle')
+  expect(text('proposed')).not.toContain('fridges and microwaves, are not')
+})
+
 it('explains Hookups and their usual ones, and Hookup Warnings', () => {
   const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
   for (const words of ['Record what an Appliance or Fixture takes', 'Fill in usual hookups', 'Usual for electric', 'Usual for gas', "check the maker's instructions", 'never make a Change or a Task']) expect(said('existing')).toContain(words)

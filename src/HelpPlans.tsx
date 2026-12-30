@@ -252,7 +252,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <a href="#appliance-doors">Doors</a>. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <a href="#hookups">what it takes</a>, such as a circuit or gas.<br />
             <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <a href="#cutout">the opening it fits into</a>.<br />
@@ -407,6 +407,20 @@ export const ExistingHelp = () => (
       On the <To screen="proposed" />, the app then <a href="#hookup-warnings">checks them</a> against the Utility Points that serve the item. The <To screen="packet" /> lists them too.
     </p>
     <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
+
+    <h3 id="appliance-doors">Say how a fridge's or microwave's doors are hinged</h3>
+    <ol>
+      <li>Click the fridge or microwave, and find <b>Doors</b> under <b>Details</b> in its panel.</li>
+      <li>Choose <b>Hinged left</b> or <b>Hinged right</b>, as you stand facing it, or for a fridge <b>Pair of doors</b>.</li>
+    </ol>
+    <p>
+      Until you choose, it has the usual doors, and the panel says which, such as <b>“Usual: pair of doors”</b>: a pair for a fridge 30" wide or more, and hinged left for a narrower one or a microwave. The usual ones follow the width if you change it. What you choose stays, until you choose
+      <b>Usual</b> again.
+    </p>
+    <p>
+      The <To screen="3d-model" /> draws the doors that way, and on the <To screen="proposed" /> the app <a href="#clearance">checks that they hit nothing</a> as they open.
+    </p>
+    <Note>Doors describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
 
     <h3 id="cutout">Record the cutout an Appliance or sink takes</h3>
     <p>
@@ -643,8 +657,9 @@ export const ProposedHelp = () => (
         other: the least that either would have to move to clear it, in whichever direction that is. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
       </li>
       <li>
-        The doors checked are those of a dishwasher, which reaches 27" out from its front, and of a range or wall oven, which reaches 20". Those are usual sizes, so check yours. A Swing, Double Swing or Saloon door in a Wall is checked over all the floor its leaves
-        pass over. Pocket and Barn doors, and the doors of Cabinets, fridges and microwaves, are not. Nor is an Appliance's door against a Cabinet it is built into.
+        The doors checked are those of a dishwasher, which reaches 27" out from its front, and of a range or wall oven, which reaches 20". Those are usual sizes, so check yours. The <a href="#appliance-doors">doors</a> of a fridge or microwave are checked over the quarter circle each passes over as it opens to 90°: a single door reaches out as far as the item is wide, and
+        each of a pair half that. A Swing, Double Swing or Saloon door in a Wall is checked over all the floor its leaves
+        pass over. Pocket and Barn doors, and the doors of Cabinets, are not. Nor is an Appliance's door against a Cabinet it is built into.
       </li>
       <li>
         A range or cooktop should have none of its width under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and the mark
@@ -875,7 +890,7 @@ export const ModelHelp = () => (
       height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is. An exhaust vent is a plate with a round opening, on the nearest Wall, or in the ceiling if it is as high as that. A new one is 90" high: for one in the ceiling, such as over an Island, make its <b>Height off floor</b> the Ceiling Height.
     </p>
     <p>
-      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door. Moldings follow their whole line, round every corner.
+      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge or microwave has the <a href="#appliance-doors">Doors</a> you set on the plan, or else the usual ones: a fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door hinged on the left, as a microwave is. Moldings follow their whole line, round every corner.
     </p>
 
     <h3>Save it as an image</h3>

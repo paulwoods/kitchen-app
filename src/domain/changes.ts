@@ -30,9 +30,9 @@ export type Change = {
 // Whether a Change calls for a Purchase: an Add or Replace of a Cabinet, Countertop, Backsplash, Appliance, Fixture or Flooring.
 export const isBought = (c: Change) => (c.kind === 'add' || c.kind === 'replace') && (c.elementKind in BOXES || ['countertop', 'backsplash', 'flooring'].includes(c.elementKind))
 
-// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`) or say what it takes (`hookups`) or fits into (`cutout`), rather than describe it: they never make a Modify. ponytail: every
+// Fields that place a Plan Element, link it or only label it (`name`, `code`, `notes`, `oldRating`) or say what it takes (`hookups`), fits into (`cutout`) or how its `doors` are hinged, rather than describe it: they never make a Modify. ponytail: every
 // other field is a property, so a new placing field added to a Plan Element must be listed here or it shows as a Modify.
-const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedIds', 'replaces', 'name', 'code', 'notes', 'oldRating', 'hookups', 'cutout'])
+const PLACING = new Set(['id', 'kind', 'position', 'angle', 'wall', 'start', 'wallId', 'offset', 'points', 'movedBy', 'servedIds', 'replaces', 'name', 'code', 'notes', 'oldRating', 'hookups', 'cutout', 'doors'])
 
 // Every Plan Element of a plan (Spaces are not Plan Elements), with `at`: whatever places it, so a difference is a
 // Relocate; and its other fields, its properties, so a difference is a Modify. A Wall's length and an Opening's width
@@ -258,9 +258,9 @@ export function changeSnapshots(doc: ProjectDocument): Map<string, string> {
     Object.entries(plan).flatMap(([k, list]) => (k === 'spaces' ? [] : (list as { id: string; name?: string }[]))).find((e) => e.id === id)
   // A rename or a note alters nothing done or ordered (a new Cabinet Code does: it may be another Cabinet); nor does a Countertop's `movedBy`, whose corners say where it is. A door's
   // type and direction are left out while they are the default, as in what was recorded before doors had any, or unused.
-  // A Front is left out while it is the usual one, and the text of an old Rating, the Hookups and the cutout always.
+  // A Front is left out while it is the usual one, and the text of an old Rating, the Hookups, the cutout and an Appliance's doors always.
   const asBuilt = (plan: Plan, e?: { id: string; name?: string; kind?: string }) =>
-    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, oldRating: undefined, hookups: undefined, cutout: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
+    e && { ...e, name: undefined, notes: undefined, movedBy: undefined, oldRating: undefined, hookups: undefined, cutout: undefined, doors: undefined, ...('front' in e && { front: setFrontOf(plan, e as Cabinet) }), ...(e.kind === 'door' && doorBuilt(e as Door)) }
   const now = (c: Change) => {
     const plan = c.kind === 'remove' ? doc.existingPlan : proposedPlan(doc)
     return c.elementKind === 'ceiling' ? c.differences?.[0].after : asBuilt(plan, find(plan, c.elementId))

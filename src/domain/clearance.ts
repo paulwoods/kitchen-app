@@ -1,10 +1,10 @@
 import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
-import { boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
 export const GUIDELINES = { 'dishwasher-sink': 36 * INCH, 'work-aisle': 42 * INCH }
-// How far an Appliance's open door reaches out from its front: usual sizes, as the plan doesn't say.
+// How far an Appliance's door that drops open reaches out from its front: usual sizes, as the plan doesn't say.
 const DOOR_REACH: Partial<Record<BoxKind, number>> = { dishwasher: 27 * INCH, range: 20 * INCH, 'wall-oven': 20 * INCH }
 
 // Two items of the Proposed Plan too close, too far apart or in each other's way: the `rule`, the items' `ids`, the
@@ -202,17 +202,32 @@ const cabinetsHolding = (plan: Plan, a: Appliance) => plan.cabinets.filter((c) =
 // What takes up floor, as convex outlines, between two heights: an item, or all the floor a door passes over as it opens.
 type Occupied = { id: string; elevation: number; height: number; parts: Point[][] }
 
-// The floor each leaf of a door in a Wall passes over, from the centreline of its Wall as the plan draws it: a quarter circle for each side it swings to,
-// its arc in 48 straight steps. A leaf hangs at `hung`, and `reach` is how far along the Wall it goes when shut, negative towards the Wall's start.
+// The quarter circle a leaf passes over, its arc in 48 straight steps. `place` gives a point by how far along the line it shuts on and how
+// far out; it hangs at `hung`, and `reach` is how far along it goes when shut, negative towards the start.
+const quarter = (place: (along: number, out: number) => Point, hung: number, reach: number, to: 1 | -1 = 1) => [
+  place(hung, 0),
+  ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => place(hung + reach * Math.cos(turn), to * Math.abs(reach) * Math.sin(turn))),
+]
+
+// The floor each leaf of a door in a Wall passes over, from the centreline of its Wall as the plan draws it: a quarter circle for each side it swings to.
 function swept({ doorType, offset, width, hinge, side }: Door, w: Wall): Point[][] {
-  const quarter = (hung: number, reach: number, to: 1 | -1) => [
-    wallPoint(w, hung),
-    ...Array.from({ length: 49 }, (_, i) => (i * Math.PI) / 96).map((turn) => wallPoint(w, hung + reach * Math.cos(turn), to * Math.abs(reach) * Math.sin(turn))),
-  ]
+  const leaf = (hung: number, reach: number, to: 1 | -1) => quarter((along, out) => wallPoint(w, along, out), hung, reach, to)
   const end = offset + width
-  if (doorType === 'swing') return [hinge === 'start' ? quarter(offset, width, side) : quarter(end, -width, side)]
+  if (doorType === 'swing') return [hinge === 'start' ? leaf(offset, width, side) : leaf(end, -width, side)]
   const sides = (doorType === 'double-swing' ? [side] : doorType === 'saloon' ? [1, -1] : []) as Door['side'][] // a Pocket or Barn door swings to neither
-  return sides.flatMap((to) => [quarter(offset, width / 2, to), quarter(end, -width / 2, to)])
+  return sides.flatMap((to) => [leaf(offset, width / 2, to), leaf(end, -width / 2, to)])
+}
+
+// The floor an Appliance's doors pass over, from its front: a rectangle for one that drops open, and a quarter circle for each hinged at a side.
+function sweptBy(a: Appliance): Point[][] {
+  const place = (along: number, out: number) => unframe(a.position, a.angle, along, a.depth / 2 + out)
+  const end = a.width / 2
+  const reach = DOOR_REACH[a.kind]
+  if (reach) return [[place(-end, 0), place(end, 0), place(end, reach), place(-end, reach)]]
+  const doors = applianceDoors(a)
+  if (!doors) return []
+  const each = doors === 'pair' ? end : a.width
+  return [...(doors !== 'right' ? [quarter(place, -end, each)] : []), ...(doors !== 'left' ? [quarter(place, end, -each)] : [])]
 }
 
 // The floor each door takes as it opens, and the ids of what the Appliance it is on is built into.
@@ -222,10 +237,8 @@ function openDoors(plan: Plan): (Occupied & { builtInto: string[] })[] {
     return o.kind === 'door' && w ? [{ id: o.id, elevation: o.sillHeight, height: o.height, parts: swept(o, w), builtInto: [] }] : []
   })
   const applianceDoors = plan.appliances.flatMap((a) => {
-    const reach = DOOR_REACH[a.kind]
-    if (!reach) return []
-    const front = a.depth / 2
-    const parts = [([[-1, front], [1, front], [1, front + reach], [-1, front + reach]] as Pair[]).map(([i, y]) => unframe(a.position, a.angle, (i * a.width) / 2, y))]
+    const parts = sweptBy(a)
+    if (!parts.length) return []
     return [{ id: a.id, elevation: a.elevation, height: a.height, parts, builtInto: cabinetsHolding(plan, a).map((c) => c.id) }]
   })
   return [...wallDoors, ...applianceDoors]

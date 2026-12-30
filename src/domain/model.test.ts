@@ -3,7 +3,7 @@ import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import { bounds, ceilingNote, fitAway, grainOf, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
-import { createProject, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, flipDoor, inside, placeElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setUtilityPoint, setWallHeight, type BoxKind, type MoldingKind, type Plan, type Point } from './project.ts'
+import { createProject, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, flipDoor, inside, placeElement, setApplianceDoors, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setCeilingHeight, setDoorType, setOpeningSize, setUtilityPoint, setWallHeight, type BoxKind, type MoldingKind, type Plan, type Point } from './project.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
@@ -571,6 +571,13 @@ describe('what opens', () => {
     expect(open(noPulls(french[1]))[0][0]).toBeGreaterThan(14)
     const [door] = leaves(box('microwave'))
     expect(open(noPulls(door))[0][1]).toBeLessThan(-14) // hung on the left, away from its controls
+    const [other] = leaves(setApplianceDoors(box('microwave'), 'b', 'right'))
+    expect(open(noPulls(other))[0][0]).toBeGreaterThan(14)
+    const [right, drawer, ...rest] = leaves(setApplianceDoors(box('fridge'), 'b', 'right'))
+    expect([drawer[0].opens!.kind, rest]).toEqual(['slide', []])
+    expect(open(noPulls(right))[0][0]).toBeGreaterThan(17)
+    expect(takesUp(right.filter((s) => s.part === 'pull'))[0][1]).toBeLessThan(0) // by the side it opens at
+    expect(leaves(setApplianceDoors(box('fridge', { width: 28 * INCH }), 'b', 'pair'))).toHaveLength(3)
     for (const kind of ['cooktop', 'hood', 'sink', 'faucet', 'base-end-panel'] as const) expect(leaves(box(kind)), kind).toEqual([])
     expect(leaves(drawMolding(empty, 'b', 'crown-molding', [at(0, 0), at(24, 0)]))).toEqual([])
   })

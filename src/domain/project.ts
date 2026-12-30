@@ -67,7 +67,8 @@ export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: strin
 // `hookups` are absent until the Owner-Builder gives some: they say what it takes, not work to be done, so are never a Change.
 // `cutout`, only on those in `CUTOUT_KINDS`, is the opening it fits into, absent until any of it is given: it never changes the size
 // drawn, nor is a Change. It is one model's, so a duplicate takes it but a replacement doesn't.
-export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment; hookups?: Hookups; cutout?: Cutout }
+// `doors`, only on those in `DOOR_CHOICES`, are absent until set, and then `applianceDoors` tells the usual ones: like Hookups, never a Change.
+export type Appliance = BoxOf<ApplianceKind> & { wall?: WallAttachment; hookups?: Hookups; cutout?: Cutout; doors?: ApplianceDoors }
 export type Fixture = BoxOf<FixtureKind> & { hookups?: Hookups; cutout?: Cutout }
 export type Box = Cabinet | Appliance | Fixture
 
@@ -96,6 +97,15 @@ export type Hookups = { volts?: number; amps?: number } & Partial<Record<Service
 export const CUTOUT_KINDS: readonly BoxKind[] = ['cooktop', 'wall-oven', 'microwave', 'dishwasher', 'fridge', 'sink']
 export const CUTOUT_LENGTHS = ['width', 'height', 'depth'] as const
 export type Cutout = Partial<Record<(typeof CUTOUT_LENGTHS)[number], number>>
+
+// How a fridge's or microwave's doors are hinged, left and right as you stand facing it.
+export const APPLIANCE_DOORS = { left: 'Hinged left', right: 'Hinged right', pair: 'Pair of doors' } as const
+export type ApplianceDoors = keyof typeof APPLIANCE_DOORS
+export const DOOR_CHOICES: Partial<Record<BoxKind, readonly ApplianceDoors[]>> = { fridge: ['left', 'right', 'pair'], microwave: ['left', 'right'] }
+const PAIR_WIDTH = 30 * INCH // how wide a fridge usually is to have a pair of doors
+// An Appliance's doors as set, or else the usual ones for its kind and width; undefined for a kind that has no such setting.
+export const applianceDoors = ({ kind, width, doors }: Appliance): ApplianceDoors | undefined =>
+  DOOR_CHOICES[kind] && (doors ?? (kind === 'fridge' && width >= PAIR_WIDTH ? 'pair' : 'left'))
 
 export type Plan = {
   walls: Wall[]
@@ -301,7 +311,7 @@ function refusal(doc: ProjectDocument, { kept, gone, wall }: ReturnType<typeof j
   if (!proposed) return {}
   const remeasured = same(wall.start, kept.start) ? [gone] : [kept, gone]
   const hung = (p: Plan, wallId: string) =>
-    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(withoutNotesCutoutOrHookups)]
+    [...p.openings.filter((o) => o.wallId === wallId).map(openingAsUsed), ...p.backsplashes.filter((b) => b.wallId === wallId), ...[...p.cabinets, ...p.appliances].filter((b) => b.wall?.wallId === wallId).map(asPlaced)]
       .sort((x, y) => x.id.localeCompare(y.id))
   const changed = [gone, kept].find((w) => {
     if (!same(w, proposed.walls.find((x) => x.id === w.id))) return true
@@ -865,9 +875,9 @@ const withoutNotesOrCutout = <E extends object>(e: E): E => {
   const { notes: _, cutout: __, ...rest } = e as E & { notes?: string; cutout?: Cutout }
   return rest as unknown as E
 }
-// The same less an Appliance's Hookups, which don't place it either.
-const withoutNotesCutoutOrHookups = <E extends object>(e: E): E => {
-  const { hookups: _, ...rest } = withoutNotesOrCutout(e) as E & { hookups?: Hookups }
+// The same less an Appliance's Hookups and doors, which don't place it either.
+const asPlaced = <E extends object>(e: E): E => {
+  const { hookups: _, doors: __, ...rest } = withoutNotesOrCutout(e) as E & { hookups?: Hookups; doors?: ApplianceDoors }
   return rest as unknown as E
 }
 
@@ -969,11 +979,11 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     const back = Object.fromEntries(
       PLAN_KEYS.map((k) => [k, [...plan[k], ...(was[k] as Entry[]).filter((e) => missing(e) && (e.id === id || (ON_WALL.includes(k) && e.wallId === id)))]]),
     ) as unknown as Plan
-    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes, cutout and Hookups it has now.
+    // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes, cutout, Hookups and doors it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(withoutNotesCutoutOrHookups(b), withoutNotesCutoutOrHookups(freeStanding(old)))) return b
-      return { ...withoutNotesCutoutOrHookups(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }) }
+      if (old?.wall?.wallId !== id || !same(asPlaced(b), asPlaced(freeStanding(old)))) return b
+      return { ...asPlaced(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }), ...('doors' in b && { doors: b.doors }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))
     const replacements = new Map([...originals].map(([now, original]) => [original, now]))
@@ -1333,6 +1343,10 @@ export function setCutout(plan: Plan, id: string, cutout: Cutout): Plan {
   if (!given.every(([, v]) => isPositive(v))) return plan
   return updateBox(plan, id, (b) => (CUTOUT_KINDS.includes(b.kind) ? ({ ...b, cutout: given.length ? Object.fromEntries(given) : undefined } as Box) : undefined))
 }
+
+// Sets how a fridge's or microwave's doors are hinged; `undefined` for the usual ones.
+export const setApplianceDoors = (plan: Plan, id: string, doors: ApplianceDoors | undefined): Plan =>
+  updateBox(plan, id, (b) => (doors ? DOOR_CHOICES[b.kind]?.includes(doors) : DOOR_CHOICES[b.kind]) ? ({ ...b, doors } as Box) : undefined)
 
 // What each kind usually takes, to fill in and then correct: only typical, never assumed. A faucet has none, as the sink's cover its water.
 const ELECTRIC_OR_GAS = [{ fuel: 'electric', hookups: { volts: 240, amps: 40 } }, { fuel: 'gas', hookups: { volts: 120, amps: 15, gas: true } }] as const

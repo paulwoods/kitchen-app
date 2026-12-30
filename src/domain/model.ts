@@ -2,6 +2,7 @@ import { frontRows, itemsOver, toeKick } from './fronts.ts'
 import { FOOT, INCH, formatLength } from './length.ts'
 import { isDark, lookColor, lookMaterial, STANDARD, type Material } from './looks.ts'
 import {
+  applianceDoors,
   asUsed,
   boxCorner,
   boxName,
@@ -23,6 +24,7 @@ import {
   wallHeightText,
   wallPoint,
   type Appliance,
+  type ApplianceDoors,
   type Box,
   type Cabinet,
   type Door,
@@ -92,7 +94,7 @@ export function modelSolids(plan: Plan): Solid[] {
         .map((points): Solid => ({ id: t.id, of: 'countertop', ...look(t.material, 'countertop'), shape: { kind: 'prism', points, up, angle } }))
     }),
     ...plan.cabinets.flatMap((c) => cabinetSolids(plan, c)),
-    ...plan.appliances.flatMap((a) => APPLIANCES[a.kind](parts(a, 'appliance', look(a.finish, 'appliance')))),
+    ...plan.appliances.flatMap((a) => APPLIANCES[a.kind](parts(a, 'appliance', look(a.finish, 'appliance')), applianceDoors(a))),
     ...plan.fixtures.flatMap((f) => FIXTURES[f.kind](parts(f, 'fixture', look(f.finish, 'appliance')))),
     ...plan.utilityPoints.flatMap((u) => utilitySolids(plan, u, high)),
   ]
@@ -480,10 +482,8 @@ function oven(p: Parts, door: Span, high: number): Solid[] {
   return [...pieces, ...[0.3, 0.65].flatMap((at) => p.rack({ ...inner, out }, bottom + at * (top - bottom)))]
 }
 
-const FRENCH = 30 * INCH // how wide a fridge is to have a pair of doors
-
 // One look for each kind, stretched to its size.
-const APPLIANCES: Record<Appliance['kind'], (p: Parts) => Solid[]> = {
+const APPLIANCES: Record<Appliance['kind'], (p: Parts, doors?: ApplianceDoors) => Solid[]> = {
   range: (p) => {
     const { w, h } = p
     const high = Math.min(INCH / 2, h / 16)
@@ -508,15 +508,15 @@ const APPLIANCES: Record<Appliance['kind'], (p: Parts) => Solid[]> = {
       ...p.dropped(0, [p.slab([0, w], [0, 0.86 * h]), p.dark([0.15 * w, 0.85 * w], [0.2 * h, 0.65 * h]), p.pull(w / 2, 0.78 * h, 'level', 0.8 * w)]),
     ]
   },
-  fridge: (p) => {
+  fridge: (p, doors) => {
     const { w, h } = p
     const { t, inner, pieces } = p.hollow([0, w], [0, h], [0, h])
     const up: Span = [0.33 * h, h] // over the freezer drawer
     const boards = [0.33, 0.55, 0.77].map((at) => p.box(inner.along, inner.out, [at * h - t / 2, at * h + t / 2]))
     return [
       ...pieces, ...boards,
-      ...(w < FRENCH
-        ? p.hinged('left', [0, w], [p.front([0, w], up), p.pull(0.92 * w, 0.6 * h, 'upright', 0.35 * h)])
+      ...(doors !== 'pair'
+        ? p.hinged(doors ?? 'left', [0, w], [p.front([0, w], up), p.pull((doors === 'right' ? 0.08 : 0.92) * w, 0.6 * h, 'upright', 0.35 * h)])
         : [
             ...p.hinged('left', [0, w / 2], [p.front([0, w / 2], up), p.pull(0.46 * w, 0.6 * h, 'upright', 0.35 * h)]),
             ...p.hinged('right', [w / 2, w], [p.front([w / 2, w], up), p.pull(0.54 * w, 0.6 * h, 'upright', 0.35 * h)]),
@@ -528,13 +528,15 @@ const APPLIANCES: Record<Appliance['kind'], (p: Parts) => Solid[]> = {
     const { w, h } = p
     return [...oven(p, [0.1 * h, h], h), ...p.dropped(0.1 * h, [p.slab([0, w], [0.1 * h, h]), p.dark([0.02 * w, 0.98 * w], [0.9 * h, 0.98 * h]), p.pull(w / 2, 0.82 * h, 'level', 0.8 * w)])]
   },
-  microwave: (p) => {
+  // Its controls are on the side its door opens at.
+  microwave: (p, doors) => {
     const { w, h } = p
-    const door: Span = [0, 0.78 * w]
+    const along = (from: number, to: number): Span => (doors === 'right' ? [(1 - to) * w, (1 - from) * w] : [from * w, to * w])
+    const door = along(0, 0.78)
     return [
       ...p.hollow(door, [0, h], [0, h]).pieces,
-      p.slab([door[1], w], [0, h]), p.dark([0.8 * w, 0.96 * w], [0.1 * h, 0.9 * h]),
-      ...p.hinged('left', door, [p.slab(door, [0, h]), p.dark([0.06 * w, 0.68 * w], [0.15 * h, 0.85 * h]), p.pull(0.74 * w, h / 2, 'upright', 0.7 * h)]),
+      p.slab(along(0.78, 1), [0, h]), p.dark(along(0.8, 0.96), [0.1 * h, 0.9 * h]),
+      ...p.hinged(doors === 'right' ? 'right' : 'left', door, [p.slab(door, [0, h]), p.dark(along(0.06, 0.68), [0.15 * h, 0.85 * h]), p.pull(along(0.74, 0.74)[0], h / 2, 'upright', 0.7 * h)]),
     ]
   },
   hood: ({ w, d, h, box, loft }) => {
