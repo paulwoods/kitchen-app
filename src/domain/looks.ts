@@ -25,8 +25,10 @@ const COLORS: Looks = [
   ['teal', '#2f7577'], ['blue', '#5579a6'], ['black', '#242424'], ['espresso', '#3d2a22'], ['brown', '#77543c'], ['beige|tan|taupe|almond', '#cdbda3'], ['yellow', '#e3c25a'],
   ['red', '#a5342e'], ['orange', '#d07c3a'], ['pink', '#dba9ae'], ['purple', '#6f5a8c'],
 ]
-const METALS_AND_STONE: Looks = [
+const METALS: Looks = [
   ['stainless|steel(?! gr[ae]y| blue)', STANDARD.appliance], ['chrome', '#d5d9dd', 'chrome'], ['nickel', '#b8b3a8'], ['brass|gold', '#b9964f'], ['bronze', '#6a5038'], ['copper', '#b87450'], ['iron', '#3c3d40'],
+]
+const STONE: Looks = [
   ['quartz', '#e6e3dc', 'quartz'], ['quartzite', '#d9d3c8', 'marble'], ['marble', '#eeeef0', 'marble'], ['granite', '#85807b', 'granite'], ['soapstone', '#4f5657', 'stone'], ['slate(?! gr[ae]y| blue)', '#5b6168', 'stone'], ['travertine|limestone', '#d5c6aa', 'stone'],
   ['concrete', '#a8a7a3', 'stone'], ['terracotta', '#b8694a', 'tile'], ['tile|porcelain|ceramic', '#d8d5cf', 'tile'],
 ]
@@ -37,26 +39,30 @@ const find = (looks: Looks, text: string) => looks.find(([words]) => new RegExp(
 
 // The lists in the order they are looked through: "White oak" is oak, but "Oak, painted white" is white, and so is "White quartz".
 const isPainted = (text: string) => /\b(paint|lacquer|enamel)/i.test(text)
-const inOrder = (text: string) => [...(isPainted(text) ? [COLORS, METALS_AND_STONE, WOODS] : [WOODS, COLORS, METALS_AND_STONE]), NATURAL]
+const inOrder = (text: string) => [...(isPainted(text) ? [COLORS, METALS, STONE, WOODS] : [WOODS, COLORS, METALS, STONE]), NATURAL]
 
-export function lookColor(text: string | undefined, standard: string): string {
-  if (!text) return standard
+// The first word found, with the list it is in.
+function firstFound(text = '') {
   for (const looks of inOrder(text)) {
     const found = find(looks, text)
-    if (found) return found[1]
+    if (found) return { looks, words: found[0], color: found[1], material: found[2] }
   }
-  return standard
 }
 
-// Goes by the word that gave the color. A color's own word may stand beside a stone's or metal's, as in "Black granite", or is of paint.
+export const lookColor = (text: string | undefined, standard: string): string => firstFound(text)?.color ?? standard
+
+// Goes by the word that gave the color. If that names only a color, it is of paint, or of a stone named anywhere, as in "Black granite", or of
+// a metal named straight after it, as in "Black stainless": elsewhere a metal is only the trim, as in "White, brass knobs".
 export function lookMaterial(text: string | undefined, kind: keyof typeof USUAL): Material {
-  const from = text ? inOrder(text).find((looks) => find(looks, text)) : undefined
-  if (!text || !from) return USUAL[kind]
-  if (from === COLORS && isPainted(text)) return 'paint'
-  if (from === WOODS || from === NATURAL) return kind === 'flooring' ? 'planks' : (find(from, text)![2] ?? 'wood')
-  const found = find(METALS_AND_STONE, text)
-  return found ? (found[2] ?? 'metal') : USUAL[kind]
+  const first = firstFound(text)
+  if (!text || !first) return USUAL[kind]
+  if (first.looks === COLORS && isPainted(text)) return 'paint'
+  if (first.looks === WOODS || first.looks === NATURAL) return kind === 'flooring' ? 'planks' : (first.material ?? 'wood')
+  if (first.looks === METALS) return first.material ?? 'metal'
+  if (first.looks === STONE) return first.material!
+  const metal = METALS.find(([words]) => new RegExp(`\\b(${first.words})\\s+(${words})\\b`, 'i').test(text))
+  return find(STONE, text)?.[2] ?? (metal ? (metal[2] ?? 'metal') : USUAL[kind])
 }
 
 // Whether a color, as "#rrggbb", is too dark for dark details to show on.
-export const isDark = (color: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3 < 96
+export const isDark = (color: string, below = 96) => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) / 3 < below

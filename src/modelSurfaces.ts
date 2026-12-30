@@ -20,7 +20,7 @@ import { isDark, type Material } from './domain/looks.ts'
 
 // How each material looks in the 3D Model: its pattern, worked out here rather than loaded, and its shine. Only modelScene.ts uses it.
 
-// Noise from 0 to 1 that is the same every time, and comes round again after `across` by `along` steps.
+// A number from 0 to 1 for a pair of whole numbers, the same every time.
 function chance(x: number, y: number, seed: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
@@ -29,6 +29,7 @@ function chance(x: number, y: number, seed: number) {
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const wrap = (i: number, n: number) => ((i % n) + n) % n
+// Smooth noise from 0 to 1, which comes round again after `across` by `along` steps.
 function noise(u: number, v: number, across: number, along: number, seed: number) {
   const [x, y] = [u * across, v * along]
   const [x0, y0] = [Math.floor(x), Math.floor(y)]
@@ -52,7 +53,7 @@ const grain = (u: number, v: number, inches: number, seed: number) => {
   return 0.26 * rough(bent, v, Math.round(inches * 1.2), 2, seed) + 0.2 * rough(bent, v, inches * 5, 4, seed + 5, 2)
 }
 // Boards side by side, each with its own grain and shade, and dark joints: `ends` is how many lengths each is cut into.
-const boards = (inches: number, count: number, ends: number, shade: number, joint: number, size: Pattern['size']): Pattern => ({
+const boards = (size: Pattern['size'], count: number, ends: number, shade: number, joint: number): Pattern => ({
   size,
   at: (u, v) => {
     const board = Math.floor(u * count)
@@ -62,14 +63,14 @@ const boards = (inches: number, count: number, ends: number, shade: number, join
     const edge = Math.min((u * count - board) * (size[0] / count), (1 + board - u * count) * (size[0] / count))
     const end = Math.min(place - Math.floor(place), 1 - (place - Math.floor(place))) * (size[1] / ends)
     if (Math.min(edge, end) < joint / 2) return -0.45
-    return shade * (chance(board, cut, 72) - 0.5) + 0.8 * grain(u, (v + chance(board, cut, 73)) % 1, inches, 74)
+    return shade * (chance(board, cut, 72) - 0.5) + 0.8 * grain(u, (v + chance(board, cut, 73)) % 1, size[0], 74)
   },
 })
 const TILES = 4
 const PATTERNS: Record<Exclude<Material, 'paint' | 'chrome'>, Pattern> = {
   wood: { size: [24, 72], at: (u, v) => grain(u, v, 24, 11) },
-  'butcher-block': boards(24, 14, 3, 0.3, 0.06, [24, 72]),
-  planks: boards(40, 8, 2, 0.22, 0.16, [40, 96]),
+  'butcher-block': boards([24, 72], 14, 3, 0.3, 0.06),
+  planks: boards([40, 96], 8, 2, 0.22, 0.16),
   granite: {
     size: [24, 24],
     at: (u, v) => {
@@ -152,10 +153,10 @@ const SHINE: Record<Material, MeshPhongMaterialParameters> = {
   chrome: { specular: '#888888', shininess: 120, reflectivity: 0.55 },
 }
 
-// A surface of a material in its color. Joints, veins and flecks are lighter than a dark stone or tile, or they would not show.
+// A surface of a material in its color. Joints, veins and flecks are lighter than a dark stone or tile, and joints than black planks, or they would not show.
 export function surface(material: Material, color: string, envMap: Texture): MeshPhongMaterial {
   const plain = material === 'paint' || material === 'chrome'
-  const flip = isDark(color) && ['granite', 'marble', 'tile'].includes(material)
+  const flip = material === 'planks' ? isDark(color, 48) : isDark(color) && ['granite', 'marble', 'tile'].includes(material)
   const shine = SHINE[material]
   return new MeshPhongMaterial({ ...(plain ? { color } : { map: patternTexture(PATTERNS[material], color, flip) }), ...(shine.reflectivity && { envMap }), ...shine })
 }

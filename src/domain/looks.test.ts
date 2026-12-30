@@ -79,6 +79,14 @@ describe('the material of a Finish or material', () => {
     for (const words of [undefined, '', '  ', 'Haven Harbor', 'soaked', 'Navy', 'white', 'Ash gray', 'Slate gray', 'Steel blue', 'Natural stone', 'Natural white']) expect(each(words)).toEqual(usual)
   })
 
+  it('is not that of a metal that only trims it', () => {
+    for (const words of ['White, brass knobs', 'Navy blue with gold hardware']) expect(lookMaterial(words, 'cabinet')).toBe('paint')
+    expect(lookMaterial('White quartz with gold veins', 'countertop')).toBe('quartz')
+    expect(lookMaterial('White marble, gold veining', 'countertop')).toBe('marble')
+    expect(lookMaterial('White tile, steel trim', 'flooring')).toBe('tile')
+    expect(lookMaterial('Brushed black stainless steel', 'cabinet')).toBe('metal')
+  })
+
   it('is paint wherever the words say paint and its color', () => {
     expect(each('Painted navy blue')).toEqual(['paint', 'paint', 'paint', 'paint'])
     expect(each('Painted')).toEqual(usual) // its color is the usual one too

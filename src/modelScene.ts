@@ -34,7 +34,7 @@ import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Move, t
 import { unframe, type Plan } from './domain/project.ts'
 import { layPattern, surface, surroundings } from './modelSurfaces.ts'
 
-// Turns the solids of src/domain/model.ts into meshes and shows them. Only this and modelSurfaces.ts use three.js: import it only when
+// Turns the solids of src/domain/model.ts into meshes and shows them. Only this and modelSurfaces.ts use three.js: import them only when
 // the 3D Model opens. A place on the plan is at x and z here, with y up, in the plan's own sixteenths of an inch.
 
 // Where the camera is, as the boxes above the model show it: in whole degrees, and `away` to a whole inch.
@@ -124,11 +124,11 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const [before, after] = [sharpen(Math.max(devicePixelRatio, 3)), sharpen(devicePixelRatio)]
   window.addEventListener('beforeprint', before)
   window.addEventListener('afterprint', after)
-  const restored = () => {
+  const redraw = () => { // with its shadows
     shadowMap.needsUpdate = true
     render()
   }
-  canvas.addEventListener('webglcontextrestored', restored)
+  canvas.addEventListener('webglcontextrestored', redraw)
 
   // Drawn on the same canvas, which is put back before the browser next shows it: toBlob takes its copy at once.
   const image = async () => {
@@ -177,8 +177,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       d.place(MathUtils.smoothstep(d.at, 0, 1))
       moving ||= d.at !== d.to
     }
-    shadowMap.needsUpdate = true
-    render()
+    redraw()
     frame = moving ? requestAnimationFrame(move) : 0
   }
   const toggle = (id: string) => {
@@ -187,8 +186,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       door.at = door.to
       door.place(door.at)
-      shadowMap.needsUpdate = true
-      render()
+      redraw()
     } else if (!frame) {
       then = performance.now()
       frame = requestAnimationFrame(move)
@@ -236,8 +234,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     reset,
     show: (what, shown) => {
       apart[what].visible = shown
-      shadowMap.needsUpdate = true
-      render()
+      redraw()
     },
     image,
     dispose: () => {
@@ -245,7 +242,7 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
       observer.disconnect()
       window.removeEventListener('beforeprint', before)
       window.removeEventListener('afterprint', after)
-      canvas.removeEventListener('webglcontextrestored', restored)
+      canvas.removeEventListener('webglcontextrestored', redraw)
       controls.dispose()
       free()
       renderer.dispose()
@@ -294,13 +291,13 @@ function castShadows(sun: DirectionalLight, solids: Solid[]) {
   camera.lookAt(middle)
   camera.updateMatrixWorld()
   const { min, max } = new Box3().setFromPoints(points.map((p) => camera.worldToLocal(new Vector3(p.x, p.up, p.y))))
-  const edge = FOOT
+  const edge = 3 * FOOT // room for doors to open
   Object.assign(camera, { left: min.x - edge, right: max.x + edge, bottom: min.y - edge, top: max.y + edge, near: -max.z - edge, far: -min.z + edge })
   camera.updateProjectionMatrix()
   sun.castShadow = true
   sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS)
-  const pixel = Math.max(max.x - min.x, max.y - min.y) / SHADOW_PIXELS
-  Object.assign(sun.shadow, { radius: (3 * INCH) / pixel, blurSamples: 10, normalBias: 2 * pixel, intensity: 0.6 })
+  const pixel = (Math.max(max.x - min.x, max.y - min.y) + 2 * edge) / SHADOW_PIXELS
+  Object.assign(sun.shadow, { radius: Math.min((3 * INCH) / pixel, 16), blurSamples: 10, normalBias: 2 * pixel, intensity: 0.6 })
 }
 
 // Places a door's or drawer's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
@@ -324,13 +321,16 @@ function build(solids: Solid[]) {
   const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
   const made: { dispose: () => void }[] = []
   scene.add(apart.appliances, apart.lights, apart.walls, new AmbientLight('#ffffff', 1.7))
+  const suns: DirectionalLight[] = []
   for (const [x, y, z, strength] of [[-0.5, 1, 0.9, 1.5], [0.7, 0.5, -1, 0.9]]) { // so that no two sides of a box look alike
     const sun = new DirectionalLight('#ffffff', strength)
     sun.position.set(x, y, z)
     scene.add(sun)
-    if (!made.length) castShadows(sun, solids)
     made.push(sun)
+    suns.push(sun)
   }
+
+  castShadows(suns[0], solids) // the brighter
 
   const box = new BoxGeometry(1, 1, 1)
   const boxEdges = new EdgesGeometry(box)
