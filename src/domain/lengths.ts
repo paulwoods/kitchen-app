@@ -73,7 +73,7 @@ export function dragLength(doc: ProjectDocument, page: PlanScreen, id: string, f
   const was = movedLengths(doc, page, { plan, marks }).find((l) => l.id === id)?.across
   const pulled = (was ?? usual) + frame(from, length.angle, to).across
   const place = placeAt(length, pulled)
-  const isBack = Math.abs(pulled - usual) <= reach
+  const isBack = Math.abs(pulled - usual) <= reach || Math.abs(acrossAt(length, place) - usual) < 0.01 // zoomed in, it can round to its usual place from beyond reach
   const old = was === undefined ? undefined : placeAt(length, was)
   if (old ? old.side === place.side && old.off === place.off : isBack) return doc // one that is not moved stays, even within reach
   const items = measurable({ plan, marks })

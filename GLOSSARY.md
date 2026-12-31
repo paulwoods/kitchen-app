@@ -165,6 +165,10 @@ _Avoid_: Mismatch, error, code check
 A distance between two points of one plan page, drawn as a tape on the line between them or off to one side of it, and kept with the Project. It is not a Plan Element and never produces a Change.
 _Avoid_: Dimension, ruler (the tool that makes one), tape
 
+**Moved length**:
+The length displayed on a Wall or Opening, or the width on a Cabinet, Appliance or Fixture, once dragged away from its usual place on one plan page. It keeps its distance from its item, and never produces a Change.
+_Avoid_: Moved label, dimension, offset
+
 **Change**:
 One difference between the Existing Plan and the Proposed Plan, such as a wall removed, a cabinet added or a sink moved. Changes are worked out from the two plans, never entered directly.
 _Avoid_: Change order, modification, edit

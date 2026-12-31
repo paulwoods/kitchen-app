@@ -705,7 +705,7 @@ export const ExistingHelp = () => (
     <h3 id="move-a-length">Move a length out of the way</h3>
     <ol>
       <li>With <b>Select</b> on, click the Wall, door, window, cased opening, Cabinet, Appliance or Fixture.</li>
-      <li>Drag the number of its length to either side. It moves by whole inches, and only straight out from what it measures.</li>
+      <li>Drag the number of its length, which for a Cabinet, Appliance or Fixture is its width, to either side. It moves by whole inches, and only straight out from what it measures.</li>
     </ol>
     <p>
       Outside a Cabinet, Appliance or Fixture, or beside a Wall, a moved length has a thin line from each of its ends back to what it measures. Names stay where they are. To put a length back, drag it close to its usual place and it snaps there.

@@ -55,6 +55,12 @@ describe('dragging a length', () => {
     expect('movedLengths' in drag(moved, 'i', [0, -12.7])).toBe(false)
   })
 
+  it('is back in its usual place when it rounds to that, though zoomed in it is further than the snap', () => {
+    const zoomed = (d: ProjectDocument, by: number) => drag(d, 'i', [0, by], 'existing', 0.5)
+    expect(zoomed(doc, 5 / 16)).toBe(doc) // 10 pixels
+    expect(zoomed(zoomed(doc, 2), -2 + 5 / 16)).toEqual(doc)
+  })
+
   it('leaves the Project as it is when it ends where it was', () => {
     expect(drag(doc, 'i', [9, 0.4])).toBe(doc)
     const moved = drag(doc, 'i', [0, 13])
