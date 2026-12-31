@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
 import { ChangeList, CornerShape, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape } from './PlanDrawing.tsx'
@@ -6,7 +6,7 @@ import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
-import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
+import { changes, drawnPlan, towards, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
@@ -112,6 +112,7 @@ import {
   tooTall,
   tooTallForWall,
   wallEnd,
+  type Wall,
   type Appliance,
   type Box,
   type Fixture,
@@ -124,14 +125,15 @@ import {
   type ProjectDocument,
   type Stackable,
 } from './domain/project.ts'
-import { corners as cornersOf, DEFAULT_WALL_THICKNESS, measureWall, nearestWallCorner, type Guide } from './domain/walls.ts'
+import { corners as cornersOf, DEFAULT_WALL_THICKNESS, measureWall, nearestWallCorner, type Guide, type WallEnd } from './domain/walls.ts'
 
 // Zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
 const MAX_VIEW = 300 * FOOT
 type View = ReturnType<typeof fittedView>
 type ClientPoint = { clientX: number; clientY: number }
-type Pan = { clientX: number; clientY: number; view: View; scale: number }
+// `click`: if it comes to no more than a click, it cancels a typed Length
+type Pan = { clientX: number; clientY: number; view: View; scale: number; click?: true }
 
 // The palette groups the Owner-Builder has closed, kept in this browser: one key, so both editable plans share it.
 const CLOSED_GROUPS = 'kitchen-app.palette.closed'
@@ -190,6 +192,8 @@ const CLOSE = 3 * 16
 const CLICK_SLOP = 4
 // Within this many screen pixels, an end of a Measurement snaps to an item.
 const RULER_REACH = 8
+// How far from an end of a Wall, in screen pixels, a click picks it: a fingertip.
+const END_REACH = 22
 // A Countertop being dragged out from where it was pressed; `to`, the pointer, once the press has become a drag. Neither
 // is snapped: `countertopRectangle` does that.
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
@@ -200,6 +204,8 @@ type Drag = { id: string; grab: Point; doc?: ProjectDocument; guide?: Guide; dot
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
 // the next render, as the press may first save what was typed in the panel, which can move it.
 type Spot = { id: string; at: Point; center?: Point }
+// A Length typed for a Wall, waiting for the end that should move to be picked; `text`, as it was typed.
+type Resizing = { id: string; length: number; text: string }
 type Props = { project: ProjectDocument; screen: PlanScreen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
@@ -214,6 +220,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [unsaved, setUnsaved] = useState<string[]>([]) // why what was typed in the panel was not saved, until the next press on the plan
   const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side, or line of a molding, whose field is pointed at or focused
+  const [resizing, setResizing] = useState<Resizing | null>(null)
+  const [litEnd, setLitEnd] = useState<WallEnd | null>(null) // the end of that Wall that is pointed at or focused
+  const lengthInput = useRef<HTMLInputElement>(null)
+  const justAsked = useRef(false) // leaving the Length field brought up the choice of an end
   const [corners, setCorners] = useState<Point[]>([])
   const [press, setPress] = useState<Press | null>(null)
   const dragged = useRef(false) // the press became a drag, so the click its release fires places no corner
@@ -238,6 +248,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // The section of the side panel opened by hand while `id` was selected, null if all were closed; until then, the usual one is open.
   const [opened, setOpened] = useState<{ id: string | null; section: string | null } | null>(null)
   if (opened && opened.id !== selected) setOpened(null)
+  if (resizing && resizing.id !== selected) setResizing(null)
   const [pan, setPan] = useState<Pan | null>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })
   const [printing, setPrinting] = useState(false)
@@ -267,6 +278,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
   const wall = plan.walls.find((w) => w.id === picked)
   const opening = plan.openings.find((o) => o.id === picked)
+  const asked = wall && resizing?.id === wall.id ? resizing : null
+  const resizedWall = asked && litEnd && setWallLength(plan, asked.id, asked.length, litEnd).walls.find((w) => w.id === asked.id)
   const box = boxes.find((b) => b.id === picked)
   const itsElevations = wall ?? box ? elevationsWith(plan, picked!) : []
   const elevationLinks = screen !== 'change-plan' && itsElevations.length > 0 && (
@@ -359,7 +372,23 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setUnsaved(unsaved) // what they held is of no interest once the element is gone
   }
 
+  const askWhichEnd = (next: Resizing | null) => {
+    setResizing(next)
+    setLitEnd(null)
+  }
+  // Leaves the choice of an end, back to the Length field if it was made by keyboard: its marker goes away.
+  const endChoice = (next?: ProjectDocument) => {
+    const byKey = document.activeElement?.matches('.wall-end:focus-visible')
+    flushSync(() => {
+      askWhichEnd(null)
+      if (next) record(next)
+    })
+    if (byKey) lengthInput.current?.focus()
+  }
+  const pickEnd = (end: WallEnd) => asked && endChoice(edit(setWallLength, asked.id, asked.length, end))
+
   const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape' && asked) return endChoice()
     if (e.key === 'Escape') {
       setStart(null)
       setFirstEnd(null)
@@ -576,6 +605,25 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag({ id, grab: toPlan(e), dot: { index, clientX: e.clientX, clientY: e.clientY } })
   }
 
+  const startPan = (e: PointerEvent<SVGSVGElement>, click?: true) => {
+    svgRef.current!.setPointerCapture(e.pointerId)
+    setPan({ clientX: e.clientX, clientY: e.clientY, view, scale: upp, click })
+  }
+
+  // While an end is to be picked, a press on the plan only picks one, pans or, if it is just a click, cancels. The press that leaves
+  // the Length field, and so asks for one, only pans.
+  const onPressWhileAsked = (e: PointerEvent<SVGSVGElement>) => {
+    justAsked.current = false
+    if (document.activeElement === lengthInput.current) leaveField()
+    if (!asked && !justAsked.current) return
+    e.stopPropagation()
+    presses.current = [presses.current.at(-1) ?? null, null]
+    if (e.button === 1) e.preventDefault() // no middle-click autoscroll
+    if (e.button > 1 || pan) return
+    if (e.button === 0 && !justAsked.current && (e.target as Element).closest('.wall-end')) return // its click picks it
+    startPan(e, e.button === 0 && !justAsked.current ? true : undefined)
+  }
+
   // Both presses must have grabbed the same element: the first may instead have placed it, or finished an area over it.
   const onDoubleClick = () => {
     const [first, second] = presses.current
@@ -597,8 +645,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (mode === 'select') setSelected(null)
     if (e.button !== 1 && !(e.button === 0 && mode === 'select')) return
     if (e.button === 1) e.preventDefault() // no middle-click autoscroll
-    svgRef.current!.setPointerCapture(e.pointerId)
-    setPan({ clientX: e.clientX, clientY: e.clientY, view, scale: upp })
+    startPan(e)
   }
 
   // The press with its opposite corner at the pointer, once it has become a drag.
@@ -644,6 +691,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
     if (pulled) finishArea('countertop', countertopRectangle(plan, pulled.from, pulled.to, projectOverhang(project)))
     if (press?.pointerId === e.pointerId) setPress(null)
+    if (pan?.click && Math.hypot(e.clientX - pan.clientX, e.clientY - pan.clientY) <= CLICK_SLOP) askWhichEnd(null)
     setDrag(null)
     setPan(null)
   }
@@ -655,6 +703,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setCorners([])
     setPress(null)
     setNotice(null)
+    askWhichEnd(null)
     setAreaText(m === 'space' && !plan.spaces.length ? 'Kitchen' : '')
     if (m !== 'select') setSelected(null)
     if (m === 'ruler' && !measurementsShown(project, screen)) amend(showMeasurements(project, screen, true))
@@ -683,6 +732,30 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       commit={(t) => {
         const v = parseLength(t, min)
         return v !== null && (v === value || apply(set(v)))
+      }}
+    />
+  )
+  // A Wall's Length changes only once the end that should move is picked.
+  const wallLengthField = (w: Wall) => (
+    <Field
+      key={`${selected}-Length-${w.length}`}
+      label="Length"
+      value={formatLength(w.length)}
+      pending={asked?.text}
+      inputRef={lengthInput}
+      onward={() => svgRef.current!.querySelector<SVGGElement>('.wall-end')?.focus()}
+      reportUnsaved={reportUnsaved}
+      commit={(text) => {
+        const length = parseLength(text)
+        if (length === null || length === w.length) {
+          askWhichEnd(null)
+          return length !== null
+        }
+        if (asked?.length !== length) {
+          justAsked.current = true
+          askWhichEnd({ id: w.id, length, text })
+        }
+        return 'pending'
       }}
     />
   )
@@ -933,7 +1006,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {elevationLinks}
           </>],
           ['Size and position', <>
-            {lengthField('Length', wall.length, (v) => edit(setWallLength, wall.id, v))}
+            {wallLengthField(wall)}
             {angleField(wall.angle, (v) => edit(setWallAngle, wall.id, v))}
             {lengthField('Thickness', wall.thickness, (v) => edit(setWallThickness, wall.id, v))}
             {optionalLengthField('Height', wall.height, (v) => edit(setWallHeight, wall.id, v), 'To the ceiling')}
@@ -1179,6 +1252,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           style={paper ? { width: `${paper.w}in`, height: `${paper.h}in` } : undefined}
           onClick={onClick}
           onDoubleClick={onDoubleClick}
+          onPointerDownCapture={onPressWhileAsked}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -1244,6 +1318,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             </>
           )}
           {guide && <line x1={guide.from.x} y1={guide.from.y} x2={guide.to.x} y2={guide.to.y} className="guide" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+          {/* Twice, so that it shows on the Wall too where it is shorter. */}
+          {resizedWall && ['under', 'preview'].map((name) => (
+            <polygon key={name} points={wallCorners(resizedWall).map((q) => `${q.x},${q.y}`).join(' ')} className={`resized ${name}`} />
+          ))}
+          {asked && <WallEnds wall={wall!} upp={upp} toSvg={toSvg} light={setLitEnd} pick={pickEnd} />}
           {cornerInReach && <circle cx={cornerInReach.x} cy={cornerInReach.y} r={5 * upp} className="snap" />}
         </svg>
         <aside>
@@ -1253,6 +1332,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 {notice}
               </p>
             )}
+            {asked && <p role="status" className="notice">Click the end of the Wall that should move. Esc cancels.</p>}
             {unsaved.map((message) => <p key={message} role="status" className="notice">{message}</p>)}
             {stackable && stackedHere.length > 1 && stackedHere.includes(stackable) && (
               <section className="stacked" aria-labelledby="stacked-here">
@@ -1350,6 +1430,40 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   )
 }
 
+// A marker on each end of a Wall, to pick the one that should move. Where the two are so near that they overlap, the pointer picks the
+// nearer one. `light` hears which is pointed at, but not by touch, or focused by keyboard.
+function WallEnds({ wall, upp, toSvg, light, pick }: { wall: Wall; upp: number; toSvg: (e: ClientPoint) => Point; light: (end: WallEnd | null) => void; pick: (end: WallEnd) => void }) {
+  const ends = [['start', wall.start, -1], ['end', wallEnd(wall), 1]] as const
+  const nearer = (e: ClientPoint): WallEnd => {
+    const p = toSvg(e)
+    return distance(p, wall.start) <= distance(p, wallEnd(wall)) ? 'start' : 'end'
+  }
+  return ends.map(([end, { x, y }, way]) => (
+    <g
+      key={end}
+      className="wall-end"
+      role="button"
+      tabIndex={0}
+      aria-label={`Move the ${towards(wall.angle, way)} end`}
+      onClick={(e) => pick(e.detail ? nearer(e) : end)} // a screen reader's click has no place
+      onPointerMove={(e) => e.pointerType !== 'touch' && light(nearer(e))}
+      onPointerLeave={() => light(null)}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && light(end)}
+      onBlur={() => light(null)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        if (e.key !== 'Tab') return pick(end)
+        const other = [...e.currentTarget.parentElement!.querySelectorAll<SVGGElement>('.wall-end')].find((g) => g !== e.currentTarget)
+        other?.focus()
+      }}
+    >
+      <circle cx={x} cy={y} r={END_REACH * upp} className="reach" />
+      <circle cx={x} cy={y} r={7 * upp} />
+    </g>
+  ))
+}
+
 // The length of the line of a molding being drawn, beside it.
 function LineLength({ from, to, upp }: { from: Point; to: Point; upp: number }) {
   const [x, y] = [to.x - from.x, to.y - from.y]
@@ -1374,18 +1488,26 @@ function SideNumbers({ points, open, lit, upp }: { points: Point[]; open?: boole
 
 // Text field that commits on Enter or blur (a `multiline` one on blur only: there, Enter starts a new line); an invalid entry is flagged and kept for correction. `light` hears whether
 // it is pointed at or focused; `hint` shows greyed while it is empty; `reportUnsaved` hears of an
-// invalid entry the field goes away with; `step` gives the text the up (1) and down (-1) arrows change it to.
-function Field({ label, value, hint, multiline, commit, reportUnsaved, light, step }: { label: string; value: string; hint?: string; multiline?: boolean; commit: (text: string) => boolean; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void; step?: (text: string, by: 1 | -1) => string }) {
-  const [text, setText] = useState(value)
+// invalid entry the field goes away with; `step` gives the text the up (1) and down (-1) arrows change it to. A valid entry may need
+// something more, and `commit` then returns 'pending': the field shows it for as long as it is `pending`, and Tab goes `onward` to that.
+function Field({ label, value, hint, multiline, commit, pending, inputRef, onward, reportUnsaved, light, step }: { label: string; value: string; hint?: string; multiline?: boolean; commit: (text: string) => boolean | 'pending'; pending?: string; inputRef?: RefObject<HTMLInputElement | null>; onward?: () => void; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void; step?: (text: string, by: 1 | -1) => string }) {
+  const [text, setText] = useState(pending ?? value)
   const [bad, setBad] = useState(false)
+  const [waiting, setWaiting] = useState(pending !== undefined)
+  if (waiting && pending === undefined) { // called off
+    setWaiting(false)
+    setText(value)
+  }
   const refused = useRef<string | null>(null) // the invalid entry, for `reportUnsaved`
   const onGone = useEffectEvent(() => refused.current !== null && reportUnsaved(label, refused.current))
   useLayoutEffect(() => () => void onGone(), [])
   const apply = () => {
-    const ok = text === value || commit(text)
+    const ok = (text === value && !waiting) || commit(text)
     setBad(!ok)
     refused.current = ok ? null : text
-    if (ok) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
+    setWaiting(ok === 'pending')
+    if (ok === true) setText(value) // if the domain adjusted the value (e.g. a Cabinet re-snapped), show what it kept
+    return ok
   }
   const Input = multiline ? 'textarea' : 'input'
   return (
@@ -1398,6 +1520,7 @@ function Field({ label, value, hint, multiline, commit, reportUnsaved, light, st
     >
       {label}
       <Input
+        ref={inputRef as Ref<HTMLInputElement & HTMLTextAreaElement>}
         value={text}
         placeholder={hint}
         aria-invalid={bad}
@@ -1407,8 +1530,12 @@ function Field({ label, value, hint, multiline, commit, reportUnsaved, light, st
           if (!e.currentTarget.parentElement?.matches(':hover')) light?.(false)
           apply()
         }}
-        onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+        onKeyDown={(e: { key: string; shiftKey: boolean; preventDefault: () => void }) => {
           if (e.key === 'Enter' && !multiline) apply()
+          if (onward && e.key === 'Tab' && !e.shiftKey && flushSync(apply) === 'pending') {
+            e.preventDefault()
+            onward()
+          }
           if (step && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
             e.preventDefault() // or the caret jumps to one end
             setText(step(text, e.key === 'ArrowUp' ? 1 : -1))

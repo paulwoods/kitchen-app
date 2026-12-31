@@ -11,13 +11,15 @@ import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 import type { UnitPrices } from './unitPrices.ts'
-import { corners, DEFAULT_WALL_THICKNESS, faceKept, isAgainst, isMet, landWall, measureWall, thickened, thickenedFrom, wallOutlines } from './walls.ts'
+import { correctedWall, corners, DEFAULT_WALL_THICKNESS, isAgainst, isMet, landWall, measureWall, resized, thickened, wallOutlines, type WallEnd } from './walls.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
 export type Point = { x: number; y: number }
 
-// A Wall is stored as start + typed length + angle, so typed measurements stay authoritative.
-export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number; loadBearing: boolean; height?: number } // height: only a Wall that stops short of the ceiling has one
+// A Wall is stored as start + typed length + angle, so typed measurements stay authoritative. `startMovedBy` is how far along it typing
+// Lengths has moved its start in all, less than 0 if outwards, absent if nowhere: what is on it is measured from its start, so that tells what
+// stayed put, and a Wall that was only resized from one that was dragged.
+export type Wall = { id: string; start: Point; length: number; angle: number; thickness: number; loadBearing: boolean; height?: number; startMovedBy?: number } // height: only a Wall that stops short of the ceiling has one
 
 export type OpeningKind = 'door' | 'window' | 'cased-opening'
 // An Opening is stored relative to its Wall: `offset` runs from the Wall's start to the Opening's near edge.
@@ -216,8 +218,63 @@ function updateWall(plan: Plan, id: string, change: Partial<Wall>): Plan {
   return refit(patch(plan, 'walls', id, (w) => ({ ...w, ...change })), plan)
 }
 
-export function setWallLength(plan: Plan, id: string, length: number): Plan {
-  return isPositive(length) ? updateWall(plan, id, { length }) : plan
+// Gives a Wall a Length by moving one end of it along its line. What is on it stays where it is in the room, if it still fits.
+export function setWallLength(plan: Plan, id: string, length: number, moving: WallEnd = 'end'): Plan {
+  const w = plan.walls.find((w) => w.id === id)
+  if (!w || !isPositive(length)) return plan
+  const by = moving === 'start' ? length - w.length : 0
+  return refit(patch(measuredFrom(plan, (wallId) => (wallId === id ? by : 0)), 'walls', id, () => resized(w, length, moving)), plan)
+}
+
+// The Plan with what is on each Wall measured from `by` further back than its start.
+const measuredFrom = (plan: Plan, by: (wallId: string) => number): Plan => {
+  const on = <E extends { wallId: string; offset: number }>(e: E): E => (by(e.wallId) ? { ...e, offset: e.offset + by(e.wallId) } : e)
+  const against = <B extends Cabinet | Appliance>(b: B): B => (b.wall && by(b.wall.wallId) ? { ...b, wall: { ...b.wall, along: b.wall.along + by(b.wall.wallId) } } : b)
+  return { ...plan, openings: plan.openings.map(on), backsplashes: plan.backsplashes.map(on), cabinets: plan.cabinets.map(against), appliances: plan.appliances.map(against) }
+}
+const startMoved = ({ walls }: Plan) => {
+  const by = new Map(walls.map((w) => [w.id, w.startMovedBy ?? 0]))
+  return (wallId: string) => by.get(wallId) ?? 0
+}
+
+// The Plan with each Wall that is just where it was, though it got there by being dragged as well, taken as never moved.
+const inStep = (was: Plan, now: Plan): Plan => ({
+  ...now,
+  walls: now.walls.map((w) => {
+    const old = was.walls.find((o) => o.id === w.id)
+    return old && old.length === w.length && old.angle === w.angle && same(old.start, w.start) ? { ...w, startMovedBy: old.startMovedBy } : w
+  }),
+})
+
+// How far apart rounding can put what is against a slanted Wall and has stayed put: its place and the Wall's start are each rounded, on both plans.
+const SETTLED = 3
+const hasSettled = (b: Box, from: Point, to: Point) => b.angle % 90 !== 0 && distance(from, to) <= SETTLED
+
+// A plan `now` with what is on its Walls as it compares with the same in the plan it `was`: measured from where each Wall's start was before
+// any Length was typed, and without what rounding a slanted Wall's ends to 1/16" moved what is against it.
+export function comparable(was: Plan, now: Plan): Plan {
+  now = inStep(was, now)
+  const plan = measuredFrom(now, startMoved(now))
+  if (was === now) return plan
+  const before = measuredFrom(was, startMoved(was))
+  const olds = new Map([...before.cabinets, ...before.appliances].map((b) => [b.id, b]))
+  const back = (b: Box) => unframe(b.position, b.angle, 0, -b.depth / 2)
+  const settled = <B extends Cabinet | Appliance>(b: B): B => {
+    const old = olds.get(b.id) ?? olds.get(b.replaces ?? '')
+    if (!b.wall || !old?.wall || b.wall.wallId !== old.wall.wallId || b.wall.side !== old.wall.side || Math.abs(b.wall.along - old.wall.along) > 0.001) return b
+    const next = { ...b, wall: old.wall }
+    const [from, to] = [back(b), back(old)]
+    if (b.angle !== old.angle || !hasSettled(b, from, to)) return next
+    return { ...next, position: b.depth === old.depth ? old.position : { x: b.position.x + to.x - from.x, y: b.position.y + to.y - from.y } }
+  }
+  return { ...plan, cabinets: plan.cabinets.map(settled), appliances: plan.appliances.map(settled) }
+}
+
+// The Existing Plan with what is on each Wall measured from where that starts on the Proposed Plan, if it is there.
+export const asOnProposed = (existing: Plan, proposed: Plan): Plan => {
+  const [was, now] = [startMoved(existing), startMoved(inStep(existing, proposed))]
+  const there = new Set(proposed.walls.map((w) => w.id))
+  return measuredFrom(existing, (wallId) => (there.has(wallId) ? was(wallId) - now(wallId) : 0))
 }
 
 export function setWallAngle(plan: Plan, id: string, angle: number): Plan {
@@ -864,11 +921,12 @@ const asPlaced = <E extends object>(e: E): E => {
   return rest as unknown as E
 }
 
-// Untouched follows, edited stays, field by field (a Countertop's outline: see `mergeCountertop`): each field the Proposed Plan still has as `before` takes its
+// Untouched follows, edited stays, field by field (but a Countertop's outline: see `mergeCountertop`; and a Wall's ends: see `mergeWall`): each field the Proposed Plan still has as `before` takes its
 // value from `after`; a replacement is merged against the original it `replaces`, but for its notes and cutout. A new Plan Element or Space is
 // always added. An Opening or a Backsplash can't outlive its Wall, and a Utility Point loses its link to a Served Element that is gone. The
 // text of an old Rating isn't carried: it goes once its own Utility Point has both volts and amps.
-function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
+function carryCorrection(existing: Plan, corrected: Plan, own: Plan): Plan {
+  const [before, after, proposed] = [existing, corrected, own].map((p) => comparable(existing, p))
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
       const merge = key === 'countertops' ? mergeCountertop : key === 'walls' ? mergeWall : mergeFields
@@ -891,14 +949,16 @@ function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const walls = new Set(merged.walls.map((w) => w.id))
   const oldRatings = new Map(proposed.utilityPoints.map((u) => [u.id, u.oldRating]))
   const backsplashes = merged.backsplashes.filter((b) => walls.has(b.wallId))
-  return refit({
+  const next: Plan = {
     ...merged,
     openings: merged.openings.filter((o) => walls.has(o.wallId)),
     backsplashes: keptApart({ ...merged, backsplashes }, proposed),
     utilityPoints: merged.utilityPoints
       .map(linkedWithin(merged))
       .map((u) => withOldRating(u, oldRatings.has(u.id) ? oldRatings.get(u.id) : u.oldRating)),
-  }, proposed)
+  }
+  const moved = startMoved(next)
+  return refit(measuredFrom(next, (wallId) => -moved(wallId)), own)
 }
 
 function untouched(...entries: [before: Entry, proposed: Entry]) {
@@ -912,13 +972,11 @@ function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
 }
 
-// A Wall the Proposed Plan only made thicker or thinner was not moved there, though it starts elsewhere: it follows a Correction
-// to where it stands, and keeps the same face put.
+// Where a Wall is and its Length go together: see `correctedWall`.
 function mergeWall(before: Entry, after: Entry, proposed: Entry): Entry {
-  const [was, corrected, now] = [before, after, proposed] as unknown as Wall[]
-  const side = faceKept(was, now)
   const merged = mergeFields(before, after, proposed)
-  return side ? { ...merged, start: thickenedFrom(corrected, now.thickness, side) } : merged
+  if (['start', 'length', 'angle', 'thickness', 'startMovedBy'].every((f) => same(before[f], proposed[f]))) return merged
+  return { ...merged, ...correctedWall(...([before, after, proposed] as unknown as [Wall, Wall, Wall])) }
 }
 
 const ZERO: Point = { x: 0, y: 0 }
@@ -949,7 +1007,7 @@ export function restoreRefusal(doc: ProjectDocument, id: string): string | undef
   const key = PLAN_KEYS.find((k) => k !== 'spaces' && doc.existingPlan[k].some((e) => e.id === id))
   const there = (e: { id: string; replaces?: string }) => e.id === id || e.replaces === id
   if (!key || PLAN_KEYS.some((k) => (proposed[k] as Entry[]).some(there))) return 'Only a Plan Element removed from the Proposed Plan can be restored'
-  const b = doc.existingPlan.backsplashes.find((b) => b.id === id)
+  const b = asOnProposed(doc.existingPlan, proposed).backsplashes.find((b) => b.id === id)
   const on = b ?? doc.existingPlan.openings.find((o) => o.id === id)
   if (on && !proposed.walls.some((w) => w.id === on.wallId)) return 'Restore its Wall first'
   if (b) {
@@ -965,7 +1023,7 @@ export function restoreRefusal(doc: ProjectDocument, id: string): string | undef
 // unless it was linked to nothing else it still serves and has been edited since. One restored itself serves the replacement of any replaced.
 export function restoreElement(doc: ProjectDocument, id: string): ProjectDocument {
   if (restoreRefusal(doc, id)) return doc
-  const was = doc.existingPlan
+  const was = asOnProposed(doc.existingPlan, proposedPlan(doc))
   return editPlan(doc, 'proposed', (plan) => {
     const missing = (e: { id: string }) => !(PLAN_KEYS.some((k) => (plan[k] as Entry[]).some((x) => x.id === e.id)))
     const back = Object.fromEntries(
@@ -974,7 +1032,9 @@ export function restoreElement(doc: ProjectDocument, id: string): ProjectDocumen
     // `b` as the Existing Plan has it, if the removal of its Wall left it free-standing and nothing else changed it; it keeps the notes, cutout, Hookups and doors it has now.
     const rehang = <B extends Cabinet | Appliance>(olds: B[]) => (b: B): B => {
       const old = olds.find((x) => x.id === b.id)
-      if (old?.wall?.wallId !== id || !same(asPlaced(b), asPlaced(freeStanding(old)))) return b
+      if (old?.wall?.wallId !== id) return b
+      const free = asPlaced(freeStanding(old))
+      if (!same(asPlaced(b), hasSettled(b, b.position, old.position) ? { ...free, position: b.position } : free)) return b
       return { ...asPlaced(old), ...('notes' in b && { notes: b.notes }), ...('cutout' in b && { cutout: b.cutout }), ...('hookups' in b && { hookups: b.hookups }), ...('doors' in b && { doors: b.doors }) }
     }
     const originals = new Map(servedElements(back).map((b) => [b.id, b.replaces ?? b.id]))

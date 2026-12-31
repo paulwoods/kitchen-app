@@ -15,7 +15,7 @@ describe('undo and redo', () => {
   })
 
   it('a new edit after undo discards the redo stack', () => {
-    const longer = editPlan(original, 'existing', (p) => setWallLength(p, 'w1', 1920))
+    const longer = editPlan(walled, 'existing', (p) => setWallLength(p, 'w1', 1920))
     const h = commit(undo(commit(startHistory(original), walled)), longer)
     expect(redo(h)).toBe(h)
     expect(undo(h).present).toBe(original)

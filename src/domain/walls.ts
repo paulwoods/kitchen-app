@@ -2,6 +2,7 @@ import { INCH } from './length.ts'
 import { angleOf, centroid, distance, frame, nearestAngle, signedArea, unframe, wallCorners, wallPoint, wholePoint, type Plan, type Point, type Wall } from './project.ts'
 
 // How Walls meet, worked out from where they are: the Corners between them, and where one that is drawn joins the others.
+// And how a Wall's ends move when its Length is typed, on either plan.
 
 export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"; here, as project.ts and this import each other
 
@@ -9,8 +10,9 @@ export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"; here, as project.ts and this
 const JOINT = 2
 const REACH = DEFAULT_WALL_THICKNESS // how near an end or a face has to be to be snapped to
 
+export type WallEnd = 'start' | 'end'
 // One end of a Wall: the middle of it, and the angle that leads `out` of the Wall there.
-type End = { wall: Wall; which: 'start' | 'end'; at: Point; out: number }
+type End = { wall: Wall; which: WallEnd; at: Point; out: number }
 const endsOf = (w: Wall): End[] => [
   { wall: w, which: 'start', at: w.start, out: w.angle + 180 },
   { wall: w, which: 'end', at: wallPoint(w, w.length), out: w.angle },
@@ -74,7 +76,7 @@ export const wallOutlines = ({ walls }: Pick<Plan, 'walls'>, above = 0): Point[]
 }
 
 // How far along a Wall its face on one `side` runs at an end of it: on over the Corner there, if it is on the outside of the turn.
-export function faceEnd(walls: Wall[], w: Wall, which: End['which'], side: number): number {
+export function faceEnd(walls: Wall[], w: Wall, which: WallEnd, side: number): number {
   const out = which === 'end' ? 1 : -1
   const own = which === 'end' ? w.length : 0
   const across = (p: Point) => frame(w.start, w.angle, p).across
@@ -84,7 +86,7 @@ export function faceEnd(walls: Wall[], w: Wall, which: End['which'], side: numbe
 }
 
 // Whether another Wall is at an end of this one: at an angle, straight on, or with its side to it.
-export function isMet(walls: Wall[], w: Wall, which: End['which']): boolean {
+export function isMet(walls: Wall[], w: Wall, which: WallEnd): boolean {
   const end = endsOf(w).find((e) => e.which === which)!
   return walls.some((o) => o.id !== w.id && (isAgainst(o, end.at) || endsOf(o).some((e) => cornerOf(end, e))))
 }
@@ -266,5 +268,56 @@ export const faceKept = (was: Wall, now: Wall): 1 | -1 | undefined =>
   was.thickness === now.thickness || was.angle !== now.angle || distance(was.start, now.start) === 0 ? undefined
     : ([1, -1] as const).find((side) => distance(startThickened(was, now.thickness, side), now.start) <= JOINT)
 
-// A Correction to a Wall, as it goes for one that the Proposed Plan only made thicker or thinner: that goes from the corrected place.
-export const thickenedFrom = (corrected: Wall, thick: number, side: 1 | -1): Point => startThickened(corrected, thick, side)
+// Length
+
+const along = (p: Point, angle: number, by: number) => unframe(p, angle, by, 0)
+
+// A Wall's start, moved along it by typing a Length: from `from` out of where it was before any was typed, to `to`. Each is rounded to 1/16" from
+// there, so a slanted Wall doesn't creep however often it is done, and the old Length brings back the old start.
+function slid(p: Point, angle: number, from = 0, to = 0): Point {
+  const [a, b] = [from, to].map((by) => wholePoint(along({ x: 0, y: 0 }, angle, by)))
+  return { x: p.x + b.x - a.x, y: p.y + b.y - a.y }
+}
+
+// A Wall with a new Length, the end that is not `moving` staying put, to 1/16" on a slanted Wall.
+export function resized({ startMovedBy, ...w }: Wall, length: number, moving: WallEnd): Wall {
+  const by = (startMovedBy ?? 0) + (moving === 'start' ? w.length - length : 0)
+  return { ...w, start: slid(w.start, w.angle, startMovedBy, by), length, ...(by && { startMovedBy: by }) }
+}
+
+// How a Wall came to be as it is `now`: how far along it typing a Length moved each end, the face that stayed put if it was made
+// thicker or thinner on one side, and whether it was dragged as well, which is any other way its start is elsewhere.
+function alteration(was: Wall, now: Wall) {
+  const start = (now.startMovedBy ?? 0) - (was.startMovedBy ?? 0)
+  const end = start + now.length - was.length
+  // Turned as well, it was typed before that or after.
+  const from = [was.angle, now.angle].map((angle) => ({ ...was, start: slid(was.start, angle, was.startMovedBy, now.startMovedBy) }))
+  const side = faceKept(from[0], now)
+  return { start, end, side, dragged: !side && from.every((f) => distance(f.start, now.start) > 0) }
+}
+
+// Whether a Wall is in another place, not just of another Length or Thickness: turned, dragged, or the same Length with both ends moved.
+export function isRelocated(was: Wall, now: Wall): boolean {
+  if (was.angle !== now.angle) return true
+  if (was.length === now.length && distance(was.start, now.start) === 0) return false
+  const { start, dragged } = alteration(was, now)
+  return dragged || (start !== 0 && was.length === now.length)
+}
+
+// Where a Correction, from `before` to `after`, puts a Wall that the Proposed Plan has changed, end by end: an end that it moved by
+// typing a Length stays, and the other follows. One it dragged stays where it was put, and one it made thicker or thinner keeps the same face put.
+export function correctedWall(before: Wall, after: Wall, proposed: Wall): Pick<Wall, 'start' | 'length' | 'startMovedBy'> {
+  const [correction, own] = [alteration(before, after), alteration(before, proposed)]
+  const [start, end] = [own.start || correction.start, own.end || correction.end]
+  const length = before.length + end - start
+  if (length < 1) return { start: proposed.start, length: proposed.length, startMovedBy: proposed.startMovedBy } // an end that follows would pass the one that stays
+  const by = (before.startMovedBy ?? 0) + start
+  const placed = (at: Point) => ({ start: at, length, startMovedBy: by || undefined })
+  if (own.side) return placed(startThickened({ ...after, start: slid(after.start, after.angle, after.startMovedBy, by) }, proposed.thickness, own.side))
+  // How far its start goes: as far as the Correction dragged the Wall, unless it was dragged itself, and with the end that was typed.
+  const angle = proposed.angle === before.angle ? after.angle : proposed.angle
+  const from = slid(slid(proposed.start, proposed.angle, proposed.startMovedBy, before.startMovedBy), angle, before.startMovedBy, by)
+  if (own.dragged) return placed(from)
+  const to = slid(after.start, after.angle, after.startMovedBy, before.startMovedBy)
+  return placed({ x: from.x + to.x - before.start.x, y: from.y + to.y - before.start.y })
+}

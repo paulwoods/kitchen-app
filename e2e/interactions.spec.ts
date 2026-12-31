@@ -1447,6 +1447,8 @@ test('an edit leaves the view where it is, and Reset view then fits the plan wit
   const length = page.locator('aside label', { hasText: 'Length' }).locator('input')
   await length.fill("35'")
   await length.press('Enter')
+  await length.press('Tab')
+  await page.getByRole('button', { name: 'Move the bottom end' }).press('Enter')
   await expect(plan.locator('.wall').last()).toHaveAttribute('y2', String(45 * FOOT))
   await expect(plan).toHaveAttribute('viewBox', opened)
   await page.getByRole('button', { name: 'Reset view' }).click()

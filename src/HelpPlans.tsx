@@ -30,7 +30,7 @@ export const ExistingHelp = () => (
       <li>Press <b>Select</b> when you are done.</li>
     </ol>
     <p>
-      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. Lengths go in steps of 1/16"; zoom in for the smallest steps.
+      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it and <Link href="/help/existing#wall-length">pick the end that should move</Link>. Lengths go in steps of 1/16"; zoom in for the smallest steps.
     </p>
     <p>A new Wall joins one you have already drawn when you click within 4 1/2" of it. The Wall that was there keeps its place and its length.</p>
     <ul>
@@ -56,7 +56,7 @@ export const ExistingHelp = () => (
       See <Link href="/help/existing#sections">Open a section of the panel</Link>.
     </p>
     <ul>
-      <li><b>Length</b>: the end you drew first stays put and the other end moves. See <Link href="/help/start">Getting started</Link> for how to type lengths.</li>
+      <li><b>Length</b>: type it, press <kbd>Enter</kbd>, then <Link href="/help/existing#wall-length">pick the end that should move</Link>. See <Link href="/help/start">Getting started</Link> for how to type lengths.</li>
       <li>
         <b>Angle (°)</b>: 0 runs to the right, 90 runs down the page. The number you type is rounded to the nearest 5, so 182 becomes 180. The <kbd>↑</kbd> and <kbd>↓</kbd> keys change it by 5; press <kbd>Enter</kbd> to use it. Cabinets, Appliances and Fixtures that aren't against a Wall have the same field.
       </li>
@@ -71,6 +71,23 @@ export const ExistingHelp = () => (
       <li><b>Elevations</b>: links to a drawing of each side of the Wall that faces a room, such as <b>Kitchen A</b>. See <To screen="elevations" />.</li>
     </ul>
     <Note>If you change one Wall's length or angle, the Walls next to it don't move. Drag them, or correct them in turn. A Wall you drag jumps into place once one of its ends is within 4 1/2" of fitting another Wall, and their Corner shows.</Note>
+
+    <h3 id="wall-length">Choose which end of a Wall moves</h3>
+    <p>When you type a new Length, the Wall waits for you to say which end of it should move.</p>
+    <ol>
+      <li>Type the Length and press <kbd>Enter</kbd>, or just click the plan. A round marker shows on each end of the Wall.</li>
+      <li>Point at a marker. A dashed outline shows the Wall as it would become. There's no outline on a touch screen.</li>
+      <li>Click the marker. That end moves and the other stays where it is.</li>
+    </ol>
+    <p>
+      From the keyboard, press <kbd>Tab</kbd> to go from the Length field to a marker, and again to go to the other. Then press <kbd>Enter</kbd>.
+    </p>
+    <p>
+      To leave the Wall as it was, press <kbd>Esc</kbd> or click anywhere else on the plan. Selecting something else or pressing a tool does the same. You can zoom, and drag the plan, before you pick.
+    </p>
+    <p>
+      Doors, windows, Backsplashes, Cabinets and Appliances on the Wall stay where they are in the room, whichever end moves. If the Wall gets too short for one, it's pushed along. A door, window or Backsplash that still doesn't fit is made narrower.
+    </p>
 
     <h2 id="join-two-walls-into-one">Join two Walls into one</h2>
     <p>
@@ -669,6 +686,9 @@ export const ExistingHelp = () => (
     <ul>
       <li>Whatever you haven't touched on the Proposed Plan follows the Correction.</li>
       <li>Whatever you have changed there stays as you chose it. This goes detail by detail: a sink you moved keeps its new place, but takes a corrected width.</li>
+      <li>
+        A Wall's Length goes end by end. An end you moved on the Proposed Plan stays, and the other follows. Say you made a 120" Wall 132" there by moving its right end. If you now correct it to 122" here by moving its left end, it becomes 134" on the Proposed Plan.
+      </li>
       <li>Whatever you add here is added there too.</li>
       <li>Whatever you delete here goes there too, unless you had changed it there. Then it stays on the Proposed Plan, as something to add. A door or window can't stay without its Wall, though.</li>
     </ul>

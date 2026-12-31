@@ -162,6 +162,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .dot { cursor: grab; fill: var(--sheet); stroke: var(--select); }
 .dot circle { stroke-width: 2; vector-effect: non-scaling-stroke; }
 .dot .reach { fill: transparent; stroke: none; }
+.resized { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.resized.under { stroke: var(--sheet); stroke-width: 5; }
+.resized.preview { stroke-dasharray: 8 5; }
+.wall-end { cursor: pointer; fill: var(--sheet); stroke: var(--select); outline: none; }
+.wall-end circle { stroke-width: 2; vector-effect: non-scaling-stroke; }
+.wall-end:is(:hover, :focus-visible) circle:not(.reach) { fill: var(--select); }
+.wall-end .reach { fill: transparent; }
+.wall-end:not(:focus-visible) .reach { stroke: none; }
 .dim { text-anchor: middle; fill: var(--plan-dim); pointer-events: none; }
 .error { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 6px var(--gap); background: var(--danger-bg); color: var(--red); }
 .danger { color: var(--red); }
