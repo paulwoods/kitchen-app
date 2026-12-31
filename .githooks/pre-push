@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs what CI runs before anything leaves this machine: the typecheck, the unit tests and every browser test.
+# Runs the typecheck and the unit tests before anything leaves this machine. CI runs those and the browser tests.
 # Turned on by `npm install` (the "prepare" script sets core.hooksPath to .githooks). Any failure stops the push.
 set -eu
 
@@ -14,16 +14,7 @@ done
 
 cd "$(git rev-parse --show-toplevel)"
 
-# The browser tests need Postgres, with the same defaults as playwright.config.ts. Say so now, not after a long build.
-if ! PGHOST="${PGHOST:-localhost}" PGUSER="${PGUSER:-postgres}" PGPASSWORD="${PGPASSWORD:-postgres}" PGDATABASE="${PGDATABASE:-kitchenapp}" \
-  node -e "const c = new (require('pg').Client)(); c.connect().then(() => c.end(), () => process.exit(1))"; then
-  echo "pre-push: Postgres isn't answering, and the browser tests need it. Start it (see CLAUDE.md or README.md) and push again." >&2
-  exit 1
-fi
-
 echo "pre-push: typecheck" >&2
 npm run --silent typecheck
 echo "pre-push: unit tests" >&2
 npm test --silent
-echo "pre-push: browser tests" >&2
-npm run --silent e2e

@@ -23,7 +23,7 @@ npm run build      # production build: the app into dist/, the server into dist-
 npm start          # serve both, on $PORT (default 8080)
 ```
 
-`npm install` also turns on the repo's pre-push hook (`.githooks/pre-push`): every `git push` first runs the typecheck, the unit tests and all the browser tests, and stops the push if any fail. Postgres has to be up for the browser tests. CI runs them again, and its screenshots are the ones that count: a desktop draws about 1% differently, so a screenshot can pass here and still fail there.
+`npm install` also turns on the repo's pre-push hook (`.githooks/pre-push`): every `git push` first runs the typecheck and the unit tests, and stops the push if any fail. It leaves out the browser tests, so run `npm run e2e` yourself, with Postgres up. CI runs them all, and its screenshots are the ones that count: a desktop draws about 1% differently, so a screenshot can pass here and still fail there.
 
 The app is React and TypeScript, built with Vite. Domain logic lives in `src/domain/` as pure functions with tests alongside; the screens are in `src/`. The Projects API (`server/api.ts`) runs inside Vite's dev server and creates its two tables, for Projects and their Attachments, on first use. In production `server/index.ts` serves the built app and the same API.
 

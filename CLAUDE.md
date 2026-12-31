@@ -35,7 +35,7 @@ Stop:
 
 ## Before pushing
 
-- The pre-push hook (`.githooks/pre-push`, turned on by `npm install`) runs `npm run typecheck`, `npm test` and the whole `npm run e2e`. Start Postgres first. Never push with `--no-verify`, and never push while any of them fails.
+- The pre-push hook (`.githooks/pre-push`, turned on by `npm install`) runs `npm run typecheck` and `npm test`, not the browser tests: run `npm run e2e` yourself after a feature, with Postgres up. Never push with `--no-verify`, and never push while any of them fails.
 - When a change alters what a screenshot shows, update the baselines across the whole suite (`npm run e2e -- --update-snapshots=changed`), not only the tests you ran, and look at every image it rewrote, at both widths and in both colour schemes.
 
 ## Help page
