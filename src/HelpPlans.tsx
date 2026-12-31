@@ -24,13 +24,16 @@ export const ExistingHelp = () => (
     <h2 id="draw-walls">Draw the Walls</h2>
     <ol>
       <li>Press <b>Draw Walls</b>.</li>
-      <li>Click where a Wall starts, then where it ends. Its length and angle show as you go.</li>
+      <li>Click where a Wall starts, then where it ends. Its length and angle show as you go. The angle goes in steps of 5°, so a Wall you draw nearly straight comes out straight.</li>
       <li>Keep clicking. Each click ends one Wall and starts the next.</li>
       <li>Press <kbd>Esc</kbd> to stop. You can then start another run of Walls somewhere else.</li>
       <li>Press <b>Select</b> when you are done.</li>
     </ol>
     <p>
-      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. Corners land on whole inches, and snap to a Wall you have already drawn when you click close to it.
+      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. A new Wall is a whole number of inches long, unless it meets a Wall you have already drawn: click close to one, and the new Wall starts or ends on it.
+    </p>
+    <p>
+      A Wall never leaves its 5° step to reach a corner, so the last Wall of a room can stop a little short of the first, or a little to one side. To close the gap, correct the Walls' lengths, or drag a Wall.
     </p>
 
     <h2 id="correct-wall">Correct a Wall</h2>
@@ -40,7 +43,9 @@ export const ExistingHelp = () => (
     </p>
     <ul>
       <li><b>Length</b>: the end you drew first stays put and the other end moves. See <Link href="/help/start">Getting started</Link> for how to type lengths.</li>
-      <li><b>Angle (°)</b>: 0 runs to the right, 90 runs down the page.</li>
+      <li>
+        <b>Angle (°)</b>: 0 runs to the right, 90 runs down the page. The number you type is rounded to the nearest 5, so 182 becomes 180. The <kbd>↑</kbd> and <kbd>↓</kbd> keys change it by 5; press <kbd>Enter</kbd> to use it. Cabinets, Appliances and Fixtures that aren't against a Wall have the same field.
+      </li>
       <li><b>Thickness</b>: a new Wall is 4 1/2" thick.</li>
       <li>
         <b>Height</b>: leave it blank for a Wall that runs to the ceiling. If it stops short, such as a half wall, type how high it is. The plan then draws it lighter, with its height after its length, such as <b>96" · 42" high</b>. Clear
@@ -336,7 +341,7 @@ export const ExistingHelp = () => (
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
             <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <Link href="/help/existing#cabinet-code">Cabinet Code</Link>, <Link href="/help/existing#finished-sides">Finished Sides</Link> (not an End Panel or molding) and <Link href="/help/existing#cabinet-notes">Notes</Link>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <Link href="/help/existing#appliance-doors">Doors</Link>. A Cabinet, End Panel or Appliance in an <Link href="/help/elevations#island-elevations">Island Group</Link> has links to the group's <b>Elevations</b>.<br />
-            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <Link href="/help/existing#moldings">molding</Link> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
+            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall, and <Link href="/help/existing#correct-wall">goes in steps of 5°</Link>. A <Link href="/help/existing#moldings">molding</Link> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <Link href="/help/existing#hookups">what it takes</Link>, such as a circuit or gas.<br />
             <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <Link href="/help/existing#cutout">the opening it fits into</Link>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <Link href="/help/existing#front">Front</Link>.
@@ -694,6 +699,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
         <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring, Space or molding; in a field, use the value you typed, or start a new line in Notes</td></tr>
+        <tr><th scope="row"><kbd>↑</kbd> or <kbd>↓</kbd></th><td>In an <b>Angle (°)</b> field, go up or down by 5°</td></tr>
         <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel what you are placing or drawing and go back to Select; with one end of a Measurement placed, drop that end</td></tr>
         <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete what is selected; while drawing a molding, <kbd>Backspace</kbd> takes back its last point</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo</td></tr>

@@ -38,8 +38,8 @@ test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/
   // 30 plan units right of the gapped Wall's east end at (1376, 1920), within its 72-unit snap reach…
   const a = await planToClient(page, 1406, 1920)
   await page.mouse.click(a.x, a.y)
-  // …then 480 plan units straight down: the drawn Wall starts on that end exactly.
-  const b = await planToClient(page, 1408, 2400)
+  // …then 480 plan units straight down from that end: the drawn Wall starts on it exactly.
+  const b = await planToClient(page, 1376, 2400)
   await page.mouse.click(b.x, b.y)
   await page.keyboard.press('Escape')
   await expect(walls).toHaveCount(before + 1)
@@ -49,10 +49,11 @@ test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/
   expect(first.x1, 'snapped onto the end of the gapped Wall at x=1376').toBe(1376)
   expect(first.y1).toBe(1920)
   // The far corner is one click wide of 480; one pixel is ~15 plan units on a phone, so allow a snap step either way
-  // around 480 (481 when the far end keeps the 32-unit slide along x the snap made, 464 when it lands plumb a step short).
+  // around 480.
   const length = Math.round(Math.hypot(first.x2 - first.x1, first.y2 - first.y1))
   expect(length).toBeGreaterThanOrEqual(464)
   expect(length).toBeLessThanOrEqual(497)
+  expect(first.x2, 'plumb').toBe(first.x1)
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(walls).toHaveCount(before)
@@ -80,6 +81,63 @@ test('two in-line Walls with a gap join into one', async ({ page, projectId }) =
   expect(joined).toBe(864 + 48 + 384) // the 48-unit gap is closed
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(walls).toHaveCount(9)
+})
+
+test('a run of Walls goes in 5° steps, as previewed, each starting where the last one ended', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) for (const key of Object.keys(plan)) if (Array.isArray(plan[key])) plan[key] = key === 'walls' ? plan[key].slice(0, 1) : []
+    Object.assign(p.existingPlan.walls[0], { start: { x: 0, y: 0 }, length: 4800, angle: 0 })
+  })
+  await page.goto(projectPath(projectId, 'existing'))
+  const walls = page.locator('.workspace svg line.wall')
+  await expect(walls).toHaveCount(1)
+  const line = (l: SVGLineElement) => [l.x1, l.y1, l.x2, l.y2].map((v) => v.baseVal.value)
+  const preview = page.locator('.workspace svg line.preview')
+  await page.getByRole('button', { name: 'Draw Walls' }).click()
+  const click = async (x: number, y: number) => {
+    const at = await planToClient(page, x, y)
+    await page.mouse.move(at.x, at.y)
+    const shown = (await preview.count()) ? await preview.evaluate(line) : null
+    await page.mouse.click(at.x, at.y)
+    return shown
+  }
+  await click(1000, 300)
+  const shown = [await click(2000, 860), await click(3000, 880)] // about 29°, then 1°
+  await expect(walls).toHaveCount(3)
+  const drawn = [await walls.nth(1).evaluate(line), await walls.nth(2).evaluate(line)]
+  expect(drawn).toEqual(shown)
+  expect(drawn[1].slice(0, 2)).toEqual(drawn[0].slice(2))
+  expect(drawn[1][3]).toBe(drawn[1][1]) // level
+  const [x1, y1, x2, y2] = drawn[0]
+  expect((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI).toBeCloseTo(30, 0)
+})
+
+test('a typed angle rounds to 5° and shows it at once, and the arrows step it', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await expect(page.locator('.workspace svg line.wall')).toHaveCount(9)
+  const at = await planToClient(page, 512, 1920)
+  await page.mouse.click(at.x, at.y)
+  await openSection(page, 'Size and position')
+  const angle = page.locator('aside label', { hasText: 'Angle (°)' }).locator('input')
+  await expect(angle).toHaveValue('0')
+  await angle.fill('358') // rounds to the angle it has: nothing to undo
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await angle.fill('183')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('185')
+  await angle.press('ArrowDown')
+  await angle.press('ArrowDown')
+  await expect(angle).toHaveValue('175')
+  await angle.press('ArrowUp')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('180')
+  await angle.fill('abc')
+  await angle.press('ArrowUp')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('abc')
+  await expect(angle).toHaveAttribute('aria-invalid', 'true')
 })
 
 test('rotating a free-standing box rotates its label', async ({ page, projectId }) => {

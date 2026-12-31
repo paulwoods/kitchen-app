@@ -177,7 +177,7 @@ describe('a work aisle too narrow', () => {
   })
 
   it('is only between fronts within 1/2° of parallel', () => {
-    const turned = (angle: number) => aisles(put('a', 'base-cabinet', 0, 0), put('b', 'base-cabinet', 0, 60, angle)).length
+    const turned = (angle: number) => aisles(put('a', 'base-cabinet', 0, 0), put('b', 'base-cabinet', 0, 60), (p) => ({ ...p, cabinets: p.cabinets.map((c) => (c.id === 'b' ? { ...c, angle } : c)) })).length // odd angles come only from older Project files
     expect([179.5, 180.5, 179.4, 180.6, 90].map(turned)).toEqual([1, 1, 0, 0, 0])
   })
 

@@ -118,6 +118,10 @@ it('explains how to pick from a stack', () => {
   for (const words of ['Pick from a stack', 'Stacked here', 'Wall Cabinet · 30" wide · 54" up', 'click an empty part of the plan first']) expect(text('existing')).toContain(words)
 })
 
+it('explains the 5° steps of a drawn Wall and of a typed angle', () => {
+  for (const words of ['The angle goes in steps of 5°', 'rounded to the nearest 5, so 182 becomes 180', 'change it by 5']) expect(text('existing').replace(/\s+/g, ' ')).toContain(words)
+})
+
 it('explains how to read names and widths', () => {
   for (const words of ['Read the names and widths', 'Sink 33"', 'nearest the front', 'A Faucet always']) expect(text('existing')).toContain(words)
 })

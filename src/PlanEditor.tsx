@@ -47,6 +47,7 @@ import {
   drawSpace,
   drawWall,
   measureWall,
+  nearestAngle,
   wallJoins,
   joinWalls,
   restoreElement,
@@ -109,6 +110,7 @@ import {
   spaceOf,
   tooTall,
   tooTallForWall,
+  wallEnd,
   type Appliance,
   type Box,
   type Fixture,
@@ -510,10 +512,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     }
     if (mode !== 'draw') return place(mode, p)
     if (start) {
-      const next = edit(drawWall, newId(), start, p)
-      if (next !== project) record(next)
+      const drawn = measureWall(start, p, plan.walls)
+      if (!drawn) return
+      record(edit(drawWall, newId(), start, p))
+      return setStart(wallEnd(drawn)) // chain: the next Wall starts where this one ended
     }
-    setStart(p) // chain: the next Wall starts where this one ended
+    setStart(p)
   }
 
   // Saves the panel's field being typed in: a press on the plan can close the panel before the field loses the focus.
@@ -705,8 +709,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       reportUnsaved={reportUnsaved}
       commit={(t) => {
         const v = Number(t)
-        return t.trim() !== '' && Number.isFinite(v) && (v === value || apply(set(v)))
+        return t.trim() !== '' && Number.isFinite(v) && (nearestAngle(v) === value || apply(set(v)))
       }}
+      step={(t, by) => (t.trim() !== '' && Number.isFinite(Number(t)) ? String(nearestAngle(Number(t) + by * 5)) : t)}
     />
   )
   const textField = (label: string, value: string, set: (t: string) => ProjectDocument, { hint, multiline }: { hint?: string; multiline?: boolean } = {}) => (
@@ -1217,11 +1222,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <polygon points={rectangle.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
             </>
           )}
-          {mode === 'draw' && start && cursor && preview && (
+          {mode === 'draw' && preview && (
             <>
-              <line x1={start.x} y1={start.y} x2={cursor.x} y2={cursor.y} className="preview" strokeWidth={8} />
-              <DimLabel from={start} to={cursor} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>
-                {`${formatLength(preview.length)} · ${Math.round(preview.angle) % 360}°`}
+              <line x1={preview.start.x} y1={preview.start.y} x2={wallEnd(preview).x} y2={wallEnd(preview).y} className="preview" strokeWidth={8} />
+              <DimLabel from={preview.start} to={wallEnd(preview)} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>
+                {`${formatLength(preview.length)} · ${preview.angle}°`}
               </DimLabel>
             </>
           )}
@@ -1354,8 +1359,8 @@ function SideNumbers({ points, open, lit, upp }: { points: Point[]; open?: boole
 
 // Text field that commits on Enter or blur (a `multiline` one on blur only: there, Enter starts a new line); an invalid entry is flagged and kept for correction. `light` hears whether
 // it is pointed at or focused; `hint` shows greyed while it is empty; `reportUnsaved` hears of an
-// invalid entry the field goes away with.
-function Field({ label, value, hint, multiline, commit, reportUnsaved, light }: { label: string; value: string; hint?: string; multiline?: boolean; commit: (text: string) => boolean; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void }) {
+// invalid entry the field goes away with; `step` gives the text the up (1) and down (-1) arrows change it to.
+function Field({ label, value, hint, multiline, commit, reportUnsaved, light, step }: { label: string; value: string; hint?: string; multiline?: boolean; commit: (text: string) => boolean; reportUnsaved: (label: string, text: string) => void; light?: (on: boolean) => void; step?: (text: string, by: 1 | -1) => string }) {
   const [text, setText] = useState(value)
   const [bad, setBad] = useState(false)
   const refused = useRef<string | null>(null) // the invalid entry, for `reportUnsaved`
@@ -1387,7 +1392,13 @@ function Field({ label, value, hint, multiline, commit, reportUnsaved, light }: 
           if (!e.currentTarget.parentElement?.matches(':hover')) light?.(false)
           apply()
         }}
-        onKeyDown={(e: { key: string }) => e.key === 'Enter' && !multiline && apply()}
+        onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+          if (e.key === 'Enter' && !multiline) apply()
+          if (step && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault() // or the caret jumps to one end
+            setText(step(text, e.key === 'ArrowUp' ? 1 : -1))
+          }
+        }}
       />
     </label>
   )

@@ -192,33 +192,54 @@ export const duplicateProject = (doc: ProjectDocument, id: string, name: string)
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
-// A corner `at` of a Wall being drawn from `other`, moved onto one of `walls` no further than the new Wall is thick:
-// onto the nearest end, or failing that onto the nearest centreline it crosses, sliding along its own line from `other`
-// so its angle is kept. Never onto `other` itself, which would leave no Wall, e.g. one drawn on from another's end.
-// ponytail: the reach is the default thickness because every drawn Wall has it; use the Wall's own if that changes.
-function snapCorner(at: Point, other: Point, walls: Wall[]): Point {
-  const near = (qs: Point[]) =>
-    qs.filter((q) => distance(q, at) <= DEFAULT_WALL_THICKNESS && !touches(q, other)).sort((q, r) => distance(q, at) - distance(r, at))[0]
-  const crossings = walls.flatMap((w) => {
-    // The point `t` of the way from `other` to `at` that is on w's centreline, if it is between w's ends.
-    const [from, to] = [wallFrame(w, other), wallFrame(w, at)]
-    if (from.across === to.across) return [] // parallel: no crossing
-    const t = from.across / (from.across - to.across)
-    const along = from.along + t * (to.along - from.along)
-    if (along < 0 || along > w.length) return []
-    return [{ x: Math.round(other.x + t * (at.x - other.x)) || 0, y: Math.round(other.y + t * (at.y - other.y)) || 0 }]
+// Every angle the Owner-Builder sets is a multiple of 5°, from 0 to 355.
+export const nearestAngle = (angle: number) => (((Math.round(angle / 5) * 5) % 360) + 360) % 360
+
+// The one of `all` least far `off` where a drawn Wall's corner was clicked, no further than the Wall is thick.
+// ponytail: that is the default thickness because every drawn Wall has it; use the Wall's own if that changes.
+const nearestWithin = <T>(all: T[], off: (t: T) => number): T | undefined =>
+  all.filter((t) => off(t) <= DEFAULT_WALL_THICKNESS).sort((s, t) => off(s) - off(t))[0]
+
+const wallEnds = (walls: Wall[]) => walls.flatMap((w) => [w.start, wallEnd(w)])
+
+// How far along the line from `from` at `angle` it crosses the centreline of each of `walls`, between that Wall's ends
+// (to within 1/16"). A Wall already on `from` is left out: rounding could have the line cross it again just beside.
+function crossings(from: Point, angle: number, walls: Wall[]): number[] {
+  return walls.flatMap((w) => {
+    const [p, q] = [wallFrame(w, from), wallFrame(w, unframe(from, angle, 1, 0))]
+    if (Math.abs(p.across) <= 1) return []
+    const t = p.across / (p.across - q.across) // infinite if parallel, and so past the ends
+    const along = p.along + t * (q.along - p.along)
+    return along >= -1 && along <= w.length + 1 ? [t] : []
   })
-  return near(walls.flatMap((w) => [w.start, wallEnd(w)])) ?? near(crossings) ?? at
 }
 
-// The Wall that clicking `from` then `to` creates among `walls`; null when both corners snap to the same point.
-export function measureWall(from: Point, to: Point, walls: Wall[] = []): Omit<Wall, 'id' | 'thickness' | 'loadBearing'> | null {
-  const a = snapCorner(snapPoint(from), snapPoint(to), walls)
-  const b = snapCorner(snapPoint(to), a, walls)
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  if (dx === 0 && dy === 0) return null
-  return { start: a, length: Math.round(Math.hypot(dx, dy)), angle: ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360 }
+// Where a Wall drawn from `from` to `to` starts: on the nearest end of a Wall in reach, exactly, as a Wall drawn on from
+// a slanted one starts off the inch grid; failing that on a centreline, sliding along its own line; or on the inch.
+// Never onto the end `to` is at, which would leave no Wall.
+function snapStart(from: Point, to: Point, walls: Wall[]): Point {
+  const [near, far] = [snapPoint(from), snapPoint(to)]
+  const end = nearestWithin(wallEnds(walls).filter((q) => !touches(q, far)), (q) => distance(q, from))
+  if (end) return end
+  const angle = nearestAngle(angleOf([near, far]))
+  return wholePoint(unframe(near, angle, nearestWithin(crossings(near, angle, walls), Math.abs) ?? 0, 0))
+}
+
+// The Wall that clicking `from` then `to` creates among `walls`; null when it would have no length. Its angle is a
+// multiple of 5° and wins over any corner: its end only slides along that line, onto a Wall's end if the line reaches it,
+// failing that onto a centreline, or to a whole-inch length.
+export function measureWall(from: Point, to: Point, walls: Wall[] = []): Pick<Wall, 'start' | 'length' | 'angle'> | null {
+  const start = snapStart(from, to, walls)
+  const angle = nearestAngle(angleOf([start, to]))
+  const { along } = frame(start, angle, to)
+  const open = snap(along)
+  if (open <= 0) return null
+  const nearest = (lengths: number[]) => nearestWithin(lengths.map(Math.round).filter((l) => l > 1), (l) => Math.abs(l - along))
+  const onEnds = wallEnds(walls).flatMap((q) => {
+    const length = Math.round(frame(start, angle, q).along)
+    return touches(q, wallEnd({ start, length, angle })) ? [length] : []
+  })
+  return { start, length: nearest(onEnds) ?? nearest(crossings(start, angle, walls)) ?? open, angle }
 }
 
 export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {
@@ -228,7 +249,7 @@ export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {
   return refit({ ...plan, walls: [...plan.walls, wall] }, plan)
 }
 
-export function wallEnd(w: Wall): Point {
+export function wallEnd(w: Pick<Wall, 'start' | 'length' | 'angle'>): Point {
   const rad = (w.angle * Math.PI) / 180
   return { x: Math.round(w.start.x + w.length * Math.cos(rad)) || 0, y: Math.round(w.start.y + w.length * Math.sin(rad)) || 0 } // || 0 turns -0 into 0
 }
@@ -244,7 +265,7 @@ export function setWallLength(plan: Plan, id: string, length: number): Plan {
 }
 
 export function setWallAngle(plan: Plan, id: string, angle: number): Plan {
-  return Number.isFinite(angle) ? updateWall(plan, id, { angle: ((angle % 360) + 360) % 360 }) : plan
+  return Number.isFinite(angle) ? updateWall(plan, id, { angle: nearestAngle(angle) }) : plan
 }
 
 export function setWallThickness(plan: Plan, id: string, thickness: number): Plan {
@@ -1309,7 +1330,7 @@ export type BoxSize = Partial<Pick<Box, 'width' | 'depth' | 'height' | 'elevatio
 export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   const { width = 1, depth = 1, height = 1, elevation = 0, angle = 0 } = size
   if (![width, depth, height].every(isPositive) || !isHeight(elevation) || !Number.isFinite(angle)) return plan
-  if (size.angle !== undefined) size = { ...size, angle: ((angle % 360) + 360) % 360 }
+  if (size.angle !== undefined) size = { ...size, angle: nearestAngle(angle) }
   return updateBox(plan, id, (b) => {
     const placed = placeBox(plan, { ...b, ...size } as Box, b.position, 'exact')
     if (!isEndPanel(b.kind) || placed.width === b.width) return placed

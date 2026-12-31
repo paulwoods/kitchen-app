@@ -66,6 +66,23 @@ describe('typed Wall dimensions are authoritative', () => {
     expect(wallEnd(w)).toEqual({ x: 120 * IN, y: 0 })
   })
 
+  it('a typed angle rounds to the nearest 5°, from 0 to 355', () => {
+    for (const [typed, kept] of [[182, 180], [183, 185], [22.5, 25], [358, 0], [357, 355], [-2, 0], [-3, 355], [-22.5, 340], [365, 5], [722, 0]]) {
+      expect(setWallAngle(drawn, 'w1', typed).walls[0].angle, `${typed}`).toBe(kept)
+      const island = placeElement(EMPTY, 'i', 'island', { x: 0, y: 0 })
+      expect(setBoxSize(island, 'i', { angle: typed }).cabinets[0].angle, `${typed}`).toBe(kept)
+    }
+    expect(setWallAngle(drawn, 'w1', NaN)).toBe(drawn)
+  })
+
+  it('an odd angle from an older Project file stays while other fields are edited', () => {
+    const old = { ...drawn, walls: drawn.walls.map((w) => ({ ...w, angle: 180.3 })) }
+    expect(setWallLength(old, 'w1', 50 * IN).walls[0].angle).toBe(180.3)
+    const placed = placeElement(EMPTY, 'i', 'island', { x: 0, y: 0 })
+    const island = { ...placed, cabinets: placed.cabinets.map((c) => ({ ...c, angle: 42.4 })) }
+    expect(setBoxSize(island, 'i', { width: 50 * IN }).cabinets[0]).toMatchObject({ width: 50 * IN, angle: 42.4 })
+  })
+
   it('a typed thickness is stored', () => {
     expect(setWallThickness(drawn, 'w1', 96).walls[0].thickness).toBe(96)
   })
@@ -131,8 +148,28 @@ describe('a drawn Wall snaps its corners onto Walls within its thickness', () =>
     expect(second({ x: 48 * IN, y: 2 * IN }, { x: 48 * IN, y: 48 * IN })).toMatchObject({ start: { x: 48 * IN, y: 0 }, length: 48 * IN })
   })
 
-  it('a corner in reach of both an end and a centreline snaps to the end', () => {
-    expect(wallEnd(second({ x: 94 * IN, y: 48 * IN }, { x: 94 * IN, y: 2 * IN }))).toEqual({ x: 96 * IN, y: 0 })
+  it('an end near a corner off its line keeps its angle, meeting the centreline beside the corner', () => {
+    expect(second({ x: 94 * IN, y: 48 * IN }, { x: 94 * IN, y: 2 * IN })).toMatchObject({ length: 48 * IN, angle: 270 })
+  })
+
+  it('an end whose line passes a corner by falls short of it, keeping its angle', () => {
+    const w = second({ x: 98 * IN, y: 48 * IN }, { x: 98 * IN, y: IN })
+    expect(w).toMatchObject({ length: 47 * IN, angle: 270 })
+    expect(wallEnd(w)).toEqual({ x: 98 * IN, y: IN })
+  })
+
+  it('a slanted Wall slides along its 5° line to meet another, at whatever length reaches it', () => {
+    const w = second({ x: 20 * IN, y: 48 * IN }, { x: 66 * IN, y: 3 * IN }) // drawn at 315.6°
+    expect(w).toMatchObject({ start: { x: 20 * IN, y: 48 * IN }, length: 1086, angle: 315 }) // 48" x √2
+    expect(wallEnd(w)).toEqual({ x: 68 * IN, y: 0 })
+  })
+
+  it('an end in line with another Wall lands on its end', () => {
+    expect(second({ x: 200 * IN, y: 0 }, { x: 98 * IN, y: IN })).toMatchObject({ length: 104 * IN, angle: 180 })
+  })
+
+  it('an end never meets a Wall behind its start', () => {
+    expect(second({ x: 48 * IN, y: 5 * IN }, { x: 48 * IN, y: 7 * IN })).toMatchObject({ start: { x: 48 * IN, y: 5 * IN }, length: 2 * IN, angle: 90 })
   })
 
   it('a corner further than the Wall is thick from every Wall is only rounded to the inch', () => {
@@ -165,9 +202,28 @@ describe('measuring a Wall before it is drawn', () => {
   it('gives the snapped length and angle the drawn Wall will have', () => {
     const from = { x: 3, y: -2 }
     const to = { x: 36 * IN + 5, y: 48 * IN - 4 }
-    expect(measureWall(from, to)).toEqual({ start: { x: 0, y: 0 }, length: 60 * IN, angle: expect.closeTo(53.13, 2) })
+    expect(measureWall(from, to)).toEqual({ start: { x: 0, y: 0 }, length: 60 * IN, angle: 55 }) // 53.1° as clicked
     const [w] = drawWall(EMPTY, 'w1', from, to).walls
     expect(measureWall(from, to)).toEqual({ start: w.start, length: w.length, angle: w.angle })
+  })
+
+  it('gives an end in open space a whole-inch length along a slant', () => {
+    expect(measureWall({ x: 0, y: 0 }, { x: 50 * IN, y: 49 * IN + 5 })).toEqual({ start: { x: 0, y: 0 }, length: 70 * IN, angle: 45 })
+  })
+
+  it('goes on from a slanted Wall\'s end exactly, off the inch grid', () => {
+    const slanted = drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 50 * IN, y: 49 * IN + 5 })
+    expect(wallEnd(slanted.walls[0])).toEqual({ x: 792, y: 792 }) // 49 1/2"
+    expect(measureWall({ x: 792, y: 792 }, { x: 792 + 30 * IN, y: 800 }, slanted.walls)).toEqual({ start: { x: 792, y: 792 }, length: 30 * IN, angle: 0 })
+  })
+
+  it('goes on from a Wall\'s end at a slight turn without meeting that Wall again', () => {
+    for (let angle = 0; angle < 360; angle += 5) {
+      const w = { id: 'w1', start: { x: 0, y: 0 }, length: 70 * IN, angle, thickness: 72, loadBearing: false }
+      const start = wallEnd(w)
+      const to = wallEnd({ ...w, start, length: 3 * IN, angle: angle + 5 })
+      expect(measureWall(start, to, [w]), `${angle}`).toEqual({ start, length: 3 * IN, angle: (angle + 5) % 360 })
+    }
   })
 
   it('measures angles clockwise on screen from pointing right', () => {
@@ -1265,7 +1321,8 @@ describe('joining two in-line Walls on the Existing Plan', () => {
     const gap = drawWall(base, 'b', { x: 0, y: 149 * IN }, { x: 0, y: 177 * IN })
     const back = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 0, y: 100 * IN })
     // within 1/2° but its far end a whole inch off the line
-    const skew = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: IN, y: 288 * IN })
+    const straight = drawWall(base, 'b', { x: 0, y: 144 * IN }, { x: 0, y: 288 * IN })
+    const skew = { ...straight, walls: straight.walls.map((w) => (w.id === 'b' ? { ...w, angle: 89.6 } : w)) }
     for (const doc of [corner, gap, back, skew]) expect(wallJoins(project(doc), 'a')).toEqual([])
   })
 
