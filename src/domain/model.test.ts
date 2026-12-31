@@ -70,6 +70,14 @@ describe('Walls and Openings', () => {
     expect(takesUp(of(room, 'north'))).toEqual([[-2.25, 242.25], [-2.25, 2.25], [0, 96]])
   })
 
+  it('fills the Corner between two Walls, as high as the lower', () => {
+    const p = setWallHeight(room, 'east', 42 * INCH)
+    const filled = modelSolids(p).filter((s) => s.of === 'wall' && s.shape.kind === 'prism').map((s) => takesUp([s]))
+    expect(filled).toHaveLength(4)
+    expect(filled).toContainEqual([[237.75, 242.25], [-2.25, 2.25], [0, 42]]) // north and east
+    expect(filled).toContainEqual([[-2.25, 2.25], [-2.25, 2.25], [0, 96]]) // north and west
+  })
+
   it('cuts an Opening through its Wall at its offset, sill height and size', () => {
     const p = place(place(room, 'win', 'window', 60, 0), 'gap', 'cased-opening', 180, 0) // 36" wide each: 40" to 76" along, and 160" to 196"
     for (const [along, up, solid] of [[39, 60, true], [41, 60, false], [75, 60, false], [77, 60, true], [60, 35, true], [60, 37, false], [60, 83, false], [60, 85, true], [159, 5, true], [161, 5, false], [180, 79, false], [180, 81, true]] as const)

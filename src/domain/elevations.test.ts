@@ -26,7 +26,7 @@ describe('where an Elevation starts and ends', () => {
   it("is at the faces of the Walls that come out on its side: 11' 7 1/2\" of a 12' Wall between two of 4 1/2\"", () => {
     expect(widths(room, 'north')).toEqual([139.5])
     expect(widths(room, 'west')).toEqual([115.5])
-    expect(widths(setWallThickness(room, 'east', 8 * INCH), 'north')).toEqual([137.75])
+    expect(widths(setWallThickness(room, 'east', 8 * INCH), 'north')).toEqual([139.5]) // thicker away from the room
   })
 
   it("is the Wall's free end where none does", () => {

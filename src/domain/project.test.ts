@@ -258,9 +258,9 @@ describe('moving a Wall', () => {
     'o1', 'door', { x: 60 * IN, y: 0 },
   )
 
-  it('shifts it by the snapped distance, keeping its length, angle and Openings', () => {
-    const p = moveElement(room, 'w1', { x: 10 * IN + 3, y: 24 * IN - 2 })
-    expect(p.walls[0]).toMatchObject({ id: 'w1', start: { x: 10 * IN, y: 24 * IN }, length: 120 * IN, angle: 0 })
+  it('shifts it to 1/16", keeping its length, angle and Openings', () => {
+    const p = moveElement(room, 'w1', { x: 10 * IN + 3.4, y: 24 * IN - 2.4 })
+    expect(p.walls[0]).toMatchObject({ id: 'w1', start: { x: 10 * IN + 3, y: 24 * IN - 2 }, length: 120 * IN, angle: 0 })
     expect(p.openings).toEqual(room.openings)
   })
 })

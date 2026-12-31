@@ -40,6 +40,7 @@ import {
   countertopRectangle,
   deleteElement,
   distance,
+  draggedWall,
   duplicateElement,
   drawCountertop,
   drawFlooring,
@@ -123,7 +124,7 @@ import {
   type ProjectDocument,
   type Stackable,
 } from './domain/project.ts'
-import { corners as cornersOf, DEFAULT_WALL_THICKNESS, measureWall, nearestWallCorner } from './domain/walls.ts'
+import { corners as cornersOf, DEFAULT_WALL_THICKNESS, measureWall, nearestWallCorner, type Guide } from './domain/walls.ts'
 
 // Zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
@@ -194,8 +195,8 @@ const RULER_REACH = 8
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | 'ruler' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
-// `doc`: the Project with the element where it has been dragged to; `dot`, the one point of a molding that is dragged, and where it was pressed
-type Drag = { id: string; grab: Point; doc?: ProjectDocument; dot?: ClientPoint & { index: number } }
+// `doc`: the Project with the element where it has been dragged to; `guide`, what a Wall there is level with; `dot`, the one point of a molding that is dragged, and where it was pressed
+type Drag = { id: string; grab: Point; doc?: ProjectDocument; guide?: Guide; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
 // the next render, as the press may first save what was typed in the panel, which can move it.
 type Spot = { id: string; at: Point; center?: Point }
@@ -318,6 +319,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // The Wall a click at the pointer would draw, and the Corners it would make.
   const measured = mode === 'draw' && start && cursor ? measureWall(start, cursor, plan.walls) : null
   const preview = measured && { ...measured, id: '', thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
+  const guide = drag ? drag.guide : preview?.guide
   const cornerInReach = mode === 'draw' && cursor && nearestWallCorner(plan.walls, cursor)
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
   const layout = printing ? printLayout(plan, drawing.marks, measurements.flatMap((m) => m.points)) : null
@@ -425,6 +427,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
+  // Where a drag of `id` is: a Wall moves by 1/16", so its point is unsnapped.
+  const dragPoint = (id: string, e: ClientPoint): Point => (plan.walls.some((w) => w.id === id) ? toSvg(e) : toPlan(e))
   // As toPlan, but unsnapped for the Draw Walls, Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
   // Backsplash's, as the nearest inch can be on the other side of the Wall.
   const toCorner = (e: ClientPoint): Point => {
@@ -545,7 +549,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setUnsaved([])
     leaveField()
     selectAt(id, spotOn(plan, id, toSvg(e)))
-    setDrag({ id, grab: toPlan(e) })
+    setDrag({ id, grab: dragPoint(id, e) })
   }
 
   // In Select mode, pressing a Measurement only selects it.
@@ -612,7 +616,6 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         x: pan.view.x - (e.clientX - pan.clientX) * pan.scale,
         y: pan.view.y - (e.clientY - pan.clientY) * pan.scale,
       })
-    const p = toPlan(e)
     setCursor(toCorner(e))
     const pulled = dragOut(e)
     if (pulled) setPress(pulled)
@@ -622,8 +625,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       const { x, y } = toSvg(e)
       return setDrag({ ...drag, doc: edit(setMoldingPoint, drag.id, drag.dot.index, { x, y }) })
     }
+    const p = dragPoint(drag.id, e)
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
-    setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined })
+    const from = drawnPlan(project, screen).plan // before the drag
+    const pulledWall = readOnly ? undefined : from.walls.find((w) => w.id === drag.id)
+    // At 1/16" a click that slips by a pixel would move the Wall.
+    if (pulledWall && !drag.doc && Math.hypot(by.x, by.y) <= CLICK_SLOP * upp) return
+    setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined, guide: pulledWall && draggedWall(from, pulledWall, by).guide })
   }
 
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
@@ -1230,14 +1238,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             <>
               <polygon points={wallCorners(preview).map((q) => `${q.x},${q.y}`).join(' ')} className="preview new-wall" strokeWidth={8} />
               {cornersOf([...plan.walls, preview]).filter((c) => c.walls.includes(preview.id)).map((c) => <CornerShape key={c.id} corner={c} />)}
-              {preview.guide && (
-                <line x1={preview.guide.from.x} y1={preview.guide.from.y} x2={preview.guide.to.x} y2={preview.guide.to.y} className="guide" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-              )}
               <DimLabel from={preview.start} to={wallEnd(preview)} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>
                 {`${formatLength(preview.length)} · ${preview.angle}°`}
               </DimLabel>
             </>
           )}
+          {guide && <line x1={guide.from.x} y1={guide.from.y} x2={guide.to.x} y2={guide.to.y} className="guide" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
           {cornerInReach && <circle cx={cornerInReach.x} cy={cornerInReach.y} r={5 * upp} className="snap" />}
         </svg>
         <aside>

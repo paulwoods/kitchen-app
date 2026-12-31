@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { INCH as IN } from './length.ts'
-import { createProject, drawWall, setWallHeight, wallEnd, type Plan, type Point, type Wall } from './project.ts'
-import { corners, measureWall, nearestWallCorner, wallOutlines } from './walls.ts'
+import { changes } from './changes.ts'
+import { createProject, drawWall, editPlan, moveElement, proposedPlan, setWallHeight, setWallThickness, wallEnd, type Plan, type Point, type Wall } from './project.ts'
+import { corners, landWall, measureWall, nearestWallCorner, wallOutlines } from './walls.ts'
 
 const EMPTY = createProject('p', 'k').existingPlan
 const at = (x: number, y: number): Point => ({ x: x * IN, y: y * IN })
@@ -154,3 +155,100 @@ describe('drawing a Wall', () => {
   })
 })
 
+
+describe('dragging a Wall', () => {
+  // 100" along the top, and one to drag that is 60" long and runs down.
+  const top = wall('top', at(0, 0), 100, 0)
+  const down = wall('down', at(150, 40), 60, 90)
+  const drag = (to: Point, others = [top], w = down) => landWall(others, w, to)
+
+  it('jumps to the end of another within 4 1/2" of fitting it, and makes their Corner', () => {
+    const { start, guide } = drag(at(104, 5))
+    expect(start).toEqual(at(102.25, 2.25))
+    expect(guide).toBeUndefined()
+    expect(corners([top, { ...down, start }])).toHaveLength(1)
+    expect(drag(at(107, 6)).start).toEqual(at(107, 6)) // 6" off
+  })
+
+  it('fits by either of its ends, however thick it is', () => {
+    const thick = { ...down, thickness: 6.5 * IN }
+    const { start } = drag(at(104, -61), [top], thick) // its lower end by the top Wall's right end
+    expect(start).toEqual(at(103.25, -62.25))
+    expect(corners([top, { ...thick, start }])[0].square).toBe(true)
+  })
+
+  it('goes on straight from another', () => {
+    expect(drag(at(102, 1), [top], { ...top, id: 'on' }).start).toEqual(at(100, 0))
+  })
+
+  it('stops at a face, where it was dragged to along it', () => {
+    expect(drag({ x: 50 * IN + 3, y: 4 * IN }).start).toEqual({ x: 50 * IN + 3, y: 2.25 * IN })
+    expect(drag({ x: 50 * IN + 3, y: -64 * IN }).start).toEqual({ x: 50 * IN + 3, y: -62.25 * IN }) // from the other side
+  })
+
+  it('goes level with an end of a parallel one, and tells which', () => {
+    const { start, guide } = drag(at(30, 43), [wall('across', at(-80, 40), 90, 90)])
+    expect(start).toEqual(at(30, 40))
+    expect(guide).toEqual({ from: at(30, 40), to: at(-80, 40) })
+  })
+
+  it('lands on 1/16" elsewhere, and moves no other', () => {
+    const plan = { ...EMPTY, walls: [top, down] }
+    const moved = moveElement(plan, 'down', { x: 3.3, y: 5.6 }).walls
+    expect(moved).toEqual([top, { ...down, start: { x: down.start.x + 3, y: down.start.y + 6 } }])
+  })
+})
+
+describe('changing the Thickness of a Wall', () => {
+  const room: Plan = { ...EMPTY, walls: [wall('top', at(0, 0), 100, 0), wall('right', at(102.25, 2.25), 60, 90)] }
+  const inside = (p: Plan) => p.walls[0].start.y + p.walls[0].thickness / 2
+
+  it.each([6.5, 12, 3])('moves only the face no Wall touches, at a Corner: %s"', (thick) => {
+    const p = setWallThickness(room, 'top', thick * IN)
+    expect(inside(p)).toBe(2.25 * IN)
+    expect(p.walls[0]).toMatchObject({ length: 100 * IN, thickness: thick * IN })
+    expect(p.walls[1]).toBe(room.walls[1])
+    expect(corners(p.walls)).toMatchObject([{ square: true }])
+  })
+
+  it('does so for a Wall that butts against it', () => {
+    const plan = { ...EMPTY, walls: [room.walls[0], wall('stem', at(50, -2.25), 40, 270)] }
+    const [w] = setWallThickness(plan, 'top', 6.5 * IN).walls
+    expect(w.start.y - w.thickness / 2).toBe(-2.25 * IN)
+  })
+
+  it('grows both ways with no Wall touching it, or some on both sides', () => {
+    expect(setWallThickness({ ...EMPTY, walls: [room.walls[0]] }, 'top', 6.5 * IN).walls[0].start).toEqual(at(0, 0))
+    const both = { ...room, walls: [...room.walls, wall('stem', at(50, -2.25), 40, 270)] }
+    expect(setWallThickness(both, 'top', 6.5 * IN).walls[0].start).toEqual(at(0, 0))
+  })
+
+  it('keeps the face within 1/16" at odd sizes, however often it changes, and the Corner', () => {
+    let p = room
+    for (let i = 0; i < 10; i++) {
+      p = setWallThickness(p, 'top', 73)
+      expect(Math.abs(inside(p) - 36)).toBeLessThanOrEqual(1)
+      expect(corners(p.walls)).toHaveLength(1)
+      p = setWallThickness(p, 'top', 72)
+    }
+    expect(p).toEqual(room)
+  })
+
+  it('is a Modify on the Proposed Plan, and also a Relocate only if it was dragged', () => {
+    const doc = { ...createProject('p', 'k'), existingPlan: room }
+    const thick = editPlan(doc, 'proposed', (p) => setWallThickness(p, 'top', 6.5 * IN))
+    expect(changes(thick).map((c) => c.kind)).toEqual(['modify'])
+    const dragged = editPlan(thick, 'proposed', (p) => moveElement(p, 'top', at(0, -20)))
+    expect(changes(dragged).map((c) => c.kind)).toEqual(['relocate', 'modify'])
+  })
+
+  it('carries as a Correction into an untouched Wall on the Proposed Plan, and leaves one made thicker there', () => {
+    const doc = editPlan({ ...createProject('p', 'k'), existingPlan: room }, 'proposed', (p) => setWallHeight(p, 'right', 42 * IN))
+    const corrected = editPlan(doc, 'existing', (p) => setWallThickness(p, 'top', 6.5 * IN))
+    expect(proposedPlan(corrected).walls[0]).toEqual(corrected.existingPlan.walls[0])
+    const thicker = editPlan(doc, 'proposed', (p) => setWallThickness(p, 'top', 8 * IN))
+    const after = editPlan(thicker, 'existing', (p) => setWallThickness(p, 'top', 6.5 * IN))
+    expect(proposedPlan(after).walls[0]).toEqual(proposedPlan(thicker).walls[0])
+    expect(changes(after).map((c) => c.kind)).toEqual(['modify', 'modify'])
+  })
+})

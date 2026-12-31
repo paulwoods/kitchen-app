@@ -11,7 +11,7 @@ import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 import type { UnitPrices } from './unitPrices.ts'
-import { corners, DEFAULT_WALL_THICKNESS, isMet, measureWall, wallOutlines } from './walls.ts'
+import { corners, DEFAULT_WALL_THICKNESS, isMet, landWall, measureWall, thickened, wallOutlines } from './walls.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
 export type Point = { x: number; y: number }
@@ -225,7 +225,8 @@ export function setWallAngle(plan: Plan, id: string, angle: number): Plan {
 }
 
 export function setWallThickness(plan: Plan, id: string, thickness: number): Plan {
-  return isPositive(thickness) ? updateWall(plan, id, { thickness }) : plan
+  const w = plan.walls.find((w) => w.id === id)
+  return w && isPositive(thickness) ? updateWall(plan, id, thickened(plan.walls, w, thickness)) : plan
 }
 
 // Sets the height of a Wall that stops short of the ceiling; `undefined` runs it to the ceiling again.
@@ -1001,6 +1002,9 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
 // End Panel or a Backsplash with no room there.
+// Where a Wall dragged by so much lands, and the guide to what it is level with, if that is why.
+export const draggedWall = (plan: Plan, w: Wall, by: Point) => landWall(plan.walls.filter((o) => o.id !== w.id), w, { x: w.start.x + by.x, y: w.start.y + by.y })
+
 export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
@@ -1012,7 +1016,7 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
   }
   if (plan.backsplashes.some((b) => b.id === id)) return slideBacksplash(plan, id, by).plan
   const wall = plan.walls.find((w) => w.id === id)
-  if (wall) return updateWall(plan, id, { start: snapPoint({ x: wall.start.x + by.x, y: wall.start.y + by.y }) })
+  if (wall) return updateWall(plan, id, { start: draggedWall(plan, wall, by).start })
   if (plan.countertops.some((t) => t.id === id)) {
     // One offset for every corner: snapping each would change the length of a typed Side.
     const d = snapPoint(by)

@@ -14,6 +14,76 @@ test('the Select tool inspects a Wall and a box', async ({ page, projectId }) =>
   await expect(page.locator('aside h2')).toBeVisible()
 })
 
+test('a Wall is dragged to a fraction of an inch, or onto another, and a press that barely moves only selects it', async ({ page, projectId, request }) => {
+  const wall = (id: string, x: number, y: number, length: number, angle: number) => ({ id, start: { x, y }, length, angle, thickness: 72, loadBearing: false })
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) for (const key of Object.keys(plan)) if (Array.isArray(plan[key])) plan[key] = []
+    p.existingPlan.walls = [wall('top', 800, 600, 1600, 0), wall('down', 2800, 1200, 960, 90)]
+    p.proposedPlan.walls = structuredClone(p.existingPlan.walls)
+    p.ownLengths = true
+  })
+  await page.goto(projectPath(projectId, 'existing'))
+  const walls = page.locator('.workspace svg line.wall')
+  await expect(walls).toHaveCount(2)
+  const start = (i: number) => walls.nth(i).evaluate((l: SVGLineElement) => [l.x1.baseVal.value, l.y1.baseVal.value])
+  const undo = page.getByRole('button', { name: 'Undo' })
+  const guide = page.locator('.workspace svg line.guide')
+  const at = await planToClient(page, 2800, 1700)
+  const press = async () => {
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+  }
+
+  await press()
+  await page.mouse.move(at.x + 2, at.y + 2)
+  await page.mouse.up()
+  await expect(page.locator('aside h2')).toHaveText('Wall')
+  await expect(undo).toBeDisabled()
+  expect(await start(1)).toEqual([2800, 1200])
+
+  // It keeps up with the pointer to 1/16", one plan unit, wherever that is.
+  const perPixel = await page.locator('.workspace svg').first().evaluate((s) => 1 / (s as SVGSVGElement).getScreenCTM()!.d)
+  await press()
+  for (const pixels of [20, 21, 22, 23]) {
+    await page.mouse.move(at.x, at.y + pixels)
+    await expect.poll(async () => Math.abs((await start(1))[1] - 1200 - pixels * perPixel)).toBeLessThanOrEqual(1)
+  }
+  await page.mouse.up()
+  await undo.click()
+  expect(await start(1)).toEqual([2800, 1200])
+
+  // Beside the end of the top one, at x 2400: 336 to the left and 564 up from where it is, give or take.
+  const beside = await planToClient(page, 2800 - 350, 1700 - 550)
+  await press()
+  await page.mouse.move(beside.x, beside.y, { steps: 4 })
+  await page.mouse.up()
+  expect(await start(1)).toEqual([2436, 636])
+  expect(await start(0)).toEqual([800, 600])
+  await expect(page.locator('.workspace svg path.corner')).toHaveCount(1)
+  await expect(guide).toHaveCount(0)
+})
+
+test('a dragged Wall shows what it is level with', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) for (const key of Object.keys(plan)) if (Array.isArray(plan[key])) plan[key] = []
+    const wall = (id: string, x: number, y: number) => ({ id, start: { x, y }, length: 960, angle: 90, thickness: 72, loadBearing: false })
+    p.existingPlan.walls = [wall('left', 800, 800), wall('right', 2400, 1200)]
+    p.proposedPlan.walls = structuredClone(p.existingPlan.walls)
+    p.ownLengths = true
+  })
+  await page.goto(projectPath(projectId, 'existing'))
+  const walls = page.locator('.workspace svg line.wall')
+  await expect(walls).toHaveCount(2)
+  const [from, to] = [await planToClient(page, 2400, 1700), await planToClient(page, 2400, 1330)]
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 4 })
+  await expect(page.locator('.workspace svg line.guide')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(page.locator('.workspace svg line.guide')).toHaveCount(0)
+  expect(await walls.nth(1).evaluate((l: SVGLineElement) => l.y1.baseVal.value)).toBe(800)
+})
+
 for (const colorScheme of ['light', 'dark'] as const)
   test(`a load-bearing Wall is drawn as selected or removed in ${colorScheme} mode`, async ({ page, projectId, request }) => {
     await saveProjectWithEveryColour(request, projectId)

@@ -135,6 +135,20 @@ describe('a work aisle too narrow', () => {
     expect(aisles(...rooms, wall('w', { x: 30, y: -20 }, { x: 30, y: 90 })).map((w) => w.ids)).toEqual([['a', 'b'], ['c', 'd']])
   })
 
+  it('is none through the Corner between two Walls, solid as they are', () => {
+    const wall = (id: string, x: number, y: number, angle: number) => ({ id, start: { x: x * IN, y: y * IN }, length: 60 * IN, angle, thickness: 4.5 * IN, loadBearing: false })
+    // Two narrow Cabinets 30" or so apart, facing each other on a slant through the middle of the Corner at 0, 0.
+    const across = (walls: Plan['walls']) => clearanceWarnings(editPlan(createProject('p', 'k'), 'existing', (p) => {
+      const put = (q: Plan, id: string, at: number, angle: number) => {
+        const placed = setBoxSize(placeElement(q, id, 'base-cabinet', { x: 0, y: 0 }), id, { width: 2 * IN })
+        return { ...placed, cabinets: placed.cabinets.map((c) => (c.id === id ? { ...c, angle, position: { x: at * IN, y: -at * IN } } : c)) }
+      }
+      return { ...put(put(p, 'out', 20, 45), 'in', -20, 225), walls }
+    }))
+    expect(across([wall('left', -2.25, 0, 180), wall('down', 0, 2.25, 90)])).toEqual([])
+    expect(across([wall('left', -9, 0, 180), wall('down', 0, 9, 90)])).toMatchObject([{ rule: 'work-aisle' }]) // too far apart to have a Corner
+  })
+
   it('is a separate one past a wide break in the runs, or a partition drawn as several Walls', () => {
     const pair = (n: number, x: number, gap: number) => [put(`a${n}`, 'base-cabinet', x, 0), put(`b${n}`, 'base-cabinet', x, 24 + gap, 180)]
     const ids = (...edits: ((p: Plan) => Plan)[]) => aisles(...edits).map((w) => w.ids[0])

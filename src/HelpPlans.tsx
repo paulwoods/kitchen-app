@@ -60,7 +60,9 @@ export const ExistingHelp = () => (
       <li>
         <b>Angle (°)</b>: 0 runs to the right, 90 runs down the page. The number you type is rounded to the nearest 5, so 182 becomes 180. The <kbd>↑</kbd> and <kbd>↓</kbd> keys change it by 5; press <kbd>Enter</kbd> to use it. Cabinets, Appliances and Fixtures that aren't against a Wall have the same field.
       </li>
-      <li><b>Thickness</b>: a new Wall is 4 1/2" thick.</li>
+      <li>
+        <b>Thickness</b>: a new Wall is 4 1/2" thick. If other Walls touch one face of it, that face stays put and the other one moves, so the room keeps its size. If they touch neither face, or both, it changes by as much on each side.
+      </li>
       <li>
         <b>Height</b>: leave it blank for a Wall that runs to the ceiling. If it stops short, such as a half wall, type how high it is. The plan then draws it lighter, with its height after its length, such as <b>96" · 42" high</b>. Clear
         the field to run the Wall to the ceiling again.
@@ -68,7 +70,7 @@ export const ExistingHelp = () => (
       <li><b>Load-bearing</b>: tick this if the Wall holds up the building. The plan draws such a Wall in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
       <li><b>Elevations</b>: links to a drawing of each side of the Wall that faces a room, such as <b>Kitchen A</b>. See <To screen="elevations" />.</li>
     </ul>
-    <Note>If you change one Wall's length or angle, the Walls next to it don't move. Drag them, or correct them in turn, until the corners meet.</Note>
+    <Note>If you change one Wall's length or angle, the Walls next to it don't move. Drag them, or correct them in turn. A Wall you drag jumps into place once one of its ends is within 4 1/2" of fitting another Wall, and their Corner shows.</Note>
 
     <h2 id="join-two-walls-into-one">Join two Walls into one</h2>
     <p>
@@ -297,7 +299,7 @@ export const ExistingHelp = () => (
       <li>
         <b>To select one,</b> click it with <b>Select</b> on, and its panel opens. That works for a Space too. Click a Countertop, Flooring or a Space on its outline or its label. To close the panel, click an empty part of the plan.
       </li>
-      <li><b>To move one,</b> drag it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along.</li>
+      <li><b>To move one,</b> drag it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along. It joins other Walls, or lines up with them, as it does <Link href="/help/existing#draw-walls">when you draw it</Link>, and otherwise moves in steps of 1/16". Zoom in for the smallest steps.</li>
       <li>
         <b>To change one,</b> type a new value in the panel. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new
         line instead.

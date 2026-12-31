@@ -35,6 +35,17 @@ it('draws each plan of a Project', () => {
   }
 })
 
+it('outlines the Corners of a room with an X in each, in the colour of a Change only if both their Walls have it', () => {
+  const drawn = (project: typeof room, screen: 'existing' | 'change-plan') => renderToStaticMarkup(<PlanDrawing project={project} screen={screen} />).match(/<path[^>]*class="corner[^>]*>/g)!
+  const existing = drawn(room, 'existing')
+  expect(existing).toHaveLength(4)
+  for (const path of existing) expect(path).toMatch(/ d="M [^"]*Z M [^"]* M [^"]*"/) // the outline, then the X
+  const without = editPlan(room, 'proposed', (p) => deleteElement(deleteElement(p, 'w0'), 'w1'))
+  const classes = drawn(without, 'change-plan').map((path) => path.match(/class="([^"]*)"/)![1])
+  expect(classes.filter((c) => c.includes('remove'))).toHaveLength(1) // between the two gone
+  expect(classes.filter((c) => c === 'corner')).toHaveLength(1) // between the two that stay
+})
+
 it("marks a Clearance Warning on the Proposed Plan alone, and in its legend", () => {
   const project = editPlan(room, 'proposed', (p) => placeElement(placeElement(p, 'dw', 'dishwasher', { x: 3 * FOOT, y: 6 * FOOT }), 's2', 'sink', { x: 17 * FOOT, y: 6 * FOOT }))
   const marked = (['existing', 'proposed', 'change-plan'] as const).map((screen) =>
