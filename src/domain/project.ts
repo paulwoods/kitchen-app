@@ -11,7 +11,7 @@ import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 import type { UnitPrices } from './unitPrices.ts'
-import { corners, DEFAULT_WALL_THICKNESS, isMet, landWall, measureWall, thickened, wallOutlines } from './walls.ts'
+import { corners, DEFAULT_WALL_THICKNESS, faceKept, isAgainst, isMet, landWall, measureWall, thickened, thickenedFrom, wallOutlines } from './walls.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
 export type Point = { x: number; y: number }
@@ -250,7 +250,7 @@ const touches = (p: Point, q: Point) => distance(p, q) <= 1
 
 // Each end of a Wall where another Wall carries straight on from it: directions the same or opposite (within 1/2°),
 // both its ends on this Wall's centreline (within 1/16") and its near end no further from this end than the Wall is
-// thick, so a gap hidden under a Wall crossing there still joins; it runs on past this end, not back over it.
+// thick, or than a Wall crossing between them that both stop at; it runs on past this end, not back over it.
 export function wallJoins(doc: ProjectDocument, id: string): WallJoin[] {
   const plan = doc.existingPlan
   const w = plan.walls.find((w) => w.id === id)
@@ -261,7 +261,7 @@ export function wallJoins(doc: ProjectDocument, id: string): WallJoin[] {
       if (o.id === id) return false
       const turn = (((o.angle - w.angle) % 180) + 180) % 180
       const [near, far] = nearEndFirst(o, at)
-      if (Math.min(turn, 180 - turn) > 0.5 || distance(near, at) > w.thickness) return false
+      if (Math.min(turn, 180 - turn) > 0.5 || (distance(near, at) > w.thickness && !plan.walls.some((x) => x.id !== o.id && x.id !== id && isAgainst(x, at) && isAgainst(x, near)))) return false
       if ([near, far].some((q) => Math.abs(wallFrame(w, q).across) > 1)) return false
       const { along } = wallFrame(w, far)
       return end === 'start' ? along < 0 : along > w.length
@@ -614,13 +614,16 @@ function settle(plan: Plan, b: Box): Box | undefined {
   return [...snapped, within].find((p) => hasRoom(plan, p))
 }
 
+// The outlines of all that is Wall but for one: the Corners at its ends are no part of it.
+const outlinesBut = (plan: Plan, wallId?: string) => [...plan.walls.filter((w) => w.id !== wallId).map(wallCorners), ...corners(plan.walls).map((c) => c.points)]
+
 // Whether an End Panel overlaps no Cabinet or Appliance beside it, nor, past the end of its own Wall, another Wall.
 function hasRoom(plan: Plan, b: Cabinet): boolean {
   const slack = 1.5 // both are placed to the nearest 1/16", so what only touches can overlap by a little
   const runsInto = (outline: Point[]) => stretchTaken(b, outline).some(([from, to]) => from < b.width / 2 - slack && to > slack - b.width / 2)
   const beside = [...plan.cabinets, ...plan.appliances].filter((o) => o.id !== b.id && !NEVER_SNAPS.includes(o.kind) && heightsOverlap(o, b))
   const past = b.wall && Math.abs(onItsWall(plan, b).wall!.along - b.wall.along) > 1
-  const walls = past ? wallOutlines(plan).filter((_, i) => plan.walls[i]?.id !== b.wall!.wallId) : []
+  const walls = past ? outlinesBut(plan, b.wall!.wallId) : []
   return ![...beside.flatMap(convexParts), ...walls].some(runsInto)
 }
 
@@ -868,7 +871,7 @@ const asPlaced = <E extends object>(e: E): E => {
 function carryCorrection(before: Plan, after: Plan, proposed: Plan): Plan {
   const merged = Object.fromEntries(
     PLAN_KEYS.map((key) => {
-      const merge = key === 'countertops' ? mergeCountertop : mergeFields
+      const merge = key === 'countertops' ? mergeCountertop : key === 'walls' ? mergeWall : mergeFields
       const was = new Map((before[key] as Entry[]).map((e) => [e.id, e]))
       const now = new Map((after[key] as Entry[]).map((e) => [e.id, e]))
       const kept = (proposed[key] as Entry[]).flatMap((e): Entry[] => {
@@ -907,6 +910,15 @@ function mergeFields(before: Entry, after: Entry, proposed: Entry): Entry {
   const fields = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(proposed)])
   const merged = [...fields].map((f) => [f, same(proposed[f], before[f]) ? after[f] : proposed[f]])
   return Object.fromEntries(merged.filter(([, v]) => v !== undefined)) as Entry
+}
+
+// A Wall the Proposed Plan only made thicker or thinner was not moved there, though it starts elsewhere: it follows a Correction
+// to where it stands, and keeps the same face put.
+function mergeWall(before: Entry, after: Entry, proposed: Entry): Entry {
+  const [was, corrected, now] = [before, after, proposed] as unknown as Wall[]
+  const side = faceKept(was, now)
+  const merged = mergeFields(before, after, proposed)
+  return side ? { ...merged, start: thickenedFrom(corrected, now.thickness, side) } : merged
 }
 
 const ZERO: Point = { x: 0, y: 0 }
@@ -1000,11 +1012,11 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
   return { ...next, utilityPoints: next.utilityPoints.map((u) => relinked(u, (ids) => ids.map((s) => (s === id ? newId : s)))) }
 }
 
-// Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
-// End Panel or a Backsplash with no room there.
 // Where a Wall dragged by so much lands, and the guide to what it is level with, if that is why.
 export const draggedWall = (plan: Plan, w: Wall, by: Point) => landWall(plan.walls.filter((o) => o.id !== w.id), w, { x: w.start.x + by.x, y: w.start.y + by.y })
 
+// Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
+// End Panel or a Backsplash with no room there.
 export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
@@ -1086,7 +1098,7 @@ function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
   const spot = isMolding(b.kind) ? boxRound(b as Cabinet) : b
   const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => convexParts(o).flatMap((part) => stretchTaken(spot, part)))
   // The Walls across its line end it on either side, so the copy never lands in one or in the next room.
-  const crossing = [...plan.walls.filter((w) => w !== on).map(wallCorners), ...corners(plan.walls).map((c) => c.points)].flatMap((points) => stretchTaken(spot, points))
+  const crossing = outlinesBut(plan, on?.id).flatMap((points) => stretchTaken(spot, points))
   let from = Math.max(-Infinity, ...crossing.map(([, hi]) => hi).filter((hi) => hi < 0))
   let to = Math.min(Infinity, ...crossing.map(([lo]) => lo).filter((lo) => lo > 0))
   if (on && wall) {

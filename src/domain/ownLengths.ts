@@ -1,7 +1,8 @@
 import { frame, unframe, wallEnd, wholePoint, type Plan, type Point, type ProjectDocument, type Wall } from './project.ts'
 
 // A Project saved when a Wall was measured between the points where Walls met, and drawn half its thickness past each: its Walls
-// become the rectangles they are now (see `corners`), with every face and item where it was.
+// become the rectangles they are now (see `corners`), with every face and item where it was. It shares nothing with how Walls meet now,
+// so that a change to that can't change what an old Project becomes.
 
 type Trims = Map<string, { start: number; end: number }> // how much of each end goes; less than 0 lengthens it
 type Which = 'start' | 'end'
@@ -68,16 +69,18 @@ function trimsOf(walls: Wall[]): Trims {
   return trims
 }
 
-// No more than what is on a Wall leaves clear, on any of the plans, nor so much that nothing is left of it.
+// No more than what is on a Wall leaves clear, on any of the plans, nor so much that nothing is left of it. One of another length on
+// a later plan ends elsewhere there, which says nothing of its end on the first.
 function within(trims: Trims, plans: Plan[]): Trims {
   return new Map([...trims].map(([id, { start, end }]) => {
     let trim = { start, end }
     for (const p of plans) {
       const w = p.walls.find((w) => w.id === id)
       if (!w) continue
+      const sameEnd = w.length === (plans[0].walls.find((f) => f.id === id) ?? w).length
       const on = [...p.openings, ...p.backsplashes].filter((o) => o.wallId === id)
-      trim = { start: Math.min(trim.start, ...on.map((o) => Math.max(0, o.offset))), end: Math.min(trim.end, ...on.map((o) => Math.max(0, w.length - o.offset - o.width))) }
-      if (w.length - trim.start - trim.end < 1) trim = { start: 0, end: 0 }
+      trim = { start: Math.min(trim.start, ...on.map((o) => Math.max(0, o.offset))), end: Math.min(trim.end, ...(sameEnd ? on.map((o) => Math.max(0, w.length - o.offset - o.width)) : [])) }
+      if (w.length - trim.start - (sameEnd ? trim.end : 0) < 1) trim = { start: 0, end: 0 }
     }
     return [id, trim]
   }))

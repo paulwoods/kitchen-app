@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { INCH as IN } from './length.ts'
 import { changes } from './changes.ts'
-import { createProject, drawWall, editPlan, moveElement, proposedPlan, setWallHeight, setWallThickness, wallEnd, type Plan, type Point, type Wall } from './project.ts'
+import { createProject, drawWall, editPlan, joinWalls, moveElement, proposedPlan, setWallHeight, setWallThickness, wallEnd, wallJoins, type Plan, type Point, type Wall } from './project.ts'
 import { corners, landWall, measureWall, nearestWallCorner, wallOutlines } from './walls.ts'
 
 const EMPTY = createProject('p', 'k').existingPlan
@@ -156,6 +156,14 @@ describe('drawing a Wall', () => {
 })
 
 
+it('a drawn Wall ends level with the end of one square to it, so that the next runs straight onto that', () => {
+  const up = wall('up', at(120, -10), 60, 90) // ends at (120, 50)
+  const across = measureWall(at(0, 100), at(118, 100), [up])!
+  expect(across).toEqual({ start: at(0, 100), length: 117.75 * IN, angle: 0, guide: { from: at(120, 100), to: at(120, 50) } })
+  const drawn = { ...wall('across', across.start, 117.75, 0) }
+  expect(measureWall(wallEnd(drawn), at(120, 52), [up, drawn])).toEqual({ start: at(120, 97.75), length: 47.75 * IN, angle: 270 })
+})
+
 describe('dragging a Wall', () => {
   // 100" along the top, and one to drag that is 60" long and runs down.
   const top = wall('top', at(0, 0), 100, 0)
@@ -167,7 +175,7 @@ describe('dragging a Wall', () => {
     expect(start).toEqual(at(102.25, 2.25))
     expect(guide).toBeUndefined()
     expect(corners([top, { ...down, start }])).toHaveLength(1)
-    expect(drag(at(107, 6)).start).toEqual(at(107, 6)) // 6" off
+    expect(drag(at(107, 8)).start).toEqual(at(107, 8)) // 7" off
   })
 
   it('fits by either of its ends, however thick it is', () => {
@@ -184,6 +192,23 @@ describe('dragging a Wall', () => {
   it('stops at a face, where it was dragged to along it', () => {
     expect(drag({ x: 50 * IN + 3, y: 4 * IN }).start).toEqual({ x: 50 * IN + 3, y: 2.25 * IN })
     expect(drag({ x: 50 * IN + 3, y: -64 * IN }).start).toEqual({ x: 50 * IN + 3, y: -62.25 * IN }) // from the other side
+  })
+
+  it('snaps to a face by how far off it is, whatever its slant', () => {
+    const slanted = wall('s', at(50, 5), 60, 45)
+    const { start } = drag(at(50, 5), [top], slanted) // its nearest corner is 1 1/8" from the face
+    expect(start).not.toEqual(at(50, 5))
+    const [y1, y2] = [-1, 1].map((side) => start.y + side * 36 * Math.cos(Math.PI / 4))
+    expect(Math.max(y1, y2) / IN).toBeCloseTo(2.25, 0)
+  })
+
+  it('stops at the near face of one that another is against on the far side', () => {
+    const x = wall('x', at(0, -50), 100, 90)
+    const left = wall('left', at(-62.25, 0), 60, 0)
+    expect(landWall([x, left], wall('new', at(40, 30), 60, 0), at(3, 0.5)).start).toEqual(at(2.25, 0.5))
+    const cross = { ...EMPTY, walls: [x, left] }
+    expect(measureWall(at(60, 0), at(2.25, 0), cross.walls)).toEqual({ start: at(60, 0), length: 57.75 * IN, angle: 180 })
+    expect(measureWall(at(2.25, 0), at(60, 0), cross.walls)).toMatchObject({ start: at(2.25, 0), angle: 0 })
   })
 
   it('goes level with an end of a parallel one, and tells which', () => {
@@ -234,6 +259,22 @@ describe('changing the Thickness of a Wall', () => {
     expect(p).toEqual(room)
   })
 
+  it.each([45, 135, 225, 315])('keeps a slanted Corner through many changes, at %s°', (angle) => {
+    let p = drawWall({ ...EMPTY, walls: [wall('a', at(0, 0), 100, 0)] }, 'b', at(100, 0), wallEnd({ ...wall('', at(100, 0), 80, angle) }))
+    expect(corners(p.walls)).toHaveLength(1)
+    for (const thick of [6.5, 5.5, 4.5, 7.3125, 3, 12, 4.5, 6.5, 5.5, 4.5]) {
+      p = setWallThickness(p, 'b', thick * IN)
+      expect(corners(p.walls), `${thick}"`).toHaveLength(1)
+    }
+  })
+
+  it('follows a Correction to where the Wall stands on the Proposed Plan, still only a Modify', () => {
+    const doc = editPlan({ ...createProject('p', 'k'), existingPlan: room }, 'proposed', (p) => setWallThickness(p, 'top', 6.5 * IN))
+    const moved = editPlan(doc, 'existing', (p) => moveElement(p, 'top', at(0, -20)))
+    expect(proposedPlan(moved).walls[0].start).toEqual(at(0, -21))
+    expect(changes(moved).map((c) => c.kind)).toEqual(['modify'])
+  })
+
   it('is a Modify on the Proposed Plan, and also a Relocate only if it was dragged', () => {
     const doc = { ...createProject('p', 'k'), existingPlan: room }
     const thick = editPlan(doc, 'proposed', (p) => setWallThickness(p, 'top', 6.5 * IN))
@@ -251,4 +292,12 @@ describe('changing the Thickness of a Wall', () => {
     expect(proposedPlan(after).walls[0]).toEqual(proposedPlan(thicker).walls[0])
     expect(changes(after).map((c) => c.kind)).toEqual(['modify', 'modify'])
   })
+})
+
+it('two Walls in line join through a thicker one that both stop at', () => {
+  const walls = [wall('a', at(0, 0), 60, 0), wall('x', at(63.25, -40), 80, 90, 6.5), wall('b', at(66.5, 0), 40, 0)]
+  const doc = { ...createProject('p', 'k'), existingPlan: { ...EMPTY, walls } }
+  expect(wallJoins(doc, 'a')).toEqual([{ end: 'end', otherId: 'b' }])
+  expect(joinWalls(doc, 'a', 'end').existingPlan.walls[0]).toMatchObject({ id: 'a', length: 106.5 * IN })
+  expect(wallJoins({ ...doc, existingPlan: { ...EMPTY, walls: [walls[0], walls[2]] } }, 'a')).toEqual([])
 })

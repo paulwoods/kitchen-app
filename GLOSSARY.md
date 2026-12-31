@@ -178,7 +178,7 @@ A view of the Proposed Plan in three dimensions, worked out from it and only to 
 _Avoid_: Render, 3D plan, walkthrough
 
 **Elevation**:
-A to-scale drawing of one side of one Wall, or of one Island Group, as you stand in the room facing it. A Wall's runs between the Walls that meet it there. It shows what belongs to that side, with widths and heights off the floor. It is worked out from a plan and only to read.
+A to-scale drawing of one side of one Wall, or of one Island Group, as you stand in the room facing it. A Wall's runs between the Walls that meet it there, and takes in the Corners it is on the outside of. It shows what belongs to that side, with widths and heights off the floor. It is worked out from a plan and only to read.
 _Avoid_: Wall view, side view, front view, height (say height off the floor)
 
 **Change Kind**:

@@ -26,6 +26,9 @@ function offWall(w: Wall, p: Point): number {
   return Math.hypot(Math.max(-along, along - w.length, 0), Math.max(Math.abs(across) - w.thickness / 2, 0))
 }
 
+// Whether a place, such as another Wall's end, is on or in a Wall.
+export const isAgainst = (w: Wall, p: Point) => offWall(w, p) <= JOINT
+
 // The solid piece between two Walls whose ends meet at an angle. `points` go clockwise from the inside of the turn, where the
 // Walls touch; it is `square` if the turn is 90°, however thick they are. `height` is the lower Wall's: none if both run to the ceiling.
 export type Corner = { id: string; walls: [string, string]; ends: [End, End]; points: Point[]; square: boolean; height?: number }
@@ -83,21 +86,27 @@ export function faceEnd(walls: Wall[], w: Wall, which: End['which'], side: numbe
 // Whether another Wall is at an end of this one: at an angle, straight on, or with its side to it.
 export function isMet(walls: Wall[], w: Wall, which: End['which']): boolean {
   const end = endsOf(w).find((e) => e.which === which)!
-  return walls.some((o) => o.id !== w.id && (offWall(o, end.at) <= JOINT || endsOf(o).some((e) => cornerOf(end, e))))
+  return walls.some((o) => o.id !== w.id && (isAgainst(o, end.at) || endsOf(o).some((e) => cornerOf(end, e))))
 }
 
 // Drawing
 
+// The ends of Walls that another can join: not one that is against another Wall already, as that is in the way.
+const freeEnds = (walls: Wall[]) => walls.flatMap(endsOf).filter((e) => !walls.some((o) => o.id !== e.wall.id && isAgainst(o, e.at)))
+
+// The nearest of what is in reach.
+const nearestInReach = <T extends { off: number }>(all: T[]): T | undefined => all.filter(({ off }) => off <= REACH).sort((a, b) => a.off - b.off)[0]
+
 // The end of a Wall at p, if either is in reach: by its two corners or its middle, whichever is nearest.
 function endAt(walls: Wall[], p: Point): End | undefined {
   const off = (e: End) => Math.min(...[-0.5, 0, 0.5].map((side) => distance(unframe(e.at, e.out, 0, side * e.wall.thickness), p)))
-  return walls.flatMap(endsOf).map((e) => ({ e, off: off(e), middle: distance(e.at, p) })).filter((x) => x.off <= REACH)
+  return freeEnds(walls).map((e) => ({ e, off: off(e), middle: distance(e.at, p) })).filter((x) => x.off <= REACH)
     .sort((a, b) => a.off - b.off || a.middle - b.middle)[0]?.e
 }
 
 // The corner of a Wall's end nearest p, if one is in reach.
 export function nearestWallCorner(walls: Wall[], p: Point): Point | undefined {
-  const nearest = walls.flatMap(wallCorners).map((q) => ({ q, off: distance(p, q) })).filter(({ off }) => off <= REACH).sort((a, b) => a.off - b.off)[0]
+  const nearest = nearestInReach(walls.flatMap(wallCorners).map((q) => ({ q, off: distance(p, q) })))
   return nearest && wholePoint(nearest.q)
 }
 
@@ -113,12 +122,16 @@ function beside(end: End, into: number, thick: number): Point | undefined {
 // The line a Wall's end was made level with another's by.
 export type Guide = { from: Point; to: Point }
 
-// The length at which a Wall running from `start` at `angle` is level with the end of one that runs the same way or back, nearest
-// `along`: from there, another Wall can go straight across to that end.
-function levelWith(walls: Wall[], start: Point, angle: number, along: number): { length: number; to: Point } | undefined {
-  return walls.filter((w) => parallel(w.angle, angle)).flatMap(endsOf).map((e) => ({ length: Math.round(frame(start, angle, e.at).along), to: e.at }))
-    .filter(({ length }) => length > 1 && Math.abs(length - along) <= REACH).sort((a, b) => Math.abs(a.length - along) - Math.abs(b.length - along))[0]
-}
+// How much `further` an end at `at`, on its way `out` of a Wall so `thick`, has to go to be level with the end of another Wall, for
+// each, the nearest first. From there a Wall can go straight across to that end; if the other is square to this one, past a Corner.
+const levels = (walls: Wall[], at: Point, out: number, thick: number) => walls.flatMap(endsOf).sort((a, b) => distance(a.at, at) - distance(b.at, at)).flatMap((e) => {
+  const square = Math.abs(cos(e.out - out)) < 0.02
+  if (!square && !parallel(e.out, out)) return []
+  const { along } = frame(at, out, e.at)
+  const further = square ? along - thick / 2 : along
+  const guide: Guide = { from: wholePoint(unframe(at, out, along, 0)), to: wholePoint(e.at) }
+  return [{ further, off: Math.abs(further), guide }]
+})
 
 // How much further a Wall runs into the face of one it meets at a slant, so that both corners of its end are on or in it.
 const runIn = (turn: number, thick = DEFAULT_WALL_THICKNESS) => (thick / 2) * Math.abs(cos(turn) / sin(turn))
@@ -138,7 +151,7 @@ export type Measured = Pick<Wall, 'start' | 'length' | 'angle'> & { guide?: Guid
 // The Wall that clicking `from` then `to` creates among `walls`; null when it would have no length. None of them moves or changes.
 // Its angle is a multiple of 5° and wins over all else. It starts beside the end of a Wall in reach, on the side it is drawn
 // towards, or on the face of one, or where clicked. Its end only slides along its line: to fit another Wall's end or face, or else
-// level with an end of one that is parallel, or else where clicked.
+// level with an end of one that is parallel or square to it, or else where clicked.
 export function measureWall(from: Point, to: Point, walls: Wall[] = []): Measured | null {
   const end = endAt(walls, from)
   let angle = nearestAngle(angleOf([end?.at ?? from, to]))
@@ -151,8 +164,8 @@ export function measureWall(from: Point, to: Point, walls: Wall[] = []): Measure
   if (along < INCH / 2) return null
   const measured = (length: number, guide?: Guide): Measured => ({ start, length, angle, ...(guide && { guide }) })
 
-  const nearest = (all: { length: number; off: number }[]) => all.filter(({ length, off }) => length > 1 && off <= REACH).sort((a, b) => a.off - b.off)[0]
-  const fits = walls.flatMap(endsOf).flatMap((e) => {
+  const nearest = (all: { length: number; off: number }[]) => nearestInReach(all.filter(({ length }) => length > 1))
+  const fits = freeEnds(walls).flatMap((e) => {
     const at = beside(e, angle + 180, DEFAULT_WALL_THICKNESS)
     const spot = at && frame(start, angle, at)
     return spot && Math.abs(spot.across) <= JOINT ? [{ length: Math.round(spot.along), off: Math.abs(spot.along - along) }] : []
@@ -168,8 +181,8 @@ export function measureWall(from: Point, to: Point, walls: Wall[] = []): Measure
   })
   const fit = nearest(fits) ?? nearest(faces)
   if (fit) return measured(fit.length)
-  const level = levelWith(walls, start, angle, along)
-  return level ? measured(level.length, { from: wholePoint(unframe(start, angle, level.length, 0)), to: wholePoint(level.to) }) : measured(Math.round(along))
+  const level = nearestInReach(levels(walls, unframe(start, angle, along, 0), angle, DEFAULT_WALL_THICKNESS).filter(({ further }) => along + further > 1))
+  return level ? measured(Math.round(along + level.further), level.guide) : measured(Math.round(along))
 }
 
 // The place on the face of a Wall in reach of p, on the side that `angle` leads to.
@@ -183,15 +196,15 @@ function onFace(walls: Wall[], p: Point, angle: number): Point | undefined {
 // Dragging
 
 // Where a Wall dragged to `to` lands among the `others`, which stay put, as does its own length and angle. As a drawn one does, it
-// fits an end onto another's end in reach, or else onto a face, or else goes level with an end of one that is parallel; or else it
-// is where it was dragged, to 1/16".
+// fits an end onto another's end in reach, or else onto a face, or else goes level with an end; or else it is where it was dragged,
+// to 1/16".
 export function landWall(others: Wall[], dragged: Wall, to: Point): { start: Point; guide?: Guide } {
   const w = { ...dragged, start: to }
   const ends = endsOf({ ...w, start: { x: 0, y: 0 } }).map(({ which, at, out }) => ({ which, out, at: { x: to.x + at.x, y: to.y + at.y } }))
   const by = (d: Point) => wholePoint({ x: to.x + d.x, y: to.y + d.y })
-  const nearest = <T extends { off: number }>(all: T[]) => all.filter(({ off }) => off <= REACH).sort((a, b) => a.off - b.off)[0]
 
-  const end = nearest(ends.flatMap((e) => others.flatMap(endsOf).flatMap((o) => {
+  const joinable = freeEnds(others)
+  const end = nearestInReach(ends.flatMap((e) => joinable.flatMap((o) => {
     const at = beside(o, e.out + 180, w.thickness)
     return at ? [{ off: distance(at, e.at), move: { x: at.x - e.at.x, y: at.y - e.at.y } }] : []
   })))
@@ -199,20 +212,18 @@ export function landWall(others: Wall[], dragged: Wall, to: Point): { start: Poi
 
   // The rest only slide it along its own line.
   const slide = (length: number) => unframe({ x: 0, y: 0 }, w.angle, length, 0)
-  const face = nearest(ends.flatMap((e, i) => others.flatMap((o) => {
+  const face = nearestInReach(ends.flatMap((e, i) => others.flatMap((o) => {
     const line = comesTo(o, ends[1 - i].at, e.out)
     if (!line) return []
     const further = line.near + runIn(e.out - o.angle, w.thickness) - w.length
-    return [{ off: Math.abs(further), move: slide(e.which === 'end' ? further : -further) }]
+    // In reach by how far off the face it is, unless its slant would take it far along its line to get there.
+    const off = Math.abs(further) <= 2 * REACH ? Math.abs(further * sin(e.out - o.angle)) : Infinity
+    return [{ off, move: slide(e.which === 'end' ? further : -further) }]
   })))
   if (face) return { start: by(face.move) }
 
-  const level = nearest(ends.flatMap((e) => others.filter((o) => parallel(o.angle, w.angle)).flatMap(endsOf).map((o) => {
-    const { along } = frame(e.at, w.angle, o.at)
-    return { off: Math.abs(along), move: slide(along), e, to: o.at }
-  })))
-  if (!level) return { start: wholePoint(to) }
-  return { start: by(level.move), guide: { from: wholePoint({ x: level.e.at.x + level.move.x, y: level.e.at.y + level.move.y }), to: wholePoint(level.to) } }
+  const level = nearestInReach(ends.flatMap((e) => levels(others, e.at, e.out, w.thickness).map((l) => ({ ...l, move: slide(e.which === 'end' ? l.further : -l.further) }))))
+  return level ? { start: by(level.move), guide: level.guide } : { start: wholePoint(to) }
 }
 
 // Thickness
@@ -221,7 +232,7 @@ export function landWall(others: Wall[], dragged: Wall, to: Point): { start: Poi
 function touchedSides(walls: Wall[], w: Wall): Set<number> {
   const sides = walls.filter((o) => o.id !== w.id).flatMap(endsOf).flatMap((e) => {
     if (parallel(e.out, w.angle)) return []
-    const meets = offWall(w, e.at) <= JOINT || endsOf(w).some((own) => cornerOf(own, e))
+    const meets = isAgainst(w, e.at) || endsOf(w).some((own) => cornerOf(own, e))
     return meets ? [-Math.sign(sin(e.out - w.angle))] : []
   })
   return new Set(sides)
@@ -234,10 +245,26 @@ const startThickened = (w: Wall, thick: number, side: number) => wholePoint(unfr
 // A Wall made so `thick`: away from the face that others touch, or as much on both sides if they touch neither or both.
 export function thickened(walls: Wall[], w: Wall, thick: number): Wall {
   const [side, other] = touchedSides(walls, w)
-  return { ...w, thickness: thick, ...(side && !other && { start: startThickened(w, thick, side) }) }
+  if (!side || other) return { ...w, thickness: thick }
+  const next = { ...w, thickness: thick, start: startThickened(w, thick, side) }
+  // Each change of a slanted Wall is rounded, so after several a Corner could come apart: then back to where the other Wall touches.
+  const ends = walls.filter((o) => o.id !== w.id).flatMap(endsOf)
+  for (const [i, own] of endsOf(w).entries()) for (const e of ends) {
+    const was = cornerOf(e, own)
+    const now = endsOf(next)[i]
+    if (!was || cornerOf(e, now)) continue
+    const [touch, at] = [was.points[0], unframe(now.at, w.angle, 0, (side * thick) / 2)]
+    return { ...next, start: wholePoint({ x: next.start.x + touch.x - at.x, y: next.start.y + touch.y - at.y }) }
+  }
+  return next
 }
 
-// Whether a Wall is only thicker or thinner than it was, on one side: it starts elsewhere, but was not moved. To 1/16", as each
-// change of a slanted Wall is rounded.
-export const onlyThickened = (was: Wall, now: Wall) =>
-  was.thickness !== now.thickness && was.angle === now.angle && [1, -1].some((side) => distance(startThickened(was, now.thickness, side), now.start) <= Math.SQRT2)
+// Which face stayed put when a Wall was only made thicker or thinner, on one side: it starts elsewhere, but was not moved. None if it
+// was, or changed on both sides alike. ponytail: a Wall also dragged by just as much, to 1/8", reads the same; it would take storing
+// how far a Wall was dragged, as a Countertop's `movedBy` does, to tell.
+export const faceKept = (was: Wall, now: Wall): 1 | -1 | undefined =>
+  was.thickness === now.thickness || was.angle !== now.angle || distance(was.start, now.start) === 0 ? undefined
+    : ([1, -1] as const).find((side) => distance(startThickened(was, now.thickness, side), now.start) <= JOINT)
+
+// A Correction to a Wall, as it goes for one that the Proposed Plan only made thicker or thinner: that goes from the corrected place.
+export const thickenedFrom = (corrected: Wall, thick: number, side: 1 | -1): Point => startThickened(corrected, thick, side)

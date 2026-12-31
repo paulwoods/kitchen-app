@@ -3,7 +3,7 @@ import { hookupWarnings, type HookupWarning } from './hookups.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
 import { angleOf, asUsed, BOXES, circuitText, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type UtilityPoint, type Wall } from './project.ts'
-import { onlyThickened } from './walls.ts'
+import { faceKept } from './walls.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
 export type PlanElementKind = ElementKind | 'wall' | 'countertop' | 'backsplash' | 'flooring'
@@ -187,7 +187,7 @@ export function changes(doc: ProjectDocument): Change[] {
       // A resized Countertop's corners move with its Sides: it is also a Relocate only if it was dragged.
       const resized = diffs.some((d) => d.property.startsWith(SIDE))
       const [wall, wallNow] = [doc.existingPlan, proposed].map((p) => p.walls.find((w) => w.id === e.id))
-      const relocated = now.at !== e.at && !(wall && wallNow && onlyThickened(wall, wallNow)) && (!resized || now.movedBy !== e.movedBy) && !onlyStretched(e.stretch, now.stretch)
+      const relocated = now.at !== e.at && !(wall && wallNow && faceKept(wall, wallNow)) && (!resized || now.movedBy !== e.movedBy) && !onlyStretched(e.stretch, now.stretch)
       return [...(relocated ? [change('relocate', e)] : []), ...(diffs.length ? [change('modify', e, { differences: diffs })] : [])]
     }),
     ...[...after.values()]

@@ -78,6 +78,14 @@ describe('a Project saved when a Wall was measured from corner to corner', () =>
     expect(existingPlan.openings[0].offset).toBe(0)
   })
 
+  it('goes by what is at an end on the plan that has it there', () => {
+    const doc = old(ROOM, { openings: [{ id: 'o', kind: 'cased-opening', wallId: 'n', offset: 44 * IN, width: 36 * IN, height: 80 * IN, sillHeight: 0 }] })
+    const shorter = { ...doc, proposedPlan: { ...doc.existingPlan, walls: doc.existingPlan.walls.map((w) => (w.id === 'n' ? { ...w, length: 80 * IN } : w)) } }
+    const { walls } = converted(shorter).existingPlan
+    expect(inches(walls)[0]).toEqual([2.25, 0, 115.5])
+    expect(corners(walls)).toHaveLength(4)
+  })
+
   it('is converted once, and a new one not at all', () => {
     const once = converted(old(ROOM))
     expect(converted(once)).toEqual(once)
