@@ -45,7 +45,7 @@ test('two ticked Projects are compared, the first ticked on the left, at an addr
     await expect(rows(page).last().getByRole('cell').last()).toHaveText('$0.00')
   }
   await openMenu(page)
-  await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveAttribute('href', '/help#compare')
+  await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveAttribute('href', '/help/projects#compare')
 })
 
 test('a Comparison has nothing to edit, fits the window and prints as it reads', async ({ page, projectId, copyId }) => {

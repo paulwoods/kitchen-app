@@ -2,9 +2,9 @@ import type { ComponentType } from 'react'
 import { AttachmentsHelp, BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp, WarrantiesHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
-import { SCREENS, SCREEN_TITLES, type Screen } from './router.ts'
+import { Link, SCREENS, SCREEN_TITLES, helpPath, type HelpSection, type Screen } from './router.ts'
 
-// What the Help page says, apart from the page itself, so a test can read it. A Screen with no section here is a type error.
+// What Help says, a page for each section, apart from the pages themselves, so a test can read it. A Screen with no section here is a type error.
 const SCREEN_HELP: Record<Screen, ComponentType> = {
   overview: OverviewHelp,
   existing: ExistingHelp,
@@ -23,19 +23,12 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   budget: BudgetHelp,
   packet: PacketHelp,
 }
-export const HELP: { id: string; title: string; Body: ComponentType }[] = [
+export const HELP: { id: HelpSection; title: string; Body: ComponentType }[] = [
   { id: 'start', title: 'Getting started', Body: StartHelp },
   { id: 'projects', title: 'Project list', Body: ProjectsHelp },
   ...SCREENS.map((id) => ({ id, title: SCREEN_TITLES[id], Body: SCREEN_HELP[id] })),
 ]
-
-export const HelpSections = () =>
-  HELP.map(({ id, title, Body }) => (
-    <section key={id} id={id}>
-      <h2>{title}</h2>
-      <Body />
-    </section>
-  ))
+export const helpTitle = (section: HelpSection) => HELP.find(({ id }) => id === section)!.title
 
 function StartHelp() {
   return (
@@ -45,16 +38,16 @@ function StartHelp() {
         done, bought and paid for.
       </p>
 
-      <h3>{STEPS_TITLE}</h3>
-      <Steps link={(id, name) => <a href={`#${id}`}>{name}</a>} />
+      <h2 id="start-steps">{STEPS_TITLE}</h2>
+      <Steps link={(id, name) => <Link href={helpPath(id)}>{name}</Link>} />
       <Note>You can go back and edit the plans at any time. Your Tasks, Purchases and Permit suggestions update to match. If something you already did or ordered no longer fits the plan, it's flagged in red.</Note>
 
-      <h3 id="sidebar">Going from screen to screen</h3>
+      <h2 id="sidebar">Going from screen to screen</h2>
       <p>
         Use the sidebar at the left. The <To screen="overview" /> comes first, then the other screens under <b>Plans</b>, <b>Work</b> and <b>Money</b>, and the <To screen="packet" /> is last. The screen you're on is highlighted.
       </p>
       <p>
-        <b>Projects</b>, at the top, takes you back to the <a href="#projects">Project list</a>. At the bottom are this Help, the light and dark button and the version number.
+        <b>Projects</b>, at the top, takes you back to the <Link href="/help/projects">Project list</Link>. At the bottom are this Help, the light and dark button and the version number.
       </p>
       <p>
         To make more room, press <b>Collapse sidebar</b> at the very bottom. The sidebar shrinks to a strip of icons. Point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. Press the same button, now called <b>Expand sidebar</b>, to
@@ -66,7 +59,14 @@ function StartHelp() {
       </p>
       <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, tap outside it or press <kbd>Esc</kbd>.</p>
 
-      <h3>Saving</h3>
+      <h2 id="using-help">Finding your way around Help</h2>
+      <p>Each screen has its own page of Help, and <b>Help</b> in the sidebar opens the one for the screen you're on. The links at the top and bottom of each page take you to the page before, the page after, or <b>Contents</b>, which lists them all.</p>
+      <p>
+        To look something up, type in the search box on <b>Contents</b>. You get the pages that have all of your words, and under each one the headings to go to. Press a heading to go straight to it. Capitals don't matter.
+      </p>
+      <p>Print gives you only the page of Help you have open.</p>
+
+      <h2 id="start-saving">Saving</h2>
       <p>There's no Save button, because every edit is saved to the server as you make it. If something goes wrong, a red message at the top of the page tells you:</p>
       <ul>
         <li><b>“Not saved yet — retrying…”</b> The app can't reach the server and is still trying. Keep the page open until the message goes. If you close it, you lose the unsaved edits.</li>
@@ -81,7 +81,7 @@ function StartHelp() {
         </li>
       </ul>
 
-      <h3>Undo and Redo</h3>
+      <h2 id="undo-and-redo">Undo and Redo</h2>
       <p>Every Project screen you can edit has <b>Undo</b> and <b>Redo</b> buttons. There are keys for them too:</p>
       <ul>
         <li>Undo: <kbd>Ctrl</kbd>+<kbd>Z</kbd></li>
@@ -90,15 +90,15 @@ function StartHelp() {
       <p>
         On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>. While you're typing in a field, the keys undo your typing instead. If they do nothing after you choose from a list or tick a box, click an empty part of the page and try again.
       </p>
-      <Note>You can undo only what you've done since you opened the screen. If you go to another screen or reload, you start afresh. Undo never adds or removes an <a href="#attachments">Attachment</a>.</Note>
+      <Note>You can undo only what you've done since you opened the screen. If you go to another screen or reload, you start afresh. Undo never adds or removes an <Link href="/help/attachments">Attachment</Link>.</Note>
 
-      <h3>Typing in a field</h3>
+      <h2 id="typing-in-a-field">Typing in a field</h2>
       <p>
         On a plan or in a list, what you type takes effect when you press <kbd>Enter</kbd> or click elsewhere. The exception is a Cabinet's Notes, where <kbd>Enter</kbd> starts a new line. If a field on a plan has a red outline, the app can't
         use that value and is keeping the old one.
       </p>
 
-      <h3 id="filters">Finding something in a list</h3>
+      <h2 id="filters">Finding something in a list</h2>
       <p>
         Each list from Tasks to Budget has a search box above it, and most have filters too, such as <b>Any Trade</b>. Beside them you can see how much of the list is showing, such as “7 of 43 Tasks”.
       </p>
@@ -127,7 +127,7 @@ function StartHelp() {
         Totals always count everything, and say so. Print gives you only the rows you see, with your filters named at the top. The <To screen="packet" /> always has everything.
       </p>
 
-      <h3>Typing lengths</h3>
+      <h2 id="typing-lengths">Typing lengths</h2>
       <p>Type a length in feet and inches, or just in inches. The app shows every length in inches, to the nearest 1/16".</p>
       <table>
         <thead>
@@ -142,16 +142,16 @@ function StartHelp() {
       </table>
       <p>The app doesn't understand metric lengths, such as 2 m.</p>
 
-      <h3>Printing</h3>
+      <h2 id="start-printing">Printing</h2>
       <p>
-        Every Project screen has a <b>Print</b> button. The page prints without its buttons and always in light colours, and a list prints <a href="#filters">as you've filtered it</a>. To keep a copy instead, choose “Save as PDF” in your browser's
+        Every Project screen has a <b>Print</b> button. The page prints without its buttons and always in light colours, and a list prints <Link href="/help/start#filters">as you've filtered it</Link>. To keep a copy instead, choose “Save as PDF” in your browser's
         print window.
       </p>
-      <p>Plans and Elevations print to scale. See <a href="#print-plan">printing a plan</a> and <a href="#print-elevation">printing an Elevation</a>.</p>
+      <p>Plans and Elevations print to scale. See <Link href="/help/existing#print-plan">printing a plan</Link> and <Link href="/help/elevations#print-elevation">printing an Elevation</Link>.</p>
 
-      <h3>Light and dark</h3>
+      <h2 id="light-and-dark">Light and dark</h2>
       <p>
-        The app follows your device until you choose for yourself. To do that, press <b>Switch to dark mode</b> or <b>Switch to light mode</b>, the moon or sun near the bottom of <a href="#sidebar">the sidebar</a>.
+        The app follows your device until you choose for yourself. To do that, press <b>Switch to dark mode</b> or <b>Switch to light mode</b>, the moon or sun near the bottom of <Link href="/help/start#sidebar">the sidebar</Link>.
       </p>
     </>
   )
@@ -160,18 +160,18 @@ function StartHelp() {
 function ProjectsHelp() {
   return (
     <>
-      <p>The Project list is the first page of the app, and it holds all your Projects. A Project is one kitchen remodel. To come back here from a Project, press <b>Projects</b> at the top of <a href="#sidebar">the sidebar</a>.</p>
+      <p>The Project list is the first page of the app, and it holds all your Projects. A Project is one kitchen remodel. To come back here from a Project, press <b>Projects</b> at the top of <Link href="/help/start#sidebar">the sidebar</Link>.</p>
 
-      <h3>Create a Project</h3>
+      <h2 id="create-a-project">Create a Project</h2>
       <ol>
         <li>Type a name in <b>Project name</b>.</li>
         <li>Press <b>New Project</b>. The new Project opens on its <To screen="overview" />, which shows you where to start.</li>
       </ol>
 
-      <h3>Open a Project</h3>
-      <p>Press its name. It opens on its <To screen="overview" />, and you use <a href="#sidebar">the sidebar</a> to get to its other screens. You can bookmark any of them.</p>
+      <h2 id="open-a-project">Open a Project</h2>
+      <p>Press its name. It opens on its <To screen="overview" />, and you use <Link href="/help/start#sidebar">the sidebar</Link> to get to its other screens. You can bookmark any of them.</p>
 
-      <h3>Rename a Project</h3>
+      <h2 id="rename-a-project">Rename a Project</h2>
       <ol>
         <li>Press <b>Rename</b>. Its name becomes a field, with the old name selected.</li>
         <li>Type the new name.</li>
@@ -179,13 +179,13 @@ function ProjectsHelp() {
       </ol>
       <p>A Project must have a name, so if you empty the field, it keeps the old one.</p>
 
-      <h3>Try another design</h3>
+      <h2 id="try-another-design">Try another design</h2>
       <p>
-        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and <a href="#compare">compare what they cost</a>. The copy gets its own
-        copies of the <a href="#attachments">Attachments</a> too.
+        Press <b>Duplicate</b>. A complete copy appears in the list, with “(copy)” after its name. The two are separate from then on, so you can change one freely and <Link href="/help/projects#compare">compare what they cost</Link>. The copy gets its own
+        copies of the <Link href="/help/attachments">Attachments</Link> too.
       </p>
 
-      <h3 id="compare">Compare what two Projects cost</h3>
+      <h2 id="compare">Compare what two Projects cost</h2>
       <ol>
         <li>Tick the box beside a Project. It goes on the left of the Comparison.</li>
         <li>Tick a second one, which goes on the right.</li>
@@ -211,11 +211,11 @@ function ProjectsHelp() {
       </Note>
       <p>Press <b>Print</b> to print the Comparison as it is on the screen. You can also bookmark its address, which keeps the two Projects in the same order. If you delete either one, the address says “Project not found”.</p>
 
-      <h3>Keep a backup, or move a Project elsewhere</h3>
+      <h2 id="keep-a-backup-or-move-a-project-elsewhere">Keep a backup, or move a Project elsewhere</h2>
       <ol>
         <li>Press <b>Export</b>. Your browser downloads the whole Project as a file named after it, ending in .json.</li>
         <li>
-          If the Project has <a href="#attachments">Attachments</a>, the app first tells you how many there are and their size, and asks what to do with them. Press <b>Include Attachments</b> to put them in the same file, which can then
+          If the Project has <Link href="/help/attachments">Attachments</Link>, the app first tells you how many there are and their size, and asks what to do with them. Press <b>Include Attachments</b> to put them in the same file, which can then
           take a while and be large. Press <b>Leave them out</b> for a small file with only the Project.
         </li>
         <li>To bring the Project back, press <b>Import JSON…</b> and choose the file.</li>
@@ -235,7 +235,7 @@ function ProjectsHelp() {
         <li><b>“If it has Attachments, they aren't in the file”</b> The server couldn't be reached, so only the Project was exported. Export it again later.</li>
       </ul>
 
-      <h3>Delete a Project</h3>
+      <h2 id="delete-a-project">Delete a Project</h2>
       <ol>
         <li>Press <b>Delete</b>.</li>
         <li>Press <b>Delete for good</b> to go ahead, or <b>Keep</b> to change your mind.</li>
@@ -250,14 +250,14 @@ function OverviewHelp() {
     <>
       <p>The Overview shows how the whole Project stands, on one page. Every Project opens on it. You can't edit anything here: the page works itself out from the other screens, and links to the ones where you can change things.</p>
 
-      <h3>Start here</h3>
+      <h2 id="start-here">Start here</h2>
       <p>
-        A new Project's Overview shows only <b>Start here</b>: the steps <a href="#start">from plans to a finished kitchen</a>, with a link to the screen for each. Once the Project has a Change, or a Task, Purchase, Quote, Permit, Payment
+        A new Project's Overview shows only <b>Start here</b>: the steps <Link href="/help/start">from plans to a finished kitchen</Link>, with a link to the screen for each. Once the Project has a Change, or a Task, Purchase, Quote, Permit, Payment
         or Warranty, you see everything described below instead.
       </p>
       <p>If you undo every Change later on, Start here comes back only when none of those is left. That way, anything you already ordered still shows.</p>
 
-      <h3>See what needs attention</h3>
+      <h2 id="see-what-needs-attention">See what needs attention</h2>
       <p>
         <b>Needs attention</b> has a line for each thing that's wrong, in the words its own screen uses, with that screen's name at the end. When there's nothing to put right, it says “Nothing needs attention.”
       </p>
@@ -268,19 +268,19 @@ function OverviewHelp() {
       <ul>
         <li>a Task done or a Purchase ordered for a Change you have since edited or undone</li>
         <li>an accepted Quote that covers such a Task</li>
-        <li>a Purchase ordered for a <a href="#off-plan">Selection</a> you have since deleted</li>
+        <li>a Purchase ordered for a <Link href="/help/selections#off-plan">Selection</Link> you have since deleted</li>
         <li>a failed Inspection</li>
       </ul>
       <p><b>Amber</b> lines come after:</p>
       <ul>
-        <li>a Task that starts too early, such as before one it <a href="#waits">waits on</a> ends</li>
+        <li>a Task that starts too early, such as before one it <Link href="/help/tasks#waits">waits on</Link> ends</li>
         <li>a Task that is Blocked or has lost its Change</li>
         <li>a Permit suggestion you haven't decided on</li>
-        <li>a <a href="#clearance">Clearance Warning</a> or <a href="#hookup-warnings">Hookup Warning</a> on the Proposed Plan that you haven't accepted</li>
+        <li>a <Link href="/help/proposed#clearance">Clearance Warning</Link> or <Link href="/help/proposed#hookup-warnings">Hookup Warning</Link> on the Proposed Plan that you haven't accepted</li>
       </ul>
-      <p>A line goes once you put right what it points out. For a Task, see <a href="#warnings">what the warnings mean</a> and <a href="#orphaned">when its Change is gone</a>. If it's Blocked, it needs only another status.</p>
+      <p>A line goes once you put right what it points out. For a Task, see <Link href="/help/tasks#warnings">what the warnings mean</Link> and <Link href="/help/tasks#orphaned">when its Change is gone</Link>. If it's Blocked, it needs only another status.</p>
 
-      <h3>Read the cards</h3>
+      <h2 id="read-the-cards">Read the cards</h2>
       <p>Press a card's title to open its screen.</p>
       <ul>
         <li><b>Budget</b>: what the Project is <b>Expected</b> to cost, and what is <b>Committed</b>, <b>Paid</b> and <b>Still owed</b>. These are the totals of the <To screen="budget" />.</li>
@@ -289,13 +289,13 @@ function OverviewHelp() {
         <li><b>Permits</b>: how many Inspections have <b>Passed</b>, are <b>Pending</b> or have <b>Failed</b>.</li>
       </ul>
 
-      <h3>See what is coming up</h3>
+      <h2 id="see-what-is-coming-up">See what is coming up</h2>
       <p><b>Coming up</b> lists, by date, what happens today or in the next 14 days:</p>
       <ul>
         <li><To screen="tasks" /> that start</li>
-        <li><a href="#punch-items">Punch Items</a> to fix by a date</li>
+        <li><Link href="/help/tasks#punch-items">Punch Items</Link> to fix by a date</li>
         <li><To screen="purchases" /> expected</li>
-        <li><To screen="selections" /> to <a href="#decide-by">decide by</a> a date</li>
+        <li><To screen="selections" /> to <Link href="/help/selections#decide-by">decide by</Link> a date</li>
         <li>a <To screen="warranties">Warranty</To> about to end, which is there from 30 days before its last day</li>
       </ul>
       <p>
@@ -312,7 +312,7 @@ function OverviewHelp() {
       <p>To clear a red line, set the Task to Done, tick the Punch Item, set the Purchase to Delivered or choose an option for the Selection. You can also give any of them a new date.</p>
       <p>A line that says <b>Warranty ends</b> is never red. It goes after the Warranty's last day.</p>
 
-      <h3>Print it</h3>
+      <h2 id="overview-print-it">Print it</h2>
       <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> doesn't include it.</p>
     </>
   )
@@ -323,29 +323,29 @@ function PacketHelp() {
     <>
       <p>The Project Packet is the whole Project in one document, to read or print. It always shows the Project as it stands now.</p>
 
-      <h3>What is in it</h3>
+      <h2 id="what-is-in-it">What is in it</h2>
       <p>In this order:</p>
       <ol>
         <li>A cover with the main figures.</li>
         <li>The three plans.</li>
-        <li>The Elevations of the Proposed Plan's Walls and Island Groups. See <a href="#packet-elevations">which ones</a>.</li>
+        <li>The Elevations of the Proposed Plan's Walls and Island Groups. See <Link href="/help/packet#packet-elevations">which ones</Link>.</li>
         <li>The Changes.</li>
-        <li>The <a href="#cutout">cutouts</a> and <a href="#hookups">Hookups</a> of the Proposed Plan's Appliances and Fixtures, if you have given any. With them are the Utility Points that serve each item and its Hookup Warnings, accepted or not.</li>
+        <li>The <Link href="/help/existing#cutout">cutouts</Link> and <Link href="/help/existing#hookups">Hookups</Link> of the Proposed Plan's Appliances and Fixtures, if you have given any. With them are the Utility Points that serve each item and its Hookup Warnings, accepted or not.</li>
         <li>Every list from Cabinets to Budget. You get <To screen="warranties" /> only if you have any, and ended ones are included.</li>
-        <li>A list of your <a href="#attachments">Attachments</a>: their names, the dates you added them and what they are attached to. The photos and PDFs themselves aren't in the packet.</li>
+        <li>A list of your <Link href="/help/attachments">Attachments</Link>: their names, the dates you added them and what they are attached to. The photos and PDFs themselves aren't in the packet.</li>
       </ol>
       <p>
-        Under each Task that <a href="#waits">waits on</a> others, the packet names them. The whole punch list, done or not, comes after the Tasks, then a <a href="#timeline">Timeline</a> if any Task on it has a date.
+        Under each Task that <Link href="/help/tasks#waits">waits on</Link> others, the packet names them. The whole punch list, done or not, comes after the Tasks, then a <Link href="/help/tasks#timeline">Timeline</Link> if any Task on it has a date.
       </p>
 
-      <h3>Read it</h3>
+      <h2 id="read-it">Read it</h2>
       <p>Press a line of its <b>Contents</b> to jump to that part. You can't edit the packet itself, so to correct something, go to its own screen.</p>
 
-      <h3 id="packet-elevations">Which Elevations it has</h3>
-      <p>These sides on the Proposed Plan have their <a href="#elevations">Elevation</a> here, a page each:</p>
+      <h2 id="packet-elevations">Which Elevations it has</h2>
+      <p>These sides on the Proposed Plan have their <Link href="/help/elevations">Elevation</Link> here, a page each:</p>
       <ul>
         <li>A side of a Wall with a Cabinet, Appliance, Opening, Backsplash or Utility Point on it.</li>
-        <li>A side of an <a href="#island-elevations">Island Group</a> with a Front, the front of an Appliance or a Utility Point on it.</li>
+        <li>A side of an <Link href="/help/elevations#island-elevations">Island Group</Link> with a Front, the front of an Appliance or a Utility Point on it.</li>
         <li>A side of an Island Group where the Countertop reaches further past it than the Project's <b>Overhang</b>, as it does for seating.</li>
       </ul>
       <p>For an Island Group, a light or exhaust vent over it doesn't count, since it shows on every side. Nor does a hood or cooktop.</p>
@@ -354,13 +354,13 @@ function PacketHelp() {
         the key plan of any Elevation in the packet.
       </p>
 
-      <h3>Print it or save it</h3>
+      <h2 id="print-it-or-save-it">Print it or save it</h2>
       <ol>
         <li>Press <b>Print</b>.</li>
         <li>Choose your printer, or “Save as PDF”.</li>
         <li>Print at 100% (actual size), so the plans and Elevations come out to scale.</li>
       </ol>
-      <Note>The packet holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, <a href="#print-tasks">print their Tasks</a>.</Note>
+      <Note>The packet holds everything, including your Quotes and Budget. To give a Subcontractor only their own work, <Link href="/help/subcontractors#print-tasks">print their Tasks</Link>.</Note>
     </>
   )
 }

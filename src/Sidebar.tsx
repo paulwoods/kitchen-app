@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { version } from '../package.json'
 import { Icon, type IconName } from './Icon.tsx'
 import { MenuButton, usePhone } from './MenuButton.tsx'
-import { Link, SCREEN_GROUPS, SCREEN_TITLES, parseRoute, projectPath, usePath } from './router.ts'
+import { Link, SCREEN_GROUPS, SCREEN_TITLES, helpPath, parseRoute, projectPath, usePath } from './router.ts'
 import { chooseTheme, useTheme } from './theme.ts'
 
 // Whether the sidebar is collapsed, kept in this browser once for the two plans you edit, which need the width, and once
@@ -58,7 +58,7 @@ function SidebarItems({ collapsed, toggle, missing }: { collapsed: boolean; togg
   const route = parseRoute(usePath())
   const other = useTheme() === 'dark' ? 'light' : 'dark'
   const project = route.name === 'project' && !missing ? route : null
-  const section = project ? project.screen : route.name === 'list' ? 'projects' : route.name === 'compare' && !missing ? 'compare' : ''
+  const help = project ? helpPath(project.screen) : route.name === 'list' ? helpPath('projects') : route.name === 'compare' && !missing ? `${helpPath('projects')}#compare` : '/help'
   const onList = route.name === 'list'
   const themeLabel = `Switch to ${other} mode`
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
@@ -86,7 +86,7 @@ function SidebarItems({ collapsed, toggle, missing }: { collapsed: boolean; togg
       <div className="foot">
         <Item label="Help" collapsed={collapsed}>
           {/* In a new tab, so nothing on this page is lost. */}
-          <a href={`/help${section && `#${section}`}`} target="_blank" title={collapsed ? undefined : 'Opens in a new tab'} aria-current={route.name === 'help' ? 'page' : undefined}>
+          <a href={help} target="_blank" title={collapsed ? undefined : 'Opens in a new tab'} aria-current={route.name === 'help' ? 'page' : undefined}>
             <Labelled icon="help" label="Help" />
           </a>
         </Item>

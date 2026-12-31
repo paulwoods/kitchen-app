@@ -14,6 +14,7 @@ import { ElevationScreen } from './ElevationScreen.tsx'
 import { download } from './download.ts'
 import { ExportDialog } from './ExportDialog.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
+import { helpTitle } from './HelpSections.tsx'
 import { ModelScreen } from './ModelScreen.tsx'
 import { OverviewScreen } from './OverviewScreen.tsx'
 import { PacketScreen } from './PacketScreen.tsx'
@@ -94,7 +95,7 @@ export default function App() {
             ? `${first.name} and ${second.name} — Comparison · ${APP}`
             : `Project not found · ${APP}`
           : route.name === 'help'
-            ? `Help · ${APP}`
+            ? `${route.section ? `${helpTitle(route.section)} · ` : ''}Help · ${APP}`
             : APP
   })
 
@@ -170,7 +171,7 @@ export default function App() {
   )
 
   if (redirectTo) return null
-  if (route.name === 'help') return <Shell><HelpScreen /></Shell>
+  if (route.name === 'help') return <Shell><HelpScreen key={route.section} section={route.section} /></Shell>
   if (projects === null) return <Shell><Page><p>Loading…</p></Page></Shell>
 
   if (route.name === 'project') {

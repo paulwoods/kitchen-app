@@ -699,15 +699,14 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 :is(.packet .purchases, .quiet) .note.failed { color: var(--red); }
 :is(.packet .purchases, .quiet) .note.affected { color: var(--on-solid); font-weight: bold; }
 
-/* The Help page: a column no wider than is easy to read, with more air than the screens it explains. */
+/* The Help pages: as wide as the panel, with more air than the screens they explain. */
 .help { line-height: 1.5; }
-.help > * { max-width: 720px; margin-inline: auto; }
-.help section { border-top: 1px solid var(--rule); margin-top: 28px; }
-.help > nav { margin-top: 12px; }
-.help h2 { font-size: 20px; line-height: 1.2; margin: 14px 0 8px; }
-.help nav h2 { font-size: 16px; margin: 0; }
-.help h3 { font-size: 16px; line-height: 1.2; margin: 22px 0 4px; }
-.help h4 { margin: 16px 0 4px; }
+.help h2 { font-size: 16px; line-height: 1.2; margin: 22px 0 4px; }
+.help h3 { font-size: 1em; margin: 16px 0 4px; }
+/* Previous, Contents and Next, with Contents in the middle whether or not the others are there. */
+.help-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; margin: 8px 0 14px; }
+.help-nav :last-child { text-align: right; }
+.help-nav:last-child { margin: 28px 0 4px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .help p { margin: 6px 0; }
 .help :is(ol, ul):not(.legend) { margin: 6px 0; padding-left: 24px; }
 .help ul:not(.legend) { list-style: disc; }
@@ -802,7 +801,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .filtered { margin: 0 0 8px; }
   .editor { display: block; height: auto; padding: 0; gap: 0; }
   .editor header { border: 0; min-height: 0; padding: 0; }
-  .editor header > :not(h1), .sidebar, .palette, .filters, .no-match, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
+  .editor header > :not(h1), .sidebar, .help-nav, .palette, .filters, .no-match, form, button:not(.pick), .hint, .notice, .error { display: none !important; }
   .shell { min-height: 0; }
   .shell, .workspace { display: block; }
   .workspace svg { flex: none; background: none; }
@@ -835,8 +834,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 8px; font-size: 10px; }
   .editor:has(.packet) header { display: none; } /* its cover says whose it is */
   .help { font-size: 11pt; }
-  .help > * { max-width: none; }
-  .help :is(h2, h3, h4) { break-after: avoid; }
+  .help :is(h2, h3) { break-after: avoid; }
   .help :is(li, tr, .help-note) { break-inside: avoid; }
   .help-note { background: none; border-left: 2px solid var(--rule); border-radius: 0; }
   .packet > * { max-width: none; margin: 0; }

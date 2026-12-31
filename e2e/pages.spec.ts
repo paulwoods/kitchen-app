@@ -24,7 +24,7 @@ test('the Project list, Help and a missing Project are laid out as a Project scr
     await expect(page.locator('h1')).toBeVisible()
     const [header, title] = [await box(page, 'header'), await page.locator('h1').evaluate((e) => getComputedStyle(e).font)]
     const panel = await box(page, 'main')
-    for (const address of ['/', '/help', projectPath('no-such-project')]) {
+    for (const address of ['/', '/help', '/help/tasks', projectPath('no-such-project')]) {
       const at = `${address} at ${width}`
       await page.goto(address)
       await expect(page.locator('h1')).toBeVisible()
@@ -173,7 +173,7 @@ test('a Project that could not be loaded says why, not only that it is missing',
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`Help and a missing Project in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
-    for (const address of ['/help', projectPath('no-such-project')]) {
+    for (const address of ['/help', projectPath('no-such-project'), '/help/tasks', '/help?q=stock+length']) {
       await page.goto(address)
       await expect(page.locator('h1')).toBeVisible()
       await page.evaluate(() => document.fonts.ready)

@@ -3,12 +3,12 @@ import { expect, it } from 'vitest'
 import { FRONT_LAYOUTS, ROW_KINDS } from './domain/fronts.ts'
 import { BOXES, DOOR_TYPES, OPENINGS, UTILITIES } from './domain/project.ts'
 import { LISTS } from './filters.ts'
-import { HelpSections } from './HelpSections.tsx'
+import { HELP } from './HelpSections.tsx'
+import { sectionPlace, search } from './helpSearch.ts'
 import { SCREENS, SCREEN_TITLES } from './router.ts'
 import { AFFECTED_QUOTE } from './wording.ts'
 
-const html = renderToStaticMarkup(<HelpSections />)
-const sections = new Map([...html.matchAll(/<section id="([^"]+)"><h2>([^<]+)<\/h2>(.*?)<\/section>/gs)].map(([, id, title, body]) => [id, { title, body }]))
+const sections = new Map(HELP.map(({ id, title, Body }) => [id as string, { title, body: renderToStaticMarkup(<Body />) }]))
 
 it.each(SCREENS)('explains the %s screen in a section of its own', (screen) => {
   expect(sections.get(screen)?.title).toBe(SCREEN_TITLES[screen])
@@ -19,10 +19,33 @@ it('opens with getting started, then the Project list', () => {
   expect([...sections.keys()].slice(0, 2)).toEqual(['start', 'projects'])
 })
 
-it('links only to places on the page', () => {
-  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
-  expect(new Set(ids).size).toBe(ids.length)
-  for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(target)
+it('gives every heading an address of its own, and links only to sections and headings there are', () => {
+  const idsIn = (body: string) => [...body.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+  const all = [...sections.values()].flatMap(({ body }) => idsIn(body))
+  expect(new Set(all).size).toBe(all.length)
+  for (const [id, { body }] of sections) {
+    expect(body.match(/<h\d(?! id=)[^>]*>.*?<\/h\d>/g), id).toBeNull()
+    for (const [, href] of body.matchAll(/<a [^>]*?href="([^"]*)"/g)) {
+      const [, section, place] = /^\/help\/([^#]+)(?:#(.+))?$/.exec(href) ?? []
+      expect(sections.has(section), `${href} in ${id}`).toBe(true)
+      if (place) expect(idsIn(sections.get(section)!.body), `${href} in ${id}`).toContain(place)
+    }
+  }
+})
+
+it('finds the sections with every word of a search, and the headings in them', () => {
+  const places = [
+    sectionPlace('walls', 'Walls', '<p>Draw your kitchen.</p><h2 id="draw">Draw <b>one</b></h2><p>Press <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p><h3 id="low">A low one</h3><p>Type 42&quot; &amp; up.</p><h2 id="join">Join two</h2><p>It isn&#x27;t hard.</p>'),
+    sectionPlace('tasks', 'Tasks', '<p>Press Done.</p>'),
+  ]
+  const found = (q: string) => search(places, q).map(({ id, parts }) => [id, parts.map((p) => [p.id, p.parts.map((c) => c.id)])])
+  expect(places[0].parts.map((p) => p.title)).toEqual(['Draw one', 'Join two'])
+  expect(found('CTRL+z')).toEqual([['walls', [['draw', []]]]])
+  expect(found('42" & up')).toEqual([['walls', [['draw', ['low']]]]])
+  expect(found("isn't hard")).toEqual([['walls', [['join', []]]]])
+  expect(found('low hard')).toEqual([['walls', []]]) // spread across the section
+  expect(found('press')).toEqual([['walls', [['draw', []]]], ['tasks', []]])
+  expect(found('no-such-word')).toEqual([])
 })
 
 const text = (id: string) => sections.get(id)!.body.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"')
@@ -34,7 +57,7 @@ it('names everything the palette can place, and shows the legend itself', () => 
 
 it('explains the search and filters, and every list with them links there', () => {
   for (const word of ['Any Trade', '7 of 43 Tasks', 'Needs attention', 'Clear', 'Totals always count everything']) expect(text('start')).toContain(word)
-  for (const screen of Object.keys(LISTS)) expect(sections.get(screen)?.body, screen).toContain('href="#filters"')
+  for (const screen of Object.keys(LISTS)) expect(sections.get(screen)?.body, screen).toContain('href="/help/start#filters"')
 })
 
 it('explains the Comparison of two Projects', () => {
