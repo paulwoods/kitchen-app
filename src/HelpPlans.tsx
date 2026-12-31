@@ -10,7 +10,7 @@ export const ExistingHelp = () => (
       The Existing Plan is a to-scale drawing, seen from above, of your kitchen as it stands today. Everything else in the Project is measured against it, so it's worth getting right.
     </p>
     <p>
-      Whatever you put on a plan, from a Wall to an outlet, is called a Plan Element. Most of this section holds for the <To screen="proposed" /> too.
+      Whatever you put on a plan, from a Wall to an outlet, is called a Plan Element. Most of this page holds for the <To screen="proposed" /> too.
     </p>
 
     <h2 id="move-around-the-plan">Move around the plan</h2>

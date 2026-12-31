@@ -9,7 +9,7 @@ const textOf = (html: string) =>
   html.replace(/<\/?(?:a|b|kbd)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, (e) => ENTITIES[e] ?? e)
 
 function place(id: string, title: string, html: string, level: 2 | 3): Place {
-  const [, ...split] = level > 3 ? [] : html.split(new RegExp(`<h${level} id="([^"]+)">(.*?)</h${level}>`, 's'))
+  const [, ...split] = html.split(new RegExp(`<h${level} id="([^"]+)">(.*?)</h${level}>`, 's'))
   const parts: Place[] = []
   for (let i = 0; i < split.length; i += 3) parts.push(place(split[i], textOf(split[i + 1]), split[i + 2], 3))
   return { id, title, text: `${title} ${textOf(html)}`, parts }

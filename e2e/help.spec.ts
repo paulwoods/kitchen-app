@@ -115,7 +115,7 @@ test('a link in a section goes to the exact spot, on another page or its own, as
   await page.locator('main').getByRole('link', { name: 'printing an Elevation' }).click()
   await expect(page).toHaveURL('/help/elevations#print-elevation')
   await expectShown(page, 'Print an Elevation to scale')
-  await page.goto('/help/existing')
+  await page.goto('/help/existing/') // the first press also drops the slash
   for (let i = 0; i < 2; i++) {
     await page.locator('main').getByRole('link', { name: 'Open a section of the panel' }).first().click()
     await expect(page).toHaveURL('/help/existing#sections')

@@ -2,10 +2,12 @@ import type { ComponentType } from 'react'
 import { AttachmentsHelp, BudgetHelp, CabinetsHelp, PermitsHelp, PurchasesHelp, SelectionsHelp, SubcontractorsHelp, TasksHelp, WarrantiesHelp } from './HelpLists.tsx'
 import { Note, STEPS_TITLE, Steps, To } from './helpParts.tsx'
 import { ChangePlanHelp, ElevationsHelp, ExistingHelp, ModelHelp, ProposedHelp } from './HelpPlans.tsx'
-import { Link, SCREENS, SCREEN_TITLES, helpPath, type HelpSection, type Screen } from './router.ts'
+import { HELP_SECTIONS, Link, SCREEN_TITLES, helpPath, type HelpSection } from './router.ts'
 
-// What Help says, a page for each section, apart from the pages themselves, so a test can read it. A Screen with no section here is a type error.
-const SCREEN_HELP: Record<Screen, ComponentType> = {
+// What Help says, a page for each section, apart from the pages themselves, so a test can read it. A section with nothing here is a type error.
+const BODIES: Record<HelpSection, ComponentType> = {
+  start: StartHelp,
+  projects: ProjectsHelp,
   overview: OverviewHelp,
   existing: ExistingHelp,
   proposed: ProposedHelp,
@@ -23,12 +25,8 @@ const SCREEN_HELP: Record<Screen, ComponentType> = {
   budget: BudgetHelp,
   packet: PacketHelp,
 }
-export const HELP: { id: HelpSection; title: string; Body: ComponentType }[] = [
-  { id: 'start', title: 'Getting started', Body: StartHelp },
-  { id: 'projects', title: 'Project list', Body: ProjectsHelp },
-  ...SCREENS.map((id) => ({ id, title: SCREEN_TITLES[id], Body: SCREEN_HELP[id] })),
-]
-export const helpTitle = (section: HelpSection) => HELP.find(({ id }) => id === section)!.title
+export const helpTitle = (section: HelpSection) => (section === 'start' ? 'Getting started' : section === 'projects' ? 'Project list' : SCREEN_TITLES[section])
+export const HELP = HELP_SECTIONS.map((id) => ({ id, title: helpTitle(id), Body: BODIES[id] }))
 
 function StartHelp() {
   return (
@@ -64,7 +62,7 @@ function StartHelp() {
       <p>
         To look something up, type in the search box on <b>Contents</b>. You get the pages that have all of your words, and under each one the headings to go to. Press a heading to go straight to it. Capitals don't matter.
       </p>
-      <p>Print gives you only the page of Help you have open.</p>
+      <p>If you print Help, you get only the page you have open.</p>
 
       <h2 id="start-saving">Saving</h2>
       <p>There's no Save button, because every edit is saved to the server as you make it. If something goes wrong, a red message at the top of the page tells you:</p>

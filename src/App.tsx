@@ -43,7 +43,8 @@ const mergeById = (loaded: ProjectDocument[], session: ProjectDocument[] | null)
 ]
 
 export default function App() {
-  const route = parseRoute(usePath())
+  const path = usePath()
+  const route = parseRoute(path)
   const [projects, setProjects] = useState<ProjectDocument[] | null>(null)
   const [name, setName] = useState('')
   const [storageError, setStorageError] = useState<string | null>(null)
@@ -171,7 +172,7 @@ export default function App() {
   )
 
   if (redirectTo) return null
-  if (route.name === 'help') return <Shell><HelpScreen key={route.section} section={route.section} /></Shell>
+  if (route.name === 'help') return <Shell><HelpScreen key={path} section={route.section} /></Shell>
   if (projects === null) return <Shell><Page><p>Loading…</p></Page></Shell>
 
   if (route.name === 'project') {

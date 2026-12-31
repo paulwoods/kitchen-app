@@ -7,8 +7,8 @@
 }
 :root {
   /* Slate greys, with white panels edged in a hairline. Type is 14px for text, 16px for titles and 12px for headings of
-     columns and small print, a pixel less where room is tight. Help and the Project Packet, which are read as documents,
-     have 20px headings, and the Packet's cover 24px. Indigo marks the current screen, links, focus, pressed tools and the
+     columns and small print, a pixel less where room is tight. The Project Packet, which is read as a document,
+     has 20px headings, and its cover 24px. Indigo marks the current screen, links, focus, pressed tools and the
      selection; emerald (--main) is the one main button on a screen. --sheet is the plan's paper: an opening's gap
      erases its wall by stroking in it, so it stays opaque. */
   --pad: #f1f5f9; --sheet: #fff; --grid: #e2e8f0; --grid-line: #c9d8c0; --rule: #cbd5e1;

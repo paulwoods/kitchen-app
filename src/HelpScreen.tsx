@@ -16,15 +16,15 @@ function SectionPage({ section }: { section: HelpSection }) {
   const { title, Body } = HELP.find(({ id }) => id === section)!
   return (
     <Page title={title} className="help">
-      <Around section={section} label="Help pages" />
+      <HelpNav section={section} label="Help pages, at the top" />
       <Body />
-      <Around section={section} label="Help pages, again" />
+      <HelpNav section={section} label="Help pages, at the bottom" />
     </Page>
   )
 }
 
 // The links to the sections before and after this one, and to the Contents.
-function Around({ section, label }: { section: HelpSection; label: string }) {
+function HelpNav({ section, label }: { section: HelpSection; label: string }) {
   const at = HELP_SECTIONS.indexOf(section)
   const [previous, next] = [HELP_SECTIONS[at - 1], HELP_SECTIONS[at + 1]]
   return (
