@@ -71,7 +71,7 @@ it('explains the message about a value that could not be saved', () => {
 
 it("explains the sections of a plan's panel", () => {
   for (const words of ['Open a section of the panel', 'the one that was open closes', 'Size and position', 'you last opened']) expect(text('existing')).toContain(words)
-  for (const words of ['Changes (12) · $18,450.00', '“3 not priced”', 'Permit fee alone', 'type 0 there']) expect(text('proposed')).toContain(words)
+  for (const words of ['Changes (12) · $18,450.00', '“3 not priced”', 'Permit fee alone', 'type 0 as its Allowance']) expect(text('proposed')).toContain(words)
 })
 
 it("explains a Cabinet's Notes", () => {
@@ -139,7 +139,7 @@ it('explains Clearance Warnings, on the Proposed Plan and the Overview', () => {
 
 it("explains the Doors of a fridge or microwave, and that they are checked", () => {
   for (const words of ['Hinged left', 'Hinged right', 'Pair of doors', 'Usual: pair of doors', 'a pair for a fridge 30" wide or more']) expect(text('existing').replace(/\s+/g, ' ')).toContain(words)
-  expect(text('proposed').replace(/\s+/g, ' ')).toContain('The doors of a fridge or microwave are checked over the quarter circle')
+  expect(text('proposed').replace(/\s+/g, ' ')).toContain('The doors of a fridge or microwave, over the quarter circle')
   expect(text('proposed')).not.toContain('fridges and microwaves, are not')
 })
 

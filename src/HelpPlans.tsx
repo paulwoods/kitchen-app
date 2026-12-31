@@ -552,21 +552,23 @@ export const ExistingHelp = () => (
 export const ProposedHelp = () => (
   <>
     <p>
-      The Proposed Plan is your kitchen as you want it to be when the Project is finished. It starts as a copy of the <To screen="existing" />, and each difference you make
-      becomes a Change. The Changes are what your Tasks, Purchases and Permit suggestions are made from.
+      The Proposed Plan is your kitchen as you want it when the Project is finished. It starts as a copy of the <To screen="existing" />. Each difference you make becomes a Change, and the app uses your Changes to make your Tasks, Purchases and
+      Permit suggestions.
     </p>
+
     <h3>Draw the new kitchen</h3>
     <p>
-      You draw, place, move, edit and delete here just as on the Existing Plan: see <a href="#draw-walls">drawing Walls</a>, <a href="#place">placing Plan Elements</a>, <a href="#edit-element">changing
-      them</a>, <a href="#duplicate">duplicating them</a> and the <a href="#shortcuts">shortcuts</a>. The Existing Plan is not affected.
+      Drawing here works just as it does on the Existing Plan, and nothing you do here affects that plan. If you need a reminder, see <a href="#draw-walls">drawing Walls</a>, <a href="#place">placing Plan Elements</a>,{' '}
+      <a href="#edit-element">moving, editing and deleting them</a>, <a href="#duplicate">duplicating them</a> and the <a href="#shortcuts">shortcuts</a>.
     </p>
-    <Note>If you find that you measured something wrong, correct it on the Existing Plan, not here. Otherwise your mistake turns into work to be done.</Note>
+    <Note>If you find that you measured something wrong, correct it on the Existing Plan. If you correct it here, the app takes your mistake for work to be done.</Note>
 
     <h3>See your Changes</h3>
     <p>
-      The <b>Changes</b> list at the side grows as you edit, grouped by Space. Its heading counts them, such as <b>Changes (12) · $18,450.00</b>. The list is open while nothing is selected; otherwise, press its heading. Those outside every Space are under “No Space”. Click a Change to select its Plan Element, or its Space for a ceiling, and the list stays open: press a heading above it to see the fields; a Remove has none left to select. There are five
-      Change Kinds:
+      As you edit, the <b>Changes</b> list at the side grows. Its heading gives the number of Changes and what the Project should cost, such as <b>Changes (12) · $18,450.00</b>. The list is open while nothing is selected. If something is
+      selected, press the heading to open it.
     </p>
+    <p>Changes are grouped by Space, with those outside every Space under “No Space”. There are five Change Kinds:</p>
     <table>
       <thead>
         <tr><th scope="col">Change Kind</th><th scope="col">What you did</th></tr>
@@ -575,167 +577,278 @@ export const ProposedHelp = () => (
         <tr><th scope="row">Add</th><td>Placed or drew something that isn't there today.</td></tr>
         <tr><th scope="row">Remove</th><td>Deleted something that is there today.</td></tr>
         <tr><th scope="row">Relocate</th><td>Moved something to another place, or turned it.</td></tr>
-        <tr><th scope="row">Modify</th><td>Changed something but kept it, such as its size, finish, Finished Sides or Front. The old and new values are listed below it.</td></tr>
+        <tr><th scope="row">Modify</th><td>Kept something but changed it, such as its size, finish, Finished Sides or Front. The old and new values are listed below it.</td></tr>
         <tr><th scope="row">Replace</th><td>Swapped something for a new one, with the Replace button.</td></tr>
       </tbody>
     </table>
     <p>
-      One Plan Element can be both a Relocate and a Modify. Put it back as it was and its Change goes away. Giving it a name, and drawing, renaming or reshaping a Space, never makes a
-      Change, because nobody has to do any work for it.
+      Click a Change to select its Plan Element. For a ceiling, that selects its Space. A Remove selects nothing, because the item is gone. The list stays open after you click, so press a heading above it when you want to see the fields.
     </p>
+    <p>
+      If you move something and also alter it, it's both a Relocate and a Modify. Put it back as it was and its Change goes away.
+    </p>
+    <p>Some edits never make a Change, because nobody has to do any work for them: giving something a name, and drawing, renaming or reshaping a Space.</p>
 
     <h3 id="changes-cost">See what your Changes cost</h3>
     <p>
-      The amount in the heading of the <b>Changes</b> list, such as <b>$18,450.00</b>, is what the whole Project should cost: the Expected <b>Total</b> on the <To screen="budget" />, with its Contingency. It follows the plan as you draw, drag, undo and redo.
-      It is on the <To screen="change-plan" /> too, and prints with the list.
+      The amount in the heading of the <b>Changes</b> list, such as <b>$18,450.00</b>, is what the whole Project should cost. It's the Expected <b>Total</b> from the <To screen="budget" />, Contingency included, and it updates as you draw,
+      drag, undo and redo. You'll find it on the <To screen="change-plan" /> too, and it prints with the list.
     </p>
     <p>
-      Below it, words such as <b>“3 not priced”</b> say how many Changes have no cost yet for their work or what they buy, which the amount leaves out: no accepted Quote covers them, and they have no Purchase price, no cost from
-      a <a href="#unit-prices">Unit Price</a> and no Allowance. A Permit fee alone doesn't price a Change. To take one off the count, give it a price, or type a rough cost under <b>Allowance ($)</b> on
-      the <To screen="budget" />. If it is free, such as a Wall you take out yourself, type 0 there.
+      If you see something like <b>“3 not priced”</b> below it, the amount isn't complete yet. That many Changes have no cost yet for their work or what they buy, so the amount leaves them out. A Change is priced once it has any one of these:
     </p>
+    <ul>
+      <li>an accepted Quote that covers it</li>
+      <li>a Purchase price</li>
+      <li>a cost from a <a href="#unit-prices">Unit Price</a></li>
+      <li>an Allowance, which is a rough cost you type under <b>Allowance ($)</b> on the <To screen="budget" /></li>
+    </ul>
+    <p>A Permit fee alone doesn't price a Change. If a Change is free, such as a Wall you take out yourself, type 0 as its Allowance.</p>
 
     <h3>Change how a door opens</h3>
     <p>
-      Choose another Door type for a door, or flip it, as you do <a href="#door-swing">on the Existing Plan</a>. That is a Modify with the Task “Change Door”, and the list says how it differs as you see
-      it on the plan, such as <b>“Door type: Swing → Saloon”</b>, <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b>, or for a sliding door <b>“slides: left → right”</b> or <b>“hangs on: bottom → top”</b>. Set it back and the Change goes away.
+      Choose another Door type or flip the door, as you do <a href="#door-swing">on the Existing Plan</a>. That's a Modify, with the Task “Change Door”. If you set the door back, the Change goes away.
     </p>
+    <p>The list describes the difference as you see it on the plan:</p>
+    <ul>
+      <li>another type: <b>“Door type: Swing → Saloon”</b></li>
+      <li>a flipped door: <b>“hinges: left → right”</b> or <b>“opens to: bottom → top”</b></li>
+      <li>a sliding door: <b>“slides: left → right”</b> or <b>“hangs on: bottom → top”</b></li>
+    </ul>
 
     <h3>Cut a Wall down, or build it up</h3>
     <p>
-      Click the Wall and type its new <b>Height</b>, or clear it to run the Wall to the ceiling. That is a Modify, such as <b>“height: to the ceiling → 42"”</b>, with the Tasks “Change Wall”, “Close up”
-      and “Finish”, and more if the Wall is load-bearing. Set it back and the Change goes away.
+      Click the Wall and type its new <b>Height</b>. To run it all the way to the ceiling, clear the field.
+    </p>
+    <p>
+      That's a Modify, such as <b>“height: to the ceiling → 42"”</b>. It makes the Tasks “Change Wall”, “Close up” and “Finish”, and more if the Wall is load-bearing. If you set the height back, the Change goes away.
     </p>
 
     <h3>Raise or lower a ceiling</h3>
     <ol>
       <li>On the <To screen="existing" />, click the Space's label and type its <b>Ceiling height</b> as it is today.</li>
-      <li>Here, do the same with the height you want.</li>
+      <li>Come back here and do the same with the height you want.</li>
     </ol>
     <p>
-      That is a Modify of the <b>Ceiling</b>, because it is real work: it makes the Tasks “Change ceiling”, “Close up” and “Finish”, and has a line in the <To screen="budget" />. While either plan has no
-      Ceiling Height for the Space there is no Change.
+      You need both heights: if either plan has no Ceiling Height for the Space, there's no Change. With both, you get a Modify of the <b>Ceiling</b>. Unlike other edits to a Space, this one is real work, so it makes the Tasks “Change ceiling”,
+      “Close up” and “Finish” and has a line in the <To screen="budget" />.
     </p>
 
     <h3>Replace something with a new one</h3>
+    <p>
+      Use Replace when you'll buy a new one, such as a new fridge or new tile for a Backsplash. If you're keeping the old one and only altering it, just edit it, which is a Modify.
+    </p>
     <ol>
-      <li>Select what you will replace, such as the old fridge.</li>
-      <li>Press <b>Replace</b> in its panel. A new one takes its place, the same in every way but without a Cabinet's Notes or an item's <a href="#cutout">cutout</a>, and is selected.</li>
+      <li>Select what you'll replace, such as the old fridge.</li>
+      <li>Press <b>Replace</b> in its panel. A new one takes its place and is selected. It's the same in every way, except that a Cabinet's Notes and an item's <a href="#cutout">cutout</a> aren't copied.</li>
       <li>Type the new one's sizes and finish, and move it if you like.</li>
     </ol>
-    <p>
-      Use Replace when you will buy a new one, such as new tile for a Backsplash. If you keep the old one and only alter it, edit it instead: that is a Modify. You can replace anything but a Wall or a Space. If you
-      then delete the new one, the old one counts as removed.
-    </p>
+    <p>You can replace anything but a Wall or a Space. If you delete the new one later, the old one counts as removed.</p>
 
     <h3>Bring back something you removed</h3>
+    <p>Find its Remove in the Changes list and press <b>Restore</b> beside it. It comes back just as it is on the Existing Plan. Sometimes you'll see one of these instead:</p>
+    <ul>
+      <li><b>“Restore its Wall first”</b>, beside a door, window or Backsplash. You removed the Wall it belongs to as well. Restore the Wall, and this comes back with it.</li>
+      <li><b>“Another Backsplash is in its place”</b>. One you added is in the way, so move or delete that first.</li>
+    </ul>
+
+    <h3 id="clearance">When things are too close, too far apart or short of counter</h3>
     <p>
-      Press <b>Restore</b> beside its Remove in the Changes list. It comes back just as it is on the Existing Plan. <b>“Restore its Wall first”</b> beside a door, window or Backsplash means the Wall
-      it belongs to is removed too: restore that Wall, and it comes back with it. <b>“Another Backsplash is in its place”</b> means one you added is in the way: move or delete that first.
+      The app checks this plan against guidelines for kitchens. Where something doesn't meet one, you'll see a Clearance Warning: an exclamation mark in a triangle. Click one of the things it's about, and the panel says what's wrong, such as{' '}
+      <b>“Dishwasher too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">What is checked</th><th scope="col">The guideline</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Dishwasher to sink</th><td>36" or less</td></tr>
+        <tr><th scope="row">Work aisle</th><td>42" wide or more</td></tr>
+        <tr><th scope="row">Walkway</th><td>36" wide or more</td></tr>
+        <tr><th scope="row">Beside an open dishwasher</th><td>21" or more to stand, on each side</td></tr>
+        <tr><th scope="row">Open door</th><td>Hits no Cabinet, Appliance or other door</td></tr>
+        <tr><th scope="row">Range or cooktop</th><td>None of its width under a window</td></tr>
+        <tr><th scope="row">Counter beside a sink</th><td>24" on one side and 18" on the other</td></tr>
+        <tr><th scope="row">Counter beside a range or cooktop</th><td>15" on one side and 12" on the other</td></tr>
+        <tr><th scope="row">Counter near a fridge, microwave or wall oven</th><td>15" in any one place</td></tr>
+      </tbody>
+    </table>
+    <p>
+      These are only warnings, and the app never refuses what you draw. The checks look at the plan as it stands, so they also mark problems your kitchen already has. The marks are only on the Proposed Plan, not on the Existing Plan or the
+      Change Plan.
     </p>
 
-    <h3 id="clearance">When things are too far apart, too close or in each other's way, or lack counter beside them</h3>
+    <h4>Fix a warning, or accept it</h4>
+    <p>A warning goes once the plan meets the guideline. Depending on the warning, you might:</p>
+    <ul>
+      <li>move the dishwasher and the sink closer together, or the dishwasher further from a corner</li>
+      <li>move the two sides of an aisle or walkway further apart</li>
+      <li>move an Appliance away from what its door hits (for a door in a Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough)</li>
+      <li>move a range out from under the window</li>
+      <li>put more counter beside a sink, range or fridge</li>
+    </ul>
     <p>
-      The app checks this plan against guidelines for kitchens, and marks a problem with an exclamation mark in a triangle: a Clearance Warning. Click one of the things it is about, and its panel says what is wrong, such as <b>“Dishwasher
-      too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
+      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview. The panel of each item it's about still says so, such as{' '}
+      <b>“Accepted: dishwasher too far from sink, 40"”</b>. To bring the warning back, press <b>Undo</b> under that.
+    </p>
+    <p>
+      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and neither
+      does changing a name, Finish or Cabinet Code.
+    </p>
+
+    <h4>Dishwasher to sink</h4>
+    <p>
+      Each dishwasher should be 36" or less from the sink nearest it, measured in the shortest straight line between the two. The mark is half way along that line. If there's no sink on the plan, there's nothing to check.
+    </p>
+
+    <h4>Work aisles</h4>
+    <p>
+      A work aisle is the floor between two runs that face each other. It should be 42" wide or more. A warning looks like this: <b>“Work aisle too narrow: Island and Base Cabinet are 38" apart between counter edges. The guideline is 42" at
+      least.”</b> The mark is in the aisle, where it's narrowest.
     </p>
     <ul>
-      <li>Each dishwasher should be 36" or less from the sink nearest it. That is the shortest straight line between the two, and the mark is half way along it. With no sink on the plan there is nothing to check.</li>
       <li>
-        A work aisle, the floor between two runs that face each other, should be 42" wide or more. A warning such as <b>“Work aisle too narrow: Island and Base Cabinet are 38" apart between counter edges. The guideline is 42" at least.”</b> names the two items
-        closest together, so each aisle has one warning however many Cabinets are along it. Past a Wall across it, or a break in the runs wider than 42", it counts as another aisle. The mark is in the aisle, where it is narrowest.
+        <b>Counter edges are what count.</b> Countertops reach past the Cabinets, so an aisle is narrower than the space between the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41". Where you
+        haven't drawn a Countertop yet, the app uses the Project's Overhang for a Base Cabinet, an Island and a dishwasher. It measures a range, fridge or Tall Cabinet from its own front.
       </li>
       <li>
-        An aisle is narrower than the space between the Cabinets, because it is measured from the edges of the Countertops, and those reach past the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41".
-        Where you haven't drawn a Countertop yet, the Project's Overhang is used for a Base Cabinet, an Island and a dishwasher. A range, fridge or Tall Cabinet is measured from its own front.
+        <b>What is checked:</b> Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor. They're checked by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't
+        checked. Things that touch, or have a Wall between them, have no aisle.
       </li>
       <li>
-        Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor are checked, by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't. Things that touch, or have
-        a Wall between them, have no aisle.
+        <b>One warning per aisle.</b> However many Cabinets are along it, the warning names the two items closest together. Past a Wall across it, or a break in the runs wider than 42", it counts as another aisle.
+      </li>
+    </ul>
+
+    <h4>Walkways</h4>
+    <p>
+      You should have a walkway 36" wide or more from each door or cased opening to every other one, and to the front of each sink, range, cooktop and fridge. Picture a circle 36" across that has to roll the whole way, from touching the doorway to
+      touching the other doorway or the item. If it can't get there, you get a warning such as <b>“Walkway too narrow: There is 30" to walk through between Island and Wall. The guideline is 36" at least.”</b>
+    </p>
+    <p>
+      The width it gives is the widest circle that can pass that spot. If it says 0", what stands on the floor closes the way off altogether. The mark is in the middle of the narrow spot, and the warning names the things on either side. Click
+      either one, even the Wall, to see it in the panel.
+    </p>
+    <ul>
+      <li><b>What is fine:</b> a narrow gap with a good way around it, and a narrow doorway. You can reach a sink or cooktop in an Island from either side.</li>
+      <li>
+        <b>What narrows a walkway:</b> Walls, and what stands on the floor. That's Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods,
+        microwaves, wall ovens off the floor and open doors don't count.
+      </li>
+      <li><b>Doorways:</b> a walkway never goes through one doorway on its way somewhere else.</li>
+      <li>
+        <b>One warning per problem.</b> A long narrow stretch has one warning, where it's narrowest, and so do two narrow spots between the same two things. If a work aisle warning already covers the gap, even one you accepted, you don't get a
+        second one.
+      </li>
+    </ul>
+
+    <h4>Room beside an open dishwasher</h4>
+    <p>
+      You need 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it. The usual trouble spot is an inside corner, where the run turns. A warning such as{' '}
+      <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side, and the mark is between the two. Each side is checked by itself, so you
+      can get two.
+    </p>
+    <p>
+      The room is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range, fridge, Tall Cabinet or wall oven that stands on the floor. The app looks only as far out as the door reaches, 27". It
+      ignores Walls, and anything in line with the dishwasher or opposite it.
+    </p>
+
+    <h4>Doors that hit something</h4>
+    <p>
+      An open door should hit no Cabinet, Appliance or other door. A warning looks like this: <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> The
+      distance is the least that either one would have to move to clear the other, in whichever direction that is. If two doors hit each other only when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two
+      overlap.
+    </p>
+    <p>These are the doors it checks:</p>
+    <ul>
+      <li>A dishwasher's, which reaches 27" out from its front, and a range's or wall oven's, which reaches 20". Those are usual sizes, so check yours.</li>
+      <li>
+        The <a href="#appliance-doors">doors</a> of a fridge or microwave, over the quarter circle each passes over as it opens to 90°. A single door reaches out as far as the item is wide, and each of a pair half that.
+      </li>
+      <li>A Swing, Double Swing or Saloon door in a Wall, over all the floor its leaves pass over.</li>
+    </ul>
+    <p>
+      It doesn't check Pocket and Barn doors, the doors of Cabinets, or an Appliance's door against a Cabinet the Appliance is built into. Things that only touch, or are at different heights off the floor, don't count.
+    </p>
+
+    <h4>A range or cooktop under a window</h4>
+    <p>
+      None of a range or cooktop's width should be under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and
+      the mark is over that part.
+    </p>
+    <p>
+      For a cooktop, the Wall that matters is the one behind the Base Cabinet it's in. A cooktop in an Island is never marked. The plan doesn't say whether a window opens, so every window counts.
+    </p>
+
+    <h4>Counter to set things down on</h4>
+    <p>The counter beside a sink or an Appliance, where you set things down, is its Landing Area. How much you need depends on the item.</p>
+    <p>
+      <b>A sink, range or cooktop</b> needs counter on both sides: 24" and 18" for a sink, 15" and 12" for a range or cooktop. Either side may be the longer one. A warning such as{' '}
+      <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the side that's
+      short, or on the item if both are.
+    </p>
+    <p>
+      <b>A fridge, microwave or wall oven</b> needs 15" of counter in any one of these places:
+    </p>
+    <ul>
+      <li>beside it</li>
+      <li>across from it, for a fridge or wall oven</li>
+      <li>above or below it, for a microwave or wall oven</li>
+    </ul>
+    <p>
+      Beside a microwave, or a fridge with a single door, only the side with the handle counts. That's the side opposite the hinges its <a href="#appliance-doors">doors</a> have. A warning such as{' '}
+      <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven, or a fridge with a pair of doors, that's the longer of the two sides. The mark is on
+      the side of the handle, or on the item if either side would do.
+    </p>
+    <p>If the length isn't what you expected, this is how the app measures it:</p>
+    <ul>
+      <li>
+        <b>What counts as counter:</b> it has to be 16" deep or more, and 28" to 45" off the floor. Above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter,
+        with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
-        A walkway should be 36" wide or more all the way from each door or cased opening to each other one, and to the front of each sink, range, cooktop and fridge. A warning such as <b>“Walkway too narrow: There is 30" to walk through between Island and Wall. The
-        guideline is 36" at least.”</b> names the two things on either side of a narrow spot, and the mark is in the middle of it. Click either of them, the Wall too, to see it in the panel. A narrow gap with a good way around it is fine, and so is a narrow doorway.
+        <b>Where it ends:</b> counter beside an item runs straight out from it, along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink. A dishwasher
+        under the counter doesn't end it. Nor does an End Panel or a gap of up to 3", but those add nothing to the length.
+      </li>
+      <li><b>Around a corner:</b> only the 24" side of a sink may go on around an inside corner, and only if there's 3" or more of counter before the corner.</li>
+      <li><b>Between two items:</b> the counter counts in full for both.</li>
+      <li>
+        <b>Where it starts:</b> for an item in a Tall Cabinet, at the side of that Cabinet. For a microwave over a range or cooktop, at the side of the range or cooktop.
       </li>
       <li>
-        Think of a circle 36" across that has to roll from touching the doorway to touching the other doorway or the item. If it can't get there, the warning gives the widest circle that can pass that spot. With 0", what stands on the floor closes the way off altogether. A long narrow
-        stretch has one warning, where it is narrowest, and so do two narrow spots between the same two things. A sink or cooktop in an Island can be reached from either side.
+        <b>Across from an item:</b> the counter's edge must be 48" or less from the item's front, with 15" of it within the item's width. There can't be a Wall between them, or a Cabinet or Appliance that stands on the floor.
       </li>
-      <li>
-        Walls narrow a walkway, and so does what stands on the floor: Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods, microwaves, wall ovens off the floor and open doors don't. A
-        walkway never goes through a doorway on its way somewhere else. Where a work aisle warning already covers the same gap, even one you accepted, there is no second one.
-      </li>
-      <li>
-        There should be 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it, such as the run around an inside corner. A warning such as <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and
-        Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side. Each side is checked by itself, so there can be two. It is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range,
-        fridge, Tall Cabinet or wall oven that stands on the floor, and only as far out as the door reaches, 27". What is in line with the dishwasher or opposite it doesn't count, and nor does a Wall. The mark is between the two.
-      </li>
-      <li>
-        An open door should hit no Cabinet, Appliance or other door. A warning such as <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> says how far it reaches into the
-        other: the least that either would have to move to clear it, in whichever direction that is. If two doors only hit each other when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two overlap. Things that only touch, or are at different heights off the floor, don't count.
-      </li>
-      <li>
-        The doors checked are those of a dishwasher, which reaches 27" out from its front, and of a range or wall oven, which reaches 20". Those are usual sizes, so check yours. The <a href="#appliance-doors">doors</a> of a fridge or microwave are checked over the quarter circle each passes over as it opens to 90°: a single door reaches out as far as the item is wide, and
-        each of a pair half that. A Swing, Double Swing or Saloon door in a Wall is checked over all the floor its leaves
-        pass over. Pocket and Barn doors, and the doors of Cabinets, are not. Nor is an Appliance's door against a Cabinet it is built into.
-      </li>
-      <li>
-        A range or cooktop should have none of its width under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and the mark
-        is over that part. For a cooktop, it is the Wall behind the Base Cabinet it is in; one in an Island is never marked. The plan doesn't say whether a window opens, so every window counts.
-      </li>
-      <li>
-        A sink, range or cooktop needs counter beside it to set things down on, its Landing Area: 24" on one side of a sink and 18" on the other, and 15" on one side of a range or cooktop and 12" on the other. Either side may be the longer one. A warning such
-        as <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the side that is
-        short, or on the item if both are.
-      </li>
-      <li>
-        A fridge, microwave or wall oven needs 15" of counter in any one place: beside it, across from a fridge or wall oven, or above or below a microwave or wall oven. Beside a microwave, or a fridge with a single door, only the side its handle is on counts,
-        opposite the hinges its <a href="#appliance-doors">doors</a> have. A warning such as <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven or a fridge with a pair of doors, that is the longer of the two sides. The mark is
-        on the side of the handle, or on the item if either side would do.
-      </li>
-      <li>
-        Beside an item in a Tall Cabinet, counter is measured from the side of that Cabinet, and beside a microwave over a range or cooktop, from the side of that. Counter across from an item counts if its edge is 48" or less from the item's front, 15" of it is within the item's width, and no Wall, or Cabinet or Appliance that stands on the floor, is
-        between. Counter above or below also has to run across 15" of the item's width. Where a sink or cooktop is in the counter, it doesn't count.
-      </li>
-      <li>
-        A Landing Area beside an item runs straight out from it along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink, but not at a dishwasher under the counter. An End
-        Panel, or a gap of up to 3", doesn't end it but adds nothing to it. Only the 24" side of a sink may go on around an inside corner, if there is 3" or more of counter before the corner. Counter between two items counts in full for both.
-      </li>
-      <li>
-        The counter has to be 16" deep or more, and 28" to 45" off the floor; above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter, with the Project's Overhang at its front, and at every side of an Island.
-      </li>
-      <li>
-        These are only warnings: nothing is refused. Move the dishwasher and the sink closer together, the two sides of an aisle or walkway further apart, a dishwasher further from a corner, an Appliance away from what its door hits, or a range out from under the window, or put more counter beside a sink, range or fridge, and the warning goes. For a door in a
-        Wall, <b>Flip hinges</b> or <b>Flip side</b> may be enough.
-      </li>
-      <li>
-        If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview. The panel of each item it is about still says so, such as <b>“Accepted: dishwasher too far from sink, 40"”</b>; press <b>Undo</b> under
-        that to bring the warning back.
-      </li>
-      <li>You accept the distance, reach or width as it is, or for a Landing Area the length on both sides, or the one length it gives. If it gets longer or shorter, the warning comes back. Moving both items together, or changing a name, Finish or Cabinet Code, doesn't bring it back.</li>
-      <li>It looks at the plan as it stands, so a problem your kitchen already has is marked too. The marks are only on the Proposed Plan, not on the Existing Plan or the Change Plan.</li>
+      <li><b>Above or below an item:</b> the counter has to run across 15" of the item's width.</li>
+      <li><b>Sinks and cooktops:</b> the part of the counter that one takes up doesn't count.</li>
     </ul>
 
     <h3 id="hookup-warnings">When an Appliance or Fixture lacks a Hookup</h3>
     <p>
-      Once you have given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. Any that they don't is a Hookup Warning. It has the same mark, on the item, and the item's panel says
-      what is wrong, such as <b>“Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> The <To screen="overview" /> lists it too.
+      Once you've given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. If one doesn't, you get a Hookup Warning. It has the same mark as a Clearance Warning, on the
+      item, and the item's panel says what's wrong, such as <b>“Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> The <To screen="overview" /> lists it too.
     </p>
+    <p>
+      To put it right, add or correct the Utility Point, tick the item under the Utility Point's <b>Serves</b>, or correct the item's Hookups. As with clearances, the app never refuses what you draw.
+    </p>
+    <p>
+      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> To bring the warning
+      back, press <b>Undo</b> under that. It also comes back by itself if that Hookup or an outlet's circuit changes.
+    </p>
+    <p>What each Hookup needs:</p>
     <ul>
-      <li>Gas, a water supply, a drain and an exhaust vent each need a Utility Point of that kind. An HVAC register is not an exhaust vent. A dishwasher and a sink can share one Drain: tick both under its <b>Serves</b>.</li>
-      <li>A circuit needs an outlet, not a switch or light, of the same volts and at least the amps. If several outlets serve the item, one that matches is enough.</li>
+      <li><b>Gas, a water supply, a drain or an exhaust vent</b> needs a Utility Point of that kind. An HVAC register is not an exhaust vent. A dishwasher and a sink can share one Drain: tick both under its <b>Serves</b>.</li>
+      <li><b>A circuit</b> needs an outlet, not a switch or light, with the same volts and at least the amps. If several outlets serve the item, one that matches is enough.</li>
+    </ul>
+    <p>And how volts and amps are compared:</p>
+    <ul>
       <li>110, 115, 120 and 125 volts count as the same, and so do 220, 230, 240 and 250. 208 matches only 208.</li>
-      <li>If the outlet's <b>Volts</b> or <b>Amps</b> is blank, the warning says what is unknown, such as <b>“its outlet is 240 V with unknown amps”</b>. If you gave the item only one of the two, only that one is checked.</li>
-      <li>An outlet of more amps than the item takes gets no warning. The app doesn't check whether a breaker is too big for an item: ask your electrician.</li>
-      <li>To put it right, add or correct the Utility Point, tick the item under its <b>Serves</b>, or correct the item's Hookups. Nothing is refused.</li>
-      <li>
-        If you can live with it, press <b>Accept</b> under it in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> Press <b>Undo</b> under that to bring the
-        warning back. It also comes back if that Hookup or an outlet's circuit changes.
-      </li>
+      <li>If the outlet's <b>Volts</b> or <b>Amps</b> is blank, the warning says what's unknown, such as <b>“its outlet is 240 V with unknown amps”</b>.</li>
+      <li>If you gave the item only volts or only amps, only that one is checked.</li>
+      <li>An outlet with more amps than the item takes gets no warning. The app doesn't check whether a breaker is too big for an item, so ask your electrician.</li>
     </ul>
 
     <h3>Print it</h3>
-    <p>Press <b>Print</b>. The Changes list is printed with the plan, and any Clearance or Hookup Warnings are marked on it. See <a href="#print-plan">printing a plan to scale</a>.</p>
+    <p>Press <b>Print</b>. The Changes list prints with the plan, and any Clearance or Hookup Warnings are marked on it. See <a href="#print-plan">printing a plan to scale</a>.</p>
   </>
 )
 

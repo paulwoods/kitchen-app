@@ -76,72 +76,92 @@ export const CabinetsHelp = () => (
 export const TasksHelp = () => (
   <>
     <p>
-      Tasks is the work to be done, in order. Each Task is one piece of work for one Trade, a kind of skilled work, such as Plumber or Drywall. The Tasks are grouped by Phase, the part of the Project they belong to:
-      Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish. <a href="#filters">Search and filter</a> them by Trade, status or Subcontractor, or to those that need attention.
+      Tasks is your list of the work to be done, in order. Each Task is one piece of work for one Trade. A Trade is a kind of skilled work, such as Plumber or Drywall.
     </p>
-    <h3>Where Tasks come from</h3>
     <p>
-      Each Change on the <To screen="proposed" /> makes the Tasks it needs. A removed Wall, for example, gives “Remove Wall”, “Close up” and “Finish”, and a load-bearing one also a
-      structural engineer, a Permit and new framing. A Wall you modify, such as by cutting it down, gives “Change Wall”, “Close up” and “Finish”, and a load-bearing one also a structural engineer, a
-      Permit and an Inspection. Each Permit you record adds its three Inspections. Until you have a Change, the page says “No Tasks yet”.
+      Tasks are grouped by Phase, the part of the Project they belong to: Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish. You can <a href="#filters">search and filter</a> them by Trade, status or Subcontractor, or see only those
+      that need attention.
     </p>
+
+    <h3>Where Tasks come from</h3>
+    <p>Each Change on the <To screen="proposed" /> makes the Tasks it needs. For example:</p>
+    <ul>
+      <li><b>Remove a Wall</b>, and you get “Remove Wall”, “Close up” and “Finish”. If it's load-bearing, you also get a structural engineer, a Permit and new framing.</li>
+      <li><b>Modify a Wall</b>, such as by cutting it down, and you get “Change Wall”, “Close up” and “Finish”. If it's load-bearing, you also get a structural engineer, a Permit and an Inspection.</li>
+    </ul>
+    <p>Each Permit you record adds its three Inspections. Until you have a Change, the page says “No Tasks yet”.</p>
 
     <h3 id="schedule">Schedule a Task and track it</h3>
     <p>
-      Everything in a Task's row but its name can be changed where it stands. It looks like plain text until you point at the row, when a box appears around each field. On a touch screen, a light line under
-      a field marks it instead. In a narrow window, or on a phone, each Task is a card with its fields labelled.
+      You can change everything in a Task's row except its name, right where it is. The row looks like plain text until you point at it, and then a box appears around each field. On a touch screen, look for a light line under each field instead. On
+      a phone or in a narrow window, each Task is a card with its fields labelled.
     </p>
-    <ol>
-      <li>If the app chose the wrong Phase or Trade, choose another. If you change the Phase, the Task moves to that Phase's group.</li>
-      <li>As the work goes on, change its <b>Status</b>: <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
-      <li>Choose its dates under <b>Start</b> and <b>End</b>. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
-      <li>If you change the start of a Task that has both dates, its end moves by as many days, so it takes as long as before. To make it longer or shorter, change its end.</li>
-    </ol>
+    <ul>
+      <li><b>Phase and Trade:</b> if the app chose the wrong one, choose another. If you change the Phase, the Task moves to that Phase's group.</li>
+      <li><b>Status:</b> change it as the work goes on. It can be <b>Not started</b>, <b>In progress</b>, <b>Blocked</b> (something is holding it up) or <b>Done</b>.</li>
+      <li><b>Start</b> and <b>End:</b> choose the Task's dates. One you haven't chosen reads <b>Set date</b>. Within a Phase, Tasks are listed by start date.</li>
+    </ul>
+    <p>
+      If a Task has both dates and you change its start, its end moves by as many days, so the Task takes as long as before. To make it longer or shorter, change its end.
+    </p>
 
     <h3 id="waits">Say what a Task waits on</h3>
     <p>
-      Under each Task's name is what it <b>Waits on</b>: the Tasks that should end before it starts. The app fills in the obvious ones. Each Task of a Change waits on the one before it, and once a <To screen="permits" /> entry covers
-      a Change, its rough-in Inspection waits on that Change's rough-in, and the close-up waits on that Inspection.
+      Under each Task's name is what it <b>Waits on</b>: the Tasks that should end before it starts. The app fills in the obvious ones. Each Task of a Change waits on the one before it. Once a <To screen="permits" /> entry covers a Change, its
+      rough-in Inspection waits on that Change's rough-in, and the close-up waits on that Inspection.
     </p>
     <ul>
-      <li>To add one, press <b>Add</b> under the Task's name and choose the other Task. One from another Change is listed with its Change, such as “Close up for Remove Wall (Kitchen)”. A Task that already waits on this one, even through others, isn't listed, as neither could then start.</li>
-      <li>To remove one, press the <b>×</b> beside it. One the app filled in stays removed.</li>
-      <li>If you delete a Task, those that waited on it wait on whatever it waited on.</li>
-      <li><a href="#punch-items">Punch Items</a> wait on nothing, and nothing waits on them.</li>
+      <li>
+        <b>To add one</b>, press <b>Add</b> under the Task's name and choose the other Task. One from another Change is listed with its Change, such as “Close up for Remove Wall (Kitchen)”. If a Task already waits on this one, even through
+        others, it isn't listed, because then neither could start.
+      </li>
+      <li><b>To remove one</b>, press the <b>×</b> beside it. If the app filled it in, it won't come back.</li>
     </ul>
+    <p>
+      If you delete a Task, those that waited on it now wait on whatever it waited on. <a href="#punch-items">Punch Items</a> wait on nothing, and nothing waits on them.
+    </p>
+
     <h3 id="move-waiting">Move the Tasks that wait on one</h3>
     <p>
-      When you move a Task's end, or its start if it has no end, a box at the foot of the window offers to move the Tasks that wait on it: “2 Tasks wait on this. Move them 5 days later too?” Your own change is saved already.
+      When you move a Task's end, a box at the foot of the window offers to move the Tasks that wait on it: “2 Tasks wait on this. Move them 5 days later too?” If the Task has no end, moving its start does the same. Your own change is already saved.
     </p>
     <ul>
-      <li><b>Move them</b> moves each by that many days, earlier or later, and so on down the line to those that wait on them. Weekends count as days. One press of <b>Undo</b> puts them all back.</li>
+      <li>
+        <b>Move them</b> moves each one by that many days, earlier or later, then the Tasks that wait on those, and so on down the line. Weekends count as days. One press of <b>Undo</b> puts them all back.
+      </li>
       <li><b>Leave them</b> changes nothing else. The box also goes if you make another change instead.</li>
-      <li>A Task that is In progress or Done stays where it is, but those that wait on it still move. The dates of your <To screen="purchases" /> never move.</li>
-      <li>There is no offer when you set a date for the first time or clear one, or when no Task that waits has dates to move.</li>
     </ul>
+    <p>A Task that is In progress or Done stays where it is, but those that wait on it still move. The dates of your <To screen="purchases" /> never move.</p>
+    <p>You won't get the offer when you set a date for the first time or clear one, or when none of the waiting Tasks has dates to move.</p>
 
     <h3 id="timeline">See the Tasks on a Timeline</h3>
     <p>
-      Press <b>Timeline</b> at the top of the page to see the same Tasks by date, and <b>Table</b> to go back. Each Task has a bar from its start to its end, under its Phase, with its status in words beside its name. A Task with only one date has a bar one day long.
-      Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.” <a href="#punch-items">Punch Items</a> are never on it.
+      Press <b>Timeline</b> at the top of the page to see the same Tasks by date, and <b>Table</b> to go back. Each Task has a bar from its start to its end, under its Phase, with its status in words beside its name.
     </p>
     <ul>
-      <li>A bar's colour is the Task's status: grey for Not started, blue for In progress, red for Blocked and green for Done.</li>
-      <li>A striped bar is an Inspection of one of your <To screen="permits" />. Its result is beside its status, such as “Result: passed”.</li>
-      <li>Under <b>Purchases expected</b>, a diamond marks the day each of your <To screen="purchases" /> should arrive, if that is known.</li>
-      <li>There is a line at each Monday, and a red one marked <b>Today</b> if today is among the dates shown.</li>
-      <li>Point at a bar or a diamond to read its dates. On a phone, or if the work takes many months, scroll the chart sideways.</li>
+      <li><b>Colours</b> show the Task's status: grey for Not started, blue for In progress, red for Blocked and green for Done.</li>
+      <li><b>A striped bar</b> is an Inspection of one of your <To screen="permits" />. Its result is beside its status, such as “Result: passed”.</li>
+      <li><b>A diamond</b>, under <b>Purchases expected</b>, marks the day one of your <To screen="purchases" /> should arrive, if that is known.</li>
+      <li><b>Lines</b> mark each Monday. A red one marked <b>Today</b> appears if today is among the dates shown.</li>
     </ul>
+    <p>Point at a bar or a diamond to read its dates. On a phone, or if the work takes many months, scroll the chart sideways.</p>
     <p>
-      The Timeline is only to look at. To change a Task, click its bar, or move to it with Tab and press Enter: the table opens at that Task. <a href="#filters">Search and filters</a> choose the Tasks on it as they do in the table, but the Purchases always show.
+      A Task with only one date has a bar one day long. Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.” <a href="#punch-items">Punch Items</a> are never on the Timeline.
     </p>
-    <p><b>Print</b> prints the one you are looking at. The Timeline takes one page on its side, however many Tasks there are. The <To screen="packet" /> has a Timeline of them all.</p>
+    <p>
+      You can't edit on the Timeline itself. To change a Task, click its bar, or move to it with <kbd>Tab</kbd> and press <kbd>Enter</kbd>, and the table opens at that Task. <a href="#filters">Search and filters</a> work on the Timeline's Tasks as they
+      do in the table, but the Purchases always show.
+    </p>
+    <p>
+      <b>Print</b> prints whichever one you're looking at. The Timeline takes one page on its side, however many Tasks there are. The <To screen="packet" /> has a Timeline of them all.
+    </p>
 
     <h3>Assign a Subcontractor</h3>
     <p>
-      Choose who does the Task under <b>Subcontractor</b>, where it says <b>Unassigned</b>. Only Subcontractors who work in the Task's Trade are offered, so record them on <To screen="subcontractors" /> first.
-      Accepting a Quote there assigns its Tasks for you. For work you do yourself, choose the Trade Owner-Builder and leave the Task unassigned.
+      Under <b>Subcontractor</b>, where it says <b>Unassigned</b>, choose who does the Task. You're offered only Subcontractors who work in the Task's Trade, so record them on <To screen="subcontractors" /> first. When you accept a Quote there, its
+      Tasks are assigned for you.
     </p>
+    <p>Doing the work yourself? Choose the Trade Owner-Builder and leave the Task unassigned.</p>
 
     <h3>Add a Task by hand</h3>
     <ol>
@@ -152,58 +172,68 @@ export const TasksHelp = () => (
 
     <h3 id="punch-items">Keep a punch list</h3>
     <p>
-      Near the end there are always small fixes still owed: a door that rubs, a missing filler, caulk. Each is a Punch Item, a Task of its own kind under <b>Punch list</b>, at the foot of the page. It is about work already agreed, so
-      no Quote covers it.
+      Near the end there are always small fixes still owed: a door that rubs, a missing filler, caulk. Record each one as a Punch Item under <b>Punch list</b>, at the foot of the page. A Punch Item is its own kind of Task. It's about work already
+      agreed, so no Quote covers it.
     </p>
     <ol>
       <li>In the box under Punch list, describe the fix, and choose the Trade that owes it.</li>
-      <li>If you like, choose the Subcontractor and a <b>Fix by</b> date. Only Subcontractors of that Trade are offered.</li>
-      <li>To say where it is, press <b>About…</b> and tick each Space or item of the <To screen="proposed" /> it is about. One with no name or code of its own is listed by its kind and its Space, with the width of a Cabinet, door or window and the length of a Wall, such as “Window 36" (Kitchen)”; those still alike are numbered, such as “Outlet (Kitchen) #2”.</li>
+      <li>If you like, choose the Subcontractor and a <b>Fix by</b> date. You're offered only Subcontractors of that Trade.</li>
+      <li>To say where it is, press <b>About…</b> and tick each Space or item of the <To screen="proposed" /> it's about.</li>
       <li>Press <b>Add Punch Item</b>.</li>
     </ol>
+    <p>
+      In the <b>About…</b> list, something with no name or code of its own is listed by its kind and its Space, such as “Window 36" (Kitchen)”. A Cabinet, door or window also has its width, and a Wall its length. Any that are still alike are
+      numbered, such as “Outlet (Kitchen) #2”.
+    </p>
+    <p>Once it's on the list:</p>
     <ul>
-      <li>Everything in its row can be changed where it stands, the description too. Press what it is about to tick or untick more.</li>
-      <li>Tick <b>Done</b> once it is fixed, and untick it if it wasn't after all. Those still open come first, by Fix by date, then those that are done.</li>
-      <li>An item you remove from the Proposed Plan is no longer listed as what a Punch Item is about, but is again if you bring it back. The Punch Item itself stays.</li>
-      <li>The status filter counts an open one as Not started.</li>
+      <li>You can change everything in its row where it is, even the description. Press what it's about to tick or untick more.</li>
+      <li>Tick <b>Done</b> once it's fixed, and untick it if it wasn't after all.</li>
+      <li>Open ones come first, by Fix by date, then those that are done. The status filter counts an open one as Not started.</li>
+      <li>If you remove an item from the Proposed Plan, the Punch Item stays but no longer lists that item. Bring the item back and it's listed again.</li>
     </ul>
     <p>
-      A Subcontractor's open Punch Items are on the sheet you <a href="#print-tasks">print for them</a>, and <To screen="budget" /> reminds you of them when you record a Payment to them.
+      A Subcontractor's open Punch Items are on the sheet you <a href="#print-tasks">print for them</a>. The <To screen="budget" /> also reminds you of them when you record a Payment to that Subcontractor.
     </p>
 
     <h3>Delete a Task</h3>
     <p>Press <b>Delete</b>. You aren't asked to confirm, but <b>Undo</b> brings the Task back until you leave the screen.</p>
-    <Note>A Task made from a Change doesn't come back by itself. To get it back later, add it by hand.</Note>
+    <Note>If you delete a Task that was made from a Change, the app doesn't make it again. To get it back later, add it by hand.</Note>
 
     <h3 id="orphaned">When a Task's Change is gone</h3>
     <p>
-      If you undo a Change on the Proposed Plan, its Tasks go too. One that you had already edited stays, with <b>“Orphaned: its Change is gone.”</b>, so you don't lose what you recorded.
-      Press <b>Keep</b> to make it a Task in its own right, with whatever it waits on and whatever waits on it, or <b>Discard</b> to delete it.
+      If you undo a Change on the Proposed Plan, its Tasks go too. But if you'd already edited one, it stays, so you don't lose what you recorded. It says <b>“Orphaned: its Change is gone.”</b> and you decide what happens to it:
     </p>
+    <ul>
+      <li><b>Keep</b> makes it a Task in its own right, with whatever it waits on and whatever waits on it.</li>
+      <li><b>Discard</b> deletes it.</li>
+    </ul>
 
     <h3 id="warnings">What the warnings mean</h3>
-    <p>A warning never stops you. It shows under the Task's name until you put right what it points out.</p>
+    <p>A warning never stops you. It stays under the Task's name until you put right what it points out.</p>
     <ul>
       <li>
-        <b>“Starts before Plumber rough-in ends, which it waits on.”</b> (or “starts”, if that Task has no end). Start this Task later, or, if it needn't <a href="#waits">wait</a>, press the <b>×</b> beside that Task under its name. Starting on the day the other ends is fine.
+        <b>“Starts before Plumber rough-in ends, which it waits on.”</b> (It says “starts” if that Task has no end.) Start this Task later. If it doesn't need to <a href="#waits">wait</a>, press the <b>×</b> beside the other Task under its name.
+        Starting on the day the other ends is fine.
       </li>
-      <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task, though it doesn't wait on it directly. Change one of the two dates.</li>
+      <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task, though this Task doesn't wait on it directly. Change one of the two dates.</li>
       <li>
-        <b>“Starts before its Sink is expected (2027-03-21).”</b> The item won't be here in time. Start later, or correct its dates on <To screen="purchases" />. Set it to Delivered there
-        once it arrives.
+        <b>“Starts before its Sink is expected (2027-03-21).”</b> The item won't be here in time. Start later, or correct its dates on <To screen="purchases" />. Once it arrives, set it to Delivered there.
       </li>
       <li>
-        <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what is inside them. Schedule this Task after
-        the rough-in inspection and, once it passes, record that on <To screen="permits" />. If you deleted the Inspection's Task, this warning stays; bring it back with Undo.
+        <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what's inside them. Schedule this Task after the rough-in inspection. Once that passes, record it on{' '}
+        <To screen="permits" />. If you deleted the Inspection's Task, this warning stays, so bring the Task back with Undo.
       </li>
-      <li><b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task, but the Task is assigned to someone else or to nobody. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.</li>
       <li>
-        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (or “has gone since”). You edited the Proposed Plan after the work was done, or changed a Cabinet's Cabinet Code. Check the work. If it is fine, set the status to
-        something else and then back to Done; if not, set it to Not started. If its Change is gone, press Keep or Discard.
+        <b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task, but the Task is assigned to someone else or to nobody. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.
+      </li>
+      <li>
+        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (Or “has gone since”.) After the work was done, you edited the Proposed Plan or changed a Cabinet's Cabinet Code. Check the work. If it's fine, set the status to
+        something else and then back to Done. If it isn't, set it to Not started. If its Change is gone, press Keep or Discard.
       </li>
     </ul>
     <p>An Inspection's Task also shows its result and notes, which you record on <To screen="permits" />.</p>
-    <p>To keep a photo or PDF with a Task, press the paperclip beside its name: see <a href="#attach">attaching a photo or PDF</a>.</p>
+    <p>To keep a photo or PDF with a Task, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
 

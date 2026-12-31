@@ -41,70 +41,94 @@ function StartHelp() {
   return (
     <>
       <p>
-        This app helps you, the Owner-Builder, plan a kitchen remodel and run it as your own general contractor. You draw the kitchen twice, as it is and as you
-        want it, and the app works out the rest from the differences.
+        This app is for you, the Owner-Builder: someone remodeling a kitchen and acting as their own general contractor. You draw the kitchen twice, once as it is and once as you want it. The app compares the two and works out what has to be
+        done, bought and paid for.
       </p>
+
       <h3>{STEPS_TITLE}</h3>
       <Steps link={(id, name) => <a href={`#${id}`}>{name}</a>} />
-      <Note>You can go back and edit the plans at any time. The Tasks, Purchases and Permit suggestions follow, and work already done or ordered that no longer matches is flagged in red.</Note>
+      <Note>You can go back and edit the plans at any time. Your Tasks, Purchases and Permit suggestions update to match. If something you already did or ordered no longer fits the plan, it's flagged in red.</Note>
 
       <h3 id="sidebar">Going from screen to screen</h3>
       <p>
-        The sidebar at the left links to every screen of the Project you are in: the <To screen="overview" /> first, then the rest under <b>Plans</b>, <b>Work</b> and <b>Money</b>, with the <To screen="packet" /> last. The screen
-        you are on is highlighted. <b>Projects</b>, at the top, goes back to the <a href="#projects">Project list</a>. This Help, the light and dark button and the version number are at the bottom.
+        Use the sidebar at the left. The <To screen="overview" /> comes first, then the other screens under <b>Plans</b>, <b>Work</b> and <b>Money</b>, and the <To screen="packet" /> is last. The screen you're on is highlighted.
       </p>
       <p>
-        Press <b>Collapse sidebar</b>, at the very bottom, to shrink it to a strip of icons; point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. The same button, now <b>Expand sidebar</b>, brings the names back. It starts
-        collapsed on the Existing and Proposed Plans, to leave room to draw, and full width everywhere else. The app remembers your choice on this device, once for those two plans and once for all the other screens.
+        <b>Projects</b>, at the top, takes you back to the <a href="#projects">Project list</a>. At the bottom are this Help, the light and dark button and the version number.
+      </p>
+      <p>
+        To make more room, press <b>Collapse sidebar</b> at the very bottom. The sidebar shrinks to a strip of icons. Point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. Press the same button, now called <b>Expand sidebar</b>, to
+        bring the names back.
+      </p>
+      <p>
+        The sidebar starts out collapsed on the Existing and Proposed Plans, where you need the room to draw, and full width everywhere else. The app remembers what you choose on this device: one choice for those two plans, and another for all the
+        other screens.
       </p>
       <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, tap outside it or press <kbd>Esc</kbd>.</p>
 
       <h3>Saving</h3>
-      <p>There is no Save button: every edit is saved to the server as you make it. If a save goes wrong, a red message appears at the top of the page.</p>
+      <p>There's no Save button, because every edit is saved to the server as you make it. If something goes wrong, a red message at the top of the page tells you:</p>
       <ul>
-        <li><b>“Not saved yet — retrying…”</b> The app can't reach the server and keeps trying. Leave the page open until the message goes; closing it loses the unsaved edits.</li>
+        <li><b>“Not saved yet — retrying…”</b> The app can't reach the server and is still trying. Keep the page open until the message goes. If you close it, you lose the unsaved edits.</li>
         <li>
-          <b>“Not saved: this Project was changed on another device.”</b> The Project was also edited somewhere else, perhaps in another tab. Press <b>Reload</b> to see
-          the latest, then make your last edit again. Nothing more is saved until you reload.
+          <b>“Not saved: this Project was changed on another device.”</b> Someone edited the Project somewhere else, or you did in another tab. Press <b>Reload</b> to get the latest version, then make your last edit again. Nothing more is saved
+          until you reload.
         </li>
-        <li><b>“Not saved: the server refused this Project”</b>, with the reason in brackets. Press <b>Reload</b> to see what is saved, and make your last edit again.</li>
-        <li><b>“Could not open saved Projects”</b>, with the reason. The server can't be reached. Your Projects are still there: reload the page in a while. Until then, the address of a Project says “Project not found” below the message.</li>
+        <li><b>“Not saved: the server refused this Project”</b>, with the reason in brackets. Press <b>Reload</b> to see what was saved, then make your last edit again.</li>
+        <li>
+          <b>“Could not open saved Projects”</b>, with the reason. The app can't reach the server, but your Projects are still there. Wait a while and reload the page. Until then, if you open a Project by its address, you'll see “Project not
+          found” below the message.
+        </li>
       </ul>
 
       <h3>Undo and Redo</h3>
+      <p>Every Project screen you can edit has <b>Undo</b> and <b>Redo</b> buttons. There are keys for them too:</p>
+      <ul>
+        <li>Undo: <kbd>Ctrl</kbd>+<kbd>Z</kbd></li>
+        <li>Redo: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></li>
+      </ul>
       <p>
-        Every Project screen you can edit has <b>Undo</b> and <b>Redo</b> buttons. You can also press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> to
-        redo (<kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on a Mac). While you are typing in a field, those keys undo your typing instead. If they do nothing after you
-        choose from a list or tick a box, click an empty part of the page first.
+        On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>. While you're typing in a field, the keys undo your typing instead. If they do nothing after you choose from a list or tick a box, click an empty part of the page and try again.
       </p>
-      <Note>Undo goes back only to when you opened the screen. Going to another screen, or reloading, starts it afresh. It never adds or removes an <a href="#attachments">Attachment</a>.</Note>
+      <Note>You can undo only what you've done since you opened the screen. If you go to another screen or reload, you start afresh. Undo never adds or removes an <a href="#attachments">Attachment</a>.</Note>
 
       <h3>Typing in a field</h3>
-      <p>A field on a plan or in a list takes effect when you press <kbd>Enter</kbd> or click elsewhere. In a Cabinet's Notes, <kbd>Enter</kbd> starts a new line instead. On a plan, a red outline means the value can't be used, and the old one still stands.</p>
+      <p>
+        On a plan or in a list, what you type takes effect when you press <kbd>Enter</kbd> or click elsewhere. The exception is a Cabinet's Notes, where <kbd>Enter</kbd> starts a new line. If a field on a plan has a red outline, the app can't
+        use that value and is keeping the old one.
+      </p>
 
       <h3 id="filters">Finding something in a list</h3>
       <p>
-        Above each list from Tasks to Budget is a box to search it and, on most, filters such as <b>Any Trade</b>. Beside them is how many of the list you are seeing, such as “7 of 43 Tasks”.
+        Each list from Tasks to Budget has a search box above it, and most have filters too, such as <b>Any Trade</b>. Beside them you can see how much of the list is showing, such as “7 of 43 Tasks”.
       </p>
       <ul>
-        <li><b>Search</b> looks through a row's name and everything else it says in words, such as its supplier, status or warnings. The date and amount columns aren't searched, nor what a Task waits on. Capitals don't matter. Type several words to find the rows that have them all.</li>
-        <li>Filters add up: with <b>Plumber</b> and <b>Blocked</b> chosen, you see only the plumber's blocked Tasks.</li>
         <li>
-          Tick <b>Needs attention</b>, on <To screen="tasks" /> and <To screen="purchases" />, to see only what has something wrong. For a Task that is a warning about its dates or about work already done, a failed Inspection, a
-          status of Blocked, or a Change that is gone. For a Purchase it is a red note.
+          <b>Search</b> looks at a row's name and everything else it says in words, such as its supplier, status or warnings. It doesn't look at the date and amount columns, or at what a Task waits on. Capitals don't matter. If you type several
+          words, you get the rows that have all of them.
         </li>
-        <li>Press <b>Clear</b> to see everything again, or your browser's Back button to undo the last filter you chose, along with anything you have typed in the search box since. If nothing matches, the page says so.</li>
+        <li>Filters work together. Choose <b>Plumber</b> and <b>Blocked</b>, and you see only the plumber's blocked Tasks.</li>
+        <li>
+          <b>Needs attention</b>, on <To screen="tasks" /> and <To screen="purchases" />, shows only what has something wrong. For a Task, that means a warning about its dates or about work already done, a failed Inspection, a status of Blocked,
+          or a Change that is gone. For a Purchase, it means a red note.
+        </li>
+        <li>
+          <b>Clear</b> shows everything again. Your browser's Back button undoes just the last filter you chose, along with anything you've typed in the search box since.
+        </li>
       </ul>
+      <p>If nothing matches, the page says so.</p>
       <p>
-        The page's address keeps your search and filters, so they are still there after you reload, and you can bookmark them. The links in the sidebar always open the whole list.
+        Your search and filters are kept in the page's address, so they survive a reload and you can bookmark them. The links in the sidebar always open the whole list.
       </p>
       <p>
-        If you edit a row so that it no longer matches, it stays where it is until you next change the search or a filter. If you add something they would hide, they are cleared so you can see it. Totals always count everything, and say so. Print
-        prints only the rows you see, with your filters named at the top; the <To screen="packet" /> always has everything.
+        If you edit a row so that it no longer matches, it stays put until you next change the search or a filter. If you add something that your filters would hide, they're cleared so you can see it.
+      </p>
+      <p>
+        Totals always count everything, and say so. Print gives you only the rows you see, with your filters named at the top. The <To screen="packet" /> always has everything.
       </p>
 
       <h3>Typing lengths</h3>
-      <p>Type lengths in feet and inches or in inches alone. The app shows them all in inches, to the nearest 1/16".</p>
+      <p>Type a length in feet and inches, or just in inches. The app shows every length in inches, to the nearest 1/16".</p>
       <table>
         <thead>
           <tr><th scope="col">You type</th><th scope="col">You get</th></tr>
@@ -116,16 +140,19 @@ function StartHelp() {
           <tr><th scope="row">3/16"</th><td>3/16"</td></tr>
         </tbody>
       </table>
-      <p>Metric lengths, such as 2 m, are not understood.</p>
+      <p>The app doesn't understand metric lengths, such as 2 m.</p>
 
       <h3>Printing</h3>
       <p>
-        Every Project screen has a <b>Print</b> button. It prints the page without its buttons, always in light colours, and a list <a href="#filters">as you have filtered it</a>. Choose “Save as PDF” in your browser's print window to keep
-        a copy instead. Plans and Elevations print to scale: see <a href="#print-plan">printing a plan</a> and <a href="#print-elevation">printing an Elevation</a>.
+        Every Project screen has a <b>Print</b> button. The page prints without its buttons and always in light colours, and a list prints <a href="#filters">as you've filtered it</a>. To keep a copy instead, choose “Save as PDF” in your browser's
+        print window.
       </p>
+      <p>Plans and Elevations print to scale. See <a href="#print-plan">printing a plan</a> and <a href="#print-elevation">printing an Elevation</a>.</p>
 
       <h3>Light and dark</h3>
-      <p>Press <b>Switch to dark mode</b> or <b>Switch to light mode</b>, the moon or sun near the bottom of <a href="#sidebar">the sidebar</a>. Until you press it, the app follows your device.</p>
+      <p>
+        The app follows your device until you choose for yourself. To do that, press <b>Switch to dark mode</b> or <b>Switch to light mode</b>, the moon or sun near the bottom of <a href="#sidebar">the sidebar</a>.
+      </p>
     </>
   )
 }

@@ -707,6 +707,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .help h2 { font-size: 20px; line-height: 1.2; margin: 14px 0 8px; }
 .help nav h2 { font-size: 16px; margin: 0; }
 .help h3 { font-size: 16px; line-height: 1.2; margin: 22px 0 4px; }
+.help h4 { margin: 16px 0 4px; }
 .help p { margin: 6px 0; }
 .help :is(ol, ul):not(.legend) { margin: 6px 0; padding-left: 24px; }
 .help ul:not(.legend) { list-style: disc; }
@@ -835,7 +836,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .editor:has(.packet) header { display: none; } /* its cover says whose it is */
   .help { font-size: 11pt; }
   .help > * { max-width: none; }
-  .help :is(h2, h3) { break-after: avoid; }
+  .help :is(h2, h3, h4) { break-after: avoid; }
   .help :is(li, tr, .help-note) { break-inside: avoid; }
   .help-note { background: none; border-left: 2px solid var(--rule); border-radius: 0; }
   .packet > * { max-width: none; margin: 0; }
