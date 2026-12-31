@@ -94,11 +94,12 @@ export const CabinetsHelp = () => (
 
     <h3>Choose a Cabinet Line</h3>
     <p>
-      Press <b>Choose</b> above its columns. It's then marked <b>Chosen</b> and is the one for the whole kitchen, in place of any other. Press <b>Un-choose</b> to go back to none.
+      Press <b>Choose</b> above its columns. It's then marked <b>Chosen</b> and is the one for the whole kitchen, in place of any other.
     </p>
     <p>
-      On <To screen="purchases" />, each Cabinet you gave a SKU then takes that SKU, with the company, style and price to pay. The <To screen="budget" /> counts that price. If you change a price here, they follow.
+      On <To screen="purchases" />, each Cabinet you gave a SKU takes that SKU, with the company, style and price to pay. The <To screen="budget" /> counts that price. If you change a price here, they follow.
     </p>
+    <p>Press <b>Un-choose</b> to go back to none.</p>
     <Note>An item you have already ordered keeps the values it was ordered with, whatever you change or choose here.</Note>
 
     <h3>Delete a Cabinet Line</h3>
@@ -112,8 +113,7 @@ export const TasksHelp = () => (
       Tasks is your list of the work to be done, in order. Each Task is one piece of work for one Trade. A Trade is a kind of skilled work, such as Plumber or Drywall.
     </p>
     <p>
-      Tasks are grouped by Phase, the part of the Project they belong to: Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish. You can <a href="#filters">search and filter</a> them by Trade, status or Subcontractor, or see
-      only those
+      Tasks are grouped by Phase, the part of the Project they belong to: Planning, Demo, Rough-in, Inspection, Close-up, Install and Finish. You can <a href="#filters">search and filter</a> them by Trade, status or Subcontractor, or see only those
       that need attention.
     </p>
 
@@ -127,8 +127,7 @@ export const TasksHelp = () => (
 
     <h3 id="schedule">Schedule a Task and track it</h3>
     <p>
-      You can change everything in a Task's row except its name, right where it is. The row looks like plain text until you point at it, and then a box appears around each field. On a touch screen, look for a light line under each field
-      instead. On
+      You can change everything in a Task's row except its name, right where it is. The row looks like plain text until you point at it, and then a box appears around each field. On a touch screen, look for a light line under each field instead. On
       a phone or in a narrow window, each Task is a card with its fields labelled.
     </p>
     <ul>
@@ -142,8 +141,7 @@ export const TasksHelp = () => (
 
     <h3 id="waits">Say what a Task waits on</h3>
     <p>
-      Under each Task's name is what it <b>Waits on</b>: the Tasks that should end before it starts. The app fills in the obvious ones. Each Task of a Change waits on the one before it. Once a <To screen="permits" /> entry covers a Change,
-      its
+      Under each Task's name is what it <b>Waits on</b>: the Tasks that should end before it starts. The app fills in the obvious ones. Each Task of a Change waits on the one before it. Once a <To screen="permits" /> entry covers a Change, its
       rough-in Inspection waits on that Change's rough-in, and the close-up waits on that Inspection.
     </p>
     <ul>
@@ -159,8 +157,7 @@ export const TasksHelp = () => (
 
     <h3 id="move-waiting">Move the Tasks that wait on one</h3>
     <p>
-      When you move a Task's end, a box at the foot of the window offers to move the Tasks that wait on it: “2 Tasks wait on this. Move them 5 days later too?” If the Task has no end, moving its start does the same. Your own change is
-      already saved.
+      When you move a Task's end, a box at the foot of the window offers to move the Tasks that wait on it: “2 Tasks wait on this. Move them 5 days later too?” If the Task has no end, moving its start does the same. Your own change is already saved.
     </p>
     <ul>
       <li>
@@ -186,8 +183,7 @@ export const TasksHelp = () => (
       A Task with only one date has a bar one day long. Those with neither are listed under <b>No dates</b>. If none has a date, it says “None of these Tasks has a date yet.” <a href="#punch-items">Punch Items</a> are never on the Timeline.
     </p>
     <p>
-      You can't edit on the Timeline itself. To change a Task, click its bar, or move to it with <kbd>Tab</kbd> and press <kbd>Enter</kbd>, and the table opens at that Task. <a href="#filters">Search and filters</a> work on the Timeline's
-      Tasks as they
+      You can't edit on the Timeline itself. To change a Task, click its bar, or move to it with <kbd>Tab</kbd> and press <kbd>Enter</kbd>, and the table opens at that Task. <a href="#filters">Search and filters</a> work on the Timeline's Tasks as they
       do in the table, but the Purchases always show.
     </p>
     <p>
@@ -196,8 +192,7 @@ export const TasksHelp = () => (
 
     <h3>Assign a Subcontractor</h3>
     <p>
-      Under <b>Subcontractor</b>, where it says <b>Unassigned</b>, choose who does the Task. You're offered only Subcontractors who work in the Task's Trade, so record them on <To screen="subcontractors" /> first. When you accept a Quote
-      there, its
+      Under <b>Subcontractor</b>, where it says <b>Unassigned</b>, choose who does the Task. You're offered only Subcontractors who work in the Task's Trade, so record them on <To screen="subcontractors" /> first. When you accept a Quote there, its
       Tasks are assigned for you.
     </p>
     <p>Doing the work yourself? Choose the Trade Owner-Builder and leave the Task unassigned.</p>
@@ -211,8 +206,7 @@ export const TasksHelp = () => (
 
     <h3 id="punch-items">Keep a punch list</h3>
     <p>
-      Near the end there are always small fixes still owed: a door that rubs, a missing filler, caulk. Record each one as a Punch Item under <b>Punch list</b>, at the foot of the page. A Punch Item is its own kind of Task. It's about work
-      already
+      Near the end there are always small fixes still owed: a door that rubs, a missing filler, caulk. Record each one as a Punch Item under <b>Punch list</b>, at the foot of the page. A Punch Item is its own kind of Task. It's about work already
       agreed, so no Quote covers it.
     </p>
     <ol>
@@ -222,8 +216,7 @@ export const TasksHelp = () => (
       <li>Press <b>Add Punch Item</b>.</li>
     </ol>
     <p>
-      In the <b>About…</b> list, something with no name or code of its own is listed by its kind and its Space, such as “Window 36" (Kitchen)”. A Cabinet, door or window also has its width, and a Wall its length. Any that are still alike
-      are
+      In the <b>About…</b> list, something with no name or code of its own is listed by its kind and its Space, such as “Window 36" (Kitchen)”. A Cabinet, door or window also has its width, and a Wall its length. Any that are still alike are
       numbered, such as “Outlet (Kitchen) #2”.
     </p>
     <p>Once it's on the list:</p>
@@ -254,8 +247,7 @@ export const TasksHelp = () => (
     <p>A warning never stops you. It stays under the Task's name until you put right what it points out.</p>
     <ul>
       <li>
-        <b>“Starts before Plumber rough-in ends, which it waits on.”</b> (It says “starts” if that Task has no end.) Start this Task later. If it doesn't need to <a href="#waits">wait</a>, press the <b>×</b> beside the other Task under its
-        name.
+        <b>“Starts before Plumber rough-in ends, which it waits on.”</b> (It says “starts” if that Task has no end.) Start this Task later. If it doesn't need to <a href="#waits">wait</a>, press the <b>×</b> beside the other Task under its name.
         Starting on the day the other ends is fine.
       </li>
       <li><b>“Starts before Remove Wall (Demo).”</b> An earlier Phase of the same Change starts later than this Task, though this Task doesn't wait on it directly. Change one of the two dates.</li>
@@ -263,16 +255,14 @@ export const TasksHelp = () => (
         <b>“Starts before its Sink is expected (2027-03-21).”</b> The item won't be here in time. Start later, or correct its dates on <To screen="purchases" />. Once it arrives, set it to Delivered there.
       </li>
       <li>
-        <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what's inside them. Schedule this Task after the rough-in inspection. Once that passes, record it
-        on{' '}
+        <b>“Starts before the rough-in inspection of its Building Permit has passed.”</b> Walls must stay open until the inspector has seen what's inside them. Schedule this Task after the rough-in inspection. Once that passes, record it on{' '}
         <To screen="permits" />. If you deleted the Inspection's Task, this warning stays, so bring the Task back with Undo.
       </li>
       <li>
         <b>“Its accepted Quote is from Ann.”</b> You accepted one Subcontractor's Quote for this Task, but the Task is assigned to someone else or to nobody. Assign the one named, or withdraw the Quote on <To screen="subcontractors" />.
       </li>
       <li>
-        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (Or “has gone since”.) After the work was done, you edited the Proposed Plan or changed a Cabinet's Cabinet Code. Check the work. If it's fine, set the
-        status to
+        <b>“Done, but its Change has changed since: this work may be wrong now.”</b> (Or “has gone since”.) After the work was done, you edited the Proposed Plan or changed a Cabinet's Cabinet Code. Check the work. If it's fine, set the status to
         something else and then back to Done. If it isn't, set it to Not started. If its Change is gone, press Keep or Discard.
       </li>
     </ul>
@@ -337,7 +327,6 @@ export const SubcontractorsHelp = () => (
     </p>
     <p>The <b>Print</b> button at the top prints this whole screen instead, Quotes included, with only the Subcontractors your filter shows.</p>
 
-    <h3>Keep their paperwork</h3>
     <p>To keep the Subcontractor's own paperwork with a Quote, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
@@ -384,10 +373,10 @@ export const SelectionsHelp = () => (
 
     <h3>Choose one</h3>
     <p>
-      Press <b>Choose</b> beside an option. It takes the place of any other. <b>Un-choose</b> goes back to none.
+      Press <b>Choose</b> beside an option. It takes the place of any other.
     </p>
     <p>
-      On <To screen="purchases" />, its name, maker, price, link and Lead Time then show in grey as the Item, Supplier, Price, link and Lead Time. Anything you typed there yourself stays.
+      On <To screen="purchases" />, its name, maker, price, link and Lead Time show in grey as the Item, Supplier, Price, link and Lead Time. Anything you typed there yourself stays. <b>Un-choose</b> goes back to none.
     </p>
     <ul>
       <li>If you typed a price on <To screen="purchases" />, it counts instead, and the Selection says so: “The price typed on its Purchase, $300.00, counts instead of the chosen option's, $320.00.”</li>
@@ -412,7 +401,7 @@ export const SelectionsHelp = () => (
 
     <h3>Remove a Selection or an option</h3>
     <p>
-      To remove an option, press <b>Delete</b> beside it. If it was the chosen one, none is chosen now. To remove the whole Selection, press <b>Delete</b> in the row with the Decide-by date. <b>Undo</b> brings either back.
+      To remove an option, press <b>Delete</b> beside it. If it was the chosen one, no option is chosen any more. To remove the whole Selection, press <b>Delete</b> in the row with the Decide-by date. <b>Undo</b> brings either back.
     </p>
     <p>What happens to the Purchase depends on what the Selection was for:</p>
     <ul>
@@ -525,12 +514,12 @@ export const PurchasesHelp = () => (
       If a Subcontractor supplies the item within their price, choose that Quote under <b>Covered by Quote</b>. Once you accept the Quote on <To screen="subcontractors" />, the item's own price is left out of the Budget, so you don't count
       it twice. So is a cost from a <a href="#unit-prices">Unit Price</a>.
     </p>
-    <p>If you don't choose a Quote here, such as one only to install a Countertop, it counts beside the item's price.</p>
+    <p>A Quote you don't choose here, such as one only to install a Countertop, counts as well as the item's price.</p>
 
     <h3>When you edit the plan after ordering</h3>
     <p>If something you ordered may no longer be right, a red note under it asks you to cancel or return it. There are three:</p>
     <ul>
-      <li><b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits, then do as below.</li>
+      <li><b>“Its Change has changed since it was ordered: cancel or return it?”</b> Check that the item still fits, then follow the steps under this list.</li>
       <li><b>“Its Change is gone since it was ordered: cancel or return it?”</b> You no longer need it. Once you have cancelled it or sent it back, set it to Returned, and it leaves the list.</li>
       <li><b>“Its Selection was deleted since it was ordered: cancel or return it?”</b> The same goes for something on no plan whose <a href="#off-plan">Selection</a> you deleted.</li>
     </ul>
@@ -545,7 +534,6 @@ export const PurchasesHelp = () => (
       A Cabinet whose Cabinet Code you changed or cleared since may be the wrong one, so it gets this note too. Filling in a code that was blank gives no warning.
     </p>
 
-    <h3>Keep a receipt or photo</h3>
     <p>To keep a receipt or photo with a Purchase, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
@@ -609,7 +597,6 @@ export const WarrantiesHelp = () => (
     <p>While it has one of these, it isn't under Coming up. The mark goes when the Purchase or Quote is back as it was.</p>
     <Note>This is only a record. What you pay for a Warranty doesn't go into the <To screen="budget" />.</Note>
 
-    <h3>Keep the warranty card</h3>
     <p>To keep the warranty card or a receipt with a Warranty, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
@@ -649,15 +636,13 @@ export const PermitsHelp = () => (
       <li>After the visit, change the Result from <b>Pending</b> to <b>Passed</b> or <b>Failed</b>, and type what the inspector said under <b>Notes</b>.</li>
     </ol>
     <p>
-      Walls shouldn't be closed up before the rough-in inspection has passed. Until it has, or is at least scheduled first, the “Close up” Task of a Change this Permit covers gets a warning on Tasks. If the inspection fails, the warning
-      stays until you record a pass.
+      Until the rough-in inspection has passed, or is at least scheduled first, the “Close up” Task of a Change this Permit covers gets a warning on Tasks. If the inspection fails, the warning stays until you record a pass.
     </p>
     <p><b>“Task deleted”</b> means you deleted the Inspection's Task. Only Undo on the Tasks screen can bring it back.</p>
 
     <h3>Delete a Permit</h3>
     <p>Press <b>Delete</b> at the end of its details. Its three Inspections go from Tasks too. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
 
-    <h3>Keep a photo or PDF</h3>
     <p>To keep a photo or PDF with a Permit or an Inspection, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )
@@ -683,7 +668,7 @@ export const AttachmentsHelp = () => (
     </ol>
     <p>An Inspection is on both Permits and Tasks, and has the same Attachments on each.</p>
     <p>
-      Each file can be up to 10 MB, and there is no limit on how many you add. A large photo is made smaller to save space: at most 2,560 pixels on its long side, saved as a JPEG. A PDF is kept as it is.
+      A large photo is made smaller to save space: at most 2,560 pixels on its long side, saved as a JPEG. A PDF is kept as it is. After that, each can be up to 10 MB. There is no limit on how many you add.
     </p>
     <p>If a file can't be added, a message says why. The others you chose are still added.</p>
     <ul>
@@ -770,7 +755,6 @@ export const BudgetHelp = () => (
     <h3>Correct a Payment</h3>
     <p>Press <b>Delete</b> in its row and record it again. You aren't asked to confirm, but you can press <b>Undo</b>.</p>
 
-    <h3>Keep a receipt</h3>
     <p>To keep a receipt with a Payment, press the paperclip beside its name. See <a href="#attach">attaching a photo or PDF</a>.</p>
   </>
 )

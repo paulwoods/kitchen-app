@@ -52,8 +52,8 @@ export const ExistingHelp = () => (
 
     <h3>Join two Walls into one</h3>
     <p>
-      When two Walls meet end to end in a straight line, you can make them a single Wall. Click either one, and press <b>Join with in-line Wall</b> under <b>Details</b>. If there is one at each end, you'll see a button “at start” and
-      another “at end”. Doors, windows and Cabinets along the Walls stay where they are.
+      When two Walls meet end to end in a straight line, you can make them a single Wall. Click either one, and press <b>Join with in-line Wall</b> under <b>Details</b>. If there's an in-line Wall at each end, you'll see a button “at start”
+      and another “at end”. Doors, windows and Cabinets along the Walls stay where they are.
     </p>
     <p>If the button is greyed out, the reason is beside it:</p>
     <ul>
@@ -97,7 +97,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Fixture</th><td>Sink and Faucet. They stay just where you drop them.</td></tr>
         <tr>
           <th scope="row">Utility</th>
-          <td>Water supply, Drain, Outlet, Switch, Light, Gas, HVAC register and Exhaust vent. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen. An Exhaust vent is where a hood's duct leaves it, through a Wall or the ceiling.</td>
+          <td>Water supply, Drain, Outlet, Switch, Light, Gas, HVAC register and Exhaust vent. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen or, for an Exhaust vent, where a hood's duct leaves the kitchen through a Wall or the ceiling.</td>
         </tr>
       </tbody>
     </table>
@@ -303,7 +303,7 @@ export const ExistingHelp = () => (
       then <kbd>Enter</kbd> or <kbd>Space</kbd>.
     </p>
     <p>
-      When you select a Plan Element or a Space, the section of fields you last opened is open, or its first one if it doesn't have that. The app remembers it, even after you reload the page.
+      When you select a Plan Element or a Space, its panel opens at the section of fields you last opened. If it doesn't have that section, it opens at its first one. The app remembers it, even after you reload the page.
     </p>
     <p>
       If a section is too tall for the window, scroll inside it. The other headings, and the buttons at the foot of the panel, stay in view. On a phone, scroll the page.
@@ -334,11 +334,8 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding)
-            and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <a href="#appliance-doors">Doors</a>. A Cabinet, End Panel or Appliance in
-            an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
-            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total
-            and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <a href="#appliance-doors">Doors</a>. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
+            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <a href="#hookups">what it takes</a>, such as a circuit or gas.<br />
             <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <a href="#cutout">the opening it fits into</a>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
@@ -347,8 +344,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Utility Point</th>
           <td>
-            <b>Details</b>: <b>Serves</b>, the Appliances and Fixtures <a href="#serves">that use it</a>, and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't
-            know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
+            <b>Details</b>: <b>Serves</b>, the Appliances and Fixtures <a href="#serves">that use it</a>, and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
             <b>Size and position</b>: <b>Height off floor</b>.
           </td>
         </tr>
@@ -510,7 +506,7 @@ export const ExistingHelp = () => (
     <p>
       On the <To screen="proposed" />, the app then <a href="#hookup-warnings">checks them</a> against the Utility Points that serve the item. The <To screen="packet" /> lists them too.
     </p>
-    <p>If you copy the item or replace it with a new one, the new one starts with the same Hookups.</p>
+    <p>If you duplicate or replace the item, the duplicate or the new one starts with the same Hookups.</p>
     <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered.</Note>
 
     <h3 id="appliance-doors">Say how a fridge's or microwave's doors are hinged</h3>
@@ -525,7 +521,7 @@ export const ExistingHelp = () => (
     <p>
       The <To screen="3d-model" /> draws the doors that way, and on the <To screen="proposed" /> the app <a href="#clearance">checks that they hit nothing</a> as they open.
     </p>
-    <p>If you copy the item or replace it with a new one, the new one starts with the same doors.</p>
+    <p>If you duplicate or replace the item, the duplicate or the new one starts with the same doors.</p>
     <Note>Doors describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered.</Note>
 
     <h3 id="cutout">Record the cutout an Appliance or sink takes</h3>
@@ -557,7 +553,7 @@ export const ExistingHelp = () => (
       under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
     </p>
     <p>A copy of the Cabinet starts with neither ticked. A new one that replaces it starts with the same ones.</p>
-    <Note>A Finished Side is part of the Cabinet, not a label. If you change one on the Proposed Plan on a Cabinet you are keeping, that's a Modify, such as “finished left side: no → yes”. If you change one after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away.</Note>
+    <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”. If you change one after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away.</Note>
 
     <h3 id="front">Set a Cabinet's Front</h3>
     <p>
@@ -580,7 +576,7 @@ export const ExistingHelp = () => (
       If a height leaves no room for the last row, it's outlined in red and not saved. When there is no room for another row, <b>Add row</b> is greyed out. If you make the Cabinet too short for its rows, they all shrink to fit.
     </p>
     <p>A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</p>
-    <Note>The Front is part of the Cabinet. If you change it on the Proposed Plan on a Cabinet you are keeping, that's a Modify, such as “front: drawer over doors → 3 drawers”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet.</Note>
+    <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet.</Note>
 
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
@@ -680,8 +676,7 @@ export const ExistingHelp = () => (
 export const ProposedHelp = () => (
   <>
     <p>
-      The Proposed Plan is your kitchen as you want it when the Project is finished. It starts as a copy of the <To screen="existing" />. Each difference you make becomes a Change, and the app uses your Changes to make your Tasks, Purchases
-      and
+      The Proposed Plan is your kitchen as you want it when the Project is finished. It starts as a copy of the <To screen="existing" />. Each difference you make becomes a Change, and the app uses your Changes to make your Tasks, Purchases and
       Permit suggestions.
     </p>
 
@@ -724,8 +719,7 @@ export const ProposedHelp = () => (
       drag, undo and redo. You'll find it on the <To screen="change-plan" /> too, and it prints with the list.
     </p>
     <p>
-      If you see something like <b>“3 not priced”</b> below it, the amount isn't complete yet. That many Changes have no cost yet for their work or what they buy, so the amount leaves them out. A Change is priced once it has any one of
-      these:
+      If you see something like <b>“3 not priced”</b> below it, the amount isn't complete yet. That many Changes have no cost yet for their work or what they buy, so the amount leaves them out. A Change is priced once it has any one of these:
     </p>
     <ul>
       <li>an accepted Quote that covers it</li>
@@ -760,8 +754,7 @@ export const ProposedHelp = () => (
       <li>Come back here and do the same with the height you want.</li>
     </ol>
     <p>
-      You need both heights: if either plan has no Ceiling Height for the Space, there's no Change. With both, you get a Modify of the <b>Ceiling</b>. Unlike other edits to a Space, this one is real work, so it makes the Tasks “Change
-      ceiling”,
+      You need both heights: if either plan has no Ceiling Height for the Space, there's no Change. With both, you get a Modify of the <b>Ceiling</b>. Unlike other edits to a Space, this one is real work, so it makes the Tasks “Change ceiling”,
       “Close up” and “Finish” and has a line in the <To screen="budget" />.
     </p>
 
@@ -785,8 +778,7 @@ export const ProposedHelp = () => (
 
     <h3 id="clearance">When things are too close, too far apart or short of counter</h3>
     <p>
-      The app checks this plan against guidelines for kitchens. Where something doesn't meet one, you'll see a Clearance Warning: an exclamation mark in a triangle. Click one of the things it's about, and the panel says what's wrong, such
-      as{' '}
+      The app checks this plan against guidelines for kitchens. Where something doesn't meet one, you'll see a Clearance Warning: an exclamation mark in a triangle. Click one of the things it's about, and the panel says what's wrong, such as{' '}
       <b>“Dishwasher too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
     </p>
     <table>
@@ -824,8 +816,7 @@ export const ProposedHelp = () => (
       <b>“Accepted: dishwasher too far from sink, 40"”</b>. To bring the warning back, press <b>Undo</b> under that.
     </p>
     <p>
-      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and
-      neither
+      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and neither
       does changing a name, Finish or Cabinet Code.
     </p>
 
@@ -841,13 +832,11 @@ export const ProposedHelp = () => (
     </p>
     <ul>
       <li>
-        <b>Counter edges are what count.</b> Countertops reach past the Cabinets, so an aisle is narrower than the space between the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41". Where
-        you
+        <b>Counter edges are what count.</b> Countertops reach past the Cabinets, so an aisle is narrower than the space between the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41". Where you
         haven't drawn a Countertop yet, the app uses the Project's Overhang for a Base Cabinet, an Island and a dishwasher. It measures a range, fridge or Tall Cabinet from its own front.
       </li>
       <li>
-        <b>What is checked:</b> Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor. They're checked by their fronts, and an Island by all four sides. A wall oven with a height off the floor
-        isn't
+        <b>What is checked:</b> Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor. They're checked by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't
         checked. Things that touch, or have a Wall between them, have no aisle.
       </li>
       <li>
@@ -857,26 +846,22 @@ export const ProposedHelp = () => (
 
     <h4>Walkways</h4>
     <p>
-      You should have a walkway 36" wide or more from each door or cased opening to every other one, and to the front of each sink, range, cooktop and fridge. Picture a circle 36" across that has to roll the whole way, from touching the
-      doorway to
+      You should have a walkway 36" wide or more from each door or cased opening to every other one, and to the front of each sink, range, cooktop and fridge. Picture a circle 36" across that has to roll the whole way, from touching the doorway to
       touching the other doorway or the item. If it can't get there, you get a warning such as <b>“Walkway too narrow: There is 30" to walk through between Island and Wall. The guideline is 36" at least.”</b>
     </p>
     <p>
-      The width it gives is the widest circle that can pass that spot. If it says 0", what stands on the floor closes the way off altogether. The mark is in the middle of the narrow spot, and the warning names the things on either side.
-      Click
+      The width it gives is the widest circle that can pass that spot. If it says 0", what stands on the floor closes the way off altogether. The mark is in the middle of the narrow spot, and the warning names the things on either side. Click
       either one, even the Wall, to see it in the panel.
     </p>
     <ul>
       <li><b>What is fine:</b> a narrow gap with a good way around it, and a narrow doorway. You can reach a sink or cooktop in an Island from either side.</li>
       <li>
-        <b>What narrows a walkway:</b> Walls, and what stands on the floor. That's Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets,
-        hoods,
+        <b>What narrows a walkway:</b> Walls, and what stands on the floor. That's Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods,
         microwaves, wall ovens off the floor and open doors don't count.
       </li>
       <li><b>Doorways:</b> a walkway never goes through one doorway on its way somewhere else.</li>
       <li>
-        <b>One warning per problem.</b> A long narrow stretch has one warning, where it's narrowest, and so do two narrow spots between the same two things. If a work aisle warning already covers the gap, even one you accepted, you don't
-        get a
+        <b>One warning per problem.</b> A long narrow stretch has one warning, where it's narrowest, and so do two narrow spots between the same two things. If a work aisle warning already covers the gap, even one you accepted, you don't get a
         second one.
       </li>
     </ul>
@@ -884,21 +869,18 @@ export const ProposedHelp = () => (
     <h4>Room beside an open dishwasher</h4>
     <p>
       You need 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it. The usual trouble spot is an inside corner, where the run turns. A warning such as{' '}
-      <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side, and the mark is between the two. Each side is checked by itself,
-      so you
+      <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side, and the mark is between the two. Each side is checked by itself, so you
       can get two.
     </p>
     <p>
-      The room is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range, fridge, Tall Cabinet or wall oven that stands on the floor. The app looks only as far out as the door reaches,
-      27". It
+      The room is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range, fridge, Tall Cabinet or wall oven that stands on the floor. The app looks only as far out as the door reaches, 27". It
       ignores Walls, and anything in line with the dishwasher or opposite it.
     </p>
 
     <h4>Doors that hit something</h4>
     <p>
       An open door should hit no Cabinet, Appliance or other door. A warning looks like this: <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> The
-      distance is the least that either one would have to move to clear the other, in whichever direction that is. If two doors hit each other only when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where
-      the two
+      distance is the least that either one would have to move to clear the other, in whichever direction that is. If two doors hit each other only when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two
       overlap.
     </p>
     <p>These are the doors it checks:</p>
@@ -915,8 +897,7 @@ export const ProposedHelp = () => (
 
     <h4>A range or cooktop under a window</h4>
     <p>
-      None of a range or cooktop's width should be under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much
-      is, and
+      None of a range or cooktop's width should be under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and
       the mark is over that part.
     </p>
     <p>
@@ -927,8 +908,7 @@ export const ProposedHelp = () => (
     <p>The counter beside a sink or an Appliance, where you set things down, is its Landing Area. How much you need depends on the item.</p>
     <p>
       <b>A sink, range or cooktop</b> needs counter on both sides: 24" and 18" for a sink, 15" and 12" for a range or cooktop. Either side may be the longer one. A warning such as{' '}
-      <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the
-      side that's
+      <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the side that's
       short, or on the item if both are.
     </p>
     <p>
@@ -941,20 +921,17 @@ export const ProposedHelp = () => (
     </ul>
     <p>
       Beside a microwave, or a fridge with a single door, only the side with the handle counts. That's the side opposite the hinges its <a href="#appliance-doors">doors</a> have. A warning such as{' '}
-      <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven, or a fridge with a pair of doors, that's the longer of the two sides. The
-      mark is on
+      <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven, or a fridge with a pair of doors, that's the longer of the two sides. The mark is on
       the side of the handle, or on the item if either side would do.
     </p>
     <p>If the length isn't what you expected, this is how the app measures it:</p>
     <ul>
       <li>
-        <b>What counts as counter:</b> it has to be 16" deep or more, and 28" to 45" off the floor. Above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as
-        counter,
+        <b>What counts as counter:</b> it has to be 16" deep or more, and 28" to 45" off the floor. Above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter,
         with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
-        <b>Where it ends:</b> counter beside an item runs straight out from it, along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink. A
-        dishwasher
+        <b>Where it ends:</b> counter beside an item runs straight out from it, along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink. A dishwasher
         under the counter doesn't end it. Nor does an End Panel or a gap of up to 3", but those add nothing to the length.
       </li>
       <li><b>Around a corner:</b> only the 24" side of a sink may go on around an inside corner, and only if there's 3" or more of counter before the corner.</li>
@@ -971,16 +948,14 @@ export const ProposedHelp = () => (
 
     <h3 id="hookup-warnings">When an Appliance or Fixture lacks a Hookup</h3>
     <p>
-      Once you've given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. If one doesn't, you get a Hookup Warning. It has the same mark as a Clearance
-      Warning, on the
+      Once you've given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. If one doesn't, you get a Hookup Warning. It has the same mark as a Clearance Warning, on the
       item, and the item's panel says what's wrong, such as <b>“Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> The <To screen="overview" /> lists it too.
     </p>
     <p>
       To put it right, add or correct the Utility Point, tick the item under the Utility Point's <b>Serves</b>, or correct the item's Hookups. As with clearances, the app never refuses what you draw.
     </p>
     <p>
-      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> To bring the
-      warning
+      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> To bring the warning
       back, press <b>Undo</b> under that. It also comes back by itself if that Hookup or an outlet's circuit changes.
     </p>
     <p>What each Hookup needs:</p>
@@ -1066,8 +1041,8 @@ export const ElevationsHelp = () => (
     <ul>
       <li><b>From the list:</b> the <b>Elevation</b> list is grouped by Space. A Space's Island Groups come after its Walls.</li>
       <li>
-        <b>On the key plan,</b> the small plan beside the drawing (below it on a phone): click a side of a Wall or Island Group. There's a letter at each side you can choose, and the Wall or Island Group you are looking at is highlighted.
-        Point at a letter to see its whole name.
+        <b>From the key plan:</b> click a side of a Wall or Island Group on this small plan beside the drawing (below it on a phone). There's a letter at each side you can choose, and the Wall or Island Group you are looking at is
+        highlighted. Point at a letter to see its whole name.
       </li>
       <li>
         <b>From the Existing or Proposed Plan:</b> with <b>Select</b> on, click a Wall, or a Cabinet, End Panel or Appliance in an Island Group. Open <b>Details</b> in its panel, and follow a link beside <b>Elevations</b>.
@@ -1228,7 +1203,7 @@ export const ElevationsHelp = () => (
 export const ModelHelp = () => (
   <>
     <p>
-      The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. Until you draw on that plan, it shows the kitchen as it is. You can't edit anything here, so to make a change, edit
+      The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. Until you draw on that plan, it shows the kitchen as it is. You can't edit anything here. To alter something, edit
       the <To screen="proposed" />.
     </p>
 
@@ -1279,8 +1254,6 @@ export const ModelHelp = () => (
     </p>
 
     <h3>What it goes by</h3>
-    <p>The model takes everything from the plan. If something looks wrong, this is where it comes from.</p>
-
     <h4>Walls</h4>
     <p>
       A Wall is as high as its own height, or else the Ceiling Height of the Space beside it. If none is measured, a line above the model says how high the Walls are drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>.

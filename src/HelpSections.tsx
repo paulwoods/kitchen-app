@@ -41,8 +41,7 @@ function StartHelp() {
   return (
     <>
       <p>
-        This app is for you, the Owner-Builder: someone remodeling a kitchen and acting as their own general contractor. You draw the kitchen twice, once as it is and once as you want it. The app compares the two and works out what has to
-        be
+        This app is for you, the Owner-Builder: someone remodeling a kitchen and acting as their own general contractor. You draw the kitchen twice, once as it is and once as you want it. The app compares the two and works out what has to be
         done, bought and paid for.
       </p>
 
@@ -58,13 +57,11 @@ function StartHelp() {
         <b>Projects</b>, at the top, takes you back to the <a href="#projects">Project list</a>. At the bottom are this Help, the light and dark button and the version number.
       </p>
       <p>
-        To make more room, press <b>Collapse sidebar</b> at the very bottom. The sidebar shrinks to a strip of icons. Point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. Press the same button, now called <b>Expand
-        sidebar</b>, to
+        To make more room, press <b>Collapse sidebar</b> at the very bottom. The sidebar shrinks to a strip of icons. Point at an icon, or reach it with <kbd>Tab</kbd>, to see its name. Press the same button, now called <b>Expand sidebar</b>, to
         bring the names back.
       </p>
       <p>
-        The sidebar starts out collapsed on the Existing and Proposed Plans, where you need the room to draw, and full width everywhere else. The app remembers what you choose on this device: one choice for those two plans, and another for
-        all the
+        The sidebar starts out collapsed on the Existing and Proposed Plans, where you need the room to draw, and full width everywhere else. The app remembers what you choose on this device: one choice for those two plans, and another for all the
         other screens.
       </p>
       <p>On a phone, press <b>☰</b> at the top left to open the sidebar. It closes when you choose a screen, tap outside it or press <kbd>Esc</kbd>.</p>
@@ -74,14 +71,12 @@ function StartHelp() {
       <ul>
         <li><b>“Not saved yet — retrying…”</b> The app can't reach the server and is still trying. Keep the page open until the message goes. If you close it, you lose the unsaved edits.</li>
         <li>
-          <b>“Not saved: this Project was changed on another device.”</b> Someone edited the Project somewhere else, or you did in another tab. Press <b>Reload</b> to get the latest version, then make your last edit again. Nothing more is
-          saved
+          <b>“Not saved: this Project was changed on another device.”</b> Someone edited the Project somewhere else, or you did in another tab. Press <b>Reload</b> to get the latest version, then make your last edit again. Nothing more is saved
           until you reload.
         </li>
         <li><b>“Not saved: the server refused this Project”</b>, with the reason in brackets. Press <b>Reload</b> to see what was saved, then make your last edit again.</li>
         <li>
-          <b>“Could not open saved Projects”</b>, with the reason. The app can't reach the server, but your Projects are still there. Wait a while and reload the page. Until then, if you open a Project by its address, you'll see “Project
-          not
+          <b>“Could not open saved Projects”</b>, with the reason. The app can't reach the server, but your Projects are still there. Wait a while and reload the page. Until then, if you open a Project by its address, you'll see “Project not
           found” below the message.
         </li>
       </ul>
@@ -99,8 +94,7 @@ function StartHelp() {
 
       <h3>Typing in a field</h3>
       <p>
-        On a plan or in a list, what you type takes effect when you press <kbd>Enter</kbd> or click elsewhere. The exception is a Cabinet's Notes, where <kbd>Enter</kbd> starts a new line. If a field on a plan has a red outline, the app
-        can't
+        On a plan or in a list, what you type takes effect when you press <kbd>Enter</kbd> or click elsewhere. The exception is a Cabinet's Notes, where <kbd>Enter</kbd> starts a new line. If a field on a plan has a red outline, the app can't
         use that value and is keeping the old one.
       </p>
 
@@ -110,14 +104,12 @@ function StartHelp() {
       </p>
       <ul>
         <li>
-          <b>Search</b> looks at a row's name and everything else it says in words, such as its supplier, status or warnings. It doesn't look at the date and amount columns, or at what a Task waits on. Capitals don't matter. If you type
-          several
+          <b>Search</b> looks at a row's name and everything else it says in words, such as its supplier, status or warnings. It doesn't look at the date and amount columns, or at what a Task waits on. Capitals don't matter. If you type several
           words, you get the rows that have all of them.
         </li>
         <li>Filters work together. Choose <b>Plumber</b> and <b>Blocked</b>, and you see only the plumber's blocked Tasks.</li>
         <li>
-          <b>Needs attention</b>, on <To screen="tasks" /> and <To screen="purchases" />, shows only what has something wrong. For a Task, that means a warning about its dates or about work already done, a failed Inspection, a status of
-          Blocked,
+          <b>Needs attention</b>, on <To screen="tasks" /> and <To screen="purchases" />, shows only what has something wrong. For a Task, that means a warning about its dates or about work already done, a failed Inspection, a status of Blocked,
           or a Change that is gone. For a Purchase, it means a red note.
         </li>
         <li>
@@ -152,8 +144,7 @@ function StartHelp() {
 
       <h3>Printing</h3>
       <p>
-        Every Project screen has a <b>Print</b> button. The page prints without its buttons and always in light colours, and a list prints <a href="#filters">as you've filtered it</a>. To keep a copy instead, choose “Save as PDF” in your
-        browser's
+        Every Project screen has a <b>Print</b> button. The page prints without its buttons and always in light colours, and a list prints <a href="#filters">as you've filtered it</a>. To keep a copy instead, choose “Save as PDF” in your browser's
         print window.
       </p>
       <p>Plans and Elevations print to scale. See <a href="#print-plan">printing a plan</a> and <a href="#print-elevation">printing an Elevation</a>.</p>
@@ -237,7 +228,7 @@ function ProjectsHelp() {
       <p>If something goes wrong, you'll see one of these messages:</p>
       <ul>
         <li><b>“Could not import…”</b> The file isn't a Project from this app, or it's damaged. Export it again, or choose another file.</li>
-        <li><b>“…was imported without this Attachment”</b> There's one for each Attachment that couldn't be added, with the reason. The Project and its other Attachments are there. If the server couldn't be reached, delete the imported Project and import the file again.</li>
+        <li><b>“…was imported without this Attachment”</b> The message names each one that couldn't be added, and why. The Project and its other Attachments are there. If the server couldn't be reached, delete the imported Project and import the file again.</li>
         <li><b>“…this Project is too large for one file”</b> It has more Attachments than a browser can put in a file, which is about 390 MB. Press <b>Leave them out</b>, and open and save the Attachments themselves.</li>
         <li><b>“The Attachments could not be read from the server”</b> Nothing was exported. Press <b>Leave them out</b>, or press <b>Cancel</b> and export again.</li>
         <li><b>“Waiting for the Attachments still being added…”</b> You pressed Export before the ones you just chose were on the server. The export goes on when they are.</li>
@@ -318,7 +309,7 @@ function OverviewHelp() {
         <li>a Purchase that is Ordered but hasn't been Delivered by the date it was expected</li>
         <li>a Selection with nothing chosen by its Decide-by date</li>
       </ul>
-      <p>To clear a red line, set the Task to Done, tick the Punch Item, set the Purchase to Delivered or choose an option for the Selection. Or give it a new date.</p>
+      <p>To clear a red line, set the Task to Done, tick the Punch Item, set the Purchase to Delivered or choose an option for the Selection. You can also give any of them a new date.</p>
       <p>A line that says <b>Warranty ends</b> is never red. It goes after the Warranty's last day.</p>
 
       <h3>Print it</h3>
