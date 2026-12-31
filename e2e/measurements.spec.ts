@@ -17,10 +17,10 @@ async function measure(page: Page, from: [number, number], to: [number, number])
   await page.keyboard.press('Escape')
   await expect(button(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
 }
-// The first gapped Wall runs from x 80 to 944 at y 1920, its upper face at y 1884. Above it is clear floor.
+// The first gapped Wall runs from x 80 to 968 at y 1920, its upper face at y 1884. Above it is clear floor.
 const LEFT: [number, number] = [80, 1884]
-const RIGHT: [number, number] = [944, 1884]
-const FLOOR: [number, number] = [944, 1440]
+const RIGHT: [number, number] = [968, 1884]
+const FLOOR: [number, number] = [968, 1440]
 
 test('two clicks of the Ruler save a Measurement, which is selected, deleted and undone', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -32,13 +32,13 @@ test('two clicks of the Ruler save a Measurement, which is selected, deleted and
   await expect(tapes(page)).toHaveCount(0)
   const right = await planToClient(page, ...RIGHT)
   await page.mouse.move(right.x, right.y)
-  await expect(sketch.locator('text')).toHaveText('54"') // it follows the pointer
+  await expect(sketch.locator('text')).toHaveText('55 1/2"') // it follows the pointer
   await page.keyboard.press('Escape') // drops the first end, and keeps the Ruler
   await expect(sketch.locator('.tape')).toHaveCount(0)
   await expect(button(page, 'Ruler')).toHaveAttribute('aria-pressed', 'true')
   await click(page, ...LEFT)
   await click(page, ...RIGHT)
-  await expect(tapes(page)).toHaveText(['54"'])
+  await expect(tapes(page)).toHaveText(['55 1/2"'])
   await expect(sketch.locator('.tape')).toHaveCount(0) // the next click starts another
   await expect(page.locator('aside h2')).toHaveCount(0) // and none selected the Wall
   await page.keyboard.press('Escape')
@@ -49,8 +49,8 @@ test('two clicks of the Ruler save a Measurement, which is selected, deleted and
   await expect(tapes(page)).toHaveCount(1)
   await click(page, 512, 1884) // on its number, over the Wall
   await expect(page.locator('aside h2')).toHaveText('Measurement')
-  await expect(page.locator('aside')).toContainText('Distance: 54"')
-  await expect(page.locator('aside')).toContainText('From: Wall 54", corner')
+  await expect(page.locator('aside')).toContainText('Distance: 55 1/2"')
+  await expect(page.locator('aside')).toContainText('From: Wall 55 1/2", corner')
   await expect(page.locator('.tape.selected')).toHaveCount(1)
   await page.keyboard.press('Delete')
   await expect(tapes(page)).toHaveCount(0)
@@ -85,7 +85,7 @@ test('the Change Plan can be measured but not edited, and each page keeps its ow
   await expect(button(page, 'Draw Walls')).toBeHidden()
   const before = await saved(request, projectId)
   await measure(page, LEFT, RIGHT)
-  await expect(tapes(page)).toHaveText(['54"'])
+  await expect(tapes(page)).toHaveText(['55 1/2"'])
   await button(page, 'Undo').click()
   await expect(tapes(page)).toHaveCount(0)
   await expect(button(page, 'Undo')).toBeDisabled()
@@ -107,7 +107,7 @@ test('Show measurements hides them on that page, in print and in the packet, and
   await expect(show(page)).toBeChecked()
   await measure(page, LEFT, RIGHT)
   await openScreen(page, 'Project Packet')
-  await expect(page.locator('svg .tape text')).toHaveText(['54"'])
+  await expect(page.locator('svg .tape text')).toHaveText(['55 1/2"'])
   await expect(page.getByText('Yellow tape: a Measurement')).toHaveCount(1) // in the legend of that plan alone
 
   await openScreen(page, 'Existing Plan')

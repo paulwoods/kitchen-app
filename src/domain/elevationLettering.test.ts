@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { elevationLettering } from './elevationLettering.ts'
 import { elevationDrawing, elevations, elevationsOf } from './elevations.ts'
 import { INCH } from './length.ts'
-import { createProject, drawMolding, drawSpace, drawWall, placeElement, setBoxSize, setCeilingHeight, type Plan } from './project.ts'
+import { createProject, drawMolding, drawSpace, placeElement, setBoxSize, setCeilingHeight, type Plan } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 type Kind = Parameters<typeof placeElement>[2]
 // A room with 144" between the faces of its north Wall, whose left end is at x = 0.
 const room = drawSpace(
   ([['north', -2, 0, 146, 0], ['east', 146, 0, 146, 122], ['south', 146, 122, -2, 122], ['west', -2, 122, -2, 0]] as const).reduce<Plan>((p, [id, x, y, x2, y2]) => {
-    const q = drawWall(p, id, at(x, y), at(x2, y2))
-    return { ...q, walls: q.walls.map((w) => ({ ...w, thickness: 4 * INCH })) }
+    return centeredWall(p, id, at(x, y), at(x2, y2), 4 * INCH)
   }, createProject('p', 'k').existingPlan),
   'k', [at(-2, 0), at(146, 0), at(146, 122), at(-2, 122)], 'Kitchen',
 )
@@ -19,10 +19,10 @@ const put = (p: Plan, id: string, kind: Kind, left: number, width: number, y = 1
   const placed = setBoxSize(placeElement(p, id, kind, at(left + width / 2, y)), id, { width: width * INCH })
   // Exactly there, wherever it snapped to.
   const there = <B extends Plan['cabinets'][number] | Plan['appliances'][number]>(b: B): B =>
-    b.id === id ? { ...b, position: { ...b.position, x: (left + width / 2) * INCH }, ...(b.wall && { wall: { ...b.wall, along: (left + width / 2 + 2) * INCH } }) } : b
+    b.id === id ? { ...b, position: { ...b.position, x: (left + width / 2) * INCH }, ...(b.wall && { wall: { ...b.wall, along: (left + width / 2) * INCH } }) } : b
   return {
     ...placed, cabinets: placed.cabinets.map(there), appliances: placed.appliances.map(there),
-    openings: placed.openings.map((o) => (o.id === id ? { ...o, width: width * INCH, offset: (left + 2) * INCH } : o)),
+    openings: placed.openings.map((o) => (o.id === id ? { ...o, width: width * INCH, offset: left * INCH } : o)),
   }
 }
 const point = (p: Plan, id: string, kind: Kind, x: number, height: number, y = 3): Plan => {
@@ -126,7 +126,7 @@ describe('what locates Utility Points, sinks and cooktops on an Elevation', () =
   })
 
   it("measures from that side's own left on the Wall's other side", () => {
-    const p = point(drawWall(room, 'middle', at(72, 0), at(72, 62)), 'o', 'switch', 72, 48, 22)
+    const p = point(centeredWall(room, 'middle', at(72, 0), at(72, 62)), 'o', 'switch', 72, 48, 22)
     const [one, other] = elevationsOf(p, 'middle').map((e) => elevationLettering(elevationDrawing(p, e)).labels[0].text)
     const from = [one, other].map((t) => Number(/Switch ([\d]+)/.exec(t)![1]))
     expect(from.toSorted((a, b) => a - b)).toEqual([20, 40]) // from the north Wall's face, and from the free end
@@ -175,7 +175,7 @@ it('letters every Elevation of a room without the dimensions running into the dr
 
 describe('what a Backsplash says on an Elevation', () => {
   const splash = (p: Plan, id: string, left: number, width: number, height = 18, material?: string): Plan =>
-    ({ ...p, backsplashes: [...p.backsplashes, { id, wallId: 'north', side: 1, offset: (left + 2) * INCH, width: width * INCH, elevation: 36 * INCH, height: height * INCH, material }] })
+    ({ ...p, backsplashes: [...p.backsplashes, { id, wallId: 'north', side: 1, offset: left * INCH, width: width * INCH, elevation: 36 * INCH, height: height * INCH, material }] })
   const written = (p: Plan) => {
     const all = lettered(p)
     apart([...all.names, ...all.labels, ...all.numbers])

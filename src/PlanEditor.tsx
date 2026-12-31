@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
-import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape } from './PlanDrawing.tsx'
+import { ChangeList, CornerShape, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
@@ -17,7 +17,6 @@ import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   angleOf,
   BOXES,
-  DEFAULT_WALL_THICKNESS,
   OPENINGS,
   boxName,
   centerOf,
@@ -46,9 +45,9 @@ import {
   drawFlooring,
   drawSpace,
   drawWall,
-  measureWall,
   nearestAngle,
   ANGLE_STEP,
+  wallCorners,
   wallJoins,
   joinWalls,
   restoreElement,
@@ -124,6 +123,7 @@ import {
   type ProjectDocument,
   type Stackable,
 } from './domain/project.ts'
+import { corners as cornersOf, DEFAULT_WALL_THICKNESS, measureWall, nearestWallCorner } from './domain/walls.ts'
 
 // Zoom is held between these widths of plan.
 const MIN_VIEW = 2 * FOOT
@@ -315,7 +315,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     return { point, snapped: angle !== undefined }
   }
   const rectangle = press?.to && countertopRectangle(plan, press.from, press.to, projectOverhang(project))
-  const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
+  // The Wall a click at the pointer would draw, and the Corners it would make.
+  const measured = mode === 'draw' && start && cursor ? measureWall(start, cursor, plan.walls) : null
+  const preview = measured && { ...measured, id: '', thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
+  const cornerInReach = mode === 'draw' && cursor && nearestWallCorner(plan.walls, cursor)
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
   const layout = printing ? printLayout(plan, drawing.marks, measurements.flatMap((m) => m.points)) : null
   const shownView = layout?.view ?? view
@@ -422,10 +425,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
-  // As toPlan, but unsnapped for the Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
+  // As toPlan, but unsnapped for the Draw Walls, Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
   // Backsplash's, as the nearest inch can be on the other side of the Wall.
   const toCorner = (e: ClientPoint): Point => {
-    if (mode !== 'countertop' && mode !== 'backsplash' && mode !== 'ruler' && !isMoldingTool(mode)) return toPlan(e)
+    if (mode !== 'draw' && mode !== 'countertop' && mode !== 'backsplash' && mode !== 'ruler' && !isMoldingTool(mode)) return toPlan(e)
     const { x, y } = toSvg(e)
     return { x, y }
   }
@@ -1223,14 +1226,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <polygon points={rectangle.map((q) => `${q.x},${q.y}`).join(' ')} className="preview" strokeWidth={8} fill="none" />
             </>
           )}
-          {mode === 'draw' && preview && (
+          {preview && (
             <>
-              <line x1={preview.start.x} y1={preview.start.y} x2={wallEnd(preview).x} y2={wallEnd(preview).y} className="preview" strokeWidth={8} />
+              <polygon points={wallCorners(preview).map((q) => `${q.x},${q.y}`).join(' ')} className="preview new-wall" strokeWidth={8} />
+              {cornersOf([...plan.walls, preview]).filter((c) => c.walls.includes(preview.id)).map((c) => <CornerShape key={c.id} corner={c} />)}
+              {preview.guide && (
+                <line x1={preview.guide.from.x} y1={preview.guide.from.y} x2={preview.guide.to.x} y2={preview.guide.to.y} className="guide" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+              )}
               <DimLabel from={preview.start} to={wallEnd(preview)} angle={preview.angle} thickness={DEFAULT_WALL_THICKNESS} upp={upp}>
                 {`${formatLength(preview.length)} · ${preview.angle}°`}
               </DimLabel>
             </>
           )}
+          {cornerInReach && <circle cx={cornerInReach.x} cy={cornerInReach.y} r={5 * upp} className="snap" />}
         </svg>
         <aside>
           <div className="about">
@@ -1295,7 +1303,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   : readOnly
                   ? 'Click a Plan Element to highlight its Change in the list.'
                   : mode === 'draw'
-                  ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
+                  ? 'Click where a Wall starts, then where it ends. Each click starts the next Wall; Esc stops.'
                   : mode === 'select'
                     ? 'Click anything to edit it; drag to move it. Drag from the palette to add.'
                     : mode === 'backsplash'

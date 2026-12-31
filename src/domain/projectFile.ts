@@ -1,6 +1,7 @@
 import type { Attachment } from './attachments.ts'
 import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
+import { withOwnLengths } from './ownLengths.ts'
 import { isLength } from './warranties.ts'
 import { createProject, CUTOUT_KINDS, CUTOUT_LENGTHS, DOOR_CHOICES, DOOR_DEFAULTS, DOOR_TYPES, isMolding, isPath, SERVICES, UTILITIES, withOldRating, type BoxKind, type Cabinet, type Plan, type Point, type ProjectDocument, type UtilityPoint } from './project.ts'
 
@@ -31,10 +32,10 @@ export function importProject(text: string): { project: ProjectDocument; attachm
 export function checkProject(v: unknown, damaged = 'This Project document is damaged.'): ProjectDocument {
   if (!isProject(v)) throw new Error(damaged)
   const existing = v.existingPlan.cabinets ?? []
-  return {
+  return withOwnLengths({
     ...v, existingPlan: withDefaults(v.existingPlan, existing), ...(v.proposedPlan && { proposedPlan: withDefaults(v.proposedPlan, existing) }),
     ...(v.taskOverrides && { taskOverrides: convertedIn(v.taskOverrides, 'doneFor', existing) }), ...(v.purchaseDetails && { purchaseDetails: convertedIn(v.purchaseDetails, 'orderedFor', existing) }),
-  }
+  })
 }
 
 // A molding saved as one straight run about its `position`, with Returns at its ends, as the path it is now: where it was, and the
@@ -187,4 +188,5 @@ const isProject = (v: unknown): v is ProjectDocument =>
   optional(v.measurementsHidden, (pages) => Array.isArray(pages) && pages.every(isPlanPage)) &&
   optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
+  optional(v.ownLengths, (o) => o === true) &&
   optional(v.overhang, (n) => Number.isInteger(n) && (n as number) >= 0)

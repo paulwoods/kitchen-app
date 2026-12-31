@@ -1,7 +1,8 @@
 import { itemsOver } from './fronts.ts'
 import { crossings, ENDS_IT, landingAcross, landingAreas, landingOver, seenFrom as pointFrom } from './landing.ts'
 import { INCH } from './length.ts'
-import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { applianceDoors, boxCorner, canonical, centroid, clamp, clip, clipTo, convexParts, CORNERS, EPS, frame, heightsOverlap, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallPoint, wholePoint, type Appliance, type Box, type BoxKind, type Door, type Fixture, type Pair, type Plan, type Point, type ProjectDocument, type Wall, type WallAttachment } from './project.ts'
+import { wallOutlines } from './walls.ts'
 import { narrowSpots, WALKWAY, type NarrowSpot } from './walkway.ts'
 
 // The guideline of each rule that has a distance, from the NKBA Kitchen Planning Guidelines; exactly at it is no warning.
@@ -131,7 +132,7 @@ function narrowAisle(doc: ProjectDocument, a: Box, b: Box, standing: Box[]): Ais
 
   // An item beside the aisle, round a corner, has a counter that reaches into it.
   const reaching = (o: Box) => fronts(o).map((f) => CORNERS.map((c) => boxCorner(f, c, { end: 0, face: c[1] > 0 && !parallel(a, f) && UNDER_COUNTER.includes(o.kind) ? overhang : 0 })))
-  const inTheWay = [...plan.walls.map(wallCorners), ...standing.filter((o) => o.id !== a.id && o.id !== b.id).flatMap(reaching)].map((pts) => seenFrom(a, pts))
+  const inTheWay = [...wallOutlines(plan), ...standing.filter((o) => o.id !== a.id && o.id !== b.id).flatMap(reaching)].map((pts) => seenFrom(a, pts))
   const [topsA, topsB] = [topsOver(plan, a, a), topsOver(plan, a, b)]
 
   const measured = (x: number) => {
@@ -191,7 +192,7 @@ function aisleWarnings(doc: ProjectDocument): { warnings: PairWarning[]; covers:
   const left = standing
     .flatMap((a, i) => standing.slice(i + 1).flatMap((b) => fronts(a).flatMap((fa) => fronts(b).flatMap((fb) => narrowAisle(doc, fa, fb, standing) ?? []))))
     .sort((p, q) => p.warning.measurement - q.warning.measurement || byId(p.warning, q.warning))
-  const obstacles = [...plan.walls.map(wallCorners), ...standing.map(outline)]
+  const obstacles = [...wallOutlines(plan), ...standing.map(outline)]
   const all = [...left]
   const aisles: Aisle[][] = []
   while (left.length) {
@@ -245,7 +246,7 @@ function besideDoor(doc: ProjectDocument, side: Box, o: Box, tops: Point[][]): {
   if (to - from <= EPS || Math.min(far(from), far(to)) < near - EPS) return undefined
 
   const [middle] = seenFrom(side, [o.position])
-  const walls = proposedPlan(doc).walls.map((w) => seenFrom(side, wallCorners(w)))
+  const walls = wallOutlines(proposedPlan(doc)).map((pts) => seenFrom(side, pts))
   const ends = clearStrips(from, to, near, far, walls, tops).flatMap(([x0, x1]) => [x0 + 0.01, x1 - 0.01])
     .map((x) => ({ x, gap: Math.max(0, counterEdge(o, tops, overhang, x, middle.y, far(x), -1).y - near) }))
   if (!ends.length) return undefined

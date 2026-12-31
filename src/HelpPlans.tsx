@@ -24,16 +24,30 @@ export const ExistingHelp = () => (
     <h2 id="draw-walls">Draw the Walls</h2>
     <ol>
       <li>Press <b>Draw Walls</b>.</li>
-      <li>Click where a Wall starts, then where it ends. Its length and angle show as you go. The angle goes in steps of 5°, so a Wall you draw nearly straight comes out straight.</li>
+      <li>Click where a Wall starts, then where it ends. The Wall shows as you go, as thick as it will be, with its length and angle. The angle goes in steps of 5°, so a Wall you draw nearly straight comes out straight.</li>
       <li>Keep clicking. Each click ends one Wall and starts the next.</li>
       <li>Press <kbd>Esc</kbd> to stop. You can then start another run of Walls somewhere else.</li>
       <li>Press <b>Select</b> when you are done.</li>
     </ol>
     <p>
-      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. A new Wall is a whole number of inches long, unless it meets a Wall you have already drawn: click close to one, and the new Wall starts on it, or ends where the two meet.
+      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. Lengths go in steps of 1/16"; zoom in for the smallest steps.
     </p>
+    <p>A new Wall joins one you have already drawn when you click within 4 1/2" of it. The Wall that was there keeps its place and its length.</p>
+    <ul>
+      <li>
+        <b>At an end of a Wall:</b> a dot marks the corner you are close to. Either corner of that end will do, as the way you draw decides the side. Draw off to one side, and the two Walls meet at a Corner. Draw straight on, and they meet end to end.
+      </li>
+      <li><b>Partway along a Wall:</b> the new Wall starts or ends at the face of the other.</li>
+      <li>
+        <b>Level with the end of a Wall across the room:</b> a dashed line shows what the new Wall's end is lined up with. Click there, and the next Wall can go straight across to close the room.
+      </li>
+    </ul>
+    <p>A Wall never leaves its 5° step to reach another.</p>
+
+    <h3 id="corners">Corners</h3>
     <p>
-      A Wall never leaves its 5° step to reach a corner, so the last Wall of a room can stop a little short of the first, or a little to one side. To close the gap, correct the Walls' lengths, or drag a Wall, which moves by whole inches.
+      A Corner is the piece between two Walls that meet, outlined in amber. Where they meet at 90°, it is a square with an X in it. It is no part of either Wall's length, so in a room with square Corners, a Wall's length is the distance you measure
+      inside, from face to face. You don't draw or edit Corners: one shows wherever two Walls' ends fit together, and is gone when they no longer do. In the <To screen="3d-model" />, and wherever the app checks for room to move, a Corner is as solid as a Wall.
     </p>
 
     <h2 id="correct-wall">Correct a Wall</h2>
@@ -1104,8 +1118,8 @@ export const ElevationsHelp = () => (
       <li>A side less than 12" wide has none, unless something is on it.</li>
     </ul>
     <Note>
-      An Elevation is usually narrower than its Wall's <b>Length</b> on the plan. That length runs down the middle of the Wall, from corner to corner. An Elevation runs between the faces of the Walls at either end, as a tape measure does.
-      So a 12' Wall between two Walls 4 1/2" thick is 11' 7 1/2" wide.
+      Inside a room, an Elevation is as wide as its Wall's <b>Length</b> on the plan, unless another Wall meets that side partway along. Then there is an Elevation on each side of that Wall. On the outside of a room, an Elevation takes in the Corners too, so it is wider.
+      So a 12' Wall between two Corners 4 1/2" across is 12' wide inside the room, and 12' 9" wide outside.
     </Note>
 
     <h2 id="island-elevations">Elevations of an Island Group</h2>

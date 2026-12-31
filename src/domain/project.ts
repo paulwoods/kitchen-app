@@ -11,6 +11,7 @@ import type { Selection } from './selections.ts'
 import type { Quote, Subcontractor } from './subcontractors.ts'
 import type { TaskOverrides } from './tasks.ts'
 import type { UnitPrices } from './unitPrices.ts'
+import { corners, DEFAULT_WALL_THICKNESS, isMet, measureWall, wallOutlines } from './walls.ts'
 
 // All lengths and coordinates are whole sixteenths of an inch; y grows down the screen.
 export type Point = { x: number; y: number }
@@ -129,6 +130,7 @@ export type Plan = {
 // until one is chosen, `overhang` until it is set, and `acceptedClearances` (the distance each Clearance Warning was accepted at, or both of a sink's or range's Landing Area, by
 // its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
 // `measurements`, those of all three plan pages, is absent until one is made, and `measurementsHidden`, the pages told not to show theirs, until one is.
+// `ownLengths` says its Walls are measured by their own rectangles; one saved before they were is converted when it is read (see `withOwnLengths`).
 export type ProjectDocument = {
   id: string
   name: string
@@ -153,6 +155,7 @@ export type ProjectDocument = {
   acceptedHookups?: Record<string, string>
   measurements?: Measurement[]
   measurementsHidden?: PlanScreen[]
+  ownLengths?: true
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).
@@ -174,10 +177,8 @@ export function editPlan(doc: ProjectDocument, which: PlanName, cmd: (plan: Plan
   return { ...doc, existingPlan: edited, ...(doc.proposedPlan && { proposedPlan: carryCorrection(doc.existingPlan, edited, doc.proposedPlan) }) }
 }
 
-export const DEFAULT_WALL_THICKNESS = 72 // 4 1/2"
-
 export function createProject(id: string, name: string): ProjectDocument {
-  return { id, name, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], backsplashes: [], flooring: [], spaces: [], utilityPoints: [] } }
+  return { id, name, ownLengths: true, existingPlan: { walls: [], openings: [], cabinets: [], appliances: [], fixtures: [], countertops: [], backsplashes: [], flooring: [], spaces: [], utilityPoints: [] } }
 }
 
 // Renames a Project; a blank name is refused.
@@ -196,64 +197,11 @@ const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 export const ANGLE_STEP = 5
 export const nearestAngle = (angle: number) => (((Math.round(angle / ANGLE_STEP) * ANGLE_STEP) % 360) + 360) % 360
 
-// What a drawn Wall's corner snaps to: the one of `all` that is least far `off`, if that is no more than the Wall's thickness.
-// ponytail: that is the default thickness because every drawn Wall has it; use the Wall's own if that changes.
-const nearestWithin = <T>(all: T[], off: (t: T) => number): T | undefined =>
-  all.filter((t) => off(t) <= DEFAULT_WALL_THICKNESS).sort((s, t) => off(s) - off(t))[0]
-
-const wallEnds = (walls: Wall[]) => walls.flatMap((w) => [w.start, wallEnd(w)])
-
-// How far along the line from `from` at `angle` it crosses the centreline of each of `walls`, between that Wall's ends
-// (to within 1/16"). A Wall already on `from` is left out: rounding could have the line cross it again just beside.
-function crossings(from: Point, angle: number, walls: Wall[]): number[] {
-  return walls.flatMap((w) => {
-    const [p, q] = [wallFrame(w, from), wallFrame(w, unframe(from, angle, 1, 0))]
-    if (Math.abs(p.across) <= 1) return []
-    const t = p.across / (p.across - q.across) // infinite if parallel, and so past the ends
-    const along = p.along + t * (q.along - p.along)
-    return along >= -1 && along <= w.length + 1 ? [t] : []
-  })
-}
-
-// Where a Wall drawn from `from` to `to` starts: on the nearest end of a Wall in reach, exactly, as a Wall drawn on from
-// a slanted one starts off the inch grid; failing that on a centreline, sliding along its own line; or on the inch.
-// Never onto the end `to` is at, which would leave no Wall.
-function snapStart(from: Point, to: Point, walls: Wall[]): Point {
-  const [near, far] = [snapPoint(from), snapPoint(to)]
-  const end = nearestWithin(wallEnds(walls).filter((q) => !touches(q, far)), (q) => distance(q, from))
-  if (end) return end
-  const angle = nearestAngle(angleOf([near, far]))
-  return wholePoint(unframe(near, angle, nearestWithin(crossings(near, angle, walls), Math.abs) ?? 0, 0))
-}
-
-// The Wall that clicking `from` then `to` creates among `walls`; null when it would have no length. Its angle is a
-// multiple of 5° and wins over any corner: its end only slides along that line, onto a Wall's end if the line reaches it,
-// failing that onto a centreline, or to a whole-inch length.
-export function measureWall(from: Point, to: Point, walls: Wall[] = []): Pick<Wall, 'start' | 'length' | 'angle'> | null {
-  const start = snapStart(from, to, walls)
-  const angle = nearestAngle(angleOf([start, to]))
-  const { along } = frame(start, angle, to)
-  const wholeInches = snap(along)
-  if (wholeInches <= 0) return null
-  const nearest = (lengths: number[]) => nearestWithin(lengths, (l) => Math.abs(l - along))
-  const onEnds = wallEnds(walls).flatMap((q) => {
-    const length = Math.round(frame(start, angle, q).along)
-    return length > 1 && touches(q, wallEnd({ start, length, angle })) ? [length] : []
-  })
-  // A Wall is also in reach where the line as clicked, before its angle was rounded, meets it: at the far end of a long
-  // Wall the two lines are inches apart, and cross a slanted Wall further apart still.
-  const met = walls.flatMap((w) => {
-    const [length] = crossings(start, angle, [w]).map(Math.round).filter((l) => l > 1)
-    const clicked = crossings(start, angleOf([start, to]), [w]).map((l) => Math.abs(l - distance(start, to)))
-    return length ? [{ length, off: Math.min(Math.abs(length - along), ...clicked) }] : []
-  })
-  return { start, length: nearest(onEnds) ?? nearestWithin(met, (m) => m.off)?.length ?? wholeInches, angle }
-}
-
 export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {
   const measured = measureWall(from, to, plan.walls)
   if (!measured) return plan
-  const wall: Wall = { id, ...measured, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
+  const { start, length, angle } = measured
+  const wall: Wall = { id, start, length, angle, thickness: DEFAULT_WALL_THICKNESS, loadBearing: false }
   return refit({ ...plan, walls: [...plan.walls, wall] }, plan)
 }
 
@@ -471,14 +419,11 @@ export const wallPoint = (w: Wall, along: number, across = 0): Point => unframe(
 
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
-// The stretch of a Wall clear of the Walls meeting its ends (ends within 1/16" touch): from `start` to `end` along it.
+// The stretch of a Wall that things can go on, from `start` to `end` along it: all of it, as its Corners are no part of it.
 // `openEnded`, it goes on without limit past an end that no Wall meets.
 function clearSpan(plan: Plan, w: Wall, openEnded = false) {
-  const meeting = (p: Point) =>
-    plan.walls.find((o) => o.id !== w.id && [o.start, wallEnd(o)].some((q) => touches(q, p)))
-  const atStart = meeting(w.start)
-  const atEnd = meeting(wallEnd(w))
-  return { start: atStart ? atStart.thickness / 2 : openEnded ? -Infinity : 0, end: atEnd ? w.length - atEnd.thickness / 2 : openEnded ? Infinity : w.length }
+  const open = (which: 'start' | 'end') => openEnded && !isMet(plan.walls, w, which)
+  return { start: open('start') ? -Infinity : 0, end: open('end') ? Infinity : w.length }
 }
 
 // Offset that centres an Opening of `width` on `along`, kept within the Wall's clear span.
@@ -674,8 +619,8 @@ function hasRoom(plan: Plan, b: Cabinet): boolean {
   const runsInto = (outline: Point[]) => stretchTaken(b, outline).some(([from, to]) => from < b.width / 2 - slack && to > slack - b.width / 2)
   const beside = [...plan.cabinets, ...plan.appliances].filter((o) => o.id !== b.id && !NEVER_SNAPS.includes(o.kind) && heightsOverlap(o, b))
   const past = b.wall && Math.abs(onItsWall(plan, b).wall!.along - b.wall.along) > 1
-  const walls = past ? plan.walls.filter((w) => w.id !== b.wall!.wallId) : []
-  return ![...beside.flatMap(convexParts), ...walls.map(wallCorners)].some(runsInto)
+  const walls = past ? wallOutlines(plan).filter((_, i) => plan.walls[i]?.id !== b.wall!.wallId) : []
+  return ![...beside.flatMap(convexParts), ...walls].some(runsInto)
 }
 
 // How far p is off a box's footprint; 0 inside it.
@@ -1137,7 +1082,7 @@ function duplicateBox(plan: Plan, b: Box, newId: string): Box | undefined {
   const spot = isMolding(b.kind) ? boxRound(b as Cabinet) : b
   const taken = boxes.filter((o) => keepsOut(b, o)).flatMap((o) => convexParts(o).flatMap((part) => stretchTaken(spot, part)))
   // The Walls across its line end it on either side, so the copy never lands in one or in the next room.
-  const crossing = plan.walls.filter((w) => w !== on).flatMap((w) => stretchTaken(spot, wallCorners(w)))
+  const crossing = [...plan.walls.filter((w) => w !== on).map(wallCorners), ...corners(plan.walls).map((c) => c.points)].flatMap((points) => stretchTaken(spot, points))
   let from = Math.max(-Infinity, ...crossing.map(([, hi]) => hi).filter((hi) => hi < 0))
   let to = Math.min(Infinity, ...crossing.map(([lo]) => lo).filter((lo) => lo > 0))
   if (on && wall) {
@@ -1526,7 +1471,7 @@ const inOverhang = (overhang: number): Pair => {
 
 // The outlines of what an Overhang can run into, other than the box `but`.
 const inTheWay = (plan: Plan, but?: Box): Point[][] => [
-  ...plan.walls.map(wallCorners),
+  ...wallOutlines(plan),
   ...[...plan.cabinets, ...plan.appliances].filter((o) => o.id !== but?.id && AT_COUNTER.includes(o.kind)).map((o) => CORNERS.map((c) => boxCorner(o, c))),
 ]
 

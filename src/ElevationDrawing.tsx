@@ -6,7 +6,8 @@ import { INCH } from './domain/length.ts'
 import { SIZE } from './domain/lettering.ts'
 import { elevationLayout } from './domain/print.ts'
 import { BOXES, frame, inside, isCasework, proposedPlan, unframe, UTILITIES, wallPoint, wallEnd, type Plan, type PlanName, type Point, type ProjectDocument } from './domain/project.ts'
-import { ScaleLine, UtilityMark } from './PlanDrawing.tsx'
+import { corners } from './domain/walls.ts'
+import { CornerShape, ScaleLine, UtilityMark } from './PlanDrawing.tsx'
 import { elevationPath, Link, projectPath, SCREEN_TITLES } from './router.ts'
 
 const LEAST_SCALE = 1 / 6 // screen pixels to a plan unit, so that names stay readable: a window too narrow for it scrolls the drawing
@@ -202,7 +203,7 @@ function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]
   const wallLine = (id: string, className: string) => {
     const w = walls.get(id)!
     const end = wallEnd(w)
-    return <line key={id} x1={w.start.x} y1={w.start.y} x2={end.x} y2={end.y} strokeWidth={w.thickness} strokeLinecap="square" className={className} />
+    return <line key={id} x1={w.start.x} y1={w.start.y} x2={end.x} y2={end.y} strokeWidth={w.thickness} className={className} />
   }
   const areas = onWalls.map((e) => {
     const w = walls.get(e.wallId)!
@@ -240,6 +241,7 @@ function KeyPlan({ plan, all, shown, hrefOf }: { plan: Plan; all: AnyElevation[]
         </g>
       ))}
       {plan.walls.map((w) => wallLine(w.id, 'wall'))}
+      {corners(plan.walls).map((c) => <CornerShape key={c.id} corner={c} />)}
       {!isOfGroup(shown) && wallLine(shown.wallId, 'wall selected')}
       {plan.openings.map((o) => {
         const w = walls.get(o.wallId)

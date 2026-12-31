@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, measureWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { centeredWall } from './testWalls.ts'
+import { measureWall } from './walls.ts'
 import { changes } from './changes.ts'
 import type { Plan, ProjectDocument } from './project.ts'
 
@@ -17,13 +19,12 @@ describe('Project', () => {
 })
 
 describe('drawing Walls on the Existing Plan', () => {
-  it('snaps both corners to the nearest inch', () => {
-    const p = drawWall(EMPTY, 'w1', { x: 5, y: 3 }, { x: 120 * IN + 9, y: 2 })
+  it('snaps both ends to the nearest 1/16"', () => {
+    const p = drawWall(EMPTY, 'w1', { x: 5.2, y: 3.4 }, { x: 120 * IN + 9, y: 2 })
     const [w] = p.walls
-    expect(w.start).toEqual({ x: 0, y: 0 })
-    expect(w.length).toBe(121 * IN)
+    expect(w.start).toEqual({ x: 5, y: 3 })
+    expect(w.length).toBe(120 * IN + 4)
     expect(w.angle).toBe(0)
-    expect(wallEnd(w)).toEqual({ x: 121 * IN, y: 0 })
   })
 
   it('records the angle in degrees, 90 pointing down the screen', () => {
@@ -126,48 +127,20 @@ describe('deleting a Plan Element corrects the Existing Plan', () => {
   })
 })
 
-describe('a drawn Wall snaps its corners onto Walls within its thickness', () => {
+describe('a drawn Wall snaps onto Walls within its thickness', () => {
   const across = drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 96 * IN, y: 0 })
   const second = (from: { x: number; y: number }, to: { x: number; y: number }) => drawWall(across, 'w2', from, to).walls[1]
 
-  it('a corner drawn 1" from a Wall\'s end lands on that end', () => {
-    expect(second({ x: 97 * IN, y: IN }, { x: 97 * IN, y: 48 * IN }).start).toEqual({ x: 96 * IN, y: 0 })
-  })
-
-  it('a Wall drawn square to another and stopping 3" short of its centreline is lengthened to meet it', () => {
-    const w = second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: 3 * IN })
-    expect(w).toMatchObject({ start: { x: 48 * IN, y: 48 * IN }, length: 48 * IN, angle: 270 })
-  })
-
-  it('a Wall overshooting a crossing Wall\'s centreline by 3" is shortened to it', () => {
-    const w = second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN, y: -3 * IN })
-    expect(w).toMatchObject({ length: 48 * IN, angle: 270 })
-  })
-
-  it('the start corner snaps onto a centreline the same way', () => {
-    expect(second({ x: 48 * IN, y: 2 * IN }, { x: 48 * IN, y: 48 * IN })).toMatchObject({ start: { x: 48 * IN, y: 0 }, length: 48 * IN })
-  })
-
-  it('an end near a corner off its line keeps its angle, meeting the centreline beside the corner', () => {
-    expect(second({ x: 94 * IN, y: 48 * IN }, { x: 94 * IN, y: 2 * IN })).toMatchObject({ length: 48 * IN, angle: 270 })
-  })
-
-  it('an end whose line passes a corner by falls short of it, keeping its angle', () => {
-    const w = second({ x: 98 * IN, y: 48 * IN }, { x: 98 * IN, y: IN })
-    expect(w).toMatchObject({ length: 47 * IN, angle: 270 })
-    expect(wallEnd(w)).toEqual({ x: 98 * IN, y: IN })
-  })
-
   it('a slanted Wall slides along its 5° line to meet another, at whatever length reaches it', () => {
     const w = second({ x: 20 * IN, y: 48 * IN }, { x: 66 * IN, y: 3 * IN }) // drawn at 315.6°
-    expect(w).toMatchObject({ start: { x: 20 * IN, y: 48 * IN }, length: 1086, angle: 315 }) // 48" x √2
-    expect(wallEnd(w)).toEqual({ x: 68 * IN, y: 0 })
+    // To the face at 2 1/4", 45 3/4" x √2, and 2 1/4" more, for both corners of its end to reach it.
+    expect(w).toMatchObject({ start: { x: 20 * IN, y: 48 * IN }, length: 1071, angle: 315 })
   })
 
   it('a long Wall clicked on a slanted Wall meets it, though its 5° line crosses far from the click', () => {
     const slanted = { id: 'w1', start: { x: 2400, y: -1600 }, length: 4800, angle: 45, thickness: 72, loadBearing: false }
-    expect(measureWall({ x: 0, y: 0 }, { x: 4160, y: 160 }, [slanted])).toEqual({ start: { x: 0, y: 0 }, length: 4000, angle: 0 })
-    expect(measureWall({ x: 0, y: 0 }, { x: 4300, y: 160 }, [slanted])).toMatchObject({ length: 4304 }) // 8 3/4" past it: not in reach
+    expect(measureWall({ x: 0, y: 0 }, { x: 4160, y: 160 }, [slanted])).toEqual({ start: { x: 0, y: 0 }, length: 3985, angle: 0 })
+    expect(measureWall({ x: 0, y: 0 }, { x: 4350, y: 160 }, [slanted])).toMatchObject({ length: 4350 }) // too far past it: not in reach
   })
 
   it('an end in line with another Wall lands on its end', () => {
@@ -178,8 +151,8 @@ describe('a drawn Wall snaps its corners onto Walls within its thickness', () =>
     expect(second({ x: 48 * IN, y: 5 * IN }, { x: 48 * IN, y: 7 * IN })).toMatchObject({ start: { x: 48 * IN, y: 5 * IN }, length: 2 * IN, angle: 90 })
   })
 
-  it('a corner further than the Wall is thick from every Wall is only rounded to the inch', () => {
-    expect(wallEnd(second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN + 3, y: 5 * IN }))).toEqual({ x: 48 * IN, y: 5 * IN })
+  it('an end further than the Wall is thick from every face is only rounded to 1/16"', () => {
+    expect(second({ x: 48 * IN, y: 48 * IN }, { x: 48 * IN + 3, y: 7 * IN + 0.4 }).length).toBe(41 * IN)
   })
 
   it('two in-line Walls drawn end to end meet exactly and join', () => {
@@ -189,7 +162,7 @@ describe('a drawn Wall snaps its corners onto Walls within its thickness', () =>
   })
 
   it('a short Wall drawn on from another\'s end is kept, not snapped back onto its own start', () => {
-    expect(second({ x: 96 * IN, y: 0 }, { x: 96 * IN, y: 3 * IN })).toMatchObject({ start: { x: 96 * IN, y: 0 }, length: 3 * IN })
+    expect(second({ x: 96 * IN, y: 0 }, { x: 96 * IN, y: 3 * IN })).toMatchObject({ start: { x: 98.25 * IN, y: 2.25 * IN }, length: 0.75 * IN })
   })
 
   it('the preview measures the Wall that drawing will create', () => {
@@ -208,28 +181,13 @@ describe('measuring a Wall before it is drawn', () => {
   it('gives the snapped length and angle the drawn Wall will have', () => {
     const from = { x: 3, y: -2 }
     const to = { x: 36 * IN + 5, y: 48 * IN - 4 }
-    expect(measureWall(from, to)).toEqual({ start: { x: 0, y: 0 }, length: 60 * IN, angle: 55 }) // 53.1° as clicked
+    expect(measureWall(from, to)).toEqual({ start: { x: 3, y: -2 }, length: 959, angle: 55 }) // 53.1° as clicked
     const [w] = drawWall(EMPTY, 'w1', from, to).walls
     expect(measureWall(from, to)).toEqual({ start: w.start, length: w.length, angle: w.angle })
   })
 
-  it('gives an end in open space a whole-inch length along a slant', () => {
-    expect(measureWall({ x: 0, y: 0 }, { x: 50 * IN, y: 49 * IN + 5 })).toEqual({ start: { x: 0, y: 0 }, length: 70 * IN, angle: 45 })
-  })
-
-  it('goes on from a slanted Wall\'s end exactly, off the inch grid', () => {
-    const slanted = drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 50 * IN, y: 49 * IN + 5 })
-    expect(wallEnd(slanted.walls[0])).toEqual({ x: 792, y: 792 }) // 49 1/2"
-    expect(measureWall({ x: 792, y: 792 }, { x: 792 + 30 * IN, y: 800 }, slanted.walls)).toEqual({ start: { x: 792, y: 792 }, length: 30 * IN, angle: 0 })
-  })
-
-  it('goes on from a Wall\'s end at a slight turn without meeting that Wall again', () => {
-    for (let angle = 0; angle < 360; angle += 5) {
-      const w = { id: 'w1', start: { x: 0, y: 0 }, length: 70 * IN, angle, thickness: 72, loadBearing: false }
-      const start = wallEnd(w)
-      const to = wallEnd({ ...w, start, length: 3 * IN, angle: angle + 5 })
-      expect(measureWall(start, to, [w]), `${angle}`).toEqual({ start, length: 3 * IN, angle: (angle + 5) % 360 })
-    }
+  it('gives an end in open space a length to 1/16" along a slant', () => {
+    expect(measureWall({ x: 0, y: 0 }, { x: 50 * IN, y: 49 * IN + 5 })).toEqual({ start: { x: 0, y: 0 }, length: 1124, angle: 45 })
   })
 
   it('measures angles clockwise on screen from pointing right', () => {
@@ -238,7 +196,7 @@ describe('measuring a Wall before it is drawn', () => {
     expect(measureWall({ x: 0, y: 0 }, { x: 0, y: -10 * IN })?.angle).toBe(270)
   })
 
-  it('has nothing to measure when both corners snap to the same point', () => {
+  it('has nothing to measure when both ends are at the same place', () => {
     expect(measureWall({ x: 0, y: 0 }, { x: 5, y: 6 })).toBeNull()
   })
 })
@@ -325,7 +283,7 @@ describe('Cabinets snap to Walls', () => {
   })
 
   it('stops at the face of a thicker Wall meeting it in a corner', () => {
-    const corner = setWallThickness(drawWall(room, 'w0', { x: 0, y: 96 * IN }, { x: 0, y: 0 }), 'w0', 8 * IN)
+    const corner = centeredWall(room, 'w0', { x: 0, y: 96 * IN }, { x: 0, y: 0 }, 8 * IN)
     const [c] = placeElement(corner, 'c1', 'base-cabinet', { x: 14 * IN, y: 10 * IN }).cabinets
     expect(c.position.x).toBe(4 * IN + 12 * IN)
   })
@@ -609,14 +567,8 @@ describe('overlapping drops are pushed out to touch their neighbour', () => {
 
 describe('an Opening stops at a corner', () => {
   it('cannot run into the Wall meeting its own', () => {
-    const corner = drawWall(drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN })
+    const corner = centeredWall(drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN })
     const [o] = placeElement(corner, 'o1', 'door', { x: 119 * IN, y: 0 }).openings
-    expect(o.offset).toBe(88 * IN - (2 * IN + 4))
-  })
-
-  it('is pulled clear when a Wall is drawn to meet its end', () => {
-    const p = placeElement(drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 119 * IN, y: 0 })
-    const [o] = drawWall(p, 'w2', { x: 120 * IN, y: 0 }, { x: 120 * IN, y: 96 * IN }).openings
     expect(o.offset).toBe(88 * IN - (2 * IN + 4))
   })
 })

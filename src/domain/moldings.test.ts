@@ -8,14 +8,15 @@ import { checkProject, exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { editTask, tasks } from './tasks.ts'
 import {
-  cabinetCodeHint, createProject, drawMolding, drawWall, duplicateElement, editPlan, flipMolding, moldingCorner, moldingLines, moldingOutline, moldingPoints, moveElement, placeElement, replaceElement, setBoxFinish,
+  cabinetCodeHint, createProject, drawMolding, duplicateElement, editPlan, flipMolding, moldingCorner, moldingLines, moldingOutline, moldingPoints, moveElement, placeElement, replaceElement, setBoxFinish,
   setBoxNotes, setBoxSize, setLineLength, setMoldingPoint, type Cabinet, type ElementKind, type MoldingKind, type Plan, type ProjectDocument,
 } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
 // A Wall along the top; its face is at y = 2 1/4", so a 12" deep Wall Cabinet's front is at 14 1/4".
-const room = drawWall(empty, 'w', at(0, 0), at(200, 0))
+const room = centeredWall(empty, 'w', at(0, 0), at(200, 0))
 const [WALL, FRONT] = [2.25, 14.25]
 const get = (p: Plan, id: string) => p.cabinets.find((b) => b.id === id)!
 const add = (p: Plan, id: string, kind: ElementKind, x: number, y = 8) => placeElement(p, id, kind, at(x, y))

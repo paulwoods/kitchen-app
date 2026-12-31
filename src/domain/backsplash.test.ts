@@ -4,6 +4,7 @@ import { changePlan, changes } from './changes.ts'
 import { clearanceWarnings } from './clearance.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { createProject, deleteElement, drawCountertop, drawSpace, drawWall, duplicateElement, duplicateProject, editPlan, joinWalls, moveElement, placeBacksplash, placeElement, proposedPlan, replaceElement, restoreElement, restoreRefusal, setBacksplash, setBacksplashMaterial, setCountertopHeight, setCountertopMaterial, setOpeningSize, setSideLength, setWallAngle, setWallLength, spaceOf, stackedAt, wallJoins, type Backsplash, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 import { editPurchase, purchases } from './purchases.ts'
 import { addOption, addSelection, chooseOption, editOption } from './selections.ts'
 import { addSubcontractor, subcontractors } from './subcontractors.ts'
@@ -52,9 +53,9 @@ describe('placing a Backsplash', () => {
   })
 
   it('goes as far as the Wall that meets this one, though the Countertop is drawn further', () => {
-    const corner = drawWall(WALL, 'x', at(0, 0), at(0, 100))
+    const corner = centeredWall(WALL, 'x', at(0, 0), at(0, 100))
     const plan = drawCountertop(placeElement(corner, 'c', 'base-cabinet', at(30, 14)), 't', [at(0, 2.25), at(60, 2.25), at(60, 27.75), at(0, 27.75)])
-    expect(inches(one(placeBacksplash(plan, 'b', at(30, BELOW))))).toEqual([2.25, 57.75, 36, 18, 1])
+    expect(inches(one(placeBacksplash(plan, 'b', at(30, BELOW))))).toEqual([0, 57.75, 36, 18, 1])
   })
 
   it('fits in the free room, and is refused where there is none', () => {

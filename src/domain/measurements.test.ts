@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { INCH as IN } from './length.ts'
 import { changes, drawnPlan, type PlanScreen } from './changes.ts'
 import { addMeasurement, drawnMeasurements, endPoint, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, withShownAs } from './measurements.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawWall, duplicateElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, restoreElement, setBoxSize, setWallLength, setWallThickness, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, duplicateElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, restoreElement, setBoxSize, setWallLength, setWallThickness, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 
 const at = (x: number, y: number): Point => ({ x: x * IN, y: y * IN })
 const plan = (...cmds: ((p: Plan) => Plan)[]): ProjectDocument => cmds.reduce((doc, cmd) => editPlan(doc, 'existing', cmd), createProject('p', 'Kitchen'))
 // Walls 4" thick round a room, their center lines 120" by 100".
-const wall = (id: string, from: Point, to: Point) => (p: Plan) => setWallThickness(drawWall(p, id, from, to), id, 4 * IN)
+const wall = (id: string, from: Point, to: Point) => (p: Plan) => centeredWall(p, id, from, to, 4 * IN)
 const room = [wall('n', at(0, 0), at(120, 0)), wall('e', at(120, 0), at(120, 100)), wall('s', at(120, 100), at(0, 100)), wall('w', at(0, 100), at(0, 0))]
 // An Island 40" by 20", which stands free, its corners at (40, 40) and (80, 60).
 const island = (p: Plan) => setBoxSize(placeElement(p, 'i', 'island', at(60, 50)), 'i', { width: 40 * IN, depth: 20 * IN })
@@ -38,8 +39,8 @@ describe('where an end lands', () => {
 
   it('is the middle of an edge, a Wall\'s being of the face you see', () => {
     expect(lands(plan(island), at(61, 39))).toEqual([60, 40])
-    const deep = plan(...room, (p) => setWallThickness(p, 'w', 24 * IN)) // its face is at 12", so the north one runs from there to 118"
-    expect(lands(deep, at(64, 3))).toEqual([65, 2])
+    const deep = plan(...room, (p) => setWallThickness(p, 'w', 24 * IN)) // however thick that is, the north one's face runs from 2" to 118"
+    expect(lands(deep, at(61, 3))).toEqual([60, 2])
   })
 
   it('is straight across from the first end, before anywhere else along the edge', () => {

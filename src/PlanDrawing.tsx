@@ -31,6 +31,7 @@ import {
   type UtilityPoint,
   type Wall,
 } from './domain/project.ts'
+import { corners, type Corner } from './domain/walls.ts'
 import { label } from './domain/tasks.ts'
 import { warningNote } from './wording.ts'
 
@@ -136,17 +137,20 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
               x2={end.x}
               y2={end.y}
               strokeWidth={w.thickness + (changeClass(w.id) === 'add' ? 16 : 0)}
-              strokeLinecap="square"
               className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
             />
             {/* a path: the Change Plan recolours lines. It lightens all but the edges of whatever colour the Wall has */}
-            {w.height !== undefined && <path d={`M ${w.start.x} ${w.start.y} L ${end.x} ${end.y}`} strokeWidth={(w.thickness * 2) / 3} strokeLinecap="square" className="short-wall" />}
+            {w.height !== undefined && <path d={`M ${w.start.x} ${w.start.y} L ${end.x} ${end.y}`} strokeWidth={(w.thickness * 2) / 3} className="short-wall" />}
             <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>
               {`${formatLength(w.length)}${w.height === undefined ? '' : ` · ${formatLength(w.height)} high`}`}
             </DimLabel>
           </g>
         )
       })}
+      {/* those of the Walls that stand, and those of the ghosts; in their Walls' colour if both have the same Change */}
+      {[false, true].flatMap((ghosts) => corners(plan.walls.filter((w) => changeClass(w.id).includes('ghost') === ghosts))).map((c) => (
+        <CornerShape key={c.id} corner={c} className={changeClass(c.walls[0]) === changeClass(c.walls[1]) ? changeClass(c.walls[0]) : ''} />
+      ))}
       {plan.openings.map((o) => {
         const w = openingWall(plan, o)
         return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
@@ -284,6 +288,17 @@ function BacksplashStrip({ plan, b, grip }: { plan: Plan; b: Backsplash; grip?: 
       <polygon points={backsplashOutline(w, b).map((q) => `${q.x},${q.y}`).join(' ')} />
       {grip && <path d={`M ${from.x} ${from.y} L ${to.x} ${to.y}`} strokeWidth={reach} className="grip" />}
     </>
+  )
+}
+
+// The outline of a Corner, with an X in it where its Walls are square to each other: paths, as the Change Plan recolours the rest.
+export function CornerShape({ corner: { points, square }, className }: { corner: Corner; className?: string }) {
+  const [a, b, c, d] = points.map((p) => `${p.x} ${p.y}`)
+  return (
+    <path
+      d={`M ${points.map((p) => `${p.x} ${p.y}`).join(' L ')} Z${square ? ` M ${a} L ${c} M ${b} L ${d}` : ''}`}
+      className={`corner${className ? ` ${className}` : ''}`} strokeWidth={1.5} vectorEffect="non-scaling-stroke"
+    />
   )
 }
 

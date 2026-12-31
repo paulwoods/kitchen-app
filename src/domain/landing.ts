@@ -1,5 +1,6 @@
 import { INCH } from './length.ts'
-import { boxCorner, COUNTER_HEIGHT, CORNERS, EPS, frame, inside, isEndPanel, projectOverhang, proposedPlan, topOfBox, UNDER_COUNTER, wallCorners, type Box, type BoxKind, type Pair, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { boxCorner, COUNTER_HEIGHT, CORNERS, EPS, frame, inside, isEndPanel, projectOverhang, proposedPlan, topOfBox, UNDER_COUNTER, type Box, type BoxKind, type Pair, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { wallOutlines } from './walls.ts'
 
 // What counter has to be to set things down on: this deep, and its top this far off the floor.
 const DEPTH = 16 * INCH
@@ -29,7 +30,7 @@ function outlines(doc: ProjectDocument, item: Box, fits: (top: number) => boolea
   const bare = boxes.filter((b) => UNDER_COUNTER.includes(b.kind) && !isEndPanel(b.kind) && usable(topOfBox(b)) && !plan.countertops.some((t) => inside(t.points, b.position)))
   return {
     counters: [...plan.countertops.filter((t) => usable(t.height)).map((t) => t.points), ...bare.map((b) => outline(b, overhang, b.kind === 'island' ? overhang : 0))],
-    ends: [...plan.walls.filter((w) => (w.height ?? Infinity) > COUNTER_HEIGHT).map(wallCorners), ...boxes.filter((b) => ENDS_IT.includes(b.kind)).map((b) => outline(b))], // a counter can lie on a low Wall
+    ends: [...wallOutlines(plan, COUNTER_HEIGHT), ...boxes.filter((b) => ENDS_IT.includes(b.kind)).map((b) => outline(b))], // a counter can lie on a low Wall
     panels: boxes.filter((b) => isEndPanel(b.kind) && b.elevation < HEIGHTS[1]).map((b) => outline(b)),
     fronts: boxes.filter((b) => b.kind === 'base-cabinet' || b.kind === 'dishwasher').map((b) => outline(b, overhang + GAP)),
   }
@@ -152,7 +153,7 @@ export function landingAcross(doc: ProjectDocument, item: Box, standing: Box[]):
   const { counters, ends } = placed(outlines(doc, item), (p) => seenFrom(item, p))
   // What a counter can lie on may stick out from under it.
   const between = [
-    ...proposedPlan(doc).walls.map((w) => ({ pts: wallCorners(w), under: false })),
+    ...wallOutlines(proposedPlan(doc)).map((pts) => ({ pts, under: false })),
     ...standing.filter((b) => b.id !== item.id).map((b) => ({ pts: CORNERS.map((c) => boxCorner(b, c)), under: UNDER_COUNTER.includes(b.kind) })),
   ].map(({ pts, under }) => ({ pts: pts.map((p) => seenFrom(item, p)), under }))
   const furthest = item.depth / 2 + ACROSS + (item.angle % 90 ? EPS : 0.5)

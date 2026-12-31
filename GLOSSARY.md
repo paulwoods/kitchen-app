@@ -51,7 +51,11 @@ Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixt
 _Avoid_: Object, item, component, shape
 
 **Wall**:
-A Plan Element with length and thickness, marked as load-bearing or not. It runs to the ceiling unless it is given a height of its own, as a half wall is; no height means "to the ceiling", never "unknown". Two Walls that carry straight on from each other can be joined into one on the Existing Plan: a correction, never a Change.
+A Plan Element with length and thickness, marked as load-bearing or not. Its Length is that of its own rectangle, from end to end, and never includes a Corner. It runs to the ceiling unless it is given a height of its own, as a half wall is; no height means "to the ceiling", never "unknown". Two Walls that carry straight on from each other can be joined into one on the Existing Plan: a correction, never a Change.
+
+**Corner**:
+The solid piece between two Walls whose ends meet at an angle, counted in neither one's Length. It is worked out from a plan, never entered, and never a Change. Walls that carry straight on from each other have none, nor does a Wall that ends against the face of another. A corner of an outline, such as a Countertop's, is only a point.
+_Avoid_: Post, joint, corner square
 
 **Opening**:
 A door, window or cased opening that sits within a Wall.

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { FOOT } from './length.ts'
-import { createProject, drawFlooring, drawSpace, drawWall, placeElement } from './project.ts'
+import { createProject, drawFlooring, drawSpace, placeElement } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 import { elevationLayout, fittedView, printLayout } from './print.ts'
 
 // A rectangle of Walls, w by h feet, from the origin.
 const room = (w: number, h: number) => {
   const c = [{ x: 0, y: 0 }, { x: w * FOOT, y: 0 }, { x: w * FOOT, y: h * FOOT }, { x: 0, y: h * FOOT }]
-  return c.reduce((plan, p, i) => drawWall(plan, `w${i}`, p, c[(i + 1) % 4]), createProject('p', 'k').existingPlan)
+  return c.reduce((plan, p, i) => centeredWall(plan, `w${i}`, p, c[(i + 1) % 4]), createProject('p', 'k').existingPlan)
 }
 
 describe('printLayout', () => {
@@ -103,7 +104,7 @@ describe('fittedView', () => {
   })
 
   it('centers a small plan in 15 by 10 feet', () => {
-    const wall = drawWall(empty, 'w', { x: 40 * FOOT, y: 30 * FOOT }, { x: 43 * FOOT, y: 30 * FOOT })
+    const wall = centeredWall(empty, 'w', { x: 40 * FOOT, y: 30 * FOOT }, { x: 43 * FOOT, y: 30 * FOOT })
     expect(fittedView(wall)).toEqual({ x: 34 * FOOT, y: 25 * FOOT, w: 15 * FOOT, h: 10 * FOOT })
   })
 

@@ -1,5 +1,6 @@
 import { drawnPlan, openingWall, WAS, type DrawnPlan, type PlanScreen } from './changes.ts'
-import { angleOf, boxCorner, clamp, CORNERS, distance, frame, isMolding, moldingOutline, snap, unframe, wallEnd, wallPoint, type Box, type Cabinet, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { angleOf, boxCorner, clamp, CORNERS, distance, frame, isMolding, moldingOutline, snap, unframe, wallPoint, type Box, type Cabinet, type Point, type ProjectDocument, type Wall } from './project.ts'
+import { faceEnd, isMet } from './walls.ts'
 
 // Measurements: distances between two points of one plan page, each end keeping to what it was snapped to.
 
@@ -20,35 +21,12 @@ export type Item = { ref: ItemRef; points: Point[]; edges: number[] }
 type Line = [Point, Point]
 const lineOf = ({ points }: Item, edge: number): Line => [points[edge % points.length], points[(edge + 1) % points.length]]
 
-// Each corner of a Wall's faces, as CORNERS orders them, and whether another Wall meets each of its ends: where just one does, at an
-// angle, its faces run to that one's; otherwise they are as long as the Wall, so it measures what its length says, though it is
-// drawn half its thickness longer.
-// ponytail: where three Walls meet, each keeps its own ends, and what shows of their corners is where their faces cross.
-function wallItem(w: Wall, walls: Wall[]): Pick<Item, 'points' | 'edges'> {
-  const half = w.thickness / 2
-  const ends = ([w.start, wallEnd(w)] as const).map((at, i) => {
-    const plain = i ? w.length : 0
-    const meeting = walls.filter((o) => {
-      const { along, across } = frame(o.start, o.angle, at)
-      return o.id !== w.id && Math.abs(across) <= o.thickness / 2 && along >= -o.thickness / 2 && along <= o.length + o.thickness / 2
-    })
-    const [o] = meeting
-    if (meeting.length !== 1 || Math.abs(Math.sin(((o.angle - w.angle) * Math.PI) / 180)) < 0.2) return { met: meeting.length > 0, along: () => plain }
-    const near = Math.sign(frame(o.start, o.angle, i ? w.start : wallEnd(w)).across) || 1 // the side of `o` that this Wall is on
-    const { along } = frame(o.start, o.angle, at)
-    const partway = along > half && along < o.length - half
-    const turns = Math.sign(frame(w.start, w.angle, distance(at, o.start) > distance(at, wallEnd(o)) ? o.start : wallEnd(o)).across) // the side of this Wall that `o` goes off to
-    return {
-      met: true,
-      along: (side: number) => {
-        const face = ((partway || side === turns ? near : -near) * o.thickness) / 2
-        const [p, q] = [0, o.length].map((a) => frame(w.start, w.angle, wallPoint(o, a, face)))
-        return p.along + ((side * half - p.across) / (q.across - p.across)) * (q.along - p.along)
-      },
-    }
-  })
-  return { points: CORNERS.map(([i, side]) => wallPoint(w, ends[i < 0 ? 0 : 1].along(side), side * half)), edges: [0, ...(ends[1].met ? [] : [1]), 2, ...(ends[0].met ? [] : [3])] }
-}
+// Each corner of a Wall's faces, as CORNERS orders them: where there is a Corner at an end, the outer face runs on over it. An end that
+// another Wall meets is no edge.
+const wallItem = (w: Wall, walls: Wall[]): Pick<Item, 'points' | 'edges'> => ({
+  points: CORNERS.map(([i, side]) => wallPoint(w, faceEnd(walls, w, i < 0 ? 'start' : 'end', side), (side * w.thickness) / 2)),
+  edges: [0, ...(isMet(walls, w, 'end') ? [] : [1]), 2, ...(isMet(walls, w, 'start') ? [] : [3])],
+})
 
 const all = (points: Point[]) => ({ points, edges: points.map((_, i) => i) })
 function boxItem(b: Box) {

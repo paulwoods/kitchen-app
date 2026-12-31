@@ -73,7 +73,7 @@ const DRAWN: { names: string[]; least: number; on: string[]; under?: string; gho
   { names: ['plan-space'], least: 4.5, on: [], under: 'plan-flooring-fill' },
   { names: ['plan-plumbing', 'plan-electrical', 'plan-gas', 'plan-hvac'], least: 4.5, on: UTILITIES, ghost: true },
   { names: ['plan-stroke', 'plan-load-bearing', ...CHANGE_KINDS], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill', ghost: true },
-  { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-backsplash', 'plan-flooring'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
+  { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-backsplash', 'plan-flooring', 'plan-corner'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
   { names: ['warn-fg'], least: 3, on: [...BOXES, ...UTILITIES, 'warn-bg'], under: 'plan-countertop-fill' }, // a Clearance Warning's marker
 ]
 const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft', 'warn-bg', 'tape', 'tape-ink']

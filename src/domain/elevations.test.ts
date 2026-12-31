@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { elevationDrawing, elevations, elevationsOf, hasSomethingOn, type Elevation } from './elevations.ts'
 import { setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
-import { createProject, drawMolding, drawSpace, drawWall, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
+import { createProject, drawMolding, drawSpace, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 
 const at = (x: number, y: number) => ({ x: x * INCH, y: y * INCH })
 const empty = createProject('p', 'k').existingPlan
 const rectangle = (x: number, y: number, w: number, h: number) => [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)]
-const wall = (p: Plan, id: string, x: number, y: number, x2: number, y2: number) => drawWall(p, id, at(x, y), at(x2, y2))
+const wall = (p: Plan, id: string, x: number, y: number, x2: number, y2: number) => centeredWall(p, id, at(x, y), at(x2, y2))
 // A 12' by 10' room of 4 1/2" Walls, named as on a map, with no Space yet. North and south are drawn opposite ways.
 const shell = ([['north', 0, 0, 144, 0], ['east', 144, 0, 144, 120], ['south', 144, 120, 0, 120], ['west', 0, 120, 0, 0]] as const).reduce<Plan>((p, [id, x, y, x2, y2]) => wall(p, id, x, y, x2, y2), empty)
 const room = drawSpace(shell, 'k', rectangle(0, 0, 144, 120), 'Kitchen')
@@ -129,7 +130,7 @@ describe('a Backsplash on an Elevation', () => {
   it("is at its true place, width and height off the floor, and not on the Wall's other side", () => {
     const p = splash(yard, 'b', 'north', 12, 120, 1, { material: 'Zellige' })
     const { backsplashes } = drawn(p, 'Kitchen A')
-    expect(places(backsplashes)).toEqual({ b: [9.75, 129.75, 36, 54] })
+    expect(places(backsplashes)).toEqual({ b: [12, 132, 36, 54] })
     expect(backsplashes[0].material).toBe('Zellige')
     const outside = elevationsOf(p, 'north').find((e) => e.space === 'Yard')!
     expect(elevationDrawing(p, outside).backsplashes).toEqual([])
@@ -147,7 +148,7 @@ describe('a Backsplash on an Elevation', () => {
 
   it('is cut at a Wall that comes out across it, with a part on each Elevation', () => {
     const p = splash(split, 'b', 'north', 40, 50)
-    expect(elevationsOf(p, 'north').map((e) => places(elevationDrawing(p, e).backsplashes).b)).toEqual([[37.75, 55.5, 36, 54], [0, 27.75, 36, 54]])
+    expect(elevationsOf(p, 'north').map((e) => places(elevationDrawing(p, e).backsplashes).b)).toEqual([[40, 55.5, 36, 54], [0, 30, 36, 54]])
   })
 })
 
@@ -158,9 +159,9 @@ describe('what an Elevation shows', () => {
   it('has the Cabinets and Openings at their true place, width and height off the floor', () => {
     const { width, height, cabinets, openings } = drawn(fitted, 'Kitchen A')
     expect([width / INCH, height / FOOT]).toEqual([139.5, 8])
-    expect(places(cabinets)).toEqual({ base: [15.75, 39.75, 0, 34.5], upper: [12.75, 42.75, 54, 84] })
+    expect(places(cabinets)).toEqual({ base: [16, 40, 0, 34.5], upper: [13, 43, 54, 84] })
     const window = fitted.openings[0]
-    expect(places(openings)).toEqual({ win: [window.offset / INCH - 2.25, (window.offset + window.width) / INCH - 2.25, window.sillHeight / INCH, (window.sillHeight + window.height) / INCH] })
+    expect(places(openings)).toEqual({ win: [window.offset / INCH, (window.offset + window.width) / INCH, window.sillHeight / INCH, (window.sillHeight + window.height) / INCH] })
   })
 
   it("is mirrored on the Wall's other side", () => {
@@ -173,10 +174,10 @@ describe('what an Elevation shows', () => {
   })
 
   it('has a Cabinet from the left as you face it, on a Wall drawn either way', () => {
-    // Facing south, the west end is on the right: 24" of Cabinet, its far side 30" from the west Wall's centerline.
+    // Facing south, the west end is on the right: 24" of Cabinet, placed to the inch from the start of its Wall.
     const p = setBoxSize(place(room, 'c', 'base-cabinet', 18, 106), 'c', { width: 24 * INCH })
     const { left, right } = drawn(p, 'Kitchen C').cabinets[0]
-    expect([left / INCH, right / INCH]).toEqual([111.75, 135.75])
+    expect([left / INCH, right / INCH]).toEqual([112, 136])
     expect(drawn(p, 'Kitchen A').cabinets).toEqual([])
   })
 
@@ -191,7 +192,7 @@ describe('what an Elevation shows', () => {
     const p = place(place(place(room, 'fridge', 'fridge', 100, 17), 'panel', 'refrigerator-end-panel', 80, 14), 'hood', 'hood', 40, 12)
     const { cabinets, endPanels, appliances } = drawn(p, 'Kitchen A')
     expect(cabinets).toEqual([])
-    expect(places(appliances)).toEqual({ fridge: [79.75, 115.75, 0, 70], hood: [22.75, 52.75, 66, 84] })
+    expect(places(appliances)).toEqual({ fridge: [80, 116, 0, 70], hood: [23, 53, 66, 84] })
     const { left, right, bottom, top } = endPanels[0]
     expect([endPanels.length, (right - left) / INCH, bottom, top / INCH]).toEqual([1, 0.75, 0, 84])
     expect(drawn(p, 'Kitchen C')).toMatchObject({ endPanels: [], appliances: [] })

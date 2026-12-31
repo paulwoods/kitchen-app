@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { changes } from './changes.ts'
 import { createProject, drawCountertop, drawFlooring, drawSpace, drawWall, duplicateElement, editPlan, flipDoor, linkUtilityPoint, moveElement, placeElement, proposedPlan, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxSize, setDoorType, setOpeningSize, setUtilityPoint, type BoxKind, type Plan } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 
 const IN = 16
 const empty = createProject('p', 'k').existingPlan
@@ -56,7 +57,7 @@ describe('where a duplicate goes', () => {
   })
 
   it('stops at a Wall that meets the end of its own, and at a Cabinet round the corner', () => {
-    const corner = drawWall(walled, 'w2', { x: 160 * IN, y: 0 }, { x: 160 * IN, y: 100 * IN })
+    const corner = centeredWall(walled, 'w2', { x: 160 * IN, y: 0 }, { x: 160 * IN, y: 100 * IN })
     const last = placeElement(corner, 'a', 'base-cabinet', { x: 145 * IN, y: 10 * IN })
     expect(xOf(duplicateElement(last, 'a', 'b'), 'b')).toBe(121)
     const round = placeElement(corner, 'side', 'base-cabinet', { x: 150 * IN, y: 14 * IN })
@@ -146,7 +147,7 @@ describe('a duplicate of an Opening', () => {
   })
 
   it('stays clear of a Wall that meets the end of its own', () => {
-    const corner = drawWall(walled, 'w2', { x: 160 * IN, y: 0 }, { x: 160 * IN, y: 100 * IN })
+    const corner = centeredWall(walled, 'w2', { x: 160 * IN, y: 0 }, { x: 160 * IN, y: 100 * IN })
     expect(offsetOf(opening(corner, 'a', 'door', 100, 30))).toBe(70)
   })
 

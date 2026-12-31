@@ -2,7 +2,8 @@ import { drawnCabinet, elevationDrawing, elevations, elevationsOf, hasSomethingO
 import { itemsOver } from './fronts.ts'
 import { INCH } from './length.ts'
 import { COUNTERTOP, type Span } from './model.ts'
-import { boxCorner, BOXES, boxName, cabinetsUnder, clip, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, spaceAt, topOfBox, unframe, UTILITIES, wallPoint, type Appliance, type Box, type Cabinet, type CabinetKind, type Countertop, type Plan, type Point, type UtilityPoint } from './project.ts'
+import { boxCorner, BOXES, boxName, cabinetsUnder, clip, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, spaceAt, topOfBox, unframe, UTILITIES, type Appliance, type Box, type Cabinet, type CabinetKind, type Countertop, type Plan, type Point, type UtilityPoint } from './project.ts'
+import { corners, wallOutlines } from './walls.ts'
 
 // The Elevations of Island Groups, worked out from a Plan: which there are, and what each shows. Those of Walls are in elevations.ts.
 
@@ -149,7 +150,7 @@ function isCovered(plan: Plan, items: Standing[], angle: number): boolean {
   const see = facing(angle)
   const mine = items.map((b) => ({ points: outline(b).map(see), top: topOfBox(b) }))
   const others = [
-    ...plan.walls.map((w) => CORNERS.map(([i, j]) => wallPoint(w, i < 0 ? -w.thickness / 2 : w.length + w.thickness / 2, (j * w.thickness) / 2))).map((points) => ({ points, top: Infinity })), // as drawn, half their thickness past their corners
+    ...wallOutlines(plan).map((points) => ({ points, top: Infinity })),
     ...[...plan.cabinets, ...plan.appliances].filter((b) => b.wall && !b.elevation && !isMolding(b.kind)).map((b) => ({ points: outline(b), top: topOfBox(b) })),
   ].map((o) => ({ ...o, points: o.points.map(see) }))
   const open = evenParts([...mine, ...others].map((o) => o.points)).filter(([a, b]) => {
@@ -330,8 +331,8 @@ function sideOf(plan: Plan, items: Standing[], sides: GroupElevation[], { positi
   const holder = items.toReversed().find((b) => holds(b, position)) // an Appliance before the Cabinet it is in
   const inWall = plan.walls.some((w) => {
     const { along, across } = frame(w.start, w.angle, position)
-    return Math.abs(across) <= w.thickness / 2 + INCH && along >= -w.thickness / 2 && along <= w.length + w.thickness / 2
-  })
+    return Math.abs(across) <= w.thickness / 2 + INCH && along >= 0 && along <= w.length
+  }) || corners(plan.walls).some((c) => inside(c.points, position))
   const inAttached = [...plan.cabinets, ...plan.appliances].some((b) => b.wall && holds(b, position))
   if (!holder && (inWall || inAttached)) return undefined // it is that Wall's
   const all = [0, 90, 180, 270].map((turn) => ({ angle: sides[0].angle + turn, off: offSide(items, sides[0].angle + turn, position) }))

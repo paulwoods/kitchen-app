@@ -1,6 +1,7 @@
 import { crossings } from './landing.ts'
 import { INCH } from './length.ts'
 import { angleOf, boxCorner, centroid, clamp, clipTo, CORNERS, distance, EPS, frame, inside, isEndPanel, projectOverhang, proposedPlan, signedArea, topOfBox, UNDER_COUNTER, unframe, wallCorners, wallPoint, type Box, type Pair, type Plan, type Point, type ProjectDocument } from './project.ts'
+import { corners } from './walls.ts'
 
 // How wide a Walkway should be, from the NKBA Kitchen Planning Guidelines.
 export const WALKWAY = 36 * INCH
@@ -69,6 +70,7 @@ function partsOf(doc: ProjectDocument, standing: Box[]): Part[] {
   const topped = (b: Box) => plan.countertops.find((t) => covers(t, b))
   return [
     ...plan.walls.flatMap((w) => part(wallCorners(w), { items: [{ id: w.id, pts: [] }], wall: true, group: 'walls', slanted: slanted(w.angle) })),
+    ...corners(plan.walls).flatMap((c) => part(c.points, { items: [{ id: c.walls[0], pts: [] }], wall: true, group: 'walls', slanted: !c.square || slanted(c.ends[0].out) })),
     ...standing.flatMap((b) => {
       const top = topped(b)
       const face = !top && UNDER_COUNTER.includes(b.kind) && !isEndPanel(b.kind) ? overhang : 0

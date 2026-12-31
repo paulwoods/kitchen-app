@@ -17,6 +17,7 @@
   --main: #047857; --main-strong: #065f46;
   --plan-stroke: #333; --plan-dim: #555; --plan-label: #444; /* plan symbols keep their drawing greys */
   --plan-load-bearing: #000; /* blacker than ink */
+  --plan-corner: #9a6700; /* amber, dark enough to show on paper printed in black and white */
   /* What the plan draws: the bare name is its outline, or a utility service's mark; -fill is what it is filled with. */
   --plan-cabinet: #8d6e63; --plan-cabinet-fill: #f5efe3; --plan-appliance: #546e7a; --plan-appliance-fill: #eceff1;
   --plan-fixture: #1e88e5; --plan-fixture-fill: #e3f2fd; --plan-countertop: #424242; --plan-countertop-fill: #9e9e9e;
@@ -51,6 +52,7 @@
     /* The plan: Flooring and Countertop fills are see-through, so what is under them reads. */
     --sheet: #161e2d; --grid-line: #334155; --select: #8f8cff; --select-soft: #5b5fc7;
     --plan-stroke: #b4b4b4; --plan-dim: #d0d0d0; --plan-label: #e0e0e0; --plan-load-bearing: #fff; /* brighter than ink */
+    --plan-corner: #ffc107;
     --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
     --plan-fixture: #4289da; --plan-fixture-fill: #17293a; --plan-countertop: #9e9e9e; --plan-countertop-fill: #9e9e9e40;
     --plan-countertop-line: #9e9e9e33; /* fainter than in light mode, for the same reason */
@@ -152,7 +154,10 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 
 .wall { stroke: var(--plan-stroke); }
 .wall.selected { stroke: var(--select); }
+.corner { stroke: var(--plan-corner); fill: none; pointer-events: none; }
 .preview { stroke: var(--select); stroke-dasharray: 24 16; }
+.preview.new-wall { fill: var(--select); fill-opacity: 0.15; }
+.guide { stroke: var(--select); stroke-dasharray: 4 4; }
 .snap { fill: var(--select); pointer-events: none; }
 .dot { cursor: grab; fill: var(--sheet); stroke: var(--select); }
 .dot circle { stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -302,7 +307,9 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
-.change-plan .ghost :is(.wall, .short-wall) { stroke-linecap: butt; } /* square ends, as wide as the Wall, would fill the gaps */
+/* A Corner says a Change only when both its Walls have the same one: amber would look like a Modify. */
+.change-plan .corner { stroke: var(--plan-stroke); }
+.change-plan .corner:is(.add, .remove, .relocate, .replace, .modify) { stroke: var(--change); }
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
 .change-plan .add:is(.box.molding, .riser-molding, .crown-molding, .backsplash) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */

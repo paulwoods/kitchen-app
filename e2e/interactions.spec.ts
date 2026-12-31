@@ -29,30 +29,32 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(page.locator('.workspace svg .remove .wall.load-bearing')).toHaveCSS('stroke', colorScheme === 'dark' ? 'rgb(255, 138, 128)' : 'rgb(198, 40, 40)')
   })
 
-test('drawing a Wall snaps its first corner onto an existing Wall end, and Undo/Redo round-trips it', async ({ page, projectId }) => {
+test('drawing a Wall from an existing Wall\'s end leaves that where it is, with a Corner between them, and Undo/Redo round-trips it', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const walls = page.locator('.workspace svg line.wall')
   const before = 9 // the fixture's 7 real Walls + the gapped pair (a bare count() races the mount)
   await expect(walls).toHaveCount(before)
   await page.getByRole('button', { name: 'Draw Walls' }).click()
-  // 30 plan units right of the gapped Wall's east end at (1376, 1920), within its 72-unit snap reach…
-  const a = await planToClient(page, 1406, 1920)
+  // 30 plan units left of the first gapped Wall's west end at (80, 1920), within its 72-unit snap reach…
+  const a = await planToClient(page, 50, 1920)
+  const corners = page.locator('.workspace svg path.corner')
+  const cornersBefore = await corners.count()
   await page.mouse.click(a.x, a.y)
-  // …then 480 plan units straight down from that end: the drawn Wall starts on it exactly.
-  const b = await planToClient(page, 1376, 2400)
+  // …then 480 plan units straight down from that end: the drawn Wall starts beside the square Corner past it, half a thickness out and half down.
+  const b = await planToClient(page, 44, 2400)
   await page.mouse.click(b.x, b.y)
   await page.keyboard.press('Escape')
   await expect(walls).toHaveCount(before + 1)
   const first = await walls
     .nth(before)
     .evaluate((l: SVGLineElement) => ({ x1: l.x1.baseVal.value, y1: l.y1.baseVal.value, x2: l.x2.baseVal.value, y2: l.y2.baseVal.value }))
-  expect(first.x1, 'snapped onto the end of the gapped Wall at x=1376').toBe(1376)
-  expect(first.y1).toBe(1920)
-  // The far corner is one click wide of 480; one pixel is ~15 plan units on a phone, so allow a snap step either way
-  // around 480.
+  expect(first.x1, 'beside the end of the gapped Wall at x=80').toBe(80 - 36)
+  expect(first.y1).toBe(1920 + 36)
+  await expect(corners).toHaveCount(cornersBefore + 1)
+  // The far end is one click wide of 444; one pixel is ~15 plan units on a phone, so allow for that.
   const length = Math.round(Math.hypot(first.x2 - first.x1, first.y2 - first.y1))
-  expect(length).toBeGreaterThanOrEqual(464)
-  expect(length).toBeLessThanOrEqual(497)
+  expect(length).toBeGreaterThanOrEqual(428)
+  expect(length).toBeLessThanOrEqual(460)
   expect(first.x2, 'plumb').toBe(first.x1)
 
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -78,12 +80,12 @@ test('two in-line Walls with a gap join into one', async ({ page, projectId }) =
   const joined = await walls
     .last()
     .evaluate((l: SVGLineElement) => Math.round(Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value)))
-  expect(joined).toBe(864 + 48 + 384) // the 48-unit gap is closed
+  expect(joined).toBe(1372 - 80) // from the free end to the face of the Wall at x=1408
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(walls).toHaveCount(9)
 })
 
-test('a run of Walls goes in 5° steps, as previewed, each starting where the last one ended', async ({ page, projectId, request }) => {
+test('a run of Walls goes in 5° steps, as previewed, with a Corner between them', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const plan of [p.existingPlan, p.proposedPlan]) for (const key of Object.keys(plan)) if (Array.isArray(plan[key])) plan[key] = key === 'walls' ? plan[key].slice(0, 1) : []
     Object.assign(p.existingPlan.walls[0], { start: { x: 0, y: 0 }, length: 4800, angle: 0 })
@@ -92,12 +94,17 @@ test('a run of Walls goes in 5° steps, as previewed, each starting where the la
   const walls = page.locator('.workspace svg line.wall')
   await expect(walls).toHaveCount(1)
   const line = (l: SVGLineElement) => [l.x1, l.y1, l.x2, l.y2].map((v) => v.baseVal.value)
-  const preview = page.locator('.workspace svg line.preview')
+  const preview = page.locator('.workspace svg polygon.preview')
+  // The middles of the two ends of a Wall's outline.
+  const middles = (p: SVGPolygonElement) => {
+    const [a, b, c, d] = [...p.points]
+    return [(a.x + d.x) / 2, (a.y + d.y) / 2, (b.x + c.x) / 2, (b.y + c.y) / 2].map(Math.round)
+  }
   await page.getByRole('button', { name: 'Draw Walls' }).click()
   const click = async (x: number, y: number) => {
     const at = await planToClient(page, x, y)
     await page.mouse.move(at.x, at.y)
-    const shown = (await preview.count()) ? await preview.evaluate(line) : null
+    const shown = (await preview.count()) ? await preview.evaluate(middles) : null
     await page.mouse.click(at.x, at.y)
     return shown
   }
@@ -105,11 +112,37 @@ test('a run of Walls goes in 5° steps, as previewed, each starting where the la
   const shown = [await click(2000, 860), await click(3000, 880)] // about 29°, then 1°
   await expect(walls).toHaveCount(3)
   const drawn = [await walls.nth(1).evaluate(line), await walls.nth(2).evaluate(line)]
-  expect(drawn).toEqual(shown)
-  expect(drawn[1].slice(0, 2)).toEqual(drawn[0].slice(2))
+  for (const [i, v] of drawn.flat().entries()) expect(Math.abs(v - shown.flat()[i]!)).toBeLessThanOrEqual(1) // each corner of the outline is rounded
+  await expect(page.locator('.workspace svg path.corner')).toHaveCount(1)
   expect(drawn[1][3]).toBe(drawn[1][1]) // level
   const [x1, y1, x2, y2] = drawn[0]
   expect((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI).toBeCloseTo(30, 0)
+})
+
+test('a room drawn roughly in one go closes, with four square Corners', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) for (const key of Object.keys(plan)) if (Array.isArray(plan[key])) plan[key] = []
+  })
+  await page.goto(projectPath(projectId, 'existing'))
+  await page.getByRole('button', { name: 'Draw Walls' }).click()
+  const click = async (x: number, y: number) => {
+    const at = await planToClient(page, x, y)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.click(at.x, at.y)
+  }
+  await click(800, 600)
+  await click(2800, 610)
+  await click(2850, 2000)
+  const nearly = await planToClient(page, 830, 2040)
+  await page.mouse.move(nearly.x, nearly.y)
+  await expect(page.locator('.workspace svg line.guide')).toHaveCount(1) // level with where it started
+  await page.mouse.click(nearly.x, nearly.y)
+  await click(770, 640)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.workspace svg line.wall')).toHaveCount(4)
+  await expect(page.locator('.workspace svg path.corner')).toHaveCount(4)
+  const lengths = await page.locator('.workspace svg line.wall').evaluateAll((all) => (all as SVGLineElement[]).map((l) => Math.round(Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value))))
+  expect(lengths.slice(2)).toEqual(lengths.slice(0, 2))
 })
 
 test('a typed angle rounds to 5° and shows it at once, and the arrows step it', async ({ page, projectId }) => {

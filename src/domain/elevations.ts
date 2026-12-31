@@ -1,7 +1,8 @@
 import { frontRows, itemsOver, toeKick, type FrontRow } from './fronts.ts'
 import { INCH } from './length.ts'
 import { alongFace, ceilingNote, COUNTERTOP, roomSides, wallHeights, type Span } from './model.ts'
-import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallEnd, wallPoint, type Box, type BoxKind, type Cabinet, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
+import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallCorners, wallEnd, wallPoint, type Box, type BoxKind, type Cabinet, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
+import { corners as cornersOf, faceEnd } from './walls.ts'
 
 // Elevations, worked out from a Plan: which there are, and what each shows, without knowing what draws it.
 
@@ -80,9 +81,8 @@ function stretches(plan: Plan, w: Wall, side: 1 | -1): Span[] {
     const span = covers(w, side, o, JOINT) ?? covers(w, side, o, SHORT)
     return span ? [span] : []
   }).sort((a, b) => a[0] - b[0])
-  const away = others.filter((o) => !comesOut(w, side, o))
-  let at = outerCorner(away, w, side, 0)
-  const last = outerCorner(away, w, side, w.length)
+  let at = Math.round(faceEnd(plan.walls, w, 'start', side)) // over the outside corner, if a Wall there turns away from this side
+  const last = Math.round(faceEnd(plan.walls, w, 'end', side))
   const clear: Span[] = []
   for (const [from, to] of taken) {
     if (Math.min(from, last) - at > JOINT) clear.push([at, Math.min(from, last)])
@@ -97,41 +97,22 @@ const comesOut = (w: Wall, side: 1 | -1, o: Wall) => [o.start, wallEnd(o)].some(
 // The Walls just past an end of a stretch of a Wall's side, `out` being the way there: coming out on it, or in line with it.
 function wallsAt(plan: Plan, w: Wall, side: 1 | -1, end: number, out: 1 | -1): Wall[] {
   const places = [0, side * (w.thickness / 2 + SHORT + JOINT)].map((across) => wallPoint(w, end + (out * INCH) / 2, across))
-  return plan.walls.filter((o) => o !== w && places.some((p) => {
+  const at = cornersOf(plan.walls).filter((c) => places.some((p) => inside(c.points, p))).flatMap((c) => c.walls)
+  return plan.walls.filter((o) => o !== w && (at.includes(o.id) || places.some((p) => {
     const { along, across } = frame(o.start, o.angle, p)
-    return Math.abs(across) <= o.thickness / 2 && along >= -o.thickness / 2 && along <= o.length + o.thickness / 2
-  }))
+    return Math.abs(across) <= o.thickness / 2 && along >= 0 && along <= o.length
+  })))
 }
 
-// The stretch of a Wall's face that another covers, no further off than `reach`. Walls end half their thickness past their
-// corners, as they are drawn.
+// The stretch of a Wall's face that another covers, no further off than `reach`.
 function covers(w: Wall, side: 1 | -1, o: Wall, reach: number): Span | undefined {
-  const half = o.thickness / 2
-  const corners = CORNERS.map(([i, j]) => wallPoint(o, i < 0 ? -half : o.length + half, j * half))
-    .map((p) => fromFace(w, side, p))
+  const corners = wallCorners(o).map((p) => fromFace(w, side, p))
   const at = corners.flatMap((a, i) => {
     const b = corners[(i + 1) % corners.length]
     const cut = (off: number) => ((a.off - off) * (b.off - off) < 0 ? [a.along + ((off - a.off) / (b.off - a.off)) * (b.along - a.along)] : [])
     return [...(a.off >= 0 && a.off <= reach ? [a.along] : []), ...cut(0), ...cut(reach)]
   })
   return at.length ? [Math.round(Math.min(...at)), Math.round(Math.max(...at))] : undefined
-}
-
-// Where a side ends, `end` along its Wall: there, or at the outside corner if a Wall there turns away from this side.
-function outerCorner(others: Wall[], w: Wall, side: 1 | -1, end: number): number {
-  const out = end ? 1 : -1
-  const corners = others.flatMap((o) => {
-    const { along, across } = frame(o.start, o.angle, wallPoint(w, end))
-    const half = o.thickness / 2
-    const meets = Math.abs(across) <= half + JOINT && along >= -half - JOINT && along <= o.length + half + JOINT
-    const turn = Math.sin(((o.angle - w.angle) * Math.PI) / 180)
-    if (!meets || Math.abs(turn) < 0.25) return [] // in line with it, or nearly
-    // Where the line of this face crosses those of the other Wall's two.
-    const cos = Math.cos(((o.angle - w.angle) * Math.PI) / 180)
-    const from = frame(w.start, w.angle, o.start)
-    return [half, -half].map((h) => from.along + (((side * w.thickness) / 2 - from.across) * cos - h) / turn)
-  })
-  return Math.round(out * Math.max(out * end, ...corners.map((c) => out * c)))
 }
 
 export const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)]

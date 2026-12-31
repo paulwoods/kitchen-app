@@ -20,7 +20,7 @@ import {
   topOfBox,
   unframe,
   UTILITIES,
-  wallEnd,
+  wallCorners, wallEnd,
   wallHeightText,
   wallPoint,
   type Appliance,
@@ -36,6 +36,7 @@ import {
   type UtilityPoint,
   type Wall,
 } from './project.ts'
+import { corners, wallOutlines } from './walls.ts'
 
 // The 3D Model, worked out from a Plan: what to draw, without knowing what draws it. Lengths are sixteenths of an inch, as
 // everywhere; `up` is off the floor.
@@ -82,6 +83,10 @@ export function modelSolids(plan: Plan): Solid[] {
     ...plan.spaces.map((s) => floor(s.id, s.points, { color: STANDARD.floor })),
     ...plan.flooring.map((f) => floor(f.id, f.points, look(f.material, 'flooring'))),
     ...plan.walls.flatMap((w) => wallSolids(w, heights.get(w.id)!, plan.openings.filter((o) => o.wallId === w.id))),
+    ...corners(plan.walls).map((c): Solid => { // hidden with the lower Wall, whose height it has
+      const [low] = c.walls.toSorted((a, b) => heights.get(a)! - heights.get(b)!)
+      return { id: low, of: 'wall', wallId: low, color: COLORS.wall, shape: { kind: 'prism', points: c.points, up: [0, heights.get(low)!], angle: 0 } }
+    }),
     ...plan.openings.flatMap((o) => {
       const w = plan.walls.find((w) => w.id === o.wallId)
       return w ? openingSolids(o, w) : []
@@ -182,9 +187,9 @@ function cutOutOpenings([start, end]: Span, [bottom, height]: Span, openings: Op
   })
 }
 
-// A Wall as boxes. Its ends reach half its thickness further, as on the plan.
+// A Wall as boxes.
 const wallSolids = (w: Wall, height: number, openings: Opening[]): Solid[] =>
-  cutOutOpenings([-w.thickness / 2, w.length + w.thickness / 2], [0, height], openings).map(({ along, up }) =>
+  cutOutOpenings([0, w.length], [0, height], openings).map(({ along, up }) =>
     ({ id: w.id, of: 'wall', wallId: w.id, color: COLORS.wall, shape: { kind: 'box', origin: w.start, angle: w.angle, along, across: [-w.thickness / 2, w.thickness / 2], up } }))
 
 const BACKSPLASH_THICK = INCH / 8 // how thick a Backsplash is drawn: a plate over it has to stand out from it
@@ -637,8 +642,6 @@ function sideFor(plan: Plan, w: Wall, across: number): 1 | -1 {
   return (near && sides.length === 1 && sides[0]) || (across < 0 ? -1 : 1)
 }
 
-const wallCorners = (w: Wall) => ([[0, -1], [1, -1], [1, 1], [0, 1]] as const).map(([i, j]) => wallPoint(w, i * w.length, (j * w.thickness) / 2))
-
 // The side of a Wall, or the back of a Cabinet, nearest a Utility Point: where on it to put something `long`, taking up `up`,
 // and which way that faces. On a Wall it is clear of the Openings and of the Walls that meet it. The back of a Cabinet
 // counts only where it shows, and may have an End Panel on it; it never counts for an exhaust vent, whose duct leaves through a Wall.
@@ -678,7 +681,7 @@ function nearestFace(plan: Plan, u: UtilityPoint, heights: Map<string, number>, 
     const behind = (by: number) => unframe(c.position, c.angle, a, back - by * INCH)
     const beside = [...plan.cabinets.filter((o) => o !== c && !isMolding(o.kind)), ...plan.appliances].filter((o) => o.elevation < topOfBox(c) && topOfBox(o) > c.elevation)
     const areas = (panels: boolean) => beside.filter((o) => isEndPanel(o.kind) === panels).map((o) => CORNERS.map((k) => boxCorner(o, k)))
-    const hidden = [...plan.walls.map(wallCorners), ...areas(false)]
+    const hidden = [...wallOutlines(plan), ...areas(false)]
     if ([1, 3, 5].some((by) => hidden.some((area) => inside(area, behind(by))))) return []
     const panels = areas(true).filter((area) => inside(area, behind(0.25))).flat().map((q) => frame(c.position, c.angle, q).across)
     return [{

@@ -4,13 +4,14 @@ import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT, INCH } from './domain/length.ts'
 import { addMeasurement, showMeasurements } from './domain/measurements.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
+import { centeredWall } from './domain/testWalls.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
 const room = (() => {
   const c = [{ x: 0, y: 0 }, { x: 20 * FOOT, y: 0 }, { x: 20 * FOOT, y: 12 * FOOT }, { x: 0, y: 12 * FOOT }]
   const existing = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => {
-    const walled = c.reduce((p, at, i) => drawWall(p, `w${i}`, at, c[(i + 1) % 4]), plan)
+    const walled = c.reduce((p, at, i) => centeredWall(p, `w${i}`, at, c[(i + 1) % 4]), plan)
     const furnished = placeElement(placeElement(walled, 'r', 'range', { x: 5 * FOOT, y: 6 * FOOT }), 's', 'sink', { x: 10 * FOOT, y: 6 * FOOT })
     const topped = drawCountertop(placeElement(furnished, 'i', 'island', { x: 8 * FOOT, y: 9 * FOOT }), 't', [
       { x: 6 * FOOT, y: 7 * FOOT }, { x: 10 * FOOT, y: 7 * FOOT }, { x: 10 * FOOT, y: 11 * FOOT }, { x: 6 * FOOT, y: 11 * FOOT },
@@ -30,7 +31,7 @@ it('draws each plan of a Project', () => {
   for (const drawn of ['Fridge', 'Sink', 'class="arrow"']) expect(change).toContain(drawn)
   for (const html of [existing, proposed, change]) {
     expect(html).toContain('Oak')
-    expect(html).toContain('240&quot;')
+    expect(html).toContain('235 1/2&quot;')
   }
 })
 
@@ -91,7 +92,7 @@ it("shows a Space's Ceiling Height under its name, and only its name without one
 it('draws a Wall that stops short of the ceiling lighter, with its height beside its length, and its Change in words', () => {
   const low = editPlan(room, 'proposed', (p) => setWallHeight(p, 'w0', 42 * 16))
   const drawn = (screen: 'existing' | 'proposed') => renderToStaticMarkup(<PlanDrawing project={low} screen={screen} />)
-  expect(drawn('proposed')).toContain('>240&quot; · 42&quot; high</text>')
+  expect(drawn('proposed')).toContain('>235 1/2&quot; · 42&quot; high</text>')
   expect(drawn('proposed').match(/class="short-wall"/g)).toHaveLength(1)
   expect(drawn('existing')).not.toMatch(/ high<|short-wall/)
   expect(renderToStaticMarkup(<ChangeList project={low} />)).toContain('height: to the ceiling → 42&quot;')
@@ -111,7 +112,7 @@ it("tells a Cabinet's Front in words", () => {
 
 // A 32" door from 44" to 76" along a 120" Wall that starts at the origin, and its leaf and arc as drawn.
 const IN = 16
-const hung = (to: { x: number; y: number }, at: { x: number; y: number }) => placeElement(drawWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, to), 'd', 'door', at)
+const hung = (to: { x: number; y: number }, at: { x: number; y: number }) => placeElement(centeredWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, to), 'd', 'door', at)
 const marks = (plan: ReturnType<typeof hung>) => {
   const html = renderToStaticMarkup(<PlanDrawing project={{ ...createProject('p', 'k'), existingPlan: plan }} screen="existing" />)
   const door = html.match(/<g class="opening door.*?<\/g>/)![0]

@@ -3,6 +3,7 @@ import { addCabinetLine, cabinetRows, setLinePrice, setSku } from './cabinetLine
 import { changes } from './changes.ts'
 import { INCH } from './length.ts'
 import { cabinetCodeHint, countertopCorner, createProject, deleteElement, drawCountertop, drawSpace, drawWall, editPlan, moveElement, placeElement, setBoxSize, setCeilingHeight, setWallAngle, setWallHeight, setWallLength, tooTall, tooTallForWall, type CabinetKind, type Plan } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { purchases } from './purchases.ts'
 import { tasks } from './tasks.ts'
@@ -140,7 +141,7 @@ describe('An End Panel at the end of a run', () => {
   })
 
   it('is refused where another Wall leaves it no room', () => {
-    const met = drawWall(room, 'v', at(160, 0), at(160, 120))
+    const met = centeredWall(room, 'v', at(160, 0), at(160, 120))
     const full = placeElement(met, 'z', 'tall-cabinet', at(148, 5))
     expect(get(full, 'z').wall?.wallId).toBe('w')
     expect(ends(full, 'z')).toEqual([133.75, 157.75])

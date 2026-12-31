@@ -4,6 +4,7 @@ import { commit, redo, startHistory, undo } from './history.ts'
 import { FOOT } from './length.ts'
 import { printLayout } from './print.ts'
 import { createProject, deleteElement, drawWall, duplicateProject, editPlan, flipDoor, joinWalls, moveElement, placeElement, restoreElement, setDoorType, setOpeningSize, setWallAngle, slideBlockedBy, wallJoins, type Door, type DoorType, type Plan, type ProjectDocument } from './project.ts'
+import { centeredWall } from './testWalls.ts'
 import { checkProject, exportProject, importProject } from './projectFile.ts'
 import { affectedTasks } from './affected.ts'
 import { purchases } from './purchases.ts'
@@ -232,7 +233,7 @@ describe('sliding doors', () => {
   })
 
   it('a Wall across the end of its own leaves it less room', () => {
-    const cornered = drawWall(moveElement(pocket, 'd', { x: -12 * IN, y: 0 }), 'x', { x: 0, y: 0 }, { x: 0, y: 96 * IN })
+    const cornered = centeredWall(moveElement(pocket, 'd', { x: -12 * IN, y: 0 }), 'x', { x: 0, y: 0 }, { x: 0, y: 96 * IN })
     expect(slideBlockedBy(cornered, 'd')).toEqual({ by: 'wall', distance: 29.75 * IN }) // half of 4 1/2" less than 32"
   })
 })

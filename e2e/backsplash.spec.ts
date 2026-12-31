@@ -27,17 +27,17 @@ const drag = async (page: Page, [x, y]: number[], by: number) => {
   await page.mouse.move(to.x, to.y, { steps: 5 })
   await page.mouse.up()
 }
-// The fixture's top Wall runs right from (1408, 352), 4 1/2" thick, with a window from 86" to 122" along it.
+// The fixture's top Wall runs right from (1444, 352), 4 1/2" thick, with a window from 83 3/4" to 119 3/4" along it.
 const FACE = 352 + 36 + 12 // on a strip along its face in the Kitchen
 
 test('a Backsplash is placed on the side clicked, sized in the panel, dragged along its Wall and undone', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await place(page, 2300, 2000)
   await expect(page.getByRole('status')).toHaveText('No room for a Backsplash there: click a side of a Wall that another leaves free.')
-  await press(page, 2208, 500) // 50" along the Wall
+  await press(page, 2208, 500) // 47 3/4" along the Wall
   await expect(title(page)).toHaveText('Backsplash')
   await openSection(page, 'Size and position')
-  for (const [label, value] of [['Start along Wall', '35"'], ['Width', '30"'], ['Height', '18"'], ['Height off floor', '36"']]) await expect(field(page, label)).toHaveValue(value)
+  for (const [label, value] of [['Start along Wall', '33"'], ['Width', '30"'], ['Height', '18"'], ['Height off floor', '36"']]) await expect(field(page, label)).toHaveValue(value)
   await type(page, 'Width', '40')
   await expect(field(page, 'Width')).toHaveValue('40"')
 
@@ -47,11 +47,11 @@ test('a Backsplash is placed on the side clicked, sized in the panel, dragged al
   await drag(page, [2208, FACE], 160)
   await expect(title(page)).toHaveText('Backsplash')
   await openSection(page, 'Size and position')
-  await expect(field(page, 'Start along Wall')).toHaveValue(/^4[45]"$/) // 10" on, give or take a pixel
+  await expect(field(page, 'Start along Wall')).toHaveValue(/^4[23]"$/) // 10" on, give or take a pixel
   await page.getByRole('button', { name: 'Undo' }).click()
   await press(page, 2208, FACE)
   await openSection(page, 'Size and position')
-  await expect(field(page, 'Start along Wall')).toHaveValue('35"')
+  await expect(field(page, 'Start along Wall')).toHaveValue('33"')
   await expect(page.getByRole('button', { name: 'Duplicate Backsplash' })).toHaveCount(0)
   await page.keyboard.press('Delete')
   await expect(strips(page)).toHaveCount(0)
@@ -122,7 +122,7 @@ test('one placed at a Countertop matches it, then goes with its Wall, and comes 
   await page.goto(projectPath(projectId, 'existing'))
   await place(page, 2000, FACE)
   await openSection(page, 'Size and position')
-  for (const [label, value] of [['Start along Wall', '18 1/4"'], ['Width', '40"'], ['Height', '18"'], ['Height off floor', '36"']]) await expect(field(page, label)).toHaveValue(value)
+  for (const [label, value] of [['Start along Wall', '16"'], ['Width', '40"'], ['Height', '18"'], ['Height off floor', '36"']]) await expect(field(page, label)).toHaveValue(value)
   await openScreen(page, 'Proposed Plan')
   await expect(strips(page)).toHaveCount(1) // carried over as a Correction
   await press(page, 1408 + 1000, 352)
