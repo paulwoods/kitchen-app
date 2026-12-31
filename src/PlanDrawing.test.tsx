@@ -237,6 +237,18 @@ it('draws the Measurements of a page as tapes, over everything, unless it hides 
   expect([true, false].map((measured) => renderToStaticMarkup(<Legend screen="existing" measured={measured} />).includes('a Measurement'))).toEqual([true, false])
 })
 
+it('draws a tape off its line, with a thin line from each end to the point it measures, and makes room for it', () => {
+  const project = addMeasurement(room, { id: 'm', page: 'existing', from: { at: { x: FOOT, y: FOOT } }, to: { at: { x: 9 * FOOT, y: FOOT } } })
+  const drawn = (offset?: number) => renderToStaticMarkup(<PlanDrawing project={{ ...project, measurements: [{ ...project.measurements![0], offset }] }} screen="existing" />)
+  const top = (html: string) => Number(html.match(/viewBox="\S+ (\S+)/)![1])
+  for (const onLine of [drawn(), drawn(0)]) expect(onLine).not.toContain('class="to-point"')
+  const off = drawn(-20 * FOOT)
+  expect(off).toContain(`class="to-point" d="M 0 0 V ${20 * FOOT} M ${8 * FOOT} 0 V ${20 * FOOT}"`)
+  expect(off).toContain('>96&quot;</text>')
+  expect(top(off)).toBeLessThan(-19 * FOOT)
+  expect(top(drawn())).toBeGreaterThan(-19 * FOOT)
+})
+
 it('writes a distance beside a tape too short for it', () => {
   const project = addMeasurement(room, { id: 'm', page: 'existing', from: { at: { x: FOOT, y: FOOT } }, to: { at: { x: FOOT + INCH / 2, y: FOOT } } })
   const [, tape] = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />).split('class="tape"')

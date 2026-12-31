@@ -674,6 +674,9 @@ export const ExistingHelp = () => (
       To see what a Measurement is between, or to delete it, click its tape with <b>Select</b> on. Then press <b>Delete Measurement</b>, or the <kbd>Del</kbd> key. You can't drag its ends or type a distance, so to correct one, delete it and measure again.
     </p>
     <p>
+      If a tape is in the way, drag it to either side with <b>Select</b> on. It stays the same length and still measures the same two points. A thin line joins each end of the tape to its point. To put the tape back, drag it close to the line between those points and it snaps into place.
+    </p>
+    <p>
       Clear <b>Show measurements</b> to hide the tapes on this page. They are then left out when you print it, and out of this plan in the <Link href="/help/packet">Project Packet</Link>. If the Ruler is on, this also goes back to Select. Pressing <b>Ruler</b> shows them again. Undo doesn't change this setting.
     </p>
     <p>Each plan page has its own Measurements: one you make here isn't on the <To screen="proposed" /> or the <To screen="change-plan" />. A Measurement is never a Change.</p>
@@ -731,6 +734,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag with the middle button</th><td>Move the plan, whichever tool is on</td></tr>
         <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
         <tr><th scope="row">Drag a Plan Element</th><td>Move it, with Select on</td></tr>
+        <tr><th scope="row">Drag a Measurement's tape</th><td>Move it to one side, with Select on</td></tr>
         <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
@@ -1093,7 +1097,7 @@ export const ChangePlanHelp = () => (
     <h2 id="measure-the-change-plan">Measure a distance</h2>
     <p>
       <b>Ruler</b> works as <Link href="/help/existing#measure">on the Existing Plan</Link>. Here you can also measure from a ghost, such as from where a sink stands today to where it will be. If you undo or take back a Change, a Measurement to
-      something no longer drawn goes with it.
+      something no longer drawn goes with it. You can drag a tape to one side here too.
     </p>
     <p><b>Undo</b> and <b>Redo</b> here are only for Measurements. They never change either plan.</p>
 

@@ -159,7 +159,7 @@ const isTask = ([id, t]: [string, unknown]) =>
 const isWarranty = (w: Json) =>
   isObject(w.for) && Object.keys(w.for).length === 1 && isText(w.for.purchaseId ?? w.for.quoteId) && typeof w.name === 'string' && isLength(w.length) &&
   optional(w.start, (d) => typeof d === 'string' && /^\d{4,6}-\d\d-\d\d$/.test(d)) && [w.givenBy, w.terms].every((v) => optional(v, (t) => typeof t === 'string'))
-// A Measurement's ends, which the drawing depends on.
+// A Measurement's ends and how far its tape is off its line, which the drawing depends on.
 const isIndex = (v: unknown) => Number.isInteger(v) && (v as number) >= 0
 const isItemRef = (v: unknown) => isObject(v) && isText(v.id) && optional(v.of, isText)
 const isEdgeRef = (v: unknown) => isObject(v) && isItemRef(v.on) && isIndex(v.edge)
@@ -170,7 +170,7 @@ const isEnd = (v: unknown) =>
     : v.corner !== undefined ? isItemRef(v.on) && isIndex(v.corner)
     : isEdgeRef(v) && (isSize(v.off) || oneOf('middle', 'square')(v.off)) && optional(v.far, (f) => f === true))
 const isPlanPage = oneOf('existing', 'proposed', 'change-plan')
-const isMeasurement = (m: Json) => isPlanPage(m.page) && isEnd(m.from) && isEnd(m.to)
+const isMeasurement = (m: Json) => isPlanPage(m.page) && isEnd(m.from) && isEnd(m.to) && optional(m.offset, Number.isFinite)
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&

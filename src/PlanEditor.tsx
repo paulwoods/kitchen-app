@@ -12,7 +12,7 @@ import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
-import { addMeasurement, drawnMeasurements, endPoint, itemOf, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, type MeasuredEnd } from './domain/measurements.ts'
+import { addMeasurement, dragTape, drawnMeasurements, endPoint, itemOf, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, tapeReach, type MeasuredEnd } from './domain/measurements.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   angleOf,
@@ -190,7 +190,7 @@ const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
 const CLOSE = 3 * 16
 // A press that moves no further than this many screen pixels is still a click.
 const CLICK_SLOP = 4
-// Within this many screen pixels, an end of a Measurement snaps to an item.
+// Within this many screen pixels, an end of a Measurement snaps to an item, and a dragged tape to its line.
 const RULER_REACH = 8
 // How far from an end of a Wall, in screen pixels, a click picks it: a fingertip.
 const END_REACH = 22
@@ -199,7 +199,7 @@ const END_REACH = 22
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | 'ruler' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
-// `doc`: the Project with the element where it has been dragged to; `guide`, what a Wall there is level with; `dot`, the one point of a molding that is dragged, and where it was pressed
+// `id`: an element's or a Measurement's; `doc`: the Project with it where it has been dragged to; `guide`, what a Wall there is level with; `dot`, the one point of a molding that is dragged, and where it was pressed
 type Drag = { id: string; grab: Point; doc?: ProjectDocument; guide?: Guide; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
 // the next render, as the press may first save what was typed in the panel, which can move it.
@@ -232,7 +232,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Fitted to the plan only as the screen opens and on Reset view: no edit moves it.
   const fitted = () => {
     const drawing = drawnPlan(project, screen)
-    return fittedView(drawing.plan, drawing.marks, drawnMeasurements(project, screen, drawing).flatMap((m) => m.points))
+    return fittedView(drawing.plan, drawing.marks, tapeReach(drawnMeasurements(project, screen, drawing)))
   }
   const [view, setView] = useState(fitted)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
@@ -335,7 +335,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const guide = drag ? drag.guide : preview?.guide
   const cornerInReach = mode === 'draw' && cursor && nearestWallCorner(plan.walls, cursor)
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
-  const layout = printing ? printLayout(plan, drawing.marks, measurements.flatMap((m) => m.points)) : null
+  const layout = printing ? printLayout(plan, drawing.marks, tapeReach(measurements)) : null
   const shownView = layout?.view ?? view
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
@@ -581,16 +581,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag({ id, grab: dragPoint(id, e) })
   }
 
-  // In Select mode, pressing a Measurement only selects it.
+  // In Select mode, pressing a Measurement selects it and starts dragging its tape.
   const pressTape = (id: string) => (e: PointerEvent<SVGGElement>) => {
     if (mode !== 'select' || e.button !== 0) return
     e.stopPropagation()
+    svgRef.current!.setPointerCapture(e.pointerId)
     presses.current = [presses.current.at(-1) ?? null, null]
     setNotice(null)
     setUnsaved([])
     leaveField()
     setSelected(id)
     setOpened(null)
+    setDrag({ id, grab: toSvg(e) })
   }
 
   // Pressing a dot of the selected molding starts dragging that point.
@@ -671,6 +673,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       if (!drag.doc && Math.hypot(e.clientX - drag.dot.clientX, e.clientY - drag.dot.clientY) <= CLICK_SLOP) return
       const { x, y } = toSvg(e)
       return setDrag({ ...drag, doc: edit(setMoldingPoint, drag.id, drag.dot.index, { x, y }) })
+    }
+    const tape = measurements.find((m) => m.id === drag.id)
+    if (tape) {
+      const to = toSvg(e)
+      if (!drag.doc && distance(drag.grab, to) <= CLICK_SLOP * upp) return
+      return setDrag({ ...drag, doc: dragTape(project, tape, drag.grab, to, RULER_REACH * upp) })
     }
     const p = dragPoint(drag.id, e)
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }

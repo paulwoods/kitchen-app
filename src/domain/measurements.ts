@@ -13,8 +13,9 @@ type EdgeRef = { on: ItemRef; edge: number }
 // the one that moves more freely first; or on an edge, `off` that far from its first corner, or its last if `far`, or in its
 // middle, or straight across from the other end.
 export type MeasuredEnd = { at: Point } | { on: ItemRef; corner: number } | { crossing: [EdgeRef, EdgeRef] } | (EdgeRef & { off: number | 'middle' | 'square'; far?: true })
-// `page` is the plan page it was made on, the only one that shows it.
-export type Measurement = { id: string; page: PlanScreen; from: MeasuredEnd; to: MeasuredEnd }
+// `page` is the plan page it was made on, the only one that shows it; `offset`, how far its tape was dragged off the line between its
+// ends, + being to the right going from the first to the second.
+export type Measurement = { id: string; page: PlanScreen; from: MeasuredEnd; to: MeasuredEnd; offset?: number }
 
 // An item as its corners and those of its edges, by number, that an end can be on.
 export type Item = { ref: ItemRef; points: Point[]; edges: number[] }
@@ -150,6 +151,15 @@ export function endPoint(items: Item[], end: MeasuredEnd, first?: Point): Point 
 export const addMeasurement = (doc: ProjectDocument, m: Measurement): ProjectDocument => ({ ...doc, measurements: [...(doc.measurements ?? []), m] })
 export const removeMeasurement = (doc: ProjectDocument, id: string): ProjectDocument => ({ ...doc, measurements: doc.measurements?.filter((m) => m.id !== id) })
 
+// The tape of a Measurement dragged by a pointer that went `from` one point `to` another: square to its line only, in whole inches from
+// it, and back onto it within `reach`.
+export function dragTape(doc: ProjectDocument, { id, points }: DrawnMeasurement, from: Point, to: Point, reach: number): ProjectDocument {
+  const was = doc.measurements?.find((m) => m.id === id)?.offset ?? 0
+  const pulled = was + frame(from, angleOf(points), to).across
+  const offset = snap(pulled) !== was && Math.abs(pulled) <= reach ? 0 : snap(pulled) // one that is not moved stays, even within reach
+  return offset === was ? doc : { ...doc, measurements: doc.measurements!.map((m) => (m.id === id ? { ...m, offset } : m)) }
+}
+
 // Whether a page shows its Measurements, as it does until told not to.
 export const measurementsShown = (doc: ProjectDocument, page: PlanScreen) => !doc.measurementsHidden?.includes(page)
 export function showMeasurements(doc: ProjectDocument, page: PlanScreen, on: boolean): ProjectDocument {
@@ -175,3 +185,7 @@ export function drawnMeasurements(doc: ProjectDocument, page: PlanScreen, drawin
     return to ? [{ ...m, points: [from, to] }] : []
   })
 }
+
+// How far Measurements reach: the points they are between, and the ends of their tapes.
+export const tapeReach = (measurements: DrawnMeasurement[]): Point[] =>
+  measurements.flatMap(({ points, offset = 0 }) => [...points, ...points.map((p) => unframe(p, angleOf(points), 0, offset))])

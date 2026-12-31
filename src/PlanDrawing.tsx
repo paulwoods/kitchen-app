@@ -3,7 +3,7 @@ import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, INCH, formatLength } from './domain/length.ts'
 import { areaMiddle, ceilingText, lettering, textWidth } from './domain/lettering.ts'
-import { drawnMeasurements, type DrawnMeasurement } from './domain/measurements.ts'
+import { drawnMeasurements, tapeReach, type DrawnMeasurement } from './domain/measurements.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
   angleOf,
@@ -55,7 +55,7 @@ const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 export function PlanDrawing({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
   const drawing = drawnPlan(project, screen)
   const measurements = drawnMeasurements(project, screen, drawing)
-  const layout = printLayout(drawing.plan, drawing.marks, measurements.flatMap((m) => m.points))
+  const layout = printLayout(drawing.plan, drawing.marks, tapeReach(measurements))
   const { view, paper } = layout
   return (
     <svg
@@ -221,16 +221,17 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         const { name, text } = warningNote(plan, w)
         return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
       })}
-      {measurements.map((m) => <Tape key={m.id} points={m.points} upp={upp} selected={m.id === selected} onPointerDown={pressTape?.(m.id)} />)}
+      {measurements.map((m) => <Tape key={m.id} points={m.points} offset={m.offset} upp={upp} selected={m.id === selected} onPointerDown={pressTape?.(m.id)} />)}
     </>
   )
 }
 
 // A Measurement as a tape between its two points, a fixed width on screen at any zoom, ticked from the first: every inch, unless
-// that would blur, and every foot. Its distance is in the middle or, if it is too short, on a label beside it.
+// that would blur, and every foot. Its distance is in the middle or, if it is too short, on a label beside it. If it is `offset` from
+// the line between them, a thin line runs from each of its ends to the point.
 const TAPE = 14 // how wide it is, in screen pixels
 const TICKS_APART = 4 // the closest that ticks can be, too
-export function Tape({ points: [from, to], upp, selected, onPointerDown }: { points: [Point, Point]; upp: number; selected?: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+export function Tape({ points: [from, to], offset = 0, upp, selected, onPointerDown }: { points: [Point, Point]; offset?: number; upp: number; selected?: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
   const long = distance(from, to)
   const angle = (angleOf([from, to]) + 360) % 360
   const turned = angle > 90 && angle <= 270 // as in DimLabel, so it is never upside down
@@ -244,7 +245,8 @@ export function Tape({ points: [from, to], upp, selected, onPointerDown }: { poi
       .filter((x) => x < long && (beside || Math.abs(x - long / 2) > room / 2))
       .map((x) => `M ${x} ${-width / 2} v ${height * upp}`))
   return (
-    <g transform={`translate(${from.x} ${from.y}) rotate(${angle})`} onPointerDown={onPointerDown} className={`tape${selected ? ' selected' : ''}`}>
+    <g transform={`translate(${from.x} ${from.y}) rotate(${angle}) translate(0 ${offset})`} onPointerDown={onPointerDown} className={`tape${selected ? ' selected' : ''}`}>
+      {offset !== 0 && <path className="to-point" d={`M 0 0 V ${-offset} M ${long} 0 V ${-offset}`} strokeWidth={upp} />}
       <rect y={-width / 2} width={long} height={width} />
       <path d={ticks.join(' ')} strokeWidth={upp} />
       {beside && <rect x={(long - room) / 2} y={y - width / 2} width={room} height={width} />}

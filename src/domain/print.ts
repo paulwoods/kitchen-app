@@ -28,7 +28,7 @@ function doorReach({ doorType, hinge, side, width }: Door): [along: number, acro
 }
 
 // How far a plan reaches: the points of what is drawn on it, and the corners of its lettering. `marks` are the Change
-// Plan's, which its lettering depends on, and `measured`, the ends of its Measurements.
+// Plan's, which its lettering depends on, and `measured`, how far its Measurements reach.
 function extent(plan: Plan, marks?: Map<string, string>, measured: Point[] = []) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
   // a door swings out of one). A molding is too long for that: it goes by its outline.

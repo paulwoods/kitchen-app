@@ -268,12 +268,15 @@ describe('Measurements in a Project document', () => {
       expect(importProject(exportProject(saved)).project).toEqual(saved)
     }
     expect(checkProject(doc)).not.toHaveProperty('measurements') // saved before there were any
+    const moved = measurement({ on, corner: 0 }, { offset: -160 })
+    expect(importProject(exportProject(moved)).project).toEqual(moved)
   })
 
   it('are refused if damaged', () => {
     const damaged = [undefined, {}, { at: { x: 'a', y: 0 } }, { on, corner: -1 }, { on: {}, corner: 0 }, { on, edge: 0, off: 'end' }, { on, edge: 0 }, { crossing: [{ on, edge: 1 }] }]
     for (const from of damaged) expect(() => checkProject(measurement(from)), JSON.stringify(from)).toThrow('damaged')
     expect(() => checkProject(measurement({ at: { x: 0, y: 0 } }, { page: 'elevations' }))).toThrow('damaged')
+    for (const offset of ['16', null, Infinity]) expect(() => checkProject(measurement({ at: { x: 0, y: 0 } }, { offset }))).toThrow('damaged')
     expect(() => checkProject({ ...doc, measurementsHidden: 'existing' })).toThrow('damaged')
   })
 })

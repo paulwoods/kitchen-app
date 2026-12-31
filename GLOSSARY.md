@@ -162,7 +162,7 @@ A note that an Appliance or Fixture on the Proposed Plan has a Hookup that no Ut
 _Avoid_: Mismatch, error, code check
 
 **Measurement**:
-A distance between two points of one plan page, drawn as a tape and kept with the Project. It is not a Plan Element and never produces a Change.
+A distance between two points of one plan page, drawn as a tape on the line between them or off to one side of it, and kept with the Project. It is not a Plan Element and never produces a Change.
 _Avoid_: Dimension, ruler (the tool that makes one), tape
 
 **Change**:

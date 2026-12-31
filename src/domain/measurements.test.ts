@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { INCH as IN } from './length.ts'
 import { changes, drawnPlan, type PlanScreen } from './changes.ts'
-import { addMeasurement, drawnMeasurements, endPoint, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, withShownAs } from './measurements.ts'
+import { addMeasurement, dragTape, drawnMeasurements, endPoint, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, tapeReach, withShownAs } from './measurements.ts'
 import { createProject, deleteElement, drawCountertop, drawFlooring, duplicateElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, restoreElement, setBoxSize, setWallLength, setWallThickness, type Plan, type Point, type ProjectDocument } from './project.ts'
 import { centeredWall } from './testWalls.ts'
 
@@ -75,6 +75,53 @@ const ends = (doc: ProjectDocument, page: PlanScreen = 'existing') => drawnMeasu
 const existing = (doc: ProjectDocument, cmd: (p: Plan) => Plan) => editPlan(doc, 'existing', cmd)
 const proposed = (doc: ProjectDocument, cmd: (p: Plan) => Plan) => editPlan(doc, 'proposed', cmd)
 const by = (x: number, y: number, id = 'i') => (p: Plan) => moveElement(p, id, at(x, y))
+
+describe('dragging a tape off its line', () => {
+  const REACH = 3 * IN
+  // Down and to the right, 60" across and 80" down: square to it, 5" is 4" across and 3" up.
+  const slanted = measure(plan(), at(0, 0), at(60, 80))
+  const level = measure(plan(), at(20, 80), at(100, 80))
+  const drag = (doc: ProjectDocument, from: Point, to: Point) => dragTape(doc, drawnMeasurements(doc, 'existing')[0], from, to, REACH)
+  const offset = (doc: ProjectDocument) => doc.measurements![0].offset! / IN
+  const reach = (doc: ProjectDocument) => tapeReach(drawnMeasurements(doc, 'existing')).map(inches)
+
+  it('moves it square to the line, to either side, in whole inches, and ignores movement along the line', () => {
+    expect(offset(drag(level, at(50, 80), at(50, 90)))).toBe(10)
+    expect(offset(drag(level, at(50, 80), at(90, 69.6)))).toBe(-10)
+    expect(offset(drag(slanted, at(30, 40), at(38, 34)))).toBe(-10)
+    expect(offset(drag(slanted, at(30, 40), at(38 + 6, 34 + 8)))).toBe(-10)
+  })
+
+  it('goes on from where it was, and snaps back onto its line', () => {
+    const off = drag(level, at(50, 80), at(50, 90))
+    expect(offset(drag(off, at(50, 91), at(50, 96)))).toBe(15)
+    expect(offset(drag(off, at(50, 91), at(50, 84.5)))).toBe(4)
+    expect(offset(drag(off, at(50, 91), at(50, 84)))).toBe(0)
+    expect(offset(drag(off, at(50, 91), at(50, 78)))).toBe(0)
+  })
+
+  it('leaves the Project as it is when it ends where it was, even that near its line', () => {
+    expect(drag(level, at(50, 80), at(70, 82))).toBe(level)
+    const near = { ...level, measurements: [{ ...level.measurements![0], offset: 2 * IN }] } // dragged there when zoomed in
+    expect(drag(near, at(50, 82), at(70, 82))).toBe(near)
+  })
+
+  it('keeps the distance, and reaches as far as the tape', () => {
+    const off = drag(level, at(50, 80), at(50, 90))
+    expect(ends(off)).toEqual(ends(level))
+    expect(reach(off)).toEqual([[20, 80], [100, 80], [20, 90], [100, 90]])
+    expect(reach(drag(slanted, at(30, 40), at(38, 34)))).toEqual([[0, 0], [60, 80], [8, -6], [68, 74]])
+  })
+
+  it('keeps its offset, on the same side from the first end to the second, as an item is moved or turned, and in a Duplicate', () => {
+    const doc = measure(plan(island), at(40, 40), at(80, 40)) // the Island's back edge, left to right
+    const off = drag(doc, at(60, 40), at(60, 30))
+    expect(reach(off).slice(2)).toEqual([[40, 30], [80, 30]])
+    expect(reach(existing(off, by(6, 5))).slice(2)).toEqual([[46, 35], [86, 35]])
+    expect(reach(existing(off, (p) => setBoxSize(p, 'i', { angle: 90 }))).slice(2)).toEqual([[80, 30], [80, 70]]) // still behind it
+    expect(reach(duplicateProject(off, 'q', 'Copy'))).toEqual(reach(off))
+  })
+})
 
 describe('what an end does when its item changes', () => {
   const floor = at(20, 80)

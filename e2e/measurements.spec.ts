@@ -17,6 +17,13 @@ async function measure(page: Page, from: [number, number], to: [number, number])
   await page.keyboard.press('Escape')
   await expect(button(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
 }
+async function drag(page: Page, from: [number, number], to: [number, number]) {
+  const [a, b] = [await planToClient(page, ...from), await planToClient(page, ...to)]
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 4 })
+  await page.mouse.up()
+}
 // The first gapped Wall runs from x 80 to 968 at y 1920, its upper face at y 1884. Above it is clear floor.
 const LEFT: [number, number] = [80, 1884]
 const RIGHT: [number, number] = [968, 1884]
@@ -102,6 +109,59 @@ test('the Change Plan can be measured but not edited, and each page keeps its ow
   await expect(tapes(page)).toHaveCount(0)
 })
 
+for (const screen of ['existing', 'proposed', 'change-plan'])
+  test(`a tape is dragged off its line and back on the ${screen} page, a step of Undo each time`, async ({ page, projectId, request }) => {
+    const offset = async () => (await saved(request, projectId)).measurements?.[0]?.offset
+    await page.goto(projectPath(projectId, screen))
+    await measure(page, LEFT, RIGHT)
+    await click(page, 512, 1884)
+    await expect(page.locator('aside h2').first()).toHaveText('Measurement')
+    await expect(page.locator('.tape.selected')).toHaveCount(1)
+    await button(page, 'Undo').click() // the click was no step
+    await expect(tapes(page)).toHaveCount(0)
+    await button(page, 'Redo').click()
+
+    await drag(page, [512, 1884], [700, 1564])
+    await expect(tapes(page)).toHaveText(['55 1/2"'])
+    await expect(page.locator('.tape .to-point')).toHaveCount(1)
+    await expect.poll(offset).toBeLessThan(-280) // 20" up, to the pixel
+    const up = await offset()
+    expect(up).toBeGreaterThan(-360)
+    expect(Number.isInteger(up / 16)).toBe(true)
+    await page.reload()
+    await expect(tapes(page)).toHaveCount(1)
+    await click(page, 512, 1884 + up)
+    await expect(page.locator('aside')).toContainText('Distance: 55 1/2"')
+    await click(page, 80, 1884 + up / 2) // a thin line lets a click through, here to the empty plan
+    await expect(page.locator('.tape.selected')).toHaveCount(0)
+
+    await drag(page, [512, 1884 + up], [512, 1884]) // it snaps back
+    await expect(page.locator('.tape .to-point')).toHaveCount(0)
+    await expect.poll(offset).toBe(0)
+    await button(page, 'Undo').click()
+    await expect(page.locator('.tape .to-point')).toHaveCount(1)
+    await expect.poll(offset).toBe(up)
+  })
+
+test('the Project Packet and the fitted view take in a tape dragged past the plan', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const svg = page.locator('.workspace svg').first()
+  const top = async (of: typeof svg) => Number((await of.getAttribute('viewBox'))!.split(' ')[1])
+  const before = await top(svg)
+  await openScreen(page, 'Project Packet')
+  const packet = page.locator('#existing svg.plan-drawing')
+  const packetBefore = await top(packet)
+  await openScreen(page, 'Existing Plan')
+  await measure(page, LEFT, RIGHT)
+  await drag(page, [512, 1884], [512, before + 100])
+  expect(await top(svg)).toBe(before)
+  await button(page, 'Reset view').click()
+  await expect.poll(() => top(svg)).toBeLessThan(before)
+  await openScreen(page, 'Project Packet')
+  await expect(packet.locator('.tape .to-point')).toHaveCount(1)
+  expect(await top(packet)).toBeLessThan(packetBefore)
+})
+
 test('Show measurements hides them on that page, in print and in the packet, and is no step of Undo', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await expect(show(page)).toBeChecked()
@@ -137,7 +197,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await measure(page, LEFT, RIGHT)
     await measure(page, [1444, 388], [3000, 2000]) // a diagonal from the corner of the room
     await measure(page, [3008, 1008], [3008, 1056]) // too short for its number
-    await click(page, 512, 1884)
+    await drag(page, [512, 1884], [512, 1564]) // off its line, and selected
     await expect(page.locator('.tape.selected')).toHaveCount(1)
     await page.mouse.move(0, 0)
     await page.evaluate(() => document.fonts.ready)
