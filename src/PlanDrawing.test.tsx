@@ -1,10 +1,10 @@
 import { setFrontLayout } from './domain/fronts.ts'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
+import { ChangeList, DimLabel, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT, INCH } from './domain/length.ts'
 import { addMeasurement, showMeasurements } from './domain/measurements.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setBoxSize, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
 import { centeredWall } from './domain/testWalls.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
@@ -255,4 +255,68 @@ it('writes a distance beside a tape too short for it', () => {
   const [, tape] = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />).split('class="tape"')
   expect(tape.match(/<rect/g)).toHaveLength(2)
   expect(tape).toContain('>1/2&quot;</text>')
+})
+
+// Where the arrows of each length drawn in `html` point, in plan units.
+const tips = (html: string) =>
+  [...html.matchAll(/<g transform="translate\((\S+) (\S+)\) rotate\((\S+)\)" class="dim-line[^>]*>.*?<path class="heads" d="M (\S+) (\S+) [^M]*M (\S+) (\S+) /g)].map((m) => {
+    const [x, y, angle, ...ends] = m.slice(1).map(Number)
+    const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+    return [ends.slice(0, 2), ends.slice(2)].map(([a, b]) => ({ x: x + a * cos - b * sin, y: y + a * sin + b * cos }))
+  })
+const dim = (long: number, angle = 0, text = '96"', upp = 1) => {
+  const rad = (angle * Math.PI) / 180
+  return renderToStaticMarkup(<DimLabel from={{ x: 100, y: 200 }} to={{ x: 100 + long * Math.cos(rad), y: 200 + long * Math.sin(rad) }} angle={angle} thickness={72} upp={upp}>{text}</DimLabel>)
+}
+
+it.each([0, 35, 90, 135, 180, 270, 300])("points a Wall or Opening's arrows level with its ends, with a tick at each, at %i°", (angle) => {
+  const html = dim(1000, angle)
+  const [ends] = tips(html)
+  // how far each is along the line measured, and off it
+  const rad = (angle * Math.PI) / 180
+  const from = ends.map(({ x, y }) => [(x - 100) * Math.cos(rad) + (y - 200) * Math.sin(rad), (x - 100) * Math.sin(rad) - (y - 200) * Math.cos(rad)]).sort((a, b) => a[0] - b[0])
+  expect(from[0][0]).toBeCloseTo(0)
+  expect(from[1][0]).toBeCloseTo(1000)
+  for (const [, off] of from) expect(Math.abs(off - 48)).toBeLessThan(3) // half the Wall and 12 pixels, in line with the number
+  expect(html.match(/<path class="ticks"/g)).toHaveLength(1)
+})
+
+it('draws only the number of a Wall or Opening too short for its arrows, which goes by the zoom', () => {
+  // 96" is 1.6 ems wide and the arrows with their gaps another 1.6, at 15 pixels to the em: 48.
+  expect(tips(dim(49))).toHaveLength(1)
+  expect(tips(dim(47))).toHaveLength(0)
+  expect(dim(47)).toContain('>96&quot;</text>')
+  expect(tips(dim(49, 0, '96" · 42" high'))).toHaveLength(0)
+  expect(tips(dim(49, 0, '96"', 2))).toHaveLength(0)
+  expect(tips(dim(97, 0, '96"', 2))).toHaveLength(1)
+})
+
+it("runs a Cabinet's, Appliance's and Fixture's arrows from side to side, without ticks", () => {
+  const of = (kind: 'island' | 'range' | 'sink', inches: number, angle = 0) => renderToStaticMarkup(<PlanDrawing screen="existing" project={editPlan(createProject('p', 'Kitchen'), 'existing', (plan) =>
+    setBoxSize(placeElement(plan, 'b', kind, { x: 0, y: 0 }), 'b', { width: inches * INCH, angle }))} />)
+  for (const kind of ['island', 'range', 'sink'] as const) {
+    for (const angle of [0, 45, 90, 180]) {
+      const [[a, b]] = tips(of(kind, 30, angle))
+      const rad = (angle * Math.PI) / 180
+      const along = [a, b].map(({ x, y }) => x * Math.cos(rad) + y * Math.sin(rad)).sort((p, q) => p - q)
+      expect(along[0]).toBeCloseTo(-15 * INCH)
+      expect(along[1]).toBeCloseTo(15 * INCH)
+    }
+    expect(of(kind, 30)).not.toContain('class="ticks"')
+  }
+  // 11" is 1.14 ems wide and the arrows with their gaps 1.6, at 60 units to the em: 164, or 10 1/4". 10" needs 186, or 11 5/8".
+  expect(tips(of('island', 11))).toHaveLength(1)
+  expect(tips(of('island', 10))).toHaveLength(0)
+  expect(of('island', 10)).toContain('>10&quot;</text>')
+})
+
+it('gives a width after a name no arrows, and fades those of a ghost', () => {
+  const over = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => placeElement(setBoxSize(placeElement(plan, 'b', 'base-cabinet', { x: 0, y: 0 }), 'b', { width: 36 * INCH }), 's', 'sink', { x: 0, y: 0 }))
+  const html = renderToStaticMarkup(<PlanDrawing project={over} screen="existing" />)
+  expect(html).toContain('>Sink 33&quot;</text>')
+  expect(tips(html)).toHaveLength(1)
+  const change = renderToStaticMarkup(<PlanDrawing project={room} screen="change-plan" />)
+  expect(change).toContain('class="dim-line remove ghost"')
+  expect(change).toContain('class="dim-line relocate ghost"')
+  expect(change).toContain('class="dim-line relocate"')
 })

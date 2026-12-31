@@ -41,6 +41,11 @@ describe('lettering', () => {
     expect(read(planOf({ b: { kind: 'base-cabinet' } }))).toEqual(['24" @ 0, 9', 'Base @ 0, 15'])
   })
 
+  it("tells an item's width from the text after a name, with how far it measures", () => {
+    const plan = planOf({ b: { kind: 'base-cabinet', w: 36 }, s: { kind: 'sink' } })
+    expect(lettering(plan).map((t) => [t.text, t.measures])).toEqual([['36"', 36 * INCH], ['Base', undefined], ['Sink 33"', undefined]])
+  })
+
   it('centres the width in an item too shallow to hold it by its front', () => {
     expect(at(planOf({ b: { kind: 'wall-cabinet', d: 5 } }), '30"')).toMatchObject({ y: 0 })
   })

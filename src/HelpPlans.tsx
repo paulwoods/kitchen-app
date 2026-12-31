@@ -699,6 +699,10 @@ export const ExistingHelp = () => (
     <h2 id="names">Read the names and widths</h2>
     <p>Every Cabinet, Appliance and Fixture has its width just inside its front, the heavy edge, and its name just outside it. End Panels and moldings have neither. A Faucet always has its width after its name.</p>
     <p>
+      A line runs from each side of that width to the sides of the item, ending in arrows, like the dimensions on a blueprint. The lengths of Walls, doors, windows and cased openings have the same lines beside the Wall, with a short tick at each end of what they
+      measure. Where there is no room for the arrows, you see only the number: zoom in, and those of a short Wall or a narrow door, window or cased opening appear. A width after a name has no arrows. If you click a line, you click what is under it.
+    </p>
+    <p>
       Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127 and then a W2112
       above it, read DB21-3, W2127, W2112, going away from the front.
     </p>
@@ -1080,7 +1084,7 @@ export const ChangePlanHelp = () => (
 
     <h3 id="names-and-widths">Names and widths</h3>
     <p>
-      <Link href="/help/existing#names">Names and widths</Link> are where they are on the <To screen="proposed" />. A ghost's name is faded. Where the ghost shares its spot with something on the Proposed Plan, its name is further out than the names there.
+      <Link href="/help/existing#names">Names and widths</Link> are where they are on the <To screen="proposed" />. A ghost's name is faded, as are the lines and arrows of its lengths. Where the ghost shares its spot with something on the Proposed Plan, its name is further out than the names there.
     </p>
     <p>
       For a B24 replaced by a B27, with a W2430 above, read B27, W2430 24" and a faded B24 24", going away from the front. The width inside is the B27's. If the ghost is just as wide as what is now at the bottom, it has only its name.

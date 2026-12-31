@@ -1454,3 +1454,26 @@ test('an edit leaves the view where it is, and Reset view then fits the plan wit
   await page.getByRole('button', { name: 'Reset view' }).click()
   await expect(plan).toHaveAttribute('viewBox', `${98 * FOOT} ${8 * FOOT} ${44 * FOOT} ${39 * FOOT}`)
 })
+
+test('the lines and arrows of a length let a click through to what is under them', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'proposed'))
+  await expect(page.locator('.workspace svg .dim-line').first()).toBeAttached()
+  await page.evaluate(() => document.fonts.ready)
+  // whether a line, arrowhead or tick is what is hit at either side of each of them on screen
+  const hit = await page.evaluate(() => {
+    const svg = document.querySelector('.workspace > svg')!.getBoundingClientRect()
+    return [...document.querySelectorAll('.workspace > svg .dim-line path')].flatMap((path) => {
+      const { x, y, width, height } = path.getBoundingClientRect()
+      return [[x + 1, y + height / 2], [x + width - 1, y + height / 2]].filter(([px, py]) => px > svg.left && px < svg.right && py > svg.top && py < svg.bottom)
+        .map(([px, py]) => !!document.elementFromPoint(px, py)?.closest('.dim-line'))
+    })
+  })
+  expect(hit.length).toBeGreaterThan(0)
+  expect(hit).not.toContain(true)
+  // a click on the first arrowhead inside the fridge
+  const fridge = (await page.locator('g.box.fridge rect').boundingBox())!
+  const heads = await page.locator('.workspace > svg > .dim-line .heads').evaluateAll((all) => all.map((h) => h.getBoundingClientRect()).map(({ x, y, height }) => ({ x: x + 3, y: y + height / 2 })))
+  const inside = heads.find(({ x, y }) => x > fridge.x && x < fridge.x + fridge.width && y > fridge.y && y < fridge.y + fridge.height)!
+  await page.mouse.click(inside.x, inside.y)
+  await expect(page.locator('g.box.fridge')).toHaveClass(/selected/)
+})

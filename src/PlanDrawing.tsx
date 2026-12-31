@@ -1,8 +1,8 @@
-import { useId, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useId, type PointerEvent, type ReactNode } from 'react'
 import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, INCH, formatLength } from './domain/length.ts'
-import { areaMiddle, ceilingText, lettering, textWidth } from './domain/lettering.ts'
+import { areaMiddle, ceilingText, dimensionPaths, lettering, SIZE, textWidth } from './domain/lettering.ts'
 import { drawnMeasurements, tapeReach, type DrawnMeasurement } from './domain/measurements.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
@@ -208,11 +208,17 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         </g>
       ))}
       {/* over all the items, so none hides another's name */}
-      {lettering(plan, marks).map(({ id, text, position: { x, y }, angle }, i) => (
-        <text key={i} x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className={`lettering${changeClass(id) ? ` ${changeClass(id)}` : ''}`}>
-          {text}
-        </text>
-      ))}
+      {lettering(plan, marks).map(({ id, text, position, angle, measures }, i) => {
+        const { x, y } = position
+        return (
+          <Fragment key={i}>
+            {measures !== undefined && <DimensionLine at={position} angle={angle} long={measures} text={text} size={SIZE} className={changeClass(id)} />}
+            <text x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className={`lettering${changeClass(id) ? ` ${changeClass(id)}` : ''}`}>
+              {text}
+            </text>
+          </Fragment>
+        )
+      })}
       {arrows.map((a) => (
         <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
       ))}
@@ -416,17 +422,34 @@ function AreaShape({ points, kind, idPrefix, className, label, detail, selected,
   )
 }
 
-// Dimension label beside a Wall, offset along its normal and never upside down; a fixed on-screen size at any zoom.
+// The line and arrows on both sides of a length's text, which is centred at `at`, to the ends of the `long` it measures; nothing if they
+// don't fit. Paths, as the Change Plan recolours lines.
+function DimensionLine({ at, angle, long, text, size, ticks, className }: { at: Point; angle: number; long: number; text: string; size: number; ticks?: boolean; className?: string }) {
+  const paths = dimensionPaths(long, text, size)
+  return paths && (
+    <g transform={`translate(${at.x} ${at.y}) rotate(${angle})`} className={`dim-line${className ? ` ${className}` : ''}`} strokeWidth={size / 15}>
+      <path d={paths.lines} />
+      <path className="heads" d={paths.heads} />
+      {ticks && <path className="ticks" d={paths.ticks} />}
+    </g>
+  )
+}
+
+// Dimension label beside a Wall, offset along its normal and never upside down, with a line and arrows to the ends of what it measures; a fixed on-screen size at any zoom.
 export function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
   const rad = (angle * Math.PI) / 180
   const off = thickness / 2 + 12 * upp
   const x = (from.x + to.x) / 2 + Math.sin(rad) * off
   const y = (from.y + to.y) / 2 - Math.cos(rad) * off
   const readable = angle > 90 && angle <= 270 ? angle - 180 : angle
+  const size = 15 * upp
   return (
-    <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim" fontSize={15 * upp}>
-      {children}
-    </text>
+    <>
+      <DimensionLine at={{ x, y }} angle={readable} long={distance(from, to)} text={children} size={size} ticks className="beside" />
+      <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim" fontSize={size}>
+        {children}
+      </text>
+    </>
   )
 }
 
