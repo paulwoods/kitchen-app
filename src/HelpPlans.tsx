@@ -702,6 +702,18 @@ export const ExistingHelp = () => (
       A line runs from each side of that width to the sides of the item, ending in arrows, like the dimensions on a blueprint. The lengths of Walls, doors, windows and cased openings have the same lines beside the Wall, with a short tick at each end of what they
       measure. Where there is no room for the arrows, you see only the number: zoom in, and those of a short Wall or a narrow door, window or cased opening appear. A width after a name has no arrows. If you click a line, you click what is under it.
     </p>
+    <h3 id="move-a-length">Move a length out of the way</h3>
+    <ol>
+      <li>With <b>Select</b> on, click the Wall, door, window, cased opening, Cabinet, Appliance or Fixture.</li>
+      <li>Drag the number of its length to either side. It moves by whole inches, and only straight out from what it measures.</li>
+    </ol>
+    <p>
+      Outside a Cabinet, Appliance or Fixture, or beside a Wall, a moved length has a thin line from each of its ends back to what it measures. Names stay where they are. To put a length back, drag it close to its usual place and it snaps there.
+    </p>
+    <p>
+      A moved length stays the same distance from its item when you move, turn, resize or replace that. Each plan page has its own places for the lengths, which are also used when you print it and in the <Link href="/help/packet">Project Packet</Link>. Moving a length is never a Change. A width after a name can't be moved.
+    </p>
+    <h3 id="stacked-names">Stacked names and widths</h3>
     <p>
       Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127 and then a W2112
       above it, read DB21-3, W2127, W2112, going away from the front.
@@ -739,6 +751,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
         <tr><th scope="row">Drag a Plan Element</th><td>Move it, with Select on</td></tr>
         <tr><th scope="row">Drag a Measurement's tape</th><td>Move it to one side, with Select on</td></tr>
+        <tr><th scope="row">Drag the number of the selected item's length</th><td>Move it out of the way, with Select on</td></tr>
         <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
@@ -750,7 +763,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></th><td>Redo</td></tr>
       </tbody>
     </table>
-    <p>Undo and Redo work the same way on every screen you can edit. The wheel and both ways to move the plan also work on the Change Plan, where Undo and Redo are for its Measurements.</p>
+    <p>Undo and Redo work the same way on every screen you can edit. The wheel and both ways to move the plan also work on the Change Plan, where Undo and Redo are for its Measurements and the lengths you move there.</p>
   </>
 )
 
@@ -1060,7 +1073,7 @@ export const ProposedHelp = () => (
 export const ChangePlanHelp = () => (
   <>
     <p>
-      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It's useful to show a Subcontractor or your building authority. You can <Link href="/help/change-plan#measure-the-change-plan">measure</Link> on it but not edit it, so to alter a Change, edit
+      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It's useful to show a Subcontractor or your building authority. You can <Link href="/help/change-plan#measure-the-change-plan">measure</Link> on it and move its lengths out of the way, but not edit it, so to alter a Change, edit
       the <To screen="proposed" />.
     </p>
 
@@ -1086,6 +1099,7 @@ export const ChangePlanHelp = () => (
     <p>
       <Link href="/help/existing#names">Names and widths</Link> are where they are on the <To screen="proposed" />. A ghost's name is faded, as are the lines and arrows of its lengths. Where the ghost shares its spot with something on the Proposed Plan, its name is further out than the names there.
     </p>
+    <p>You can <Link href="/help/existing#move-a-length">move a length</Link> here too. That of a ghost and that of the item it shows the old place of are moved separately.</p>
     <p>
       For a B24 replaced by a B27, with a W2430 above, read B27, W2430 24" and a faded B24 24", going away from the front. The width inside is the B27's. If the ghost is just as wide as what is now at the bottom, it has only its name.
     </p>

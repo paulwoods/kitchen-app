@@ -171,6 +171,8 @@ const isEnd = (v: unknown) =>
     : isEdgeRef(v) && (isSize(v.off) || oneOf('middle', 'square')(v.off)) && optional(v.far, (f) => f === true))
 const isPlanPage = oneOf('existing', 'proposed', 'change-plan')
 const isMeasurement = (m: Json) => isPlanPage(m.page) && isEnd(m.from) && isEnd(m.to) && optional(m.offset, Number.isFinite)
+// Where a length was moved to, which the drawing depends on too.
+const isMovedLength = (m: unknown) => isObject(m) && isPlanPage(m.page) && isItemRef(m.on) && oneOf(1, -1)(m.side) && Number.isFinite(m.off)
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&
@@ -186,6 +188,7 @@ const isProject = (v: unknown): v is ProjectDocument =>
   optional(v.warranties, (all) => isList(all) && (all as Json[]).every(isWarranty)) &&
   optional(v.measurements, (all) => isList(all) && (all as Json[]).every(isMeasurement)) &&
   optional(v.measurementsHidden, (pages) => Array.isArray(pages) && pages.every(isPlanPage)) &&
+  optional(v.movedLengths, (all) => Array.isArray(all) && all.every(isMovedLength)) &&
   optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
   optional(v.ownLengths, (o) => o === true) &&

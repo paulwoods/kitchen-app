@@ -2,6 +2,7 @@ import { Fragment, useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { allElevations, belongsInPacket, type AnyElevation } from './domain/islandElevations.ts'
+import { lengthReach, movedLengths } from './domain/lengths.ts'
 import { drawnMeasurements, tapeReach } from './domain/measurements.ts'
 import { printLayout } from './domain/print.ts'
 import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/project.ts'
@@ -92,7 +93,7 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
 function PlanSection({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
   const drawing = drawnPlan(project, screen)
   const measurements = drawnMeasurements(project, screen, drawing)
-  const layout = printLayout(drawing.plan, drawing.marks, tapeReach(measurements))
+  const layout = printLayout(drawing.plan, drawing.marks, [...tapeReach(measurements), ...lengthReach(movedLengths(project, screen, drawing))])
   return (
     <section id={screen} className={`plan-page ${layout.orientation}`}>
       <h2>{SCREEN_TITLES[screen]}</h2>

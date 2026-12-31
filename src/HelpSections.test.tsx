@@ -130,6 +130,11 @@ it('explains how to read names and widths', () => {
   for (const words of ['Read the names and widths', 'Sink 33"', 'nearest the front', 'A Faucet always']) expect(text('existing')).toContain(words)
 })
 
+it('explains how to move a length out of the way, and links there from the Change Plan', () => {
+  for (const words of ['Move a length out of the way', 'to either side', 'it snaps there', 'Moving a length is never a Change']) expect(text('existing').replace(/\s+/g, ' ')).toContain(words)
+  expect(sections.get('change-plan')!.body).toContain('/help/existing#move-a-length')
+})
+
 it('explains where the Change Plan puts the names of ghosts', () => {
   for (const words of ['name is faded', 'B27, W2430 24" and a faded B24 24"']) expect(text('change-plan')).toContain(words)
 })

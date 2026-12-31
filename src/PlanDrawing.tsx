@@ -3,6 +3,7 @@ import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, INCH, formatLength } from './domain/length.ts'
 import { areaMiddle, ceilingText, dimensionPaths, lettering, SIZE, textWidth } from './domain/lettering.ts'
+import { BESIDE, displayedLengths, lengthAt, lengthReach, movedLengths, wallLengthText, type DrawnLength } from './domain/lengths.ts'
 import { drawnMeasurements, tapeReach, type DrawnMeasurement } from './domain/measurements.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
@@ -55,7 +56,8 @@ const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 export function PlanDrawing({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
   const drawing = drawnPlan(project, screen)
   const measurements = drawnMeasurements(project, screen, drawing)
-  const layout = printLayout(drawing.plan, drawing.marks, tapeReach(measurements))
+  const lengths = movedLengths(project, screen, drawing)
+  const layout = printLayout(drawing.plan, drawing.marks, [...tapeReach(measurements), ...lengthReach(lengths)])
   const { view, paper } = layout
   return (
     <svg
@@ -66,7 +68,7 @@ export function PlanDrawing({ project, screen }: { project: ProjectDocument; scr
       width={`${paper.w}in`}
       height={`${paper.h}in`}
     >
-      <PlanContents drawing={drawing} measurements={measurements} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
+      <PlanContents drawing={drawing} measurements={measurements} lengths={lengths} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
     </svg>
   )
 }
@@ -78,14 +80,16 @@ export function ScaleLine({ layout }: { layout: ReturnType<typeof printLayout> }
 
 const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixels
 
-// Everything a plan draws, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
+// Everything a plan draws, `lengths` being those moved, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
 // selected, the Utility Points `linked` to it, what pressing a Plan Element does, whether the selected Cabinet, Appliance or
-// Fixture `holds` a press where it lies, even behind another, what pressing a Measurement does, and `children`, drawn under the Utility Points.
+// Fixture `holds` a press where it lies, even behind another, what pressing a Measurement or the number of the selected one's
+// length does, and `children`, drawn under the Utility Points.
 type PlanContentsProps = {
   drawing: DrawnPlan
   measurements: DrawnMeasurement[]
+  lengths: DrawnLength[]
   sheet: typeof HOME_VIEW
   upp: number
   idPrefix?: string
@@ -94,9 +98,10 @@ type PlanContentsProps = {
   grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   holds?: boolean
   pressTape?: (id: string) => (e: PointerEvent<SVGGElement>) => void
+  pressLength?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   children?: ReactNode
 }
-export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measurements, sheet, upp, idPrefix = '', selected, linked, grab, holds, pressTape, children }: PlanContentsProps) {
+export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measurements, lengths, sheet, upp, idPrefix = '', selected, linked, grab, holds, pressTape, pressLength, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   // From the lowest off the floor to the highest, so a click on a stack takes the highest, unless one lower is selected and `holds` it (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
@@ -105,6 +110,9 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
   const selectedCountertop = plan.countertops.find((a) => a.id === selected)
   const selectedBacksplash = plan.backsplashes.find((b) => b.id === selected)
   const held = holds ? selectedBox : undefined
+  const written = lettering(plan, marks)
+  const movedOf = (id: string) => lengths.find((l) => l.id === id)
+  const selectedLength = pressLength && selected ? displayedLengths(plan, written).find((l) => l.id === selected) : undefined
   const heldBacksplash = holds ? selectedBacksplash : undefined
   const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
@@ -141,9 +149,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
             />
             {/* a path: the Change Plan recolours lines. It lightens all but the edges of whatever colour the Wall has */}
             {w.height !== undefined && <path d={`M ${w.start.x} ${w.start.y} L ${end.x} ${end.y}`} strokeWidth={(w.thickness * 2) / 3} className="short-wall" />}
-            <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>
-              {`${formatLength(w.length)}${w.height === undefined ? '' : ` · ${formatLength(w.height)} high`}`}
-            </DimLabel>
+            {!movedOf(w.id) && <DimLabel from={w.start} to={end} angle={w.angle} thickness={w.thickness} upp={upp}>{wallLengthText(w)}</DimLabel>}
           </g>
         )
       })}
@@ -153,7 +159,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
       ))}
       {plan.openings.map((o) => {
         const w = openingWall(plan, o)
-        return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
+        return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} moved={!!movedOf(o.id)} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
       })}
       {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
@@ -208,10 +214,13 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         </g>
       ))}
       {/* over all the items, so none hides another's name */}
-      {lettering(plan, marks).map(({ id, text, position, angle, measures }, i) => {
+      {written.map(({ id, text, position: usual, angle, measures }, i) => {
+        const moved = measures === undefined ? undefined : movedOf(id)
+        const position = moved ? lengthAt(moved, moved.across) : usual
         const { x, y } = position
         return (
           <Fragment key={i}>
+            {moved && <JoiningLines length={moved} size={SIZE} className={changeClass(id)} />}
             {measures !== undefined && <DimensionLine at={position} angle={angle} long={measures} text={text} size={SIZE} className={changeClass(id)} />}
             <text x={x} y={y} transform={`rotate(${angle} ${x} ${y})`} dominantBaseline="middle" className={`lettering${changeClass(id) ? ` ${changeClass(id)}` : ''}`}>
               {text}
@@ -219,6 +228,13 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
           </Fragment>
         )
       })}
+      {/* a Wall's or Opening's too, once moved, or an item it was moved over would hide it */}
+      {lengths.filter((l) => l.beside).map((l) => (
+        <g key={l.id} className={changeClass(l.id)}>
+          <JoiningLines length={l} size={DIM_SIZE * upp} className="beside" />
+          <Dimension at={lengthAt(l, l.across)} angle={l.angle} long={l.long} upp={upp}>{l.text}</Dimension>
+        </g>
+      ))}
       {arrows.map((a) => (
         <line key={a.id} x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} className="arrow" strokeWidth={3} vectorEffect="non-scaling-stroke" markerEnd={`url(#${idPrefix}arrow)`} />
       ))}
@@ -227,6 +243,8 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         const { name, text } = warningNote(plan, w)
         return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
       })}
+      {/* over the arrow of a relocated item too, which starts from the middle of its ghost */}
+      {selectedLength && <LengthGrip length={{ ...selectedLength, across: movedOf(selectedLength.id)?.across ?? selectedLength.usual(upp) }} upp={upp} onPointerDown={pressLength!(selectedLength.id)} />}
       {measurements.map((m) => <Tape key={m.id} points={m.points} offset={m.offset} upp={upp} selected={m.id === selected} onPointerDown={pressTape?.(m.id)} />)}
     </>
   )
@@ -311,8 +329,8 @@ export function CornerShape({ corner: { points, square }, className }: { corner:
 }
 
 // An Opening drawn as a gap in its Wall: a door adds its leaf and swing, a window a glazing line.
-// Its width is labelled on the side of the Wall away from the Wall's own length.
-function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Opening; w: Wall; upp: number; className?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+// Its width, unless it was `moved`, is labelled on the side of the Wall away from the Wall's own length.
+function OpeningShape({ o, w, upp, moved, className, selected, onPointerDown }: { o: Opening; w: Wall; upp: number; moved: boolean; className?: string; selected: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
   const a = wallPoint(w, o.offset)
   const b = wallPoint(w, o.offset + o.width)
   return (
@@ -320,9 +338,7 @@ function OpeningShape({ o, w, upp, className, selected, onPointerDown }: { o: Op
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={w.thickness + 2} strokeDashoffset={o.offset} className="gap" /> {/* a ghost's dashes fall on its ghost Wall's, not in the gaps */}
       {o.kind === 'window' && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={12} className="mark" />}
       {o.kind === 'door' && <DoorLeaves door={o} w={w} />}
-      <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>
-        {formatLength(o.width)}
-      </DimLabel>
+      {!moved && <DimLabel from={b} to={a} angle={(w.angle + 180) % 360} thickness={w.thickness} upp={upp}>{formatLength(o.width)}</DimLabel>}
     </g>
   )
 }
@@ -435,22 +451,53 @@ function DimensionLine({ at, angle, long, text, size, ticks, className }: { at: 
   )
 }
 
-// Dimension label beside a Wall, offset along its normal and never upside down, with a line and arrows to the ends of what it measures; a fixed on-screen size at any zoom.
-export function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
-  const rad = (angle * Math.PI) / 180
-  const off = thickness / 2 + 12 * upp
-  const x = (from.x + to.x) / 2 + Math.sin(rad) * off
-  const y = (from.y + to.y) / 2 - Math.cos(rad) * off
+// Thin lines from the ends of a moved length back to those of what it measures: the near face of a Wall, or the nearest edge of an item
+// that the length is outside of.
+function JoiningLines({ length: { middle, angle, long, depth, across }, size, className }: { length: DrawnLength; size: number; className?: string }) {
+  if (Math.abs(across) <= depth / 2) return null
+  const near = (Math.sign(across) * depth) / 2
+  return (
+    <g className={`dim-line joins${className ? ` ${className}` : ''}`} transform={`translate(${middle.x} ${middle.y}) rotate(${angle})`} strokeWidth={size / 15}>
+      <path d={[-long / 2, long / 2].map((x) => `M ${x} ${near} V ${across}`).join(' ')} />
+    </g>
+  )
+}
+
+// What a length is dragged by: the room its number takes.
+function LengthGrip({ length: l, upp, onPointerDown }: { length: DrawnLength; upp: number; onPointerDown: (e: PointerEvent<SVGGElement>) => void }) {
+  const { x, y } = lengthAt(l, l.across)
+  const size = l.beside ? DIM_SIZE * upp : SIZE
+  const [width, height] = [textWidth(l.text, size), size * 1.2]
+  return (
+    <g onPointerDown={onPointerDown} className="length-grip">
+      <path d={`M ${-width / 2} ${-height / 2} h ${width} v ${height} h ${-width} Z`} transform={`translate(${x} ${y}) rotate(${l.angle})`} />
+    </g>
+  )
+}
+
+const DIM_SIZE = 15 // the text of a length beside a Wall, in screen pixels
+// A length centred at `at` and never upside down, with a line and arrows to the ends of the `long` it measures; a fixed on-screen size at any zoom.
+function Dimension({ at, angle, long, upp, children }: { at: Point; angle: number; long: number; upp: number; children: string }) {
+  const { x, y } = at
   const readable = angle > 90 && angle <= 270 ? angle - 180 : angle
-  const size = 15 * upp
+  const size = DIM_SIZE * upp
   return (
     <>
-      <DimensionLine at={{ x, y }} angle={readable} long={distance(from, to)} text={children} size={size} ticks className="beside" />
+      <DimensionLine at={at} angle={readable} long={long} text={children} size={size} ticks className="beside" />
       <text x={x} y={y} transform={`rotate(${readable} ${x} ${y})`} dominantBaseline="middle" className="dim" fontSize={size}>
         {children}
       </text>
     </>
   )
+}
+
+// Dimension label beside a Wall, offset along its normal.
+export function DimLabel({ from, to, angle, thickness, upp, children }: { from: Point; to: Point; angle: number; thickness: number; upp: number; children: string }) {
+  const rad = (angle * Math.PI) / 180
+  const off = thickness / 2 + BESIDE * upp
+  const x = (from.x + to.x) / 2 + Math.sin(rad) * off
+  const y = (from.y + to.y) / 2 - Math.cos(rad) * off
+  return <Dimension at={{ x, y }} angle={angle} long={distance(from, to)} upp={upp}>{children}</Dimension>
 }
 
 // How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The

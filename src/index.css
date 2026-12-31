@@ -176,6 +176,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .dim-line.beside { color: var(--plan-dim); }
 .dim-line path { fill: none; stroke: currentColor; }
 .dim-line .heads { fill: currentColor; stroke: none; }
+.length-grip { fill: none; pointer-events: all; cursor: move; } /* the number of the selected item's length */
 .error { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 6px var(--gap); background: var(--danger-bg); color: var(--red); }
 .danger { color: var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }

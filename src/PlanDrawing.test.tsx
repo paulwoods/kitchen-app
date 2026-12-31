@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, DimLabel, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT, INCH } from './domain/length.ts'
+import { dragLength } from './domain/lengths.ts'
 import { addMeasurement, showMeasurements } from './domain/measurements.ts'
 import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setBoxSize, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
 import { centeredWall } from './domain/testWalls.ts'
@@ -319,4 +320,38 @@ it('gives a width after a name no arrows, and fades those of a ghost', () => {
   expect(change).toContain('class="dim-line remove ghost"')
   expect(change).toContain('class="dim-line relocate ghost"')
   expect(change).toContain('class="dim-line relocate"')
+})
+
+// Each end of the lines that join a moved length to what it measures, about the middle of that.
+const joins = (html: string) => [...html.matchAll(/class="dim-line joins[^>]*><path d="M (\S+) (\S+) V (\S+) M (\S+) (\S+) V (\S+)"/g)].map((m) => m.slice(1).map((v) => Math.round(Number(v) / INCH)))
+const drawnPage = (project: typeof room, screen: 'existing' | 'change-plan' = 'existing') => renderToStaticMarkup(<PlanDrawing project={project} screen={screen} />)
+const pull = (project: typeof room, id: string, inches: number, screen: 'existing' | 'change-plan' = 'existing') => dragLength(project, screen, id, { x: 0, y: 0 }, { x: 0, y: inches * INCH }, 1, 8)
+
+it('joins a moved length to the ends of what it measures, once it is outside an item, though its arrows have no room', () => {
+  const island = (width: number) => editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => setBoxSize(placeElement(plan, 'b', 'island', { x: 0, y: 0 }), 'b', { width: width * INCH, depth: 24 * INCH }))
+  expect(joins(drawnPage(island(30)))).toEqual([])
+  // It is usually 3" inside the front, 9" from the middle.
+  for (const width of [30, 8]) {
+    expect(joins(drawnPage(pull(island(width), 'b', 10)))).toEqual([[-width / 2, 12, 19, width / 2, 12, 19]])
+    expect(joins(drawnPage(pull(island(width), 'b', -25)))).toEqual([[-width / 2, -12, -16, width / 2, -12, -16]])
+    expect(joins(drawnPage(pull(island(width), 'b', -10)))).toEqual([]) // still inside
+  }
+  expect(tips(drawnPage(pull(island(8), 'b', 10)))).toHaveLength(0)
+  const walled = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => centeredWall(plan, 'w', { x: 0, y: 0 }, { x: 120 * INCH, y: 0 }, 4 * INCH))
+  expect(joins(drawnPage(pull(walled, 'w', -10)))).toEqual([[-60, -2, -13, 60, -2, -13]])
+  expect(joins(drawnPage(pull(walled, 'w', 20)))).toEqual([[-60, 2, 17, 60, 2, 17]])
+  expect(drawnPage(pull(walled, 'w', 20)).match(/>120&quot;<\/text>/g)).toHaveLength(1)
+})
+
+it('leaves the names where they are when a length is moved', () => {
+  const names = (html: string) => [...html.matchAll(/<text [^>]*class="lettering[^>]*>[^<]*/g)].map((m) => m[0]).filter((t) => !/>[\d /]+&quot;$/.test(t))
+  const project = editPlan(createProject('p', 'Kitchen'), 'existing', (plan) => placeElement(plan, 'b', 'island', { x: 0, y: 0 }))
+  expect(names(drawnPage(project))).toHaveLength(1)
+  expect(names(drawnPage(pull(project, 'b', 11)))).toEqual(names(drawnPage(project))) // over its name
+})
+
+it("fades a ghost's moved length and its joining lines", () => {
+  const html = drawnPage(pull(pull(room, 's', 30, 'change-plan'), 'r@was', 30, 'change-plan'), 'change-plan')
+  expect(html).toContain('class="dim-line joins remove ghost"')
+  expect(html).toContain('class="dim-line joins relocate ghost"')
 })

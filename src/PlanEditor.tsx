@@ -12,6 +12,7 @@ import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
+import { dragLength, lengthReach, movedLengths } from './domain/lengths.ts'
 import { addMeasurement, dragTape, drawnMeasurements, endPoint, itemOf, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, tapeReach, type MeasuredEnd } from './domain/measurements.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
@@ -190,7 +191,7 @@ const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
 const CLOSE = 3 * 16
 // A press that moves no further than this many screen pixels is still a click.
 const CLICK_SLOP = 4
-// Within this many screen pixels, an end of a Measurement snaps to an item, and a dragged tape to its line.
+// Within this many screen pixels, an end of a Measurement snaps to an item, a dragged tape to its line, and a dragged length to its usual place.
 const RULER_REACH = 8
 // How far from an end of a Wall, in screen pixels, a click picks it: a fingertip.
 const END_REACH = 22
@@ -199,8 +200,8 @@ const END_REACH = 22
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
 type Mode = 'draw' | 'select' | 'ruler' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
-// `id`: an element's or a Measurement's; `doc`: the Project with it where it has been dragged to; `guide`, what a Wall there is level with; `dot`, the one point of a molding that is dragged, and where it was pressed
-type Drag = { id: string; grab: Point; doc?: ProjectDocument; guide?: Guide; dot?: ClientPoint & { index: number } }
+// `id`: an element's or a Measurement's; `doc`: the Project with it where it has been dragged to; `guide`, what a Wall there is level with; `dot`, the one point of a molding that is dragged, and where it was pressed; `length`, if it is the element's length that is dragged
+type Drag = { id: string; grab: Point; doc?: ProjectDocument; guide?: Guide; length?: true; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
 // the next render, as the press may first save what was typed in the panel, which can move it.
 type Spot = { id: string; at: Point; center?: Point }
@@ -232,7 +233,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   // Fitted to the plan only as the screen opens and on Reset view: no edit moves it.
   const fitted = () => {
     const drawing = drawnPlan(project, screen)
-    return fittedView(drawing.plan, drawing.marks, tapeReach(drawnMeasurements(project, screen, drawing)))
+    return fittedView(drawing.plan, drawing.marks, [...tapeReach(drawnMeasurements(project, screen, drawing)), ...lengthReach(movedLengths(project, screen, drawing))])
   }
   const [view, setView] = useState(fitted)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
@@ -271,6 +272,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const drawing = drawnPlan(shown, screen)
   const { plan } = drawing
   const measurements = drawnMeasurements(shown, screen, drawing)
+  const lengths = movedLengths(shown, screen, drawing)
   const measurement = measurements.find((m) => m.id === selected)
   const items = mode === 'ruler' || measurement ? measurable(drawing) : []
   const endText = (end: MeasuredEnd) => measuredEndText(plan, end, (ref) => itemOf(items, ref)?.ref.id)
@@ -335,7 +337,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const guide = drag ? drag.guide : preview?.guide
   const cornerInReach = mode === 'draw' && cursor && nearestWallCorner(plan.walls, cursor)
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
-  const layout = printing ? printLayout(plan, drawing.marks, tapeReach(measurements)) : null
+  const layout = printing ? printLayout(plan, drawing.marks, [...tapeReach(measurements), ...lengthReach(lengths)]) : null
   const shownView = layout?.view ?? view
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
@@ -596,6 +598,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag({ id, grab: toSvg(e) })
   }
 
+  // Pressing the number of the selected element's length starts dragging that. A double-click on it is still one on the element.
+  const pressLength = (id: string) => (e: PointerEvent<SVGGElement>) => {
+    if (mode !== 'select' || e.button !== 0) return
+    e.stopPropagation()
+    svgRef.current!.setPointerCapture(e.pointerId)
+    presses.current = [presses.current.at(-1) ?? null, id]
+    setNotice(null)
+    setUnsaved([])
+    leaveField()
+    setDrag({ id, grab: toSvg(e), length: true })
+  }
+
   // Pressing a dot of the selected molding starts dragging that point.
   const grabDot = (id: string, index: number) => (e: PointerEvent<SVGGElement>) => {
     if (e.button !== 0) return
@@ -674,6 +688,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       if (!drag.doc && Math.hypot(e.clientX - drag.dot.clientX, e.clientY - drag.dot.clientY) <= CLICK_SLOP) return
       const { x, y } = toSvg(e)
       return setDrag({ ...drag, doc: edit(setMoldingPoint, drag.id, drag.dot.index, { x, y }) })
+    }
+    if (drag.length) {
+      const to = toSvg(e)
+      if (!drag.doc && distance(drag.grab, to) <= CLICK_SLOP * upp) return
+      return setDrag({ ...drag, doc: dragLength(project, screen, drag.id, drag.grab, to, upp, RULER_REACH * upp) })
     }
     const tape = measurements.find((m) => m.id === drag.id)
     if (tape) {
@@ -1275,7 +1294,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           }}
           className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || mode === 'ruler' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
-          <PlanContents drawing={drawing} measurements={measurements} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly} pressTape={pressTape}>
+          <PlanContents drawing={drawing} measurements={measurements} lengths={lengths} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly} pressTape={pressTape} pressLength={pressLength}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}

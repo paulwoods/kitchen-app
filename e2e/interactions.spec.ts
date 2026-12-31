@@ -1387,7 +1387,7 @@ for (const screen of ['existing', 'proposed'] as const)
     await page.mouse.click(front.x, front.y)
     await expect(page.locator('aside p', { hasText: 'Utility Points:' })).toHaveText('Utility Points: Exhaust vent')
     await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
-    await dragOut(page, [3712, 640], [4112, 640])
+    await dragOut(page, [3560, 640], [3960, 640]) // clear of its number, which would move only that
     await page.mouse.up()
     await expect.poll(x).toBeGreaterThan(before + 300)
     if (screen === 'existing') return

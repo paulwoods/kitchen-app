@@ -3,6 +3,7 @@ import type { Payment } from './budget.ts'
 import type { CabinetLine } from './cabinetLines.ts'
 import type { PlanScreen } from './changes.ts'
 import type { StoredRow } from './fronts.ts'
+import type { MovedLength } from './lengths.ts'
 import type { Measurement } from './measurements.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { Warranty } from './warranties.ts'
@@ -132,6 +133,7 @@ export type Plan = {
 // until one is chosen, `overhang` until it is set, and `acceptedClearances` (the distance each Clearance Warning was accepted at, or both of a sink's or range's Landing Area, by
 // its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
 // `measurements`, those of all three plan pages, is absent until one is made, and `measurementsHidden`, the pages told not to show theirs, until one is.
+// `movedLengths`, where the lengths displayed on each plan page were moved to, is absent while all are in their usual places.
 // `ownLengths` says its Walls are measured by their own rectangles; one saved before they were is converted when it is read (see `withOwnLengths`).
 export type ProjectDocument = {
   id: string
@@ -157,6 +159,7 @@ export type ProjectDocument = {
   acceptedHookups?: Record<string, string>
   measurements?: Measurement[]
   measurementsHidden?: PlanScreen[]
+  movedLengths?: MovedLength[]
   ownLengths?: true
 }
 

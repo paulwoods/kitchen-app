@@ -280,3 +280,18 @@ describe('Measurements in a Project document', () => {
     expect(() => checkProject({ ...doc, measurementsHidden: 'existing' })).toThrow('damaged')
   })
 })
+
+describe('moved lengths in a Project document', () => {
+  const doc = createProject('p', 'Kitchen')
+  const moved = (m: object) => ({ ...doc, movedLengths: [{ page: 'proposed', on: { id: 'w', of: 'w' }, side: -1, off: 160, ...m }] }) as ProjectDocument
+
+  it('survive an export and import', () => {
+    for (const m of [{}, { on: { id: 'w@was' } }, { side: 1, off: -48 }]) expect(importProject(exportProject(moved(m))).project).toEqual(moved(m))
+    expect(checkProject(doc)).not.toHaveProperty('movedLengths') // saved before there were any
+  })
+
+  it('are refused if damaged', () => {
+    for (const m of [{ page: 'elevations' }, { on: {} }, { on: undefined }, { side: 0 }, { off: '16' }, { off: null }, { off: Infinity }]) expect(() => checkProject(moved(m)), JSON.stringify(m)).toThrow('damaged')
+    expect(() => checkProject({ ...doc, movedLengths: {} })).toThrow('damaged')
+  })
+})
