@@ -248,7 +248,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A Measurement, drawn as a tape. */
 .tape rect { fill: var(--tape); vector-effect: non-scaling-stroke; }
 .tape path { stroke: var(--tape-ink); }
-.tape .to-point { stroke: var(--plan-stroke); fill: none; pointer-events: none; } /* so a click reaches what is under it */
+.tape .to-point { stroke: var(--tape); fill: none; pointer-events: none; } /* so a click reaches what is under it */
 .tape text { text-anchor: middle; font-weight: 600; fill: var(--tape-ink); }
 .tape.selected rect { stroke: var(--select); stroke-width: 3; }
 .select .tape { cursor: move; }

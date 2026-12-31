@@ -674,7 +674,7 @@ export const ExistingHelp = () => (
       To see what a Measurement is between, or to delete it, click its tape with <b>Select</b> on. Then press <b>Delete Measurement</b>, or the <kbd>Del</kbd> key. You can't drag its ends or type a distance, so to correct one, delete it and measure again.
     </p>
     <p>
-      If a tape is in the way, drag it to either side with <b>Select</b> on. It stays the same length and still measures the same two points. A thin line joins each end of the tape to its point. To put the tape back, drag it close to the line between those points and it snaps into place.
+      If a tape is in the way, drag it to either side with <b>Select</b> on. It stays the same length and still measures the same two points. A dashed yellow line joins each end of the tape to its point. To put the tape back, drag it close to the line between those points and it snaps into place.
     </p>
     <p>
       Clear <b>Show measurements</b> to hide the tapes on this page. They are then left out when you print it, and out of this plan in the <Link href="/help/packet">Project Packet</Link>. If the Ruler is on, this also goes back to Select. Pressing <b>Ruler</b> shows them again. Undo doesn't change this setting.

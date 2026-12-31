@@ -132,7 +132,7 @@ for (const screen of ['existing', 'proposed', 'change-plan'])
     await expect(tapes(page)).toHaveCount(1)
     await click(page, 512, 1884 + up)
     await expect(page.locator('aside')).toContainText('Distance: 55 1/2"')
-    await click(page, 80, 1884 + up / 2) // a thin line lets a click through, here to the empty plan
+    await click(page, 80, 1884 + up / 2) // a dashed line lets a click through, here to the empty plan
     await expect(page.locator('.tape.selected')).toHaveCount(0)
 
     await drag(page, [512, 1884 + up], [512, 1884]) // it snaps back

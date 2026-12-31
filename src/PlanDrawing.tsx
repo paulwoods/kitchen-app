@@ -228,7 +228,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
 
 // A Measurement as a tape between its two points, a fixed width on screen at any zoom, ticked from the first: every inch, unless
 // that would blur, and every foot. Its distance is in the middle or, if it is too short, on a label beside it. If it is `offset` from
-// the line between them, a thin line runs from each of its ends to the point.
+// the line between them, a dashed line runs from each of its ends to the point.
 const TAPE = 14 // how wide it is, in screen pixels
 const TICKS_APART = 4 // the closest that ticks can be, too
 export function Tape({ points: [from, to], offset = 0, upp, selected, onPointerDown }: { points: [Point, Point]; offset?: number; upp: number; selected?: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
@@ -246,7 +246,7 @@ export function Tape({ points: [from, to], offset = 0, upp, selected, onPointerD
       .map((x) => `M ${x} ${-width / 2} v ${height * upp}`))
   return (
     <g transform={`translate(${from.x} ${from.y}) rotate(${angle}) translate(0 ${offset})`} onPointerDown={onPointerDown} className={`tape${selected ? ' selected' : ''}`}>
-      {offset !== 0 && <path className="to-point" d={`M 0 0 V ${-offset} M ${long} 0 V ${-offset}`} strokeWidth={upp} />}
+      {offset !== 0 && <path className="to-point" d={`M 0 0 V ${-offset} M ${long} 0 V ${-offset}`} strokeWidth={2 * upp} strokeDasharray={`${6 * upp} ${4 * upp}`} />}
       <rect y={-width / 2} width={long} height={width} />
       <path d={ticks.join(' ')} strokeWidth={upp} />
       {beside && <rect x={(long - room) / 2} y={y - width / 2} width={room} height={width} />}
