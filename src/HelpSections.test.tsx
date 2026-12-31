@@ -43,7 +43,7 @@ it('explains the Comparison of two Projects', () => {
 
 it('explains the Timeline, on the Tasks screen and in the packet', () => {
   for (const words of ['Press Timeline', 'and Table to go back', 'one day long', 'No dates', 'None of these Tasks has a date yet.', 'striped bar is an Inspection', 'Result: passed', 'Purchases expected', 'marked Today', 'press Enter', 'one page on its side']) expect(text('tasks').replace(/\s+/g, ' ')).toContain(words)
-  expect(text('packet')).toContain('punch list, done or not, after the Tasks, then a Timeline')
+  expect(text('packet')).toContain('punch list, done or not, comes after the Tasks, then a Timeline')
 })
 
 it('explains what a Task waits on, and the offer to move those that wait', () => {
@@ -107,7 +107,7 @@ it('explains Elevations: how to choose one, their letters, their dimensions, and
   for (const words of ['key plan', 'grouped by Space', 'lettered clockwise', 'Kitchen A', 'Elevation A', 'splits that side', 'less than 12" wide', "11' 7 1/2\" wide", 'dashed V', 'only its part along this Wall', 'standing in the corner', 'A dashed circle is behind', 'within 6" of this side', 'Ceiling Height not measured', 'Two rows of widths', 'add up to the whole width', 'each written once', 'Outlet 42" from left, 44" up', 'the list below says where', 'in place of a figure']) expect(text('elevations').replaceAll('&#x27;', "'").replace(/\s+/g, ' ')).toContain(words)
   expect(text('existing')).toContain('links to a drawing of each side of the Wall')
   for (const words of ['Print an Elevation to scale', 'Only the one on screen is printed', 'whichever allows the larger scale']) expect(text('elevations').replace(/\s+/g, ' ')).toContain(words)
-  for (const words of ['the Elevations of the Proposed Plan', 'Nothing on Kitchen B', 'as it does for seating', 'shows on every side']) expect(text('packet').replace(/\s+/g, ' ')).toContain(words)
+  for (const words of ['The Elevations of the Proposed Plan', 'Nothing on Kitchen B', 'as it does for seating', 'shows on every side']) expect(text('packet').replace(/\s+/g, ' ')).toContain(words)
 })
 
 it('explains the Elevations of an Island Group, and where it is measured from', () => {

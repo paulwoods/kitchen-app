@@ -6,8 +6,10 @@ import { Legend } from './PlanDrawing.tsx'
 export const ExistingHelp = () => (
   <>
     <p>
-      The Existing Plan is a to-scale drawing, seen from above, of your kitchen as it stands today. Everything else in the Project is measured against it, so it is
-      worth getting right. Whatever you put on a plan, from a Wall to an outlet, is called a Plan Element. Most of this section holds for the <To screen="proposed" /> too.
+      The Existing Plan is a to-scale drawing, seen from above, of your kitchen as it stands today. Everything else in the Project is measured against it, so it's worth getting right.
+    </p>
+    <p>
+      Whatever you put on a plan, from a Wall to an outlet, is called a Plan Element. Most of this section holds for the <To screen="proposed" /> too.
     </p>
 
     <h3>Move around the plan</h3>
@@ -22,42 +24,44 @@ export const ExistingHelp = () => (
     <ol>
       <li>Press <b>Draw Walls</b>.</li>
       <li>Click where a Wall starts, then where it ends. Its length and angle show as you go.</li>
-      <li>Keep clicking: each click ends one Wall and starts the next.</li>
+      <li>Keep clicking. Each click ends one Wall and starts the next.</li>
       <li>Press <kbd>Esc</kbd> to stop. You can then start another run of Walls somewhere else.</li>
       <li>Press <b>Select</b> when you are done.</li>
     </ol>
     <p>
-      Corners land on whole inches, and snap to a Wall you have already drawn when you click close to it. Don't try to be exact with the mouse: draw roughly, then type
-      each Wall's length as you measured it.
+      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. Corners land on whole inches, and snap to a Wall you have already drawn when you click close to it.
     </p>
 
     <h3 id="correct-wall">Correct a Wall</h3>
-    <p>Click the Wall with <b>Select</b> on. Its panel opens at the side of the plan (below it on a phone). <b>Load-bearing</b> and <b>Elevations</b> are under <b>Details</b>, the rest under <b>Size and position</b>: see <a href="#sections">Open a section of the panel</a>.</p>
+    <p>
+      Click the Wall with <b>Select</b> on. Its panel opens at the side of the plan (below it on a phone). <b>Load-bearing</b> and <b>Elevations</b> are under <b>Details</b>, and the rest is under <b>Size and position</b>.
+      See <a href="#sections">Open a section of the panel</a>.
+    </p>
     <ul>
       <li><b>Length</b>: the end you drew first stays put and the other end moves. See <a href="#start">Getting started</a> for how to type lengths.</li>
       <li><b>Angle (°)</b>: 0 runs to the right, 90 runs down the page.</li>
       <li><b>Thickness</b>: a new Wall is 4 1/2" thick.</li>
       <li>
-        <b>Height</b>: leave it blank for a Wall that runs to the ceiling. For one that stops short, such as a half wall, type how high it is: the plan then draws it lighter, with its height
-        after its length, such as <b>96" · 42" high</b>. Clear it to run the Wall to the ceiling again.
+        <b>Height</b>: leave it blank for a Wall that runs to the ceiling. If it stops short, such as a half wall, type how high it is. The plan then draws it lighter, with its height after its length, such as <b>96" · 42" high</b>. Clear
+        the field to run the Wall to the ceiling again.
       </li>
-      <li><b>Load-bearing</b>: tick this if the Wall holds up the building. Such a Wall is drawn in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
+      <li><b>Load-bearing</b>: tick this if the Wall holds up the building. The plan draws such a Wall in a stronger colour. If you aren't sure, ask an engineer before you plan to remove it.</li>
       <li><b>Elevations</b>: links to a drawing of each side of the Wall that faces a room, such as <b>Kitchen A</b>. See <To screen="elevations" />.</li>
     </ul>
-    <Note>Changing one Wall's length or angle does not move the Walls next to it. Drag them, or correct them in turn, until the corners meet.</Note>
+    <Note>If you change one Wall's length or angle, the Walls next to it don't move. Drag them, or correct them in turn, until the corners meet.</Note>
 
     <h3>Join two Walls into one</h3>
     <p>
-      When two Walls meet end to end in a straight line, the panel of either one shows <b>Join with in-line Wall</b> under <b>Details</b> (with “at start” and “at end” if there is one at each
-      end). Press it to make them a single Wall. Doors, windows and Cabinets along them stay where they are. If the button is greyed out, the reason is beside it:
+      When two Walls meet end to end in a straight line, you can make them a single Wall. Click either one, and press <b>Join with in-line Wall</b> under <b>Details</b>. If there is one at each end, you'll see a button “at start” and
+      another “at end”. Doors, windows and Cabinets along the Walls stay where they are.
     </p>
+    <p>If the button is greyed out, the reason is beside it:</p>
     <ul>
       <li><b>“Thickness differs”</b>: give both Walls the same Thickness first.</li>
       <li><b>“Height differs”</b>: give both Walls the same Height, or clear both.</li>
       <li><b>“Only one of these Walls is load-bearing”</b>: tick or untick Load-bearing so that both match.</li>
       <li>
-        <b>“The Proposed Plan has changed the 120" Wall or something on it”</b>: joining would disturb what you chose there. Put that Wall back as it was on the Proposed Plan first, or leave
-        the two unjoined.
+        <b>“The Proposed Plan has changed the 120" Wall or something on it”</b>: joining would disturb what you chose there. Put that Wall back as it was on the Proposed Plan first, or leave the two unjoined.
       </li>
     </ul>
     <p>You can join Walls only here, not on the Proposed Plan.</p>
@@ -65,10 +69,12 @@ export const ExistingHelp = () => (
     <h3 id="place">Place doors, Cabinets, Appliances and the rest</h3>
     <ol>
       <li>Press what you want in the palette, the list at the left of the plan (above it on a phone).</li>
-      <li>Click the plan where it goes. You can also drag it from the palette onto the plan. A <a href="#moldings">molding</a> is drawn point by point instead.</li>
+      <li>Click the plan where it goes. You can also drag it from the palette onto the plan.</li>
       <li>The new Plan Element is selected, so you can type its real sizes in its panel.</li>
     </ol>
-    <p>Press <kbd>Esc</kbd>, or the same button again, to change your mind before you click. Press a group's name to fold it away; the app remembers which ones you folded.</p>
+    <p>
+      To change your mind before you click, press <kbd>Esc</kbd>, or the same button again. Press a group's name to fold it away. The app remembers which ones you folded.
+    </p>
     <table>
       <thead>
         <tr><th scope="col">Group</th><th scope="col">What is in it, and where it goes</th></tr>
@@ -78,8 +84,10 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet</th>
           <td>
-            Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island. Then the <a href="#end-panels">End Panels</a>: Base end panel, Wall end panel, Tall end panel and
-            Refrigerator end panel. Last, two <a href="#moldings">moldings</a>: Riser molding and Crown molding. All but the Island and the moldings turn their backs to a Wall when you drop them near one, and line up with the one beside them. Moldings aren't dropped but <a href="#moldings">drawn</a>.
+            Base (stands on the floor), Wall (hangs overhead), Tall (floor to top, such as a pantry) and Island.<br />
+            Four <a href="#end-panels">End Panels</a>: Base end panel, Wall end panel, Tall end panel and Refrigerator end panel.<br />
+            Two <a href="#moldings">moldings</a>: Riser molding and Crown molding. You don't drop these but <a href="#moldings">draw</a> them, point by point.<br />
+            All but the Island and the moldings turn their backs to a Wall when you drop them near one, and line up with the one beside them.
           </td>
         </tr>
         <tr>
@@ -89,18 +97,23 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Fixture</th><td>Sink and Faucet. They stay just where you drop them.</td></tr>
         <tr>
           <th scope="row">Utility</th>
-          <td>Water supply, Drain, Outlet, Switch, Light, Gas, HVAC register and Exhaust vent. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen, or, for an Exhaust vent, where a hood's duct leaves it through a Wall or the ceiling.</td>
+          <td>Water supply, Drain, Outlet, Switch, Light, Gas, HVAC register and Exhaust vent. Each is a Utility Point: a spot where water, power, gas or air reaches the kitchen. An Exhaust vent is where a hood's duct leaves it, through a Wall or the ceiling.</td>
         </tr>
       </tbody>
     </table>
-    <p><b>“A door sits within a Wall: drop it on one.”</b> means the click was too far from any Wall. Click closer, or draw the Wall first. On a Wall too short for it, a door or window is made narrower to fit.</p>
+    <p>
+      <b>“A door sits within a Wall: drop it on one.”</b> means the click was too far from any Wall. Click closer, or draw the Wall first. If a Wall is too short for a door or window, the app makes the door or window narrower to fit.
+    </p>
 
     <h3 id="end-panels">Cover a side with an End Panel</h3>
     <p>
-      An End Panel is a thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge. Place it from the <b>Cabinet</b> group and drop it near the side it covers: it slides over to touch it. It takes up room in the
-      run, so a 36" Fridge between two of them needs 37 1/2". Where the last Cabinet or Appliance reaches the end of its Wall and no other Wall meets it there, the End Panel goes past the end of the Wall to cover it. Each starts 3/4" wide, and you can change
-      every size in its panel:
+      An End Panel is a thin finished piece, bought separately, that covers the side of a Cabinet or a Fridge. Pick one from the <b>Cabinet</b> group and drop it near the side it covers. It slides over to touch it.
     </p>
+    <p>
+      An End Panel takes up room in the run, so a 36" Fridge between two of them needs 37 1/2". If the last Cabinet or Appliance reaches the end of its Wall and no other Wall meets it there, the End Panel goes past the end of the Wall to
+      cover it.
+    </p>
+    <p>Each starts 3/4" wide, and you can change every size in its panel:</p>
     <table>
       <thead>
         <tr><th scope="col">End Panel</th><th scope="col">Depth</th><th scope="col">Height</th></tr>
@@ -113,52 +126,91 @@ export const ExistingHelp = () => (
       </tbody>
     </table>
     <p>
-      A Refrigerator end panel takes its height only when you place it, and keeps it if you change the Wall or the Ceiling height, or move the panel, later. So type your <a href="#ceiling">Ceiling heights</a> first.
-      A Countertop runs over a Base end panel as it does over a Base Cabinet.
+      Type your <a href="#ceiling">Ceiling heights</a> before you place a Refrigerator end panel. It takes its height only when you place it, and keeps it if you later move the panel or change the Wall or the Ceiling height.
     </p>
     <p>
-      <b>“No room for an End Panel here: move the Cabinets apart first.”</b> means it would overlap a Cabinet or an Appliance, such as where two of them touch, or run into another Wall at the end of its own. A new End Panel is not placed, one you
-      dragged goes back to where it was, and one you made wider keeps its width. To put one between two that touch, drag one of them more than 3" away, drop the End Panel beside the other,
-      then drag the first back until it touches the End Panel.
+      The plan draws an End Panel as a narrow strip without its name or width, so click it to see them. A Wall end panel's strip is dashed, because it hangs overhead. A Countertop runs over a Base end panel as it does over a Base Cabinet.
     </p>
     <p>
-      The plan draws an End Panel as a narrow strip without its name or width: click it to see them. A Wall end panel's strip is dashed, as it hangs overhead. In every list it is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
+      In every list an End Panel is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />. It has no <a href="#finished-sides">Finished Sides</a>.
     </p>
+
+    <h4>When there's no room for one</h4>
+    <p>
+      <b>“No room for an End Panel here: move the Cabinets apart first.”</b> means it would overlap a Cabinet or an Appliance, such as where two of them touch, or run into another Wall at the end of its own. A new End Panel isn't placed.
+      One you dragged goes back to where it was, and one you made wider keeps its old width.
+    </p>
+    <p>To put one between two Cabinets or Appliances that touch:</p>
+    <ol>
+      <li>Drag one of them more than 3" away.</li>
+      <li>Drop the End Panel beside the other.</li>
+      <li>Drag the first back until it touches the End Panel.</li>
+    </ol>
 
     <h3 id="moldings">Finish the top of the Cabinets with molding</h3>
     <p>
-      A Riser molding stands on top of your Wall or Tall Cabinets, flush with their fronts. A Crown molding starts at the top of the riser, or of the Cabinets if there is none, and stands out into the room. You draw each as one line that turns every corner it
-      comes to:
+      A Riser molding stands on top of your Wall or Tall Cabinets, flush with their fronts. A Crown molding starts at the top of the riser, or of the Cabinets if there is none, and stands out into the room. You draw each as one line that
+      turns every corner it comes to.
     </p>
+
+    <h4>Draw a molding</h4>
     <ol>
       <li>Place the Cabinets first, and any End Panels beside them. If you want a riser, draw it before the crown.</li>
       <li>Press <b>Riser molding</b> or <b>Crown molding</b> in the <b>Cabinet</b> group.</li>
-      <li>
-        Click where the molding starts, then each corner it turns, along the fronts of the Cabinets. To run it back along an exposed side, click the Cabinet's back corner too. A point lands on the front or back corner of a Wall Cabinet, Tall Cabinet or End
-        Panel within 3", marked with a dot, and otherwise on the nearest inch. Press <kbd>Backspace</kbd> to take back the last point.
-      </li>
-      <li>To finish, click the last point again, double-click it, or press <kbd>Enter</kbd>. To go all the way round, such as over an island of Tall Cabinets, click the first point again. <kbd>Esc</kbd> cancels.</li>
+      <li>Click where the molding starts, then each corner it turns, along the fronts of the Cabinets. To run it back along an exposed side, click the Cabinet's back corner too.</li>
+      <li>To finish, click the last point again, double-click it, or press <kbd>Enter</kbd>. To go all the way round, such as over an island of Tall Cabinets, click the first point again.</li>
     </ol>
     <p>
-      As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That is the length to cut: each line counts by the board it takes, from the furthest tip of its miters at one end to the furthest at the other. A 3" deep crown round a 90" front with a 12" side at each end is
-      96" + 15" + 15", so 126". A line between an outside and an inside corner takes more board than either of its edges: with that crown, a 94" line takes 97". Nothing is added for saw cuts or mistakes. <b>“A molding can't fold back on itself.”</b> means that point would turn the line back over the one before, so click another.
-      <b>“A molding can't fold back on itself: close it from another point.”</b> means the line back to the first point would do that. <b>“A riser molding needs at least two points.”</b>, or the same of a crown, means you
-      pressed <kbd>Enter</kbd> too soon.
+      A point lands on the front or back corner of a Wall Cabinet, Tall Cabinet or End Panel within 3", marked with a dot, and otherwise on the nearest inch. Press <kbd>Backspace</kbd> to take back the last point, or <kbd>Esc</kbd> to
+      cancel.
+    </p>
+    <p>You may see one of these messages:</p>
+    <ul>
+      <li><b>“A molding can't fold back on itself.”</b> That point would turn the line back over the one before, so click another.</li>
+      <li><b>“A molding can't fold back on itself: close it from another point.”</b> The line back to the first point would do that.</li>
+      <li><b>“A riser molding needs at least two points.”</b>, or the same of a crown. You pressed <kbd>Enter</kbd> too soon.</li>
+    </ul>
+
+    <h4>How long it is</h4>
+    <p>
+      As you draw, the plan shows the length of the line you are on, and the panel shows the <b>Total length, with miters</b>. That's the length to cut. Each line counts by the board it takes, from the furthest tip of its miters at one end
+      to the furthest at the other.
     </p>
     <p>
-      The crown stands out on the side away from the Cabinets, and the riser lies over them. If there are no Cabinets along the line, or some on both sides, the app picks a side: click the molding and press <b>Flip side</b> if it is the wrong one. A riser
-      starts 3/4" deep and a crown 3" deep, both 3" high. It starts at the highest top of the Wall and Tall Cabinets along it, or a crown at the top of the riser, or at 84" if there is nothing.
+      For example, a 3" deep crown round a 90" front with a 12" side at each end is 96" + 15" + 15", so 126". A line between an outside and an inside corner takes more board than either of its edges: with that crown, a 94" line takes 97".
+      Nothing is added for saw cuts or mistakes.
+    </p>
+
+    <h4>Which side it's on, and how high</h4>
+    <p>
+      The crown stands out on the side away from the Cabinets, and the riser lies over them. If there are no Cabinets along the line, or some on both sides, the app picks a side. If it's the wrong one, click the molding and press <b>Flip
+      side</b>.
     </p>
     <p>
-      Click a molding to change it. It has a dot at each point: drag one to move that point, or drag the molding anywhere else to move all of it. Under <b>Size and position</b>, its panel lists each line's length along the Cabinets as <b>Line 1</b>, <b>Line 2</b> and so on, numbered on the
-      plan. Type a length and that line stretches, and the rest shifts with it. You can't add or take away points: delete the molding and draw it again.
+      A riser starts 3/4" deep and a crown 3" deep, both 3" high. The bottom is at the highest top of the Wall and Tall Cabinets along it, or for a crown at the top of the riser. If there's nothing there, it's at 84".
     </p>
     <p>
-      A molding stays as it is when you change, move or add Cabinets, and a crown stays at its height if you add a riser later: type a new <b>Height off floor</b>.
+      A molding stays as it is when you change, move or add Cabinets, and a crown stays at its height if you add a riser later. To move it up or down, type a new <b>Height off floor</b>.
+    </p>
+
+    <h4>Change a molding</h4>
+    <p>
+      The plan draws a riser as a dark strip along the fronts and a crown as a pale strip before them, without a name or length. To pick one, click it. You can also click a little behind the fronts for a riser, or a little before them for a
+      crown.
+    </p>
+    <ul>
+      <li><b>To move one point,</b> drag the dot on it. Drag the molding anywhere else to move all of it.</li>
+      <li>
+        <b>To change a line's length,</b> type it under <b>Size and position</b>. The panel lists each line's length along the Cabinets as <b>Line 1</b>, <b>Line 2</b> and so on, numbered on the plan. That line stretches, and the rest
+        shifts with it.
+      </li>
+      <li><b>To add or take away points,</b> delete the molding and draw it again.</li>
+    </ul>
+    <p>
+      On the Proposed Plan, moving all of a molding you are keeping is a Relocate. Changing its shape or flipping it is a Modify.
     </p>
     <p>
-      The plan draws a riser as a dark strip along the fronts and a crown as a pale strip before them, without a name or length. To pick one, click it, or a little behind the fronts for a riser and a little before them for a crown. In every list it is a Cabinet,
-      with its own Task, Purchase and row on <To screen="cabinets" />, where it is <a href="#stock-length">priced by the stock length</a>. On the Proposed Plan, moving all of a molding you are keeping is a Relocate; changing its shape or flipping it is a Modify.
+      In every list a molding is a Cabinet, with its own Task, Purchase and row on <To screen="cabinets" />, where it is <a href="#stock-length">priced by the stock length</a>.
     </p>
 
     <h3>Draw a Countertop</h3>
@@ -167,13 +219,14 @@ export const ExistingHelp = () => (
       <li>For a plain rectangle, drag from one corner to the opposite one.</li>
       <li>For any other shape, click each corner in turn. Then click the first corner again, or press <kbd>Enter</kbd>, to finish.</li>
     </ol>
+    <p>Press <kbd>Esc</kbd> to give up. To start over, press <b>Countertop</b> again.</p>
     <p>
-      Near a Cabinet's corner a dot appears and the Countertop snaps to it, reaching past the front by the <b>Overhang</b> shown at the side. The Overhang is 1 1/2" unless you
-      type another; it is one setting for the whole Project, and changing it affects only what you draw afterwards. Press <kbd>Esc</kbd> to give up; to start over, press <b>Countertop</b> again.
+      Near a Cabinet's corner a dot appears and the Countertop snaps to it, reaching past the front by the <b>Overhang</b> shown at the side. The Overhang is 1 1/2" unless you type another. It's one setting for the whole Project, and
+      changing it affects only what you draw afterwards.
     </p>
     <p>
-      <b>“A Countertop must cover a Base Cabinet, Base end panel or Island.”</b> means it isn't over the middle of one. Draw it again over the Cabinets it rests on.
-      If the message also says it <b>“needs at least three corners”</b>, click more corners before you finish.
+      <b>“A Countertop must cover a Base Cabinet, Base end panel or Island.”</b> means it isn't over the middle of one. Draw it again over the Cabinets it rests on. If the message also says it <b>“needs at least three corners”</b>, click
+      more corners before you finish.
     </p>
 
     <h3 id="backsplash">Place a Backsplash</h3>
@@ -184,16 +237,29 @@ export const ExistingHelp = () => (
       <li>Under <b>Size and position</b>, check its <b>Start along Wall</b>, <b>Width</b>, <b>Height</b> and <b>Height off floor</b>.</li>
     </ol>
     <p>
-      Where a Countertop runs along that side of the Wall, the Backsplash starts and ends with it, sits on top of it and is 18" high. Anywhere else it is 30" wide, from 36" to 54" off the floor. Afterwards it is on its own: changing the Countertop doesn't change it.
-      For a taller stretch, such as behind a range, place a second one. The plan shows a Backsplash as a thin strip along the Wall, without a name. The strip takes up no room, so it is never too close to anything.
-      To see its real size, look at the Elevation of that side of the Wall on the <To screen="elevations" /> page, or at the <To screen="3d-model" />.
+      Where a Countertop runs along that side of the Wall, the Backsplash starts and ends with it, sits on top of it and is 18" high. Anywhere else it is 30" wide, from 36" to 54" off the floor. After that it's on its own, so changing the
+      Countertop doesn't change it.
+    </p>
+    <p>For a taller stretch, such as behind a range, place a second one.</p>
+    <p>
+      The plan shows a Backsplash as a thin strip along the Wall, without a name. The strip takes up no room, so it is never too close to anything. To see its real size, look at the Elevation of that side of the Wall on
+      the <To screen="elevations" /> page, or at the <To screen="3d-model" />.
+    </p>
+
+    <h4>Where a Backsplash fits</h4>
+    <p>
+      Two on the same side of a Wall can touch, side by side or one above the other, but not overlap. A new one is made to fit the room there is. If you see one of these messages, it couldn't go where you wanted:
     </p>
     <ul>
-      <li>Two on the same side of a Wall can touch, side by side or one above the other, but not overlap. A new one is made to fit the room there is. <b>“No room for a Backsplash there: click a side of a Wall that another leaves free.”</b> means there is none, or that you clicked too far from a Wall.</li>
-      <li><b>“That would overlap another Backsplash on this side of the Wall.”</b> and <b>“A Backsplash must stay within its Wall”</b> mean the size or place you asked for was refused, and the old one is kept.</li>
-      <li>It goes along when you move or turn its Wall. If you make the Wall too short for it, it is moved back, and made narrower if it still doesn't fit.</li>
-      <li>If you place or correct one on the Existing Plan where another lies on the <To screen="proposed" />, the Proposed Plan keeps what it has, and the difference is in its Changes list.</li>
+      <li><b>“No room for a Backsplash there: click a side of a Wall that another leaves free.”</b> There is no room, or you clicked too far from a Wall.</li>
+      <li><b>“That would overlap another Backsplash on this side of the Wall.”</b> or <b>“A Backsplash must stay within its Wall”</b>. The app refused the size or place you asked for, and kept the old one.</li>
     </ul>
+    <p>
+      A Backsplash goes along when you move or turn its Wall. If you make the Wall too short for it, it is moved back, and made narrower if it still doesn't fit.
+    </p>
+    <p>
+      If you place or correct one on the Existing Plan where another lies on the <To screen="proposed" />, the Proposed Plan keeps what it has. The difference is in its Changes list.
+    </p>
 
     <h3>Draw Flooring and Spaces</h3>
     <p>A Space is a named area of a plan, such as Kitchen or Dining. Changes and costs are grouped by Space. Flooring is an area of one floor material.</p>
@@ -203,32 +269,47 @@ export const ExistingHelp = () => (
       <li>Click each corner of the area, then click the first corner again or press <kbd>Enter</kbd>.</li>
     </ol>
     <p>
-      <b>“Flooring needs at least three corners and a material”</b> and <b>“Space needs at least three corners and a name”</b> say what is missing. Your corners are
-      kept: add what is needed, then press <kbd>Enter</kbd>.
+      If something is missing, the app says <b>“Flooring needs at least three corners and a material”</b> or <b>“Space needs at least three corners and a name”</b>. It keeps your corners, so add what is needed, then press <kbd>Enter</kbd>.
     </p>
 
     <h3 id="edit-element">Select, move and change a Plan Element</h3>
     <ul>
-      <li>With <b>Select</b> on, click a Plan Element or a Space to open its panel. Click a Countertop, Flooring or a Space on its outline or its label. Click an empty part of the plan to close the panel.</li>
       <li>
-        Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select
-        another, use <a href="#stacked-here">Stacked here</a>. The outline of what you selected shows in front of whatever is stacked with it.
+        <b>To select one,</b> click it with <b>Select</b> on, and its panel opens. That works for a Space too. Click a Countertop, Flooring or a Space on its outline or its label. To close the panel, click an empty part of the plan.
       </li>
-      <li>Drag a Plan Element to move it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along.</li>
-      <li>In the panel, type a new value. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new line instead.</li>
+      <li><b>To move one,</b> drag it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along.</li>
       <li>
-        If a value can't be used, its field turns red and keeps what you typed, so you can correct it. If you close the panel or its section instead, or go on to another Plan Element, the old value stays and a message says so, such as
-        <b>“Width not changed: “abc” can't be used here.”</b> It goes the next time you press on the plan. A <a href="#sides">Side</a> of a Countertop or a size of a <a href="#backsplash">Backsplash</a> may give its own reason.
+        <b>To change one,</b> type a new value in the panel. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new
+        line instead.
       </li>
     </ul>
 
+    <h4>When things are stacked</h4>
+    <p>
+      Where Cabinets, Appliances and Fixtures are stacked, such as a Wall Cabinet over a Base Cabinet, the highest off the floor is in front, so a click selects that one. End Panels and moldings are in front of them all. To select another,
+      use <a href="#stacked-here">Stacked here</a>. The outline of what you selected shows in front of whatever is stacked with it.
+    </p>
+
+    <h4>When a value can't be used</h4>
+    <p>Its field turns red and keeps what you typed, so you can correct it.</p>
+    <p>
+      If you close the panel or its section instead, or go on to another Plan Element, the old value stays and a message says so, such as <b>“Width not changed: “abc” can't be used here.”</b> The message goes the next time you press on the
+      plan. A <a href="#sides">Side</a> of a Countertop or a size of a <a href="#backsplash">Backsplash</a> may give its own reason.
+    </p>
+
     <h3 id="sections">Open a section of the panel</h3>
     <p>
-      The panel's fields are in sections. Press a section's heading to open it: the one that was open closes. Press the heading of the open one to close it. With the keyboard, press <kbd>Tab</kbd> to reach a heading, then <kbd>Enter</kbd> or <kbd>Space</kbd>.
-      If a section is too tall for the window, scroll inside it: the other headings, and the buttons at the foot of the panel, stay in view. On a phone, scroll the page.
+      The panel's fields are in sections. Press a section's heading to open it, and the one that was open closes. Press the heading of the open one to close it. With the keyboard, press <kbd>Tab</kbd> to reach a heading,
+      then <kbd>Enter</kbd> or <kbd>Space</kbd>.
     </p>
     <p>
-      Selecting a Plan Element or a Space opens the section of fields you last opened, or its first one if it doesn't have that. The app remembers it, even after you reload the page. <b>Legend</b>, which every plan has, explains the marks on the plan.
+      When you select a Plan Element or a Space, the section of fields you last opened is open, or its first one if it doesn't have that. The app remembers it, even after you reload the page.
+    </p>
+    <p>
+      If a section is too tall for the window, scroll inside it. The other headings, and the buttons at the foot of the panel, stay in view. On a phone, scroll the page.
+    </p>
+    <p>
+      Every plan also has a <b>Legend</b> section, which explains the marks on the plan. The others depend on what you select:
     </p>
     <table>
       <thead>
@@ -253,8 +334,11 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding) and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <a href="#appliance-doors">Doors</a>. A Cabinet, End Panel or Appliance in an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
-            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <a href="#cabinet-code">Cabinet Code</a>, <a href="#finished-sides">Finished Sides</a> (not an End Panel or molding)
+            and <a href="#cabinet-notes">Notes</a>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <a href="#appliance-doors">Doors</a>. A Cabinet, End Panel or Appliance in
+            an <a href="#island-elevations">Island Group</a> has links to the group's <b>Elevations</b>.<br />
+            <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall. A <a href="#moldings">molding</a> has the length of each line, its total
+            and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <a href="#hookups">what it takes</a>, such as a circuit or gas.<br />
             <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <a href="#cutout">the opening it fits into</a>.<br />
             <b>Front</b>, for a Cabinet but not an End Panel or molding: its <a href="#front">Front</a>.
@@ -263,7 +347,8 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Utility Point</th>
           <td>
-            <b>Details</b>: <b>Serves</b>, the Appliances and Fixtures <a href="#serves">that use it</a>, and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
+            <b>Details</b>: <b>Serves</b>, the Appliances and Fixtures <a href="#serves">that use it</a>, and, for an outlet, switch or light, the <b>Volts</b> and <b>Amps</b> of its circuit, such as 120 and 20. Leave blank what you don't
+            know. In a Project from before these two fields, <b>Was:</b> shows what was typed as its Rating if either couldn't be read from it, until you fill in both.<br />
             <b>Size and position</b>: <b>Height off floor</b>.
           </td>
         </tr>
@@ -294,8 +379,8 @@ export const ExistingHelp = () => (
 
     <h3 id="stacked-here">Pick from a stack</h3>
     <p>
-      When you click a Cabinet, Appliance, Fixture, Countertop or Backsplash where others are stacked, its panel starts with a <b>Stacked here</b> list of them all, from highest to lowest, such as <b>Wall Cabinet · 30" wide · 54" up</b>. “Up” is its height
-      off the floor, and a Cabinet Code comes last. What is selected is marked.
+      When you click a Cabinet, Appliance, Fixture, Countertop or Backsplash where others are stacked, its panel starts with a <b>Stacked here</b> list of them all, from highest to lowest. A row looks like <b>Wall Cabinet · 30" wide · 54"
+      up</b>. “Up” is its height off the floor, and a Cabinet Code comes last. What is selected is marked.
     </p>
     <ol>
       <li>Click the stack. For a range under a hood, click the hood.</li>
@@ -303,20 +388,32 @@ export const ExistingHelp = () => (
       <li>Drag it on the plan to move it, or double-click it to duplicate it, unless it is a Countertop or Backsplash. It stays selected even where something else is in front, and what is in front stays where it is.</li>
     </ol>
     <p>
-      To click something else that lies over the selected Cabinet, Appliance, Fixture or Backsplash, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a click inside it selects what is there.
-      Walls, Openings, Flooring, Spaces and Utility Points are never in the list. The list goes by the spot you clicked. If you selected the Plan Element without clicking it, as when you place it or choose it from the Changes list, or have moved it since, the list goes by its center.
+      To click something else that lies over the selected Cabinet, Appliance, Fixture or Backsplash, use the list, or click an empty part of the plan first. You can always click a Utility Point over it. A selected Countertop is different: a
+      click inside it selects what is there.
+    </p>
+    <p>Walls, Openings, Flooring, Spaces and Utility Points are never in the list.</p>
+    <p>
+      The list goes by the spot you clicked. Sometimes you select a Plan Element without clicking it, as when you place it or choose it from the Changes list. Then, or if you have moved it since, the list goes by its center.
     </p>
 
     <h3 id="cabinet-code">Give a Cabinet its Cabinet Code</h3>
     <p>
-      A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and type it under <b>Details</b>, in <b>Cabinet Code</b>, as your
-      supplier writes it. The plan then shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own; an End Panel or molding shows neither.
-      So do <To screen="permits" /> and <To screen="budget" />. <To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.
+      A Cabinet Code is what suppliers' catalogs call a Cabinet, such as B24 for a Base 24" wide or SB36 for a Sink Base 36" wide. Click the Cabinet and, under <b>Details</b>, type it in <b>Cabinet Code</b> as your supplier writes it.
     </p>
     <p>
-      While it is blank, a usual code for that kind and size shows in grey. It is only a suggestion and is not saved: type it if it is right. An Island, End Panel or molding gets none, nor does a size that isn't whole inches.
+      While the field is blank, a usual code for that kind and size shows in grey. It's only a suggestion and is not saved, so type it if it is right. An Island, End Panel or molding gets none, nor does a size that isn't whole inches.
     </p>
-    <Note>The code is only a label, so it never makes a Change, but a different code after the Cabinet is ordered or its work is done gets a warning on <To screen="purchases" />, <To screen="tasks" /> or <To screen="subcontractors" />. It stays as you typed it if you resize the Cabinet, and a replacement starts with the same code: check it both times.</Note>
+    <p>Once you've typed a code, you'll see it here:</p>
+    <ul>
+      <li>
+        The plan shows it in place of Base, Wall, Tall or Island, unless the Cabinet has a <b>Name</b> of its own. So do <To screen="permits" /> and <To screen="budget" />. On the plan, an End Panel or molding shows neither.
+      </li>
+      <li><To screen="purchases" /> show it after the kind, such as “Base B24”, whatever the Cabinet's Name.</li>
+    </ul>
+    <p>
+      The code stays as you typed it if you resize the Cabinet, and a replacement starts with the same code. Check it both times.
+    </p>
+    <Note>The code is only a label, so it never makes a Change. But if you change it after the Cabinet is ordered or its work is done, you get a warning on <To screen="purchases" />, <To screen="tasks" /> or <To screen="subcontractors" />.</Note>
 
     <h3 id="door-swing">Set how a door opens</h3>
     <ol>
@@ -338,8 +435,8 @@ export const ExistingHelp = () => (
     </table>
     <p>The plan shows the result at once, on screen and in print. If you try another type and come back, the door opens the way it did before.</p>
     <p>
-      A Pocket or Barn door needs as much clear Wall beside it as it is wide. If there is less, the <b>Door</b> section of its panel says why: <b>“No room to slide this way: the Wall ends 20" from the door.”</b> or <b>“there is a
-      Window 10" from the door.”</b> It is only a warning. Press <b>Flip slide</b>, move the door or make it narrower.
+      A Pocket or Barn door needs as much clear Wall beside it as it is wide. If there is less, the <b>Door</b> section of its panel says why, such as <b>“No room to slide this way: the Wall ends 20" from the door.”</b> or <b>“there is a
+      Window 10" from the door.”</b> It's only a warning. To put it right, press <b>Flip slide</b>, move the door or make it narrower.
     </p>
 
     <h3 id="ceiling">Check that everything fits under the ceiling</h3>
@@ -348,19 +445,20 @@ export const ExistingHelp = () => (
       <li>Type its <b>Ceiling height</b> and press <kbd>Enter</kbd>. If the ceiling slopes, use its lowest height. It shows under the Space's name on the plan, on screen and in print.</li>
     </ol>
     <p>
-      From then on, a Cabinet, Appliance, Fixture, Opening or Utility Point that reaches above the ceiling says so in its panel, such as <b>“Too tall: its top is at 96", but the Kitchen's ceiling is
-      90".”</b> It is only a warning. Check its <b>Height</b> and its <b>Height off floor</b> or <b>Sill height</b>, or the Ceiling Height. Clear the field to go back to having none.
+      From then on, a Cabinet, Appliance, Fixture, Opening or Utility Point that reaches above the ceiling says so in its panel, such as <b>“Too tall: its top is at 96", but the Kitchen's ceiling is 90".”</b> It's only a warning. Check
+      its <b>Height</b> and its <b>Height off floor</b> or <b>Sill height</b>, or the Ceiling Height.
     </p>
     <p>
-      In a Wall with a <b>Height</b> of its own, an Opening, or a Wall Cabinet or Wall end panel hung on it, that reaches above the Wall says so in the same way, such as <b>“Too tall: its top is at 80", but its Wall is 42"
+      The same goes for a Wall with a <b>Height</b> of its own. If an Opening in it, or a Wall Cabinet or Wall end panel hung on it, reaches above the Wall, you'll see something like <b>“Too tall: its top is at 80", but its Wall is 42"
       high.”</b> One too tall for both its Wall and the ceiling shows both notes.
     </p>
+    <p>To go back to having no Ceiling Height, clear the field.</p>
 
     <h3 id="sides">Set the Sides of a Countertop</h3>
     <p>
       While a Countertop is selected, its Sides are numbered on the plan to match the fields under <b>Size and position</b>, and the Side you are typing in lights up. Type a length and press <kbd>Enter</kbd>.
-      The other Sides keep theirs as far as the shape allows, so sometimes a length can't work:
     </p>
+    <p>The other Sides keep their lengths as far as the shape allows, so sometimes a length can't work:</p>
     <ul>
       <li><b>“Side 1 can be at most…”</b> or <b>“must be at least…”</b>: stay within the length it gives, or change another Side first.</li>
       <li><b>“That length would make the Countertop's outline cross itself.”</b>: try a length closer to the old one, or delete the Countertop and draw it again.</li>
@@ -369,25 +467,30 @@ export const ExistingHelp = () => (
     <h3 id="serves">Connect a Utility Point to what it serves</h3>
     <ol>
       <li>Click the Utility Point, such as the Drain below a sink.</li>
-      <li>Under <b>Serves</b>, tick each Appliance or Fixture that uses it. A dashed line joins it to each while it is selected, and to one while that one is selected.</li>
+      <li>Under <b>Serves</b>, tick each Appliance or Fixture that uses it.</li>
     </ol>
     <p>
-      From then on, moving the sink moves its Drain too. A Utility Point can serve several, as when a dishwasher shares the sink's Drain. It moves only with the first one you ticked,
-      which <b>Moves with</b> names, and moving the others leaves it where it is. Untick one to separate them. If you untick or delete the one it moves with, it stays where it is, and from then on
-      moves with the next one you ticked, if any.
+      From then on, moving the sink moves its Drain too. When you select the Utility Point, a dashed line joins it to each thing it serves. When you select one of those, a line joins the two.
     </p>
     <p>
-      For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and tick the hood under <b>Serves</b>. Don't use an HVAC register for it: a register blows air in.
+      A Utility Point can serve several, as when a dishwasher shares the sink's Drain. It moves only with the first one you ticked, which <b>Moves with</b> names. Moving the others leaves it where it is.
+    </p>
+    <p>
+      To separate them, untick one. If you untick or delete the one it moves with, the Utility Point stays where it is. From then on it moves with the next one you ticked, if any.
+    </p>
+    <p>
+      For a hood, place an <b>Exhaust vent</b> where its duct leaves the kitchen, and tick the hood under <b>Serves</b>. Don't use an HVAC register for it, because a register blows air in.
     </p>
 
     <h3 id="hookups">Record what an Appliance or Fixture takes</h3>
     <ol>
       <li>Click the Appliance or Fixture, and open <b>Hookups</b> in its panel.</li>
       <li>
-        Press <b>Fill in usual hookups</b>, or, for a range or cooktop, <b>Usual for electric</b> or <b>Usual for gas</b>. It replaces whatever is there. A faucet has no such button, as the sink's Hookups cover the water supply.
+        Press <b>Fill in usual hookups</b>. For a range or cooktop, press <b>Usual for electric</b> or <b>Usual for gas</b> instead. This replaces whatever is there.
       </li>
       <li>Correct what is different: the <b>Volts</b> and <b>Amps</b> of its circuit, and a tick each for <b>Gas</b>, <b>Water supply</b>, <b>Drain</b> and <b>Exhaust vent</b>. Leave blank what it doesn't take or you don't know.</li>
     </ol>
+    <p>A faucet has no such button, because the sink's Hookups cover the water supply.</p>
     <p>The usual ones are only typical, so check the maker's instructions. They are:</p>
     <table>
       <thead>
@@ -407,7 +510,8 @@ export const ExistingHelp = () => (
     <p>
       On the <To screen="proposed" />, the app then <a href="#hookup-warnings">checks them</a> against the Utility Points that serve the item. The <To screen="packet" /> lists them too.
     </p>
-    <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
+    <p>If you copy the item or replace it with a new one, the new one starts with the same Hookups.</p>
+    <Note>Hookups describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered.</Note>
 
     <h3 id="appliance-doors">Say how a fridge's or microwave's doors are hinged</h3>
     <ol>
@@ -415,71 +519,96 @@ export const ExistingHelp = () => (
       <li>Choose <b>Hinged left</b> or <b>Hinged right</b>, as you stand facing it, or for a fridge <b>Pair of doors</b>.</li>
     </ol>
     <p>
-      Until you choose, it has the usual doors, and the panel says which, such as <b>“Usual: pair of doors”</b>: a pair for a fridge 30" wide or more, and hinged left for a narrower one or a microwave. The usual ones follow the width if you change it. What you choose stays, until you choose
-      <b>Usual</b> again.
+      Until you choose, it has the usual doors, and the panel says which, such as <b>“Usual: pair of doors”</b>. That's a pair for a fridge 30" wide or more, and hinged left for a narrower one or a microwave. The usual ones follow the width
+      if you change it. What you choose stays, until you choose <b>Usual</b> again.
     </p>
     <p>
       The <To screen="3d-model" /> draws the doors that way, and on the <To screen="proposed" /> the app <a href="#clearance">checks that they hit nothing</a> as they open.
     </p>
-    <Note>Doors describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered. A copy of it, or a new one that replaces it, starts with the same ones.</Note>
+    <p>If you copy the item or replace it with a new one, the new one starts with the same doors.</p>
+    <Note>Doors describe the item, not work to be done, so they never make a Change or a Task, even after the item is ordered.</Note>
 
     <h3 id="cutout">Record the cutout an Appliance or sink takes</h3>
     <p>
-      The cutout is the opening it fits into, which your cabinet installer and countertop fabricator work from. A cooktop, wall oven, microwave, dishwasher, fridge or sink can have one. A range, hood or faucet can't.
+      The cutout is the opening it fits into. Your cabinet installer and countertop fabricator work from it. A cooktop, wall oven, microwave, dishwasher, fridge or sink can have one. A range, hood or faucet can't.
     </p>
     <ol>
       <li>Click the item, and open <b>Cutout</b> in its panel.</li>
       <li>Type its <b>Cutout width</b>, <b>Cutout height</b> and <b>Cutout depth</b> from the maker's instructions, such as <b>28 1/2</b>. Leave blank any you don't know, and empty one to clear it.</li>
     </ol>
     <p>
-      The lengths you give are listed on the <To screen="purchases" />, under the name of an item you are buying, and in the <To screen="packet" />, such as “28 1/2" wide, 20 1/2" deep”.
+      The <To screen="packet" /> lists the lengths you give, such as “28 1/2" wide, 20 1/2" deep”. If you're buying the item, they're on <To screen="purchases" /> too, under its name.
     </p>
-    <Note>A cutout is only for information. The item is still drawn at its overall size, and a cutout never makes a Change, a Task or a warning, even after the item is ordered. The app doesn't check that it fits the Cabinet. A copy of the item keeps its cutout, but a new one that replaces it starts with none, as another model may need a different one.</Note>
+    <p>
+      A copy of the item keeps its cutout, but a new one that replaces it starts with none, because another model may need a different one.
+    </p>
+    <Note>A cutout is only for information. The item is still drawn at its overall size, and the app doesn't check that it fits the Cabinet. A cutout never makes a Change, a Task or a warning, even after the item is ordered.</Note>
 
     <h3 id="finished-sides">Mark the Finished Sides of a Cabinet</h3>
     <p>
-      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <a href="#end-panels">End Panel</a>. Otherwise, click the Cabinet and, under <b>Details</b>, tick <b>Finished left side</b>, <b>Finished right side</b> or both, below <b>Finish</b>. Left and right are as you stand
-      facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark them. If the Cabinet is one to buy, <To screen="cabinets" /> lists them under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
+      Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <a href="#end-panels">End Panel</a>.
     </p>
-    <Note>A Finished Side is part of the Cabinet, not a label. On the Proposed Plan, changing one on a Cabinet you are keeping is a Modify, such as “finished left side: no → yes”, and changing one after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. A copy of the Cabinet starts with neither ticked; a new one that replaces it starts with the same ones.</Note>
+    <ol>
+      <li>Click the Cabinet, and open <b>Details</b> in its panel.</li>
+      <li>Below <b>Finish</b>, tick <b>Finished left side</b>, <b>Finished right side</b> or both.</li>
+    </ol>
+    <p>
+      Left and right are as you stand facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark Finished Sides. If the Cabinet is one to buy, <To screen="cabinets" /> lists them
+      under <b>Finished sides</b>, and so does the <To screen="packet" /> once you have added a Cabinet Line.
+    </p>
+    <p>A copy of the Cabinet starts with neither ticked. A new one that replaces it starts with the same ones.</p>
+    <Note>A Finished Side is part of the Cabinet, not a label. If you change one on the Proposed Plan on a Cabinet you are keeping, that's a Modify, such as “finished left side: no → yes”. If you change one after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away.</Note>
 
     <h3 id="front">Set a Cabinet's Front</h3>
     <p>
-      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="elevations" /> and the <To screen="3d-model" /> do. Until you set one, a Cabinet has the usual Front for its kind
-      and width, with a false front under a sink or cooktop. Base, Wall and Tall Cabinets and Islands have one; End Panels and moldings don't.
+      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="elevations" /> and the <To screen="3d-model" /> do. Base, Wall and Tall Cabinets
+      and Islands have one. End Panels and moldings don't.
+    </p>
+    <p>
+      Until you set one, a Cabinet has the usual Front for its kind and width, with a false front under a sink or cooktop. To set your own:
     </p>
     <ol>
-      <li>Click the Cabinet. In its panel, open <b>Front</b> and choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
+      <li>Click the Cabinet and open <b>Front</b> in its panel.</li>
+      <li>Choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
       <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b> or <b>Open shelf</b>. <b>Row 1</b> is the top one.</li>
       <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
-      <li>Type a row's <b>height</b>. The last row has none to type: it takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
+      <li>Type a row's <b>height</b>. The last row has none to type. It takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
       <li><b>Add row</b> splits the last row in two. <b>Remove row</b> gives a row's height to the last one.</li>
     </ol>
+    <p>To go back, choose <b>Usual</b> under <b>Front Layout</b>. The usual Front follows the Cabinet's size and a sink or cooktop over it. One you set stays as you set it.</p>
     <p>
-      A height that leaves no room for the last row is outlined in red and not saved, and <b>Add row</b> is greyed out when there is no room for one. If you make the Cabinet too short for its rows, they all shrink to fit. To go back, choose <b>Usual</b> under <b>Front Layout</b>.
-      The usual Front follows the Cabinet's size and a sink or cooktop over it; one you set stays as you set it.
+      If a height leaves no room for the last row, it's outlined in red and not saved. When there is no room for another row, <b>Add row</b> is greyed out. If you make the Cabinet too short for its rows, they all shrink to fit.
     </p>
-    <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”, and changing it after the Cabinet is ordered or its work is done gets a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet. A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</Note>
+    <p>A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</p>
+    <Note>The Front is part of the Cabinet. If you change it on the Proposed Plan on a Cabinet you are keeping, that's a Modify, such as “front: drawer over doors → 3 drawers”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet.</Note>
 
     <h3 id="cabinet-notes">Write Notes on a Cabinet</h3>
     <p>
-      Click a Cabinet and, under <b>Details</b>, type reminders in <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by pressing <kbd>Tab</kbd> or
-      clicking anywhere else. Empty the field to remove them. If the Cabinet is one to buy, its Notes on the Proposed Plan are also on <To screen="cabinets" />, where you can edit them too, and in the <To screen="packet" /> once you have added a Cabinet Line.
+      Click a Cabinet and, under <b>Details</b>, type reminders in <b>Notes</b>, such as “soft-close hinges” or “filler strip on left”. Press <kbd>Enter</kbd> for a new line. They are saved when you leave the field, by
+      pressing <kbd>Tab</kbd> or clicking anywhere else. Empty the field to remove them.
     </p>
-    <Note>Notes are only for you: they never make a Change or a warning, even after the Cabinet is ordered. For real work, change the Cabinet itself or add a Task. A copy of the Cabinet, or a new one that replaces it, starts with no Notes.</Note>
+    <p>
+      If the Cabinet is one to buy, its Notes on the Proposed Plan are also on <To screen="cabinets" />, where you can edit them too. Once you have added a Cabinet Line, they're in the <To screen="packet" /> as well.
+    </p>
+    <p>A copy of the Cabinet, or a new one that replaces it, starts with no Notes.</p>
+    <Note>Notes are only for you: they never make a Change or a warning, even after the Cabinet is ordered. For real work, change the Cabinet itself or add a Task.</Note>
 
     <h3 id="duplicate">Duplicate a Plan Element</h3>
     <p>
-      With <b>Select</b> on, double-click a Cabinet, Appliance, Fixture, Opening or Utility Point, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you didn't mean to.
+      With <b>Select</b> on, double-click a Cabinet, Appliance, Fixture, Opening or Utility Point, or select it and press <b>Duplicate</b> in its panel. The copy is selected, so you can go on to change or move it. Press <b>Undo</b> if you
+      didn't mean to.
     </p>
+    <p>To make a run of the same Cabinet, double-click the first one again for each one you need. You can't duplicate Walls, Countertops, Backsplashes, Flooring and Spaces.</p>
+    <p>
+      The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b>, <b>Notes</b> or <a href="#finished-sides">Finished Sides</a> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.
+    </p>
+    <p>Where the copy goes depends on what it is:</p>
     <ul>
-      <li>A Cabinet, Appliance or Fixture's copy goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
-      <li>A door or window's copy goes beside it in the same Wall, on whichever side there is room, or else in the nearest free stretch of that Wall.</li>
-      <li>A Utility Point's copy goes 6" to its right, or a further 6" along while another is in the way.</li>
-      <li>The copy is the same in every way, Cabinet Code and Door type included, but has no <b>Name</b>, <b>Notes</b> or <a href="#finished-sides">Finished Sides</a> yet. No Utility Points serve it, and a Utility Point's copy serves nothing.</li>
-      <li><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</li>
+      <li><b>A Cabinet, Appliance or Fixture</b> goes against the right-hand end of the original, as you see it standing in front. If something is there, or the Wall ends, it goes against the left-hand end, or else in the nearest free spot in line with it.</li>
+      <li><b>A door or window</b> goes beside the original in the same Wall, on whichever side there is room, or else in the nearest free stretch of that Wall.</li>
+      <li><b>A Utility Point</b> goes 6" to the right of the original, or a further 6" along while another is in the way.</li>
     </ul>
-    <p>To make a run of the same Cabinet, double-click the first one again for each one you need. Walls, Countertops, Backsplashes, Flooring and Spaces can't be duplicated.</p>
+    <p><b>“No room beside this Base Cabinet.”</b> means there is no free spot as wide as it along that Wall, so nothing was added.</p>
 
     <h3>Delete a Plan Element or a Space</h3>
     <p>Select it, then press the red <b>Delete</b> button in its panel, or the <kbd>Del</kbd> key. Press <b>Undo</b> if you didn't mean to.</p>
@@ -487,8 +616,7 @@ export const ExistingHelp = () => (
 
     <h3 id="corrections">Correct the Existing Plan after you have started on the Proposed Plan</h3>
     <p>
-      An edit here is a Correction: it says the drawing was wrong, not that you want the kitchen changed. It never makes a Change. A Correction is carried into the Proposed
-      Plan for you:
+      An edit here is a Correction. It says the drawing was wrong, not that you want the kitchen changed, so it never makes a Change. The app carries a Correction into the Proposed Plan for you:
     </p>
     <ul>
       <li>Whatever you haven't touched on the Proposed Plan follows the Correction.</li>
@@ -498,17 +626,18 @@ export const ExistingHelp = () => (
     </ul>
 
     <h3 id="names">Read the names and widths</h3>
-    <p>Every Cabinet, Appliance and Fixture has its width just inside its front, the heavy edge, and its name just outside it. End Panels and moldings have neither.</p>
+    <p>Every Cabinet, Appliance and Fixture has its width just inside its front, the heavy edge, and its name just outside it. End Panels and moldings have neither. A Faucet always has its width after its name.</p>
     <p>
-      Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127
-      and then a W2112 above it, read DB21-3, W2127, W2112, going away from the front.
+      Where one stands over another, such as a Wall Cabinet over a Base Cabinet, their names are stacked in front. The lowest off the floor is nearest the front, and the highest is furthest out. For a DB21-3 with a W2127 and then a W2112
+      above it, read DB21-3, W2127, W2112, going away from the front.
     </p>
-    <ul>
-      <li>The width inside is that of the one at the bottom. One above it has its own width after its name, such as <b>Sink 33"</b>, or only its name if it is just as wide as what is at the bottom.</li>
-      <li>A Faucet always has its width after its name.</li>
-      <li>A name that would run into another, or into the label of a Space or Flooring, moves further out. It stays centred on what it names, so look straight back from it to find that.</li>
-      <li>A name can lie over whatever is in front, such as an Island or a Wall. Clicking it clicks what is under it.</li>
-    </ul>
+    <p>
+      The width inside is that of the one at the bottom. One above it has its own width after its name, such as <b>Sink 33"</b>, or only its name if it is just as wide as what is at the bottom.
+    </p>
+    <p>
+      A name that would run into another, or into the label of a Space or Flooring, moves further out. It stays centred on what it names, so look straight back from it to find that. A name can also lie over whatever is in front, such as an
+      Island or a Wall. If you click it, you click what is under it.
+    </p>
 
     <h3>What the marks mean</h3>
     <p>This is the legend. You can also open it next to any plan: press <b>Legend</b> in the panel at the side.</p>
@@ -520,8 +649,7 @@ export const ExistingHelp = () => (
       <li>In your browser's print window, choose Letter paper and print at 100% (actual size). “Fit to page” would spoil the scale.</li>
     </ol>
     <p>
-      The app picks the largest scale that fits one sheet, from 1/2" to 1/16" for each foot, and prints it with the plan, along with the legend. You can then measure on the
-      paper with a ruler.
+      The app picks the largest scale that fits one sheet, from 1/2" to 1/16" for each foot. It prints the scale with the plan, along with the legend, so you can measure on the paper with a ruler.
     </p>
 
     <h3 id="shortcuts">Keyboard and mouse shortcuts</h3>
@@ -552,7 +680,8 @@ export const ExistingHelp = () => (
 export const ProposedHelp = () => (
   <>
     <p>
-      The Proposed Plan is your kitchen as you want it when the Project is finished. It starts as a copy of the <To screen="existing" />. Each difference you make becomes a Change, and the app uses your Changes to make your Tasks, Purchases and
+      The Proposed Plan is your kitchen as you want it when the Project is finished. It starts as a copy of the <To screen="existing" />. Each difference you make becomes a Change, and the app uses your Changes to make your Tasks, Purchases
+      and
       Permit suggestions.
     </p>
 
@@ -595,7 +724,8 @@ export const ProposedHelp = () => (
       drag, undo and redo. You'll find it on the <To screen="change-plan" /> too, and it prints with the list.
     </p>
     <p>
-      If you see something like <b>“3 not priced”</b> below it, the amount isn't complete yet. That many Changes have no cost yet for their work or what they buy, so the amount leaves them out. A Change is priced once it has any one of these:
+      If you see something like <b>“3 not priced”</b> below it, the amount isn't complete yet. That many Changes have no cost yet for their work or what they buy, so the amount leaves them out. A Change is priced once it has any one of
+      these:
     </p>
     <ul>
       <li>an accepted Quote that covers it</li>
@@ -630,7 +760,8 @@ export const ProposedHelp = () => (
       <li>Come back here and do the same with the height you want.</li>
     </ol>
     <p>
-      You need both heights: if either plan has no Ceiling Height for the Space, there's no Change. With both, you get a Modify of the <b>Ceiling</b>. Unlike other edits to a Space, this one is real work, so it makes the Tasks “Change ceiling”,
+      You need both heights: if either plan has no Ceiling Height for the Space, there's no Change. With both, you get a Modify of the <b>Ceiling</b>. Unlike other edits to a Space, this one is real work, so it makes the Tasks “Change
+      ceiling”,
       “Close up” and “Finish” and has a line in the <To screen="budget" />.
     </p>
 
@@ -654,7 +785,8 @@ export const ProposedHelp = () => (
 
     <h3 id="clearance">When things are too close, too far apart or short of counter</h3>
     <p>
-      The app checks this plan against guidelines for kitchens. Where something doesn't meet one, you'll see a Clearance Warning: an exclamation mark in a triangle. Click one of the things it's about, and the panel says what's wrong, such as{' '}
+      The app checks this plan against guidelines for kitchens. Where something doesn't meet one, you'll see a Clearance Warning: an exclamation mark in a triangle. Click one of the things it's about, and the panel says what's wrong, such
+      as{' '}
       <b>“Dishwasher too far from sink: Dishwasher is 40" from Sink, the nearest. The guideline is 36" at most.”</b> The <To screen="overview" /> lists it too.
     </p>
     <table>
@@ -692,7 +824,8 @@ export const ProposedHelp = () => (
       <b>“Accepted: dishwasher too far from sink, 40"”</b>. To bring the warning back, press <b>Undo</b> under that.
     </p>
     <p>
-      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and neither
+      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and
+      neither
       does changing a name, Finish or Cabinet Code.
     </p>
 
@@ -708,11 +841,13 @@ export const ProposedHelp = () => (
     </p>
     <ul>
       <li>
-        <b>Counter edges are what count.</b> Countertops reach past the Cabinets, so an aisle is narrower than the space between the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41". Where you
+        <b>Counter edges are what count.</b> Countertops reach past the Cabinets, so an aisle is narrower than the space between the Cabinets. With the usual Overhang of 1 1/2" on both sides, Cabinets 44" apart leave an aisle of 41". Where
+        you
         haven't drawn a Countertop yet, the app uses the Project's Overhang for a Base Cabinet, an Island and a dishwasher. It measures a range, fridge or Tall Cabinet from its own front.
       </li>
       <li>
-        <b>What is checked:</b> Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor. They're checked by their fronts, and an Island by all four sides. A wall oven with a height off the floor isn't
+        <b>What is checked:</b> Base and Tall Cabinets, Islands, ranges, fridges, dishwashers and wall ovens that stand on the floor. They're checked by their fronts, and an Island by all four sides. A wall oven with a height off the floor
+        isn't
         checked. Things that touch, or have a Wall between them, have no aisle.
       </li>
       <li>
@@ -722,22 +857,26 @@ export const ProposedHelp = () => (
 
     <h4>Walkways</h4>
     <p>
-      You should have a walkway 36" wide or more from each door or cased opening to every other one, and to the front of each sink, range, cooktop and fridge. Picture a circle 36" across that has to roll the whole way, from touching the doorway to
+      You should have a walkway 36" wide or more from each door or cased opening to every other one, and to the front of each sink, range, cooktop and fridge. Picture a circle 36" across that has to roll the whole way, from touching the
+      doorway to
       touching the other doorway or the item. If it can't get there, you get a warning such as <b>“Walkway too narrow: There is 30" to walk through between Island and Wall. The guideline is 36" at least.”</b>
     </p>
     <p>
-      The width it gives is the widest circle that can pass that spot. If it says 0", what stands on the floor closes the way off altogether. The mark is in the middle of the narrow spot, and the warning names the things on either side. Click
+      The width it gives is the widest circle that can pass that spot. If it says 0", what stands on the floor closes the way off altogether. The mark is in the middle of the narrow spot, and the warning names the things on either side.
+      Click
       either one, even the Wall, to see it in the panel.
     </p>
     <ul>
       <li><b>What is fine:</b> a narrow gap with a good way around it, and a narrow doorway. You can reach a sink or cooktop in an Island from either side.</li>
       <li>
-        <b>What narrows a walkway:</b> Walls, and what stands on the floor. That's Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets, hoods,
+        <b>What narrows a walkway:</b> Walls, and what stands on the floor. That's Base and Tall Cabinets, Islands, End Panels, ranges, fridges, dishwashers and wall ovens, with the edges of Countertops as for an aisle. Wall Cabinets,
+        hoods,
         microwaves, wall ovens off the floor and open doors don't count.
       </li>
       <li><b>Doorways:</b> a walkway never goes through one doorway on its way somewhere else.</li>
       <li>
-        <b>One warning per problem.</b> A long narrow stretch has one warning, where it's narrowest, and so do two narrow spots between the same two things. If a work aisle warning already covers the gap, even one you accepted, you don't get a
+        <b>One warning per problem.</b> A long narrow stretch has one warning, where it's narrowest, and so do two narrow spots between the same two things. If a work aisle warning already covers the gap, even one you accepted, you don't
+        get a
         second one.
       </li>
     </ul>
@@ -745,18 +884,21 @@ export const ProposedHelp = () => (
     <h4>Room beside an open dishwasher</h4>
     <p>
       You need 21" or more to stand on each side of a dishwasher's open door, before anything at a right angle to it. The usual trouble spot is an inside corner, where the run turns. A warning such as{' '}
-      <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side, and the mark is between the two. Each side is checked by itself, so you
+      <b>“Too little room beside dishwasher: There is 6" to stand between Dishwasher and Base Cabinet. The guideline is 21" at least.”</b> names the nearest item on that side, and the mark is between the two. Each side is checked by itself,
+      so you
       can get two.
     </p>
     <p>
-      The room is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range, fridge, Tall Cabinet or wall oven that stands on the floor. The app looks only as far out as the door reaches, 27". It
+      The room is measured from the dishwasher's side to the edge of the counter, as for an aisle, or to the front of a range, fridge, Tall Cabinet or wall oven that stands on the floor. The app looks only as far out as the door reaches,
+      27". It
       ignores Walls, and anything in line with the dishwasher or opposite it.
     </p>
 
     <h4>Doors that hit something</h4>
     <p>
       An open door should hit no Cabinet, Appliance or other door. A warning looks like this: <b>“Door conflict: Dishwasher, open, reaches 2" into Range. The guideline is that an open door hits no Cabinet, Appliance or other door.”</b> The
-      distance is the least that either one would have to move to clear the other, in whichever direction that is. If two doors hit each other only when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where the two
+      distance is the least that either one would have to move to clear the other, in whichever direction that is. If two doors hit each other only when both are open, it says <b>“both open, overlap by”</b> and how far. The mark is where
+      the two
       overlap.
     </p>
     <p>These are the doors it checks:</p>
@@ -773,7 +915,8 @@ export const ProposedHelp = () => (
 
     <h4>A range or cooktop under a window</h4>
     <p>
-      None of a range or cooktop's width should be under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much is, and
+      None of a range or cooktop's width should be under a window in the Wall behind it. A warning such as <b>“Range or cooktop under a window: Range has 15" of its width under Window. The guideline is that none of it is.”</b> says how much
+      is, and
       the mark is over that part.
     </p>
     <p>
@@ -784,7 +927,8 @@ export const ProposedHelp = () => (
     <p>The counter beside a sink or an Appliance, where you set things down, is its Landing Area. How much you need depends on the item.</p>
     <p>
       <b>A sink, range or cooktop</b> needs counter on both sides: 24" and 18" for a sink, 15" and 12" for a range or cooktop. Either side may be the longer one. A warning such as{' '}
-      <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the side that's
+      <b>“Too little landing area: Range: 18" of counter on the left and 9" on the right; it needs 15" on one side and 12" on the other.”</b> gives the length on each side, left and right as you stand facing the item. The mark is on the
+      side that's
       short, or on the item if both are.
     </p>
     <p>
@@ -797,17 +941,20 @@ export const ProposedHelp = () => (
     </ul>
     <p>
       Beside a microwave, or a fridge with a single door, only the side with the handle counts. That's the side opposite the hinges its <a href="#appliance-doors">doors</a> have. A warning such as{' '}
-      <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven, or a fridge with a pair of doors, that's the longer of the two sides. The mark is on
+      <b>“Too little landing area: Fridge: 6" of counter beside its handle; it needs 15" there or across from it.”</b> gives the length beside it. For a wall oven, or a fridge with a pair of doors, that's the longer of the two sides. The
+      mark is on
       the side of the handle, or on the item if either side would do.
     </p>
     <p>If the length isn't what you expected, this is how the app measures it:</p>
     <ul>
       <li>
-        <b>What counts as counter:</b> it has to be 16" deep or more, and 28" to 45" off the floor. Above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as counter,
+        <b>What counts as counter:</b> it has to be 16" deep or more, and 28" to 45" off the floor. Above or below an item, any depth will do. Where you haven't drawn a Countertop yet, a Base Cabinet, an Island or a dishwasher counts as
+        counter,
         with the Project's Overhang at its front, and at every side of an Island.
       </li>
       <li>
-        <b>Where it ends:</b> counter beside an item runs straight out from it, along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink. A dishwasher
+        <b>Where it ends:</b> counter beside an item runs straight out from it, along the front of the counter. It ends where the counter does, or at an inside corner, a Tall Cabinet, a fridge, a range or cooktop, or another sink. A
+        dishwasher
         under the counter doesn't end it. Nor does an End Panel or a gap of up to 3", but those add nothing to the length.
       </li>
       <li><b>Around a corner:</b> only the 24" side of a sink may go on around an inside corner, and only if there's 3" or more of counter before the corner.</li>
@@ -824,14 +971,16 @@ export const ProposedHelp = () => (
 
     <h3 id="hookup-warnings">When an Appliance or Fixture lacks a Hookup</h3>
     <p>
-      Once you've given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. If one doesn't, you get a Hookup Warning. It has the same mark as a Clearance Warning, on the
+      Once you've given an item its <a href="#hookups">Hookups</a>, the app checks that the Utility Points <a href="#serves">that serve it</a> provide them. If one doesn't, you get a Hookup Warning. It has the same mark as a Clearance
+      Warning, on the
       item, and the item's panel says what's wrong, such as <b>“Hookup not provided: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> The <To screen="overview" /> lists it too.
     </p>
     <p>
       To put it right, add or correct the Utility Point, tick the item under the Utility Point's <b>Serves</b>, or correct the item's Hookups. As with clearances, the app never refuses what you draw.
     </p>
     <p>
-      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> To bring the warning
+      If you can live with it, press <b>Accept</b> under the warning in the panel. Its mark goes, and so does its line on the Overview, and the panel says <b>“Accepted: Range takes 240 V 40 A, but its outlet is 120 V 20 A.”</b> To bring the
+      warning
       back, press <b>Undo</b> under that. It also comes back by itself if that Hookup or an outlet's circuit changes.
     </p>
     <p>What each Hookup needs:</p>
@@ -855,35 +1004,47 @@ export const ProposedHelp = () => (
 export const ChangePlanHelp = () => (
   <>
     <p>
-      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It is useful to show a Subcontractor or your
-      building authority. It is only to look at: to alter a Change, edit the <To screen="proposed" />.
+      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It's useful to show a Subcontractor or your building authority. You can't edit it, so to alter a Change, edit
+      the <To screen="proposed" />.
     </p>
+
     <h3>Read the drawing</h3>
     <p>Whatever stays as it is looks the same as on the other plans. Everything else has the colour of its Change:</p>
-    <ul>
-      <li><b>Add</b> is lime green, with a heavier outline.</li>
-      <li><b>Remove</b> is red.</li>
-      <li><b>Relocate</b> is sky blue, with an arrow from the old place to the new one.</li>
-      <li><b>Replace</b> is magenta.</li>
-      <li><b>Modify</b> is amber. A Plan Element that is both moved and modified is amber too, with an arrow. A Space whose Ceiling Height changes has an amber outline and shows its new height.</li>
-    </ul>
-    <p>Something faded and dashed is a ghost: it shows where a removed, replaced or moved Plan Element stands today. Press <b>Legend</b> beside the plan to see these marks drawn.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Change Kind</th><th scope="col">How it looks</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Add</th><td>Lime green, with a heavier outline.</td></tr>
+        <tr><th scope="row">Remove</th><td>Red.</td></tr>
+        <tr><th scope="row">Relocate</th><td>Sky blue, with an arrow from the old place to the new one.</td></tr>
+        <tr><th scope="row">Replace</th><td>Magenta.</td></tr>
+        <tr><th scope="row">Modify</th><td>Amber. A Plan Element that is both moved and modified is amber too, with an arrow. A Space whose Ceiling Height changes has an amber outline and shows its new height.</td></tr>
+      </tbody>
+    </table>
     <p>
-      <a href="#names">Names and widths</a> are where they are on the <To screen="proposed" />. A ghost's name is faded, and where it shares its spot with something on the Proposed Plan, it is further out than the
-      names there. For a B24 replaced by a B27, with a W2430 above, read B27, W2430 24" and a faded B24 24", going away from the front; the width inside is the B27's. The ghost has only its name if it is
-      just as wide as what is now at the bottom. Where nothing takes its place, its width is inside it and its name just outside its front, both faded.
+      Something faded and dashed is a ghost. It shows where a removed, replaced or moved Plan Element stands today. Press <b>Legend</b> beside the plan to see these marks drawn.
     </p>
+
+    <h4>Names and widths</h4>
+    <p>
+      <a href="#names">Names and widths</a> are where they are on the <To screen="proposed" />. A ghost's name is faded. Where the ghost shares its spot with something on the Proposed Plan, its name is further out than the names there.
+    </p>
+    <p>
+      For a B24 replaced by a B27, with a W2430 above, read B27, W2430 24" and a faded B24 24", going away from the front. The width inside is the B27's. If the ghost is just as wide as what is now at the bottom, it has only its name.
+    </p>
+    <p>Where nothing takes a ghost's place, its width is inside it and its name just outside its front, both faded.</p>
 
     <h3>Find a Change</h3>
     <ul>
-      <li>Click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
-      <li>Click a Change in the list, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture, Countertop or Backsplash's outline shows in front of whatever is stacked with it.</li>
+      <li><b>From the plan:</b> click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
+      <li><b>From the list:</b> click a Change, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture, Countertop or Backsplash's outline shows in front of whatever is stacked with it.</li>
     </ul>
+    <p>The heading of the Changes list shows <a href="#changes-cost">what they cost</a>.</p>
 
     <h3>Move around and print</h3>
     <p>
-      The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. The heading of the Changes list shows <a href="#changes-cost">what they cost</a>. <b>Print</b> gives you the plan to scale with its legend and the Changes list: see <a href="#print-plan">printing a
-      plan to scale</a>.
+      The wheel, dragging and <b>Reset view</b> work as on the <To screen="existing" />. <b>Print</b> gives you the plan to scale with its legend and the Changes list. See <a href="#print-plan">printing a plan to scale</a>.
     </p>
   </>
 )
@@ -891,18 +1052,30 @@ export const ChangePlanHelp = () => (
 export const ElevationsHelp = () => (
   <>
     <p>
-      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it, with everything on it at its true place, size and height off the floor: Openings, Cabinets, End Panels, moldings, Countertops, <a href="#backsplash">Backsplashes</a>, Appliances, Fixtures and Utility Points. It is worked out from a
-      plan and only to read: to alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
+      An Elevation shows one side of one Wall, or of one <a href="#island-elevations">Island Group</a>, as you stand in the room facing it. Everything on it is at its true place, size and height off the floor: Openings, Cabinets, End
+      Panels, moldings, Countertops, <a href="#backsplash">Backsplashes</a>, Appliances, Fixtures and Utility Points.
+    </p>
+    <p>
+      The app works an Elevation out from a plan, so you can't edit it here. To alter anything, edit the <To screen="existing" /> or <To screen="proposed" />.
     </p>
 
     <h3>Choose an Elevation</h3>
+    <p>
+      First choose the Existing or the Proposed Plan in <b>Plan</b>. The page opens on the Proposed Plan. Then choose the Elevation in one of these ways:
+    </p>
     <ul>
-      <li>Choose the Existing or the Proposed Plan in <b>Plan</b>. It opens on the Proposed Plan.</li>
-      <li>Choose from the <b>Elevation</b> list, which is grouped by Space. A Space's Island Groups come after its Walls.</li>
-      <li>Or click a side of a Wall or Island Group on the small plan, the key plan, beside the drawing (below it on a phone). It has a letter at each side you can choose, and the Wall or Island Group you are looking at is highlighted. Point at a letter to see its whole name.</li>
-      <li>Or click a Wall, or a Cabinet, End Panel or Appliance in an Island Group, on the Existing or Proposed Plan with <b>Select</b> on. Open <b>Details</b> in its panel, and follow a link beside <b>Elevations</b>.</li>
+      <li><b>From the list:</b> the <b>Elevation</b> list is grouped by Space. A Space's Island Groups come after its Walls.</li>
+      <li>
+        <b>On the key plan,</b> the small plan beside the drawing (below it on a phone): click a side of a Wall or Island Group. There's a letter at each side you can choose, and the Wall or Island Group you are looking at is highlighted.
+        Point at a letter to see its whole name.
+      </li>
+      <li>
+        <b>From the Existing or Proposed Plan:</b> with <b>Select</b> on, click a Wall, or a Cabinet, End Panel or Appliance in an Island Group. Open <b>Details</b> in its panel, and follow a link beside <b>Elevations</b>.
+      </li>
     </ul>
-    <p>The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side is gone since, the page says so and shows another.</p>
+    <p>
+      The page's address keeps the plan and the Elevation, so you can bookmark one, and your browser's Back button goes back to the one before. If that side is gone since, the page says so and shows another.
+    </p>
 
     <h3>Which Elevations there are</h3>
     <ul>
@@ -912,67 +1085,127 @@ export const ElevationsHelp = () => (
       <li>A side less than 12" wide has none, unless something is on it.</li>
     </ul>
     <Note>
-      An Elevation is usually narrower than its Wall's <b>Length</b> on the plan. That length runs down the middle of the Wall, from corner to corner. An Elevation runs between the faces of the Walls at either end, as a tape measure does: a 12' Wall between two
-      Walls 4 1/2" thick is 11' 7 1/2" wide.
+      An Elevation is usually narrower than its Wall's <b>Length</b> on the plan. That length runs down the middle of the Wall, from corner to corner. An Elevation runs between the faces of the Walls at either end, as a tape measure does.
+      So a 12' Wall between two Walls 4 1/2" thick is 11' 7 1/2" wide.
     </Note>
 
     <h3 id="island-elevations">Elevations of an Island Group</h3>
     <p>
-      An Island Group is the Cabinets, End Panels and Appliances that stand on the floor away from the Walls and touch each other, or are under one Countertop: a single Island, or Base Cabinets back to back with a dishwasher among them. It needs at least one
-      Cabinet, so a fridge or range alone has no Elevations. Two that stand apart are two groups, until one Countertop is over both.
+      An Island Group is the Cabinets, End Panels and Appliances that stand on the floor away from the Walls and touch each other, or are under one Countertop. It might be a single Island, or Base Cabinets back to back with a dishwasher
+      among them.
     </p>
+    <p>
+      It needs at least one Cabinet, so a fridge or range alone has no Elevations. Two that stand apart are two groups, until one Countertop is over both.
+    </p>
+
+    <h4>Their names</h4>
+    <p>
+      An Island Group has one Elevation for each of its four sides, lettered clockwise from the side nearest the top of the plan: <b>Kitchen Island A</b> to <b>Kitchen Island D</b>. Two groups in one Space are <b>Kitchen Island 1
+      A</b>, <b>Kitchen Island 2 A</b> and so on. With no Spaces drawn, they are <b>Island A</b> and so on. Once you draw a Space, a group in none has no Elevations.
+    </p>
+    <p>
+      A peninsula has three. The end against the Wall, or against a Cabinet attached to it, has none. That Cabinet is on its Wall's Elevation, with its part of a Countertop they share.
+    </p>
+
+    <h4>What each side shows</h4>
     <ul>
+      <li><b>Fronts</b> that face that side. A back, an end, or an item turned to another angle is a plain outline. What is completely hidden behind something nearer isn't drawn.</li>
+      <li><b>What is overhead:</b> hoods, Wall Cabinets with their moldings, lights and exhaust vents over the group or its Countertop show at their heights, an exhaust vent or a light on every side.</li>
       <li>
-        It has one Elevation for each of its four sides, lettered clockwise from the side nearest the top of the plan: <b>Kitchen Island A</b> to <b>Kitchen Island D</b>. Two groups in one Space are <b>Kitchen Island 1 A</b>, <b>Kitchen Island 2 A</b> and so on.
-        With no Spaces drawn, they are <b>Island A</b> and so on. Once you draw a Space, a group in none has no Elevations.
+        <b>Any other Utility Point</b> is on one side only: the nearest, if it is within 6" of it. One further in is dashed, on the side that the front of its Cabinet or Appliance faces. If that side has no Elevation, it is on the nearest
+        that has.
       </li>
-      <li>A peninsula has three: the end against the Wall, or against a Cabinet attached to it, has none. That Cabinet is on its Wall's Elevation, with its part of a Countertop they share.</li>
-      <li>A side shows the Fronts that face it. A back, an end, or an item turned to another angle is a plain outline. What is completely hidden behind something nearer isn't drawn.</li>
-      <li>Hoods, Wall Cabinets with their moldings, lights and exhaust vents over the group or its Countertop show at their heights, an exhaust vent or a light on every side.</li>
-      <li>
-        Any other Utility Point is on one side only: the nearest, if it is within 6" of it. One further in is dashed, on the side that the front of its Cabinet or Appliance faces. If that side has no Elevation, it is on the nearest that has.
-      </li>
-      <li>
-        An Island Group is measured from the ends of what stands on the floor, not from the edges of its Countertop. That is where <b>“from left”</b> starts, and what the widths add up to. How far the Countertop reaches past each end has its own figure, at either end of the
-        whole width: <b>1 1/2"</b>, <b>96"</b> and <b>1 1/2"</b> for 96" of Cabinets under a 99" Countertop. A light over that reach can be <b>“past the left end”</b>.
-      </li>
-      <li>There is no Wall behind it, so no Wall height and no line about a Ceiling Height.</li>
     </ul>
+    <p>There is no Wall behind it, so no Wall height and no line about a Ceiling Height.</p>
+
+    <h4>Where it's measured from</h4>
+    <p>
+      An Island Group is measured from the ends of what stands on the floor, not from the edges of its Countertop. That is where <b>“from left”</b> starts, and what the widths add up to.
+    </p>
+    <p>
+      How far the Countertop reaches past each end has its own figure, at either end of the whole width. For 96" of Cabinets under a 99" Countertop, you'll see <b>1 1/2"</b>, <b>96"</b> and <b>1 1/2"</b>. A light over that reach can
+      be <b>“past the left end”</b>.
+    </p>
 
     <h3>Read the drawing</h3>
+    <h4>Cabinets</h4>
+    <p>
+      Each Cabinet has its name or Cabinet Code, and its <a href="#front">Front</a>, as you set it or else the usual one for its kind and width. These are the marks on it:
+    </p>
     <ul>
-      <li>Each Cabinet has its name or Cabinet Code, and its <a href="#front">Front</a>, as you set it or else the usual one for its kind and width. The line near the floor is its toe kick.</li>
-      <li>The dashed V on a Cabinet door points to the side its hinges are on.</li>
-      <li>A short line across a row is a drawer. A row without one is a false front or an open shelf. A second outline inside a door is glass.</li>
-      <li>On a Wall's Elevation, only what is against the Wall shows. What stands away from it is on the Elevations of its <a href="#island-elevations">Island Group</a>, if it is in one.</li>
-      <li>Sinks, faucets and cooktops show when they are over one of the Cabinets on the Elevation.</li>
-      <li>A Backsplash is a green rectangle on the Wall, behind everything else, with any door or window it meets cut out. It says its material, or “Backsplash” if it has none, and how high it is from bottom to top, such as <b>“Zellige 18" high”</b>. One that is hidden completely says nothing. It is only on Elevations of its own side of the Wall: one that runs on behind a Wall meeting that side has a part on each.</li>
-      <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
-      <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
-      <li>
-        A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas, <b>H</b> HVAC register and <b>V</b> exhaust vent. A dashed circle is behind a Cabinet or
-        Appliance. Point at one to see its name.
-      </li>
-      <li>On a Wall's Elevation, a Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. One missing or at the wrong height? Click it on the plan, and correct its place or its <b>Height off floor</b>.</li>
+      <li>The line near the floor is its toe kick.</li>
+      <li>The dashed V on a door points to the side its hinges are on.</li>
+      <li>A short line across a row is a drawer. A row without one is a false front or an open shelf.</li>
+      <li>A second outline inside a door is glass.</li>
     </ul>
 
-    <h3>Read the dimensions</h3>
+    <h4>What shows, and what doesn't</h4>
     <ul>
-      <li>Two rows of widths run from one end of the Wall or Island Group to the other. The row under the drawing has what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows. The row over it has what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood. A fridge, a Tall Cabinet or a door is in both.</li>
-      <li>Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom. A row with nothing in it is left out.</li>
-      <li>Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings, Countertops and Backsplashes, or an End Panel past the end of the Wall.</li>
-      <li>
-        Up the left side are heights off the floor, each written once: the top of a Countertop, the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods, the tops of Tall Cabinets, other Appliances, moldings, doors and windows, window sills, and the top of
-        the Wall. End Panels count with the Cabinets they are for.
-      </li>
-      <li>Each Utility Point, sink and cooktop says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall or Island Group to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or cooktop is its bottom.</li>
-      <li>Where those would run into each other, as a drain and two water supplies under a sink do, each has a number on the drawing instead, and the list below says where each number is. A Backsplash with no room for its lettering has a number too, and the list says what it is.</li>
+      <li>On a Wall's Elevation, only what is against the Wall shows. What stands away from it is on the Elevations of its <a href="#island-elevations">Island Group</a>, if it is in one.</li>
+      <li>Sinks, faucets and cooktops show when they are over one of the Cabinets on the Elevation.</li>
+      <li>A Countertop or molding that turns a corner shows only its part along this Wall. The rest is on the next Wall's Elevation.</li>
+      <li>A plain thin outline at either end is a Cabinet, End Panel or Appliance on the next Wall, standing in the corner. Its Front is on that Wall's Elevation.</li>
+    </ul>
+
+    <h4>Backsplashes</h4>
+    <p>
+      A Backsplash is a green rectangle on the Wall, behind everything else, with any door or window it meets cut out. It says its material, or “Backsplash” if it has none, and how high it is from bottom to top, such as <b>“Zellige 18"
+      high”</b>. One that is hidden completely says nothing.
+    </p>
+    <p>It is only on Elevations of its own side of the Wall. One that runs on behind a Wall meeting that side has a part on each.</p>
+
+    <h4>Utility Points</h4>
+    <p>
+      A circle with a letter is a Utility Point, with the same letters as on the plan: <b>W</b> water supply, <b>D</b> drain, <b>O</b> outlet, <b>S</b> switch, <b>L</b> light, <b>G</b> gas, <b>H</b> HVAC register and <b>V</b> exhaust vent.
+      A dashed circle is behind a Cabinet or Appliance. Point at one to see its name.
+    </p>
+    <p>
+      On a Wall's Elevation, a Utility Point shows if it is within 6" of this side of the Wall, or in the space a Cabinet or Appliance on it takes up. If one is missing or at the wrong height, click it on the plan, and correct its place or
+      its <b>Height off floor</b>.
+    </p>
+
+    <h3>Read the dimensions</h3>
+    <h4>Widths</h4>
+    <p>Two rows of widths run from one end of the Wall or Island Group to the other:</p>
+    <ul>
+      <li><b>Under the drawing</b> is what starts less than 36" off the floor, such as Base Cabinets and a range, but no windows.</li>
+      <li><b>Over the drawing</b> is what ends more than 48" off the floor, such as Wall Cabinets, windows and a hood.</li>
     </ul>
     <p>
-      The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>. That is only a
-      guess, and is not saved, so the top of the Wall says <b>“not measured”</b> in place of a figure. Type the Ceiling Height of the Space on the plan to put it right.
+      A fridge, a Tall Cabinet or a door is in both. A row with nothing in it is left out.
     </p>
-    <p>On a phone the drawing can be wider than the screen: swipe it sideways to see the rest.</p>
+    <p>
+      Each figure is the width of an item, of the gap between two, or of what stands in the corner. The figures in each row add up to the whole width, which is at the very bottom.
+    </p>
+    <p>
+      Something within another's width has no figure of its own, such as a wall oven in a Tall Cabinet. Nor do sinks, faucets, cooktops, moldings, Countertops and Backsplashes, or an End Panel past the end of the Wall.
+    </p>
+
+    <h4>Heights</h4>
+    <p>Up the left side are heights off the floor, each written once:</p>
+    <ul>
+      <li>the top of a Countertop</li>
+      <li>the bottom and top of Wall Cabinets, wall ovens, microwaves and hoods</li>
+      <li>the tops of Tall Cabinets, other Appliances, moldings, doors and windows</li>
+      <li>window sills</li>
+      <li>the top of the Wall</li>
+    </ul>
+    <p>End Panels count with the Cabinets they are for.</p>
+    <p>
+      The Wall is as high as its own <b>Height</b>, or else the Ceiling Height of the Space beside it. If none is measured, a line above the drawing says how high it is drawn, such as <b>“Ceiling Height not measured: Walls drawn 8'
+      high”</b>. That's only a guess, and is not saved, so the top of the Wall says <b>“not measured”</b> in place of a figure. To put it right, type the Ceiling Height of the Space on the plan.
+    </p>
+
+    <h4>Where Utility Points, sinks and cooktops are</h4>
+    <p>
+      Each one says where it is, such as <b>“Outlet 42" from left, 44" up”</b>. The first figure is from the left end of the Wall or Island Group to its center. The second is its <b>Height off floor</b> on the plan, which for a sink or
+      cooktop is its bottom.
+    </p>
+    <p>
+      Sometimes those would run into each other, as a drain and two water supplies under a sink do. Then each has a number on the drawing instead, and the list below says where each number is. A Backsplash with no room for its lettering has
+      a number too, and the list says what it is.
+    </p>
+    <p>On a phone the drawing can be wider than the screen. Swipe it sideways to see the rest.</p>
 
     <h3 id="print-elevation">Print an Elevation to scale</h3>
     <ol>
@@ -980,8 +1213,14 @@ export const ElevationsHelp = () => (
       <li>Press <b>Print</b>. In your browser's print window, choose Letter paper and print at 100% (actual size).</li>
     </ol>
     <p>
-      It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper with a ruler. The Project's
-      name, the date, the key plan and any numbered list are on the page too, and a line if the Ceiling Height is not measured. The <To screen="packet" /> has the Elevations of the Proposed Plan that have something on them, a page each: see <a href="#packet-elevations">which it has</a>.
+      It takes one page, upright or on its side, whichever allows the larger scale. The app picks the largest scale that fits with the dimensions, from 1/2" to 1/16" for each foot, and prints it on the page, so you can measure on the paper
+      with a ruler.
+    </p>
+    <p>
+      The page also has the Project's name, the date, the key plan and any numbered list, and a line if the Ceiling Height is not measured.
+    </p>
+    <p>
+      The <To screen="packet" /> has the Elevations of the Proposed Plan that have something on them, a page each. See <a href="#packet-elevations">which it has</a>.
     </p>
   </>
 )
@@ -989,68 +1228,126 @@ export const ElevationsHelp = () => (
 export const ModelHelp = () => (
   <>
     <p>
-      The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. It is only to look at: to alter anything, edit
-      the <To screen="proposed" />. Until you draw on that plan, it shows the kitchen as it is.
+      The 3D Model shows the <To screen="proposed" /> as a room you can turn and look into, at its real sizes and heights. Until you draw on that plan, it shows the kitchen as it is. You can't edit anything here, so to make a change, edit
+      the <To screen="proposed" />.
     </p>
+
     <h3>Look around</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">To</th><th scope="col">With a mouse</th><th scope="col">On a phone</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Turn it</th><td>Drag</td><td>Drag with one finger</td></tr>
+        <tr><th scope="row">Zoom</th><td>Turn the wheel</td><td>Spread two fingers or bring them together</td></tr>
+        <tr><th scope="row">Move it</th><td>Drag with the right mouse button</td><td>Drag with two fingers</td></tr>
+      </tbody>
+    </table>
+    <p><b>Reset view</b> goes back to where you started, with the whole model in view.</p>
+    <p>The boxes above the model show where you are looking from, and you can type in them:</p>
     <ul>
-      <li><b>Turn it</b>: drag. On a phone, drag with one finger.</li>
-      <li><b>Zoom</b>: turn the wheel. On a phone, spread two fingers or bring them together.</li>
-      <li><b>Move it</b>: drag with the right mouse button. On a phone, drag with two fingers.</li>
-      <li><b>Reset view</b> goes back to where you started, with the whole model in view.</li>
+      <li><b>Facing</b> is the direction you look: 0 is toward the top of the plan, and 90 toward its right.</li>
+      <li><b>Down</b> is how steeply: 0 is level, and 90 straight down.</li>
+      <li><b>Away</b> is how far you are from what you look at, such as <b>12'</b>.</li>
     </ul>
+
+    <h3>See past the Walls</h3>
     <p>
-      The boxes above the model show where you are looking from, and you can type in them. <b>Facing</b> is the direction you look: 0 is toward the top of the plan, and 90 toward its right. <b>Down</b> is how steeply:
-      0 is level, and 90 straight down. <b>Away</b> is how far you are from what you look at, such as <b>12'</b>.
+      A Wall between you and the room hides, and comes back as you turn past it. Its doors and windows hide with it, and so do any Backsplashes, outlets, switches, registers and exhaust vents on it. Cabinets, Appliances and Fixtures always
+      stay. If you zoom in until you are inside the room, every Wall shows.
     </p>
     <p>
-      A Wall between you and the room hides, with its doors and windows and any Backsplashes, outlets, switches, registers and exhaust vents on it, and comes back as you turn past it. Cabinets, Appliances and Fixtures always stay. Zoom in until you are inside the room, and every Wall shows, unless you hide them all as below.
-      Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them.
+      To see the whole kitchen from any side, tick <b>Hide walls</b>. Every Wall hides, with everything that hides with it, and stays hidden as you turn, even from inside the room. You can then click what was behind a Wall. Untick it to
+      bring the Walls back.
     </p>
     <p>
-      Tick <b>Hide walls</b> to see the whole kitchen from any side: every Wall hides, with its doors and windows and any Backsplashes, outlets, switches, registers and exhaust vents on it, and stays hidden as you turn. You can then click what was behind a Wall. Untick it to bring the Walls back.
-      <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
+      Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them. <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
     </p>
 
     <h3>Open doors and drawers</h3>
+    <p>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</p>
     <ul>
-      <li>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</li>
-      <li>Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
-      <li>The doors in your Walls open the way the plan draws them. A Saloon door opens to one side only, and a Pocket door leaves its edge showing, so that you can click it to close it.</li>
-      <li>Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light, register or exhaust vent it shows the height, and for a Backsplash its material, size and height off the floor. Click past everything to clear it.</li>
+      <li><b>Cabinets and Appliances:</b> Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
+      <li><b>Doors in your Walls</b> open the way the plan draws them. A Saloon door opens to one side only. A Pocket door leaves its edge showing, so that you can click it to close it.</li>
     </ul>
     <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
 
-    <h3>What it goes by</h3>
+    <h3>See what something is</h3>
     <p>
-      A Wall is as high as its own height, or else the Ceiling Height of the Space beside it. If none is measured, a line above the model says how high the Walls are drawn, such as <b>“Ceiling Height not measured: Walls
-      drawn 8' high”</b>. Type the Ceiling Height of the Space on the <To screen="proposed" /> to put it right.
-    </p>
-    <p>
-      Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop. Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or
-      granite: “Painted navy blue” is navy, and “Natural” with no other known word is light wood. Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops, pale gray-green Backsplashes and light oak Flooring.
-    </p>
-    <p>
-      The same words give each surface its pattern and shine: wood has grain, butcher block its strips, granite speckles, marble veins, and tile its joints. Wood and vinyl Flooring is in planks, metal is brushed, or polished if it is chrome, and paint is plain. “White oak” is
-      oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles. If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone, Backsplashes are plain and Flooring is wood planks. Patterns are at their real size, however large the item is.
-    </p>
-    <p>A Backsplash is a thin panel on its side of the Wall, with any door or window it meets cut out.</p>
-    <p>
-      Soft shadows fall under Wall Cabinets, Countertops and whatever else is in the way of the light, and follow doors and drawers as they open. Anything hidden, such as a Wall or the Appliances, has no shadow. The lights on your plan have none either.
+      Click any item, whether or not it opens, and the line above the model shows its name and size, such as <b>“Base: 24" wide, 24" deep, 34 1/2" high”</b>. For an outlet, switch, light, register or exhaust vent it shows the height. For a
+      Backsplash it shows its material, size and height off the floor. Click past everything to clear it.
     </p>
 
+    <h3>What it goes by</h3>
+    <p>The model takes everything from the plan. If something looks wrong, this is where it comes from.</p>
+
+    <h4>Walls</h4>
     <p>
-      Of the Utility Points you see outlets, switches, lights, HVAC registers and exhaust vents, but not water, drains or gas. An outlet or switch is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer, at the
-      height you gave it, and just beside a door or window that is in its way. A new outlet is 44" high, which is over the top of an Island: lower it on the plan. A light hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter. A register with a height of 0 lies in the floor, and one as high as the ceiling lies in that; between them it is a grille on the Wall or Cabinet back, as an outlet is. An exhaust vent is a plate with a round opening, on the nearest Wall, or in the ceiling if it is as high as that. A new one is 90" high: for one in the ceiling, such as over an Island, make its <b>Height off floor</b> the Ceiling Height.
+      A Wall is as high as its own height, or else the Ceiling Height of the Space beside it. If none is measured, a line above the model says how high the Walls are drawn, such as <b>“Ceiling Height not measured: Walls drawn 8' high”</b>.
+      To put it right, type the Ceiling Height of the Space on the <To screen="proposed" />.
+    </p>
+
+    <h4>Cabinets, Appliances and Fixtures</h4>
+    <ul>
+      <li>Each Cabinet has the <a href="#front">Front</a> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop.</li>
+      <li>Each kind of Appliance and Fixture has one look, stretched to its size on the plan.</li>
+      <li>
+        A fridge or microwave has the <a href="#appliance-doors">Doors</a> you set on the plan, or else the usual ones. A fridge 30" wide or more has a pair of doors over its freezer drawer. A narrower one has a single door hinged on the
+        left, as a microwave has.
+      </li>
+      <li>Moldings follow their whole line, round every corner.</li>
+      <li>A Backsplash is a thin panel on its side of the Wall, with any door or window it meets cut out.</li>
+    </ul>
+
+    <h4>Colours</h4>
+    <p>
+      Colours come from the common words in a <b>Finish</b> or a material, such as white, navy, oak, stainless or granite. “Painted navy blue” is navy, and “Natural” with no other known word is light wood.
     </p>
     <p>
-      Each kind of Appliance and Fixture has one look, stretched to its size on the plan. A fridge or microwave has the <a href="#appliance-doors">Doors</a> you set on the plan, or else the usual ones: a fridge 30" wide or more has a pair of doors over its freezer drawer, and a narrower one a single door hinged on the left, as a microwave is. Moldings follow their whole line, round every corner.
+      Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops, pale gray-green Backsplashes and light oak Flooring.
     </p>
+
+    <h4>Patterns and shine</h4>
+    <p>
+      The same words give each surface its pattern and shine. Wood has grain, butcher block its strips, granite speckles, marble veins, and tile its joints. Wood and vinyl Flooring is in planks. Metal is brushed, or polished if it is
+      chrome, and paint is plain.
+    </p>
+    <p>
+      So “White oak” is oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles.
+    </p>
+    <p>
+      If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone, Backsplashes are plain and Flooring is wood planks. Patterns are at their real size,
+      however large the item is.
+    </p>
+
+    <h4>Shadows</h4>
+    <p>
+      Soft shadows fall under Wall Cabinets, Countertops and whatever else is in the way of the light, and follow doors and drawers as they open. Anything hidden, such as a Wall or the Appliances, has no shadow. The lights on your plan have
+      none either.
+    </p>
+
+    <h4>Outlets, lights and other Utility Points</h4>
+    <p>You see outlets, switches, lights, HVAC registers and exhaust vents, but not water, drains or gas.</p>
+    <ul>
+      <li>
+        <b>An outlet or switch</b> is a white plate on the nearest Wall, or on the back of an Island or other Cabinet if that is nearer. It's at the height you gave it, and just beside a door or window that is in its way. A new outlet is
+        44" high, which is over the top of an Island, so lower it on the plan.
+      </li>
+      <li><b>A light</b> hangs at its height, or from the ceiling if that is no higher. It looks lit, but doesn't make the kitchen any brighter.</li>
+      <li><b>A register</b> with a height of 0 lies in the floor, and one as high as the ceiling lies in that. Between them it is a grille on the Wall or Cabinet back, as an outlet is.</li>
+      <li>
+        <b>An exhaust vent</b> is a plate with a round opening, on the nearest Wall, or in the ceiling if it is as high as that. A new one is 90" high. For one in the ceiling, such as over an Island, make its <b>Height off floor</b> the
+        Ceiling Height.
+      </li>
+    </ul>
 
     <h3>Save it as an image</h3>
     <p>
-      Press <b>Save image</b> to download the view as a picture to send to someone or put in a document. It is what you see on screen, open doors and hidden Walls included, but larger and sharper: 3840 pixels along its longer edge, or as many as your
-      device can draw. It is always on white. The file is named after the Project, such as <b>Smith kitchen 3D Model.png</b>. If the image can't be made, a message above the model says so.
+      Press <b>Save image</b> to download the view as a picture to send to someone or put in a document. It is what you see on screen, open doors and hidden Walls included, but always on white. The file is named after the Project, such
+      as <b>Smith kitchen 3D Model.png</b>.
+    </p>
+    <p>
+      The picture is larger and sharper than your screen: 3840 pixels along its longer edge, or as many as your device can draw. If the image can't be made, a message above the model says so.
     </p>
 
     <h3>Print it</h3>
