@@ -30,10 +30,10 @@ export const ExistingHelp = () => (
       <li>Press <b>Select</b> when you are done.</li>
     </ol>
     <p>
-      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. A new Wall is a whole number of inches long, unless it meets a Wall you have already drawn: click close to one, and the new Wall starts or ends on it.
+      Don't try to be exact with the mouse. Draw roughly, then type each Wall's length as you measured it. A new Wall is a whole number of inches long, unless it meets a Wall you have already drawn: click close to one, and the new Wall starts on it, or ends where the two meet.
     </p>
     <p>
-      A Wall never leaves its 5° step to reach a corner, so the last Wall of a room can stop a little short of the first, or a little to one side. To close the gap, correct the Walls' lengths, or drag a Wall.
+      A Wall never leaves its 5° step to reach a corner, so the last Wall of a room can stop a little short of the first, or a little to one side. To close the gap, correct the Walls' lengths, or drag a Wall, which moves by whole inches.
     </p>
 
     <h2 id="correct-wall">Correct a Wall</h2>

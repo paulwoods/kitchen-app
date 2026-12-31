@@ -48,6 +48,7 @@ import {
   drawWall,
   measureWall,
   nearestAngle,
+  ANGLE_STEP,
   wallJoins,
   joinWalls,
   restoreElement,
@@ -711,7 +712,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         const v = Number(t)
         return t.trim() !== '' && Number.isFinite(v) && (nearestAngle(v) === value || apply(set(v)))
       }}
-      step={(t, by) => (t.trim() !== '' && Number.isFinite(Number(t)) ? String(nearestAngle(Number(t) + by * 5)) : t)}
+      step={(t, by) => (t.trim() !== '' && Number.isFinite(Number(t)) ? String(nearestAngle(Number(t) + by * ANGLE_STEP)) : t)}
     />
   )
   const textField = (label: string, value: string, set: (t: string) => ProjectDocument, { hint, multiline }: { hint?: string; multiline?: boolean } = {}) => (

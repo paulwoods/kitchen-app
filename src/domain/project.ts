@@ -192,10 +192,11 @@ export const duplicateProject = (doc: ProjectDocument, id: string, name: string)
 export const snap = (v: number) => Math.round(v / INCH) * INCH || 0 // || 0 turns -0 into 0
 const snapPoint = (p: Point): Point => ({ x: snap(p.x), y: snap(p.y) })
 
-// Every angle the Owner-Builder sets is a multiple of 5°, from 0 to 355.
-export const nearestAngle = (angle: number) => (((Math.round(angle / 5) * 5) % 360) + 360) % 360
+// The angle of a drawn Wall, and any typed angle, is a multiple of this, from 0 to 355.
+export const ANGLE_STEP = 5
+export const nearestAngle = (angle: number) => (((Math.round(angle / ANGLE_STEP) * ANGLE_STEP) % 360) + 360) % 360
 
-// The one of `all` least far `off` where a drawn Wall's corner was clicked, no further than the Wall is thick.
+// What a drawn Wall's corner snaps to: the one of `all` that is least far `off`, if that is no more than the Wall's thickness.
 // ponytail: that is the default thickness because every drawn Wall has it; use the Wall's own if that changes.
 const nearestWithin = <T>(all: T[], off: (t: T) => number): T | undefined =>
   all.filter((t) => off(t) <= DEFAULT_WALL_THICKNESS).sort((s, t) => off(s) - off(t))[0]
@@ -232,14 +233,21 @@ export function measureWall(from: Point, to: Point, walls: Wall[] = []): Pick<Wa
   const start = snapStart(from, to, walls)
   const angle = nearestAngle(angleOf([start, to]))
   const { along } = frame(start, angle, to)
-  const open = snap(along)
-  if (open <= 0) return null
-  const nearest = (lengths: number[]) => nearestWithin(lengths.map(Math.round).filter((l) => l > 1), (l) => Math.abs(l - along))
+  const wholeInches = snap(along)
+  if (wholeInches <= 0) return null
+  const nearest = (lengths: number[]) => nearestWithin(lengths, (l) => Math.abs(l - along))
   const onEnds = wallEnds(walls).flatMap((q) => {
     const length = Math.round(frame(start, angle, q).along)
-    return touches(q, wallEnd({ start, length, angle })) ? [length] : []
+    return length > 1 && touches(q, wallEnd({ start, length, angle })) ? [length] : []
   })
-  return { start, length: nearest(onEnds) ?? nearest(crossings(start, angle, walls)) ?? open, angle }
+  // A Wall is also in reach where the line as clicked, before its angle was rounded, meets it: at the far end of a long
+  // Wall the two lines are inches apart, and cross a slanted Wall further apart still.
+  const met = walls.flatMap((w) => {
+    const [length] = crossings(start, angle, [w]).map(Math.round).filter((l) => l > 1)
+    const clicked = crossings(start, angleOf([start, to]), [w]).map((l) => Math.abs(l - distance(start, to)))
+    return length ? [{ length, off: Math.min(Math.abs(length - along), ...clicked) }] : []
+  })
+  return { start, length: nearest(onEnds) ?? nearestWithin(met, (m) => m.off)?.length ?? wholeInches, angle }
 }
 
 export function drawWall(plan: Plan, id: string, from: Point, to: Point): Plan {

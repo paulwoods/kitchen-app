@@ -164,6 +164,12 @@ describe('a drawn Wall snaps its corners onto Walls within its thickness', () =>
     expect(wallEnd(w)).toEqual({ x: 68 * IN, y: 0 })
   })
 
+  it('a long Wall clicked on a slanted Wall meets it, though its 5° line crosses far from the click', () => {
+    const slanted = { id: 'w1', start: { x: 2400, y: -1600 }, length: 4800, angle: 45, thickness: 72, loadBearing: false }
+    expect(measureWall({ x: 0, y: 0 }, { x: 4160, y: 160 }, [slanted])).toEqual({ start: { x: 0, y: 0 }, length: 4000, angle: 0 })
+    expect(measureWall({ x: 0, y: 0 }, { x: 4300, y: 160 }, [slanted])).toMatchObject({ length: 4304 }) // 8 3/4" past it: not in reach
+  })
+
   it('an end in line with another Wall lands on its end', () => {
     expect(second({ x: 200 * IN, y: 0 }, { x: 98 * IN, y: IN })).toMatchObject({ length: 104 * IN, angle: 180 })
   })
