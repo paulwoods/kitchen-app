@@ -368,6 +368,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const removeSelected = () => {
     if (!selected) return
     record(measurement ? removeMeasurement(project, selected) : edit(deleteElement, selected))
+    setDrag(null) // or letting go of it would bring it back
     flushSync(() => setSelected(null)) // now, so its fields report what they held before that is taken back
     setUnsaved(unsaved) // what they held is of no interest once the element is gone
   }

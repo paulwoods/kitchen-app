@@ -143,6 +143,22 @@ for (const screen of ['existing', 'proposed', 'change-plan'])
     await expect.poll(offset).toBe(up)
   })
 
+test('a Measurement deleted while its tape is dragged stays deleted', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  await measure(page, LEFT, RIGHT)
+  const [from, to] = [await planToClient(page, 512, 1884), await planToClient(page, 512, 1564)]
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 4 })
+  await expect(page.locator('.tape .to-point')).toHaveCount(1)
+  await page.keyboard.press('Delete')
+  await expect(tapes(page)).toHaveCount(0)
+  await page.mouse.up()
+  await button(page, 'Undo').click() // one step brings it back, on its line
+  await expect(tapes(page)).toHaveCount(1)
+  await expect(page.locator('.tape .to-point')).toHaveCount(0)
+})
+
 test('the Project Packet and the fitted view take in a tape dragged past the plan', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const svg = page.locator('.workspace svg').first()

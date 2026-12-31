@@ -154,6 +154,7 @@ export const removeMeasurement = (doc: ProjectDocument, id: string): ProjectDocu
 // The tape of a Measurement dragged by a pointer that went `from` one point `to` another: square to its line only, in whole inches from
 // it, and back onto it within `reach`.
 export function dragTape(doc: ProjectDocument, { id, points }: DrawnMeasurement, from: Point, to: Point, reach: number): ProjectDocument {
+  // not that of the one given, which may be drawn as already dragged
   const was = doc.measurements?.find((m) => m.id === id)?.offset ?? 0
   const pulled = was + frame(from, angleOf(points), to).across
   const offset = snap(pulled) !== was && Math.abs(pulled) <= reach ? 0 : snap(pulled) // one that is not moved stays, even within reach
