@@ -636,7 +636,7 @@ export const ExistingHelp = () => (
       To see what a Measurement is between, or to delete it, click its tape with <b>Select</b> on. Then press <b>Delete Measurement</b>, or the <kbd>Del</kbd> key. You can't drag its ends or type a distance, so to correct one, delete it and measure again.
     </p>
     <p>
-      Clear <b>Show measurements</b> to hide the tapes on this page. They are then left out when you print it, and out of this plan in the <Link href="/help/packet">Project Packet</Link>. Pressing <b>Ruler</b> shows them again. Undo doesn't change this setting.
+      Clear <b>Show measurements</b> to hide the tapes on this page. They are then left out when you print it, and out of this plan in the <Link href="/help/packet">Project Packet</Link>. If the Ruler is on, this also goes back to Select. Pressing <b>Ruler</b> shows them again. Undo doesn't change this setting.
     </p>
     <p>Each plan page has its own Measurements: one you make here isn't on the <To screen="proposed" /> or the <To screen="change-plan" />. A Measurement is never a Change.</p>
     <Note>If you delete an item, its Measurements go too, and Undo brings them back. If you join two Walls into one, you can lose those on one of them.</Note>
@@ -847,7 +847,7 @@ export const ProposedHelp = () => (
       <b>“Accepted: dishwasher too far from sink, 40"”</b>. To bring the warning back, press <b>Undo</b> under that.
     </p>
     <p>
-      You're accepting the measurement as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and neither
+      You're accepting the figure as it is now: the distance, reach or width, or the lengths of counter the warning gives. If it gets longer or shorter, the warning comes back. Moving both items together doesn't bring it back, and neither
       does changing a name, Finish or Cabinet Code.
     </p>
 

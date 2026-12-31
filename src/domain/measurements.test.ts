@@ -100,11 +100,14 @@ describe('what an end does when its item changes', () => {
     const doc = measure(plan(island, top), at(50, 40), floor)
     expect(ends(existing(doc, by(0, 5, 'i')))[0][0]).toEqual([50, 45])
     expect(ends(existing(doc, by(-5, 0, 't')))[0][0]).toEqual([45, 40])
-    expect(ends(existing(doc, by(30, 0, 'i')))[0][0]).toEqual([70, 40]) // the Island's edge is now all to the right of the Countertop's
+    // once those two edges no longer cross, but the items do, another crossing on one of the two edges
+    expect(ends(existing(doc, by(30, 0, 'i')))[0][0]).toEqual([100, 40])
+    expect(ends(existing(doc, by(70, 0, 'i')))[0][0]).toEqual([110, 40]) // clear of the Countertop
     // a Cabinet standing through a Wall's face, and then away from it
     const against = measure(plan(wall('n', at(0, 0), at(120, 0)), island, by(0, -45)), at(40, 2), floor) // from y = -5" to 15"
     expect(ends(against)[0][0]).toEqual([40, 2])
     expect(ends(existing(against, by(10, 45)))[0][0]).toEqual([50, 40])
+    expect([[50, 2], [70, 2]]).toContainEqual(ends(existing(against, (p) => setBoxSize(p, 'i', { angle: 90 })))[0][0]) // turned, still through it
   })
 
   it('stays straight across from the first end, sliding along its edge as far as it goes', () => {

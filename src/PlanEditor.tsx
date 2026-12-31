@@ -258,6 +258,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const measurements = drawnMeasurements(shown, screen, drawing)
   const measurement = measurements.find((m) => m.id === selected)
   const items = mode === 'ruler' || measurement ? measurable(drawing) : []
+  const endText = (end: MeasuredEnd) => measuredEndText(plan, end, (ref) => itemOf(items, ref)?.ref.id)
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
   const wall = plan.walls.find((w) => w.id === picked)
@@ -1251,8 +1252,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               <>
                 <h2>Measurement</h2>
                 <p>Distance: {formatLength(distance(...measurement.points))}</p>
-                <p>From: {measuredEndText(plan, measurement.from, (ref) => itemOf(items, ref)?.ref.id)}</p>
-                <p>To: {measuredEndText(plan, measurement.to, (ref) => itemOf(items, ref)?.ref.id)}</p>
+                <p>From: {endText(measurement.from)}</p>
+                <p>To: {endText(measurement.to)}</p>
               </>
             ) : inspector ? (
               <>

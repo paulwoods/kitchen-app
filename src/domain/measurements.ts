@@ -139,18 +139,26 @@ export function itemOf(items: Item[], { id, of }: ItemRef): Item | undefined {
   return drawn(own + WAS) ?? items.find((i) => i.ref.id === own && !i.ref.of) ?? drawn(id)
 }
 
-// Where two edges cross or, if they no longer do, the spot on the first nearest the second.
-function crossingOrNear(a: Line, b: Line): Point {
-  const off = (p: Point) => distance(p, nearestOn(b, p))
-  return crossing(a, b) ?? [...a, ...b.map((p) => nearestOn(a, p))].reduce((p, q) => (off(q) < off(p) ? q : p))
+// Where two edges cross. If they no longer do but their items still cross, that is where the second edge, or else the first, or else
+// neither, is still one of the two, nearest to the spot where the first edge comes closest to the second. Otherwise it is that spot.
+function crossingOrNear([a, i]: [Item, number], [b, j]: [Item, number]): Point {
+  const [line, other] = [lineOf(a, i), lineOf(b, j)]
+  const closest = (points: Point[], off: (p: Point) => number) => points.reduce((p, q) => (off(q) < off(p) ? q : p))
+  const met = crossing(line, other)
+  if (met) return met
+  const spot = closest([...line, ...other.map((p) => nearestOn(line, p))], (p) => distance(p, nearestOn(other, p)))
+  const crossings = ([[a.edges, [j]], [[i], b.edges], [a.edges, b.edges]] as const)
+    .map(([es, fs]) => es.flatMap((e) => fs.flatMap((f) => crossing(lineOf(a, e), lineOf(b, f)) ?? [])))
+    .find((found) => found.length)
+  return crossings ? closest(crossings, (p) => distance(p, spot)) : spot
 }
 
 // Where an end is now; undefined if what it is on is not drawn. One straight across needs the `first` end's place.
 export function endPoint(items: Item[], end: MeasuredEnd, first?: Point): Point | undefined {
   if ('at' in end) return end.at
   if ('crossing' in end) {
-    const [a, b] = end.crossing.map(({ on, edge }) => { const item = itemOf(items, on); return item && lineOf(item, edge) })
-    return a && b && crossingOrNear(a, b)
+    const [a, b] = end.crossing.map(({ on }) => itemOf(items, on))
+    return a && b && crossingOrNear([a, end.crossing[0].edge], [b, end.crossing[1].edge])
   }
   const item = itemOf(items, end.on)
   if (!item) return undefined
