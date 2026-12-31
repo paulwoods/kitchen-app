@@ -158,6 +158,18 @@ const isTask = ([id, t]: [string, unknown]) =>
 const isWarranty = (w: Json) =>
   isObject(w.for) && Object.keys(w.for).length === 1 && isText(w.for.purchaseId ?? w.for.quoteId) && typeof w.name === 'string' && isLength(w.length) &&
   optional(w.start, (d) => typeof d === 'string' && /^\d{4,6}-\d\d-\d\d$/.test(d)) && [w.givenBy, w.terms].every((v) => optional(v, (t) => typeof t === 'string'))
+// A Measurement's ends, which the drawing depends on.
+const isIndex = (v: unknown) => Number.isInteger(v) && (v as number) >= 0
+const isItemRef = (v: unknown) => isObject(v) && isText(v.id) && optional(v.of, isText)
+const isEdgeRef = (v: unknown) => isObject(v) && isItemRef(v.on) && isIndex(v.edge)
+const isEnd = (v: unknown) =>
+  isObject(v) && (
+    v.at !== undefined ? isObject(v.at) && [v.at.x, v.at.y].every((n) => Number.isFinite(n))
+    : v.crossing !== undefined ? Array.isArray(v.crossing) && v.crossing.length === 2 && v.crossing.every(isEdgeRef)
+    : v.corner !== undefined ? isItemRef(v.on) && isIndex(v.corner)
+    : isEdgeRef(v) && (isSize(v.off) || oneOf('middle', 'square')(v.off)) && optional(v.far, (f) => f === true))
+const isPlanPage = oneOf('existing', 'proposed', 'change-plan')
+const isMeasurement = (m: Json) => isPlanPage(m.page) && isEnd(m.from) && isEnd(m.to)
 const isProject = (v: unknown): v is ProjectDocument =>
   isObject(v) &&
   typeof v.id === 'string' && v.id !== '' &&
@@ -171,6 +183,8 @@ const isProject = (v: unknown): v is ProjectDocument =>
   optional(v.acceptedHookups, (accepted) => isObject(accepted) && Object.values(accepted).every((s) => typeof s === 'string')) &&
   optional(v.selections, (all) => isList(all) && (all as Json[]).every((s) => optional(s.changeId, (id) => typeof id === 'string') && typeof s.name === 'string' && isList(s.options) && optional(s.allowance, (n) => typeof n === 'number' && n >= 0))) &&
   optional(v.warranties, (all) => isList(all) && (all as Json[]).every(isWarranty)) &&
+  optional(v.measurements, (all) => isList(all) && (all as Json[]).every(isMeasurement)) &&
+  optional(v.measurementsHidden, (pages) => Array.isArray(pages) && pages.every(isPlanPage)) &&
   optional(v.cabinetLineId, (id) => typeof id === 'string') &&
   optional(v.contingency, (n) => typeof n === 'number' && n >= 0) &&
   optional(v.overhang, (n) => Number.isInteger(n) && (n as number) >= 0)

@@ -256,3 +256,24 @@ describe('a Utility Point saved when it could serve only one item', () => {
     expect(() => checkProject(damaged)).toThrow('damaged')
   })
 })
+
+describe('Measurements in a Project document', () => {
+  const doc = createProject('p', 'Kitchen')
+  const on = { id: 'w', of: 'w' }
+  const measurement = (from: unknown, rest: object = {}) => ({ ...doc, measurements: [{ id: 'm', page: 'proposed', from, to: { at: { x: 0, y: 16 } }, ...rest }] }) as ProjectDocument
+
+  it('survive an export and import, with the pages that hide them', () => {
+    for (const from of [{ at: { x: 1, y: 2 } }, { on, corner: 0 }, { on: { id: 'w@was' }, edge: 2, off: 'middle' }, { on, edge: 2, off: 48, far: true }, { crossing: [{ on, edge: 1 }, { on, edge: 0 }] }]) {
+      const saved = { ...measurement(from), measurementsHidden: ['existing'] } as ProjectDocument
+      expect(importProject(exportProject(saved)).project).toEqual(saved)
+    }
+    expect(checkProject(doc)).not.toHaveProperty('measurements') // saved before there were any
+  })
+
+  it('are refused if damaged', () => {
+    const damaged = [undefined, {}, { at: { x: 'a', y: 0 } }, { on, corner: -1 }, { on: {}, corner: 0 }, { on, edge: 0, off: 'end' }, { on, edge: 0 }, { crossing: [{ on, edge: 1 }] }]
+    for (const from of damaged) expect(() => checkProject(measurement(from)), JSON.stringify(from)).toThrow('damaged')
+    expect(() => checkProject(measurement({ at: { x: 0, y: 0 } }, { page: 'elevations' }))).toThrow('damaged')
+    expect(() => checkProject({ ...doc, measurementsHidden: 'existing' })).toThrow('damaged')
+  })
+})

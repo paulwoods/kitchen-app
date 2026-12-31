@@ -611,6 +611,36 @@ export const ExistingHelp = () => (
     <p>Select it, then press the red <b>Delete</b> button in its panel, or the <kbd>Del</kbd> key. Press <b>Undo</b> if you didn't mean to.</p>
     <Note>Deleting a Wall also deletes the doors and windows in it. Cabinets and Appliances against it stay, standing free.</Note>
 
+    <h2 id="measure">Measure a distance</h2>
+    <ol>
+      <li>Press <b>Ruler</b>.</li>
+      <li>Click where the Measurement starts. A small circle shows where the end will land.</li>
+      <li>Click where it ends. A yellow tape stays on the plan, with the distance to the nearest 1/16".</li>
+      <li>Click twice more for another, or press <kbd>Esc</kbd> to go back to Select.</li>
+    </ol>
+    <p>If you clicked the wrong first point, press <kbd>Esc</kbd> once. That drops it and keeps the Ruler on.</p>
+    <p>Near an item, an end snaps to the first of these within reach:</p>
+    <ol>
+      <li>A corner, or a point where the edges of two items cross.</li>
+      <li>The middle of an edge.</li>
+      <li>For the second end, the spot on an edge straight across from the first.</li>
+      <li>The nearest spot on an edge.</li>
+    </ol>
+    <p>
+      Anywhere else, it lands on the floor, to the nearest inch. Walls are measured from their faces, doors and windows from their two sides, and Utility Points from their center. An end doesn't snap to a Space or a Backsplash. Zoom in to pick between points that are close together.
+    </p>
+    <p>
+      An end stays with what it snapped to when you move, turn, resize or replace that. If the second end was straight across from the first, it slides along its edge to stay so. An end on the floor stays where it is.
+    </p>
+    <p>
+      To see what a Measurement is between, or to delete it, click its tape with <b>Select</b> on. Then press <b>Delete Measurement</b>, or the <kbd>Del</kbd> key. You can't drag its ends or type a distance, so to correct one, delete it and measure again.
+    </p>
+    <p>
+      Clear <b>Show measurements</b> to hide the tapes on this page. They are then left out when you print it, and out of this plan in the <Link href="/help/packet">Project Packet</Link>. Pressing <b>Ruler</b> shows them again. Undo doesn't change this setting.
+    </p>
+    <p>Each plan page has its own Measurements: one you make here isn't on the <To screen="proposed" /> or the <To screen="change-plan" />. A Measurement is never a Change.</p>
+    <Note>If you delete an item, its Measurements go too, and Undo brings them back. If you join two Walls into one, you can lose those on one of them.</Note>
+
     <h2 id="corrections">Correct the Existing Plan after you have started on the Proposed Plan</h2>
     <p>
       An edit here is a Correction. It says the drawing was wrong, not that you want the kitchen changed, so it never makes a Change. The app carries a Correction into the Proposed Plan for you:
@@ -664,13 +694,13 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>
         <tr><th scope="row"><kbd>Enter</kbd></th><td>Finish a Countertop, Flooring, Space or molding; in a field, use the value you typed, or start a new line in Notes</td></tr>
-        <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel what you are placing or drawing and go back to Select</td></tr>
+        <tr><th scope="row"><kbd>Esc</kbd></th><td>Stop the run of Walls, or cancel what you are placing or drawing and go back to Select; with one end of a Measurement placed, drop that end</td></tr>
         <tr><th scope="row"><kbd>Del</kbd> or <kbd>Backspace</kbd></th><td>Delete what is selected; while drawing a molding, <kbd>Backspace</kbd> takes back its last point</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></th><td>Redo</td></tr>
       </tbody>
     </table>
-    <p>Undo and Redo work the same way on every screen you can edit. The wheel and both ways to move the plan also work on the Change Plan.</p>
+    <p>Undo and Redo work the same way on every screen you can edit. The wheel and both ways to move the plan also work on the Change Plan, where Undo and Redo are for its Measurements.</p>
   </>
 )
 
@@ -684,7 +714,7 @@ export const ProposedHelp = () => (
     <h2 id="draw-the-new-kitchen">Draw the new kitchen</h2>
     <p>
       Drawing here works just as it does on the Existing Plan, and nothing you do here affects that plan. If you need a reminder, see <Link href="/help/existing#draw-walls">drawing Walls</Link>, <Link href="/help/existing#place">placing Plan Elements</Link>,{' '}
-      <Link href="/help/existing#edit-element">moving, editing and deleting them</Link>, <Link href="/help/existing#duplicate">duplicating them</Link> and the <Link href="/help/existing#shortcuts">shortcuts</Link>.
+      <Link href="/help/existing#edit-element">moving, editing and deleting them</Link>, <Link href="/help/existing#duplicate">duplicating them</Link>, <Link href="/help/existing#measure">measuring a distance</Link> and the <Link href="/help/existing#shortcuts">shortcuts</Link>.
     </p>
     <Note>If you find that you measured something wrong, correct it on the Existing Plan. If you correct it here, the app takes your mistake for work to be done.</Note>
 
@@ -980,7 +1010,7 @@ export const ProposedHelp = () => (
 export const ChangePlanHelp = () => (
   <>
     <p>
-      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It's useful to show a Subcontractor or your building authority. You can't edit it, so to alter a Change, edit
+      The Change Plan lays every Change over one drawing, so you can see at a glance what goes, what comes and what moves. It's useful to show a Subcontractor or your building authority. You can <Link href="/help/change-plan#measure-the-change-plan">measure</Link> on it but not edit it, so to alter a Change, edit
       the <To screen="proposed" />.
     </p>
 
@@ -1017,6 +1047,13 @@ export const ChangePlanHelp = () => (
       <li><b>From the list:</b> click a Change, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture, Countertop or Backsplash's outline shows in front of whatever is stacked with it.</li>
     </ul>
     <p>The heading of the Changes list shows <Link href="/help/proposed#changes-cost">what they cost</Link>.</p>
+
+    <h2 id="measure-the-change-plan">Measure a distance</h2>
+    <p>
+      <b>Ruler</b> works as <Link href="/help/existing#measure">on the Existing Plan</Link>. Here you can also measure from a ghost, such as from where a sink stands today to where it will be. If you undo or take back a Change, a Measurement to
+      something no longer drawn goes with it.
+    </p>
+    <p><b>Undo</b> and <b>Redo</b> here are only for Measurements. They never change either plan.</p>
 
     <h2 id="move-around-and-print">Move around and print</h2>
     <p>

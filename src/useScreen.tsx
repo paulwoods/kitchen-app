@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { commit, redo, startHistory, undo } from './domain/history.ts'
 import type { Change } from './domain/changes.ts'
+import { withShownAs } from './domain/measurements.ts'
 import type { ProjectDocument } from './domain/project.ts'
 import { label } from './domain/tasks.ts'
 import { MenuButton } from './MenuButton.tsx'
@@ -61,7 +62,8 @@ export function useToday() {
 export const localDay = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 
 // An undo history of the Project document: `record` saves an edit so it can be undone, `buttons` are Undo and Redo, and
-// Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) work outside form fields. `onTravel` hears of each Undo or Redo.
+// Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) work outside form fields. `onTravel` hears of each Undo or Redo. `amend` saves what is no
+// step of its own, which pages show their Measurements, and neither Undo nor Redo changes.
 export function useUndo(project: ProjectDocument, onChange: (p: ProjectDocument) => void, onTravel?: () => void) {
   const [history, setHistory] = useState(() => startHistory(project))
   const record = (next: ProjectDocument) => {
@@ -69,9 +71,14 @@ export function useUndo(project: ProjectDocument, onChange: (p: ProjectDocument)
     setHistory(commit(history, next))
     onChange(next)
   }
+  const amend = (next: ProjectDocument) => {
+    setHistory({ ...history, present: next })
+    onChange(next)
+  }
   const travel = (step: typeof undo) => {
-    const h = step(history)
-    if (h === history) return
+    const stepped = step(history)
+    if (stepped === history) return
+    const h = { ...stepped, present: withShownAs(stepped.present, history.present) }
     setHistory(h)
     onTravel?.()
     onChange(h.present)
@@ -98,7 +105,7 @@ export function useUndo(project: ProjectDocument, onChange: (p: ProjectDocument)
       </button>
     </>
   )
-  return { shown: history.present, record, buttons }
+  return { shown: history.present, record, amend, buttons }
 }
 
 // The props of a list screen.

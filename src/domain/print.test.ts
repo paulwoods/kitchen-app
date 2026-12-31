@@ -80,6 +80,12 @@ describe('elevationLayout', () => {
   })
 })
 
+it('fits a Measurement that reaches past the items, on paper and on screen', () => {
+  const ends = [{ x: 2 * FOOT, y: 2 * FOOT }, { x: 26 * FOOT, y: 6 * FOOT }]
+  expect(printLayout(room(20, 12), undefined, ends).view).toEqual({ x: -2 * FOOT, y: -2 * FOOT, w: 30 * FOOT, h: 16 * FOOT })
+  expect(fittedView(room(20, 12), undefined, ends)).toEqual({ x: -2 * FOOT, y: -2 * FOOT, w: 30 * FOOT, h: 16 * FOOT })
+})
+
 describe('fittedView', () => {
   const empty = createProject('p', 'k').existingPlan
 

@@ -4,9 +4,10 @@ import type { Attachment } from './domain/attachments.ts'
 import { payments, type Payment } from './domain/budget.ts'
 import type { lineTotals } from './domain/cabinetLines.ts'
 import { GUIDELINES, type ClearanceWarning, type LandingPlace } from './domain/clearance.ts'
-import { changes, type PlanWarning } from './domain/changes.ts'
+import { changes, WAS, type PlanWarning } from './domain/changes.ts'
 import { outletsOf, type HookupWarning } from './domain/hookups.ts'
 import { formatLength } from './domain/length.ts'
+import type { ItemRef, MeasuredEnd } from './domain/measurements.ts'
 import { gateWarnings, permits, type Permit } from './domain/permits.ts'
 import { BOXES, CUTOUT_LENGTHS, OPENINGS, SERVICES, UTILITIES, boxName, circuitText, isCasework, isMolding, proposedPlan, servedElements, spaceOf, type Box, type Cabinet, type Cutout, type Hookups, type Plan, type ProjectDocument, type UtilityKind, type UtilityPoint } from './domain/project.ts'
 import { deliveryWarnings, expectedDelivery, purchases, type Purchase } from './domain/purchases.ts'
@@ -61,6 +62,29 @@ export function planNames(doc: ProjectDocument): Map<string, string> {
 }
 // The names of what a Punch Item is about, less any no longer on the Proposed Plan.
 export const aboutNames = (names: Map<string, string>, about: string[] = []) => [...names].filter(([id]) => about.includes(id)).map(([, name]) => name)
+
+// What an end of a Measurement is on, such as "Base Cabinet B24, corner", given how to find the item on the plan.
+export function measuredEndText(plan: Plan, end: MeasuredEnd, drawnId: (ref: ItemRef) => string | undefined): string {
+  if ('at' in end) return 'The floor'
+  const name = (ref: ItemRef) => {
+    const id = drawnId(ref)
+    const box = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].find((b) => b.id === id)
+    const own = box && (box.name ?? ('code' in box ? box.code : undefined))
+    const wall = plan.walls.find((w) => w.id === id)
+    const opening = plan.openings.find((o) => o.id === id)
+    const point = plan.utilityPoints.find((u) => u.id === id)
+    const kind = box ? (own || BOXES[box.kind].group === 'cabinets' ? `${boxKindLabel(box.kind)}${own ? ` ${own}` : ''}` : servedName(plan, box))
+      : wall ? `Wall ${formatLength(wall.length)}`
+      : opening ? `${OPENINGS[opening.kind].label} ${formatLength(opening.width)}`
+      : point ? UTILITIES[point.kind].label
+      : plan.countertops.some((c) => c.id === id) ? 'Countertop' : 'Flooring'
+    return id?.endsWith(WAS) ? `${kind} (old place)` : kind
+  }
+  if ('crossing' in end) return `${end.crossing.map((e) => name(e.on)).join(' and ')}, where they cross`
+  const isPoint = plan.utilityPoints.some((u) => u.id === drawnId(end.on))
+  const where = 'corner' in end ? (isPoint ? 'center' : 'corner') : end.off === 'middle' ? 'middle of an edge' : end.off === 'square' ? 'edge, straight across' : 'edge'
+  return `${name(end.on)}, ${where}`
+}
 
 // What a Subcontractor still owes, to note as they are paid, such as "Ace Cabinets still owes 3 Punch Items."; undefined if nothing.
 export function stillOwes(doc: ProjectDocument, subcontractorId?: string): string | undefined {

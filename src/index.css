@@ -26,6 +26,7 @@
   --plan-area-label: #8d6e63; --plan-utility-fill: #fff; --plan-utility-linked-fill: #e3f2fd;
   --plan-plumbing: #1e88e5; --plan-electrical: #ef6c00; --plan-gas: #c62828; --plan-hvac: #2e7d32;
   --plan-ghost-opacity: 0.75;
+  --tape: #ffd60a; --tape-ink: #000; /* a Measurement's, the same in dark mode */
   --on-solid: #fff; /* text on a solid emerald or red button or badge */
   --surface: #fff; --surface-hover: #f1f5f9; --row-hover: rgba(79, 70, 229, 0.05);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06); --backdrop: rgba(15, 23, 42, 0.5);
@@ -120,6 +121,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .editor h1 { font-size: 16px; line-height: 1.1; margin: 0 0 0 2px; overflow-wrap: anywhere; }
 .page h1 { margin-right: auto; }
 .editor header form { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.editor header .check { display: flex; align-items: center; gap: 6px; }
 .screen-name { margin-right: auto; color: var(--ink-soft); }
 .workspace { display: flex; gap: var(--gap); flex: 1; min-height: 0; }
 .workspace svg { flex: 1; background: var(--sheet); user-select: none; touch-action: none; border-radius: var(--radius); border: 1px solid var(--rule); }
@@ -230,6 +232,13 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 /* A Clearance or Hookup Warning's marker, which a click goes through to what is under it. */
 .clearance { pointer-events: none; }
 .clearance path { fill: var(--warn-bg); stroke: var(--warn-fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* A Measurement, drawn as a tape. */
+.tape rect { fill: var(--tape); vector-effect: non-scaling-stroke; }
+.tape path { stroke: var(--tape-ink); }
+.tape text { text-anchor: middle; font-weight: 600; fill: var(--tape-ink); }
+.tape.selected rect { stroke: var(--select); stroke-width: 3; }
+.select .tape { cursor: pointer; }
+.sketch { pointer-events: none; }
 /* A selected Countertop's Side numbers, haloed in the paper so they read over its outline; the lit Side, drawn over its outline. */
 .side { pointer-events: none; }
 .side text { text-anchor: middle; font-weight: 700; fill: var(--select); stroke: var(--sheet); stroke-width: 0.3em; paint-order: stroke; }

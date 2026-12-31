@@ -1,7 +1,9 @@
 import { INCH, formatLength } from './length.ts'
 import type { Payment } from './budget.ts'
 import type { CabinetLine } from './cabinetLines.ts'
+import type { PlanScreen } from './changes.ts'
 import type { StoredRow } from './fronts.ts'
+import type { Measurement } from './measurements.ts'
 import type { Permit, PermitDecision } from './permits.ts'
 import type { Warranty } from './warranties.ts'
 import type { PurchaseDetails } from './purchases.ts'
@@ -126,6 +128,7 @@ export type Plan = {
 // percentage), `payments` and `warranties` until the first is recorded, `cabinetLines` until one is added, `cabinetLineId` (the chosen one)
 // until one is chosen, `overhang` until it is set, and `acceptedClearances` (the measurement each Clearance Warning was accepted at, or both of a sink's or range's Landing Area, by
 // its id, which holds its rule and items) until one is accepted, as is `acceptedHookups` (what each Hookup Warning found when it was accepted).
+// `measurements`, those of all three plan pages, is absent until one is made, and `measurementsHidden`, the pages told not to show theirs, until one is.
 export type ProjectDocument = {
   id: string
   name: string
@@ -148,6 +151,8 @@ export type ProjectDocument = {
   overhang?: number
   acceptedClearances?: Record<string, number | Pair>
   acceptedHookups?: Record<string, string>
+  measurements?: Measurement[]
+  measurementsHidden?: PlanScreen[]
 }
 
 // The Proposed Plan: a copy of the Existing Plan that keeps every Plan Element id (ADR-0001).

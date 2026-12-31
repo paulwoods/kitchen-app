@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
-import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine } from './PlanDrawing.tsx'
+import { ChangeList, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
-import { acceptedNote, boxKindLabel, servedName, warningNote } from './wording.ts'
+import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, WAS, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
@@ -12,6 +12,7 @@ import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
 import { FOOT, formatLength, parseLength } from './domain/length.ts'
+import { addMeasurement, drawnMeasurements, endPoint, itemOf, measurable, measurementsShown, removeMeasurement, showMeasurements, snapEnd, type MeasuredEnd } from './domain/measurements.ts'
 import { fittedView, paperUnitsPerPixel, printLayout } from './domain/print.ts'
 import {
   angleOf,
@@ -39,6 +40,7 @@ import {
   countertopCorner,
   countertopRectangle,
   deleteElement,
+  distance,
   duplicateElement,
   drawCountertop,
   drawFlooring,
@@ -182,11 +184,13 @@ const isAreaTool = (m: string): m is AreaTool => m in AREA_TOOLS
 const CLOSE = 3 * 16
 // A press that moves no further than this many screen pixels is still a click.
 const CLICK_SLOP = 4
+// Within this many screen pixels, an end of a Measurement snaps to an item.
+const RULER_REACH = 8
 // A Countertop being dragged out from where it was pressed; `to`, the pointer, once the press has become a drag. Neither
 // is snapped: `countertopRectangle` does that.
 type Press = ClientPoint & { pointerId: number; from: Point; to?: Point }
 
-type Mode = 'draw' | 'select' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
+type Mode = 'draw' | 'select' | 'ruler' | 'backsplash' | AreaTool | ElementKind // an ElementKind means "click the plan to place one", as 'backsplash' does, or to draw a molding
 // `doc`: the Project with the element where it has been dragged to; `dot`, the one point of a molding that is dragged, and where it was pressed
 type Drag = { id: string; grab: Point; doc?: ProjectDocument; dot?: ClientPoint & { index: number } }
 // Where the plan was clicked to select `id`: what is stacked there is listed. `center` is the element's then, filled in by
@@ -195,9 +199,10 @@ type Spot = { id: string; at: Point; center?: Point }
 type Props = { project: ProjectDocument; screen: PlanScreen; onChange: (p: ProjectDocument) => void }
 
 export function PlanEditor({ project, screen, onChange }: Props) {
-  const readOnly = screen === 'change-plan' // the Change Plan draws the Changes; it cannot be edited
+  const readOnly = screen === 'change-plan' // the Change Plan draws the Changes; it cannot be edited, only measured
   const [mode, setMode] = useState<Mode>('select')
   const [start, setStart] = useState<Point | null>(null)
+  const [firstEnd, setFirstEnd] = useState<MeasuredEnd | null>(null) // of a Measurement being made
   const [cursor, setCursor] = useState<Point | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
@@ -212,8 +217,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [areaText, setAreaText] = useState('')
   // Fitted to the plan only as the screen opens and on Reset view: no edit moves it.
   const fitted = () => {
-    const { plan, marks } = drawnPlan(project, screen)
-    return fittedView(plan, marks)
+    const drawing = drawnPlan(project, screen)
+    return fittedView(drawing.plan, drawing.marks, drawnMeasurements(project, screen, drawing).flatMap((m) => m.points))
   }
   const [view, setView] = useState(fitted)
   const [closedGroups, setClosedGroups] = useState(readClosedGroups)
@@ -235,9 +240,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
 
   // Every edit is recorded here so it can be undone. (PlanEditor is keyed by Project, so history is per Project.)
-  const { record, buttons } = useUndo(project, onChange, () => {
+  const { record, amend, buttons } = useUndo(project, onChange, () => {
     setDrag(null)
     setStart(null)
+    setFirstEnd(null)
     setCorners([])
     setPress(null)
     setSelected(null)
@@ -249,6 +255,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
   const drawing = drawnPlan(shown, screen)
   const { plan } = drawing
+  const measurements = drawnMeasurements(shown, screen, drawing)
+  const measurement = measurements.find((m) => m.id === selected)
+  const items = mode === 'ruler' || measurement ? measurable(drawing) : []
   const boxes: Box[] = [...plan.cabinets, ...plan.appliances, ...plan.fixtures]
   const picked = readOnly ? null : selected // nothing has an inspector on the Change Plan
   const wall = plan.walls.find((w) => w.id === picked)
@@ -304,12 +313,16 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const rectangle = press?.to && countertopRectangle(plan, press.from, press.to, projectOverhang(project))
   const preview = start && cursor ? measureWall(start, cursor, plan.walls) : null
   // Printed, the whole plan is drawn to scale, sized in CSS inches.
-  const layout = printing ? printLayout(plan, drawing.marks) : null
+  const layout = printing ? printLayout(plan, drawing.marks, measurements.flatMap((m) => m.points)) : null
   const shownView = layout?.view ?? view
   const paper = layout?.paper
   // Plan units per screen pixel ("meet" fits the tighter axis), so labels can hold a fixed on-screen size.
   const upp = layout ? paperUnitsPerPixel(layout) : Math.max(view.w / size.w, view.h / size.h)
   const nextCorner = cursor && landing(cursor)
+  // Where a Measurement's first end is, and where a click at p puts its next.
+  const firstPoint = firstEnd ? endPoint(items, firstEnd) : undefined
+  const endAt = (p: Point) => snapEnd(items, p, RULER_REACH * upp, firstPoint)
+  const nextEnd = mode === 'ruler' && cursor && !printing ? endAt(cursor).at : null
   // What is being drawn so far: an area's or molding's corners and the pointer.
   const outline = [...corners, ...(nextCorner ? [nextCorner.point] : [])]
   // A molding being drawn, as finishing it with a click at the pointer would leave it.
@@ -332,18 +345,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const removeSelected = () => {
     if (!selected) return
-    record(edit(deleteElement, selected))
+    record(measurement ? removeMeasurement(project, selected) : edit(deleteElement, selected))
     flushSync(() => setSelected(null)) // now, so its fields report what they held before that is taken back
     setUnsaved(unsaved) // what they held is of no interest once the element is gone
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (readOnly) return
     if (e.key === 'Escape') {
       setStart(null)
+      setFirstEnd(null)
       setCorners([])
       setPress(null)
-      if (mode !== 'draw') setMode('select')
+      if (mode !== 'draw' && !firstEnd) setMode('select')
     }
     if (e.key === 'Enter' && e.target instanceof HTMLElement && e.target.closest('summary')) return // it opens or closes that section
     const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')
@@ -355,7 +368,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       return
     }
     const modified = e.metaKey || e.ctrlKey || e.altKey
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected) {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !modified && selected && (!readOnly || measurement)) {
       e.preventDefault()
       removeSelected()
     }
@@ -405,10 +418,10 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
-  // As toPlan, but unsnapped for the Countertop and molding tools, whose corners may snap to a cabinet's instead, and the
+  // As toPlan, but unsnapped for the Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
   // Backsplash's, as the nearest inch can be on the other side of the Wall.
   const toCorner = (e: ClientPoint): Point => {
-    if (mode !== 'countertop' && mode !== 'backsplash' && !isMoldingTool(mode)) return toPlan(e)
+    if (mode !== 'countertop' && mode !== 'backsplash' && mode !== 'ruler' && !isMoldingTool(mode)) return toPlan(e)
     const { x, y } = toSvg(e)
     return { x, y }
   }
@@ -487,6 +500,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       return setCorners([...corners, point])
     }
     if (mode === 'backsplash') return placeSplash(p)
+    if (mode === 'ruler') {
+      const { end, at } = endAt(p)
+      if (!firstEnd || !firstPoint) return setFirstEnd(end)
+      if (distance(firstPoint, at) < 1) return // the same point
+      record(addMeasurement(project, { id: newId(), page: screen, from: firstEnd, to: end }))
+      return setFirstEnd(null)
+    }
     if (mode !== 'draw') return place(mode, p)
     if (start) {
       const next = edit(drawWall, newId(), start, p)
@@ -517,6 +537,18 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     leaveField()
     selectAt(id, spotOn(plan, id, toSvg(e)))
     setDrag({ id, grab: toPlan(e) })
+  }
+
+  // In Select mode, pressing a Measurement only selects it.
+  const pressTape = (id: string) => (e: PointerEvent<SVGGElement>) => {
+    if (mode !== 'select' || e.button !== 0) return
+    e.stopPropagation()
+    presses.current = [presses.current.at(-1) ?? null, null]
+    setNotice(null)
+    setUnsaved([])
+    leaveField()
+    setSelected(id)
+    setOpened(null)
   }
 
   // Pressing a dot of the selected molding starts dragging that point.
@@ -602,11 +634,19 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const pickMode = (m: Mode) => {
     setMode(m)
     setStart(null)
+    setFirstEnd(null)
     setCorners([])
     setPress(null)
     setNotice(null)
     setAreaText(m === 'space' && !plan.spaces.length ? 'Kitchen' : '')
     if (m !== 'select') setSelected(null)
+    if (m === 'ruler' && !measurementsShown(project, screen)) amend(showMeasurements(project, screen, true))
+  }
+  // Hiding them puts away the Ruler, whose next Measurement could not be seen, and any selected one.
+  const toggleMeasurements = (on: boolean) => {
+    amend(showMeasurements(project, screen, on))
+    if (mode === 'ruler') pickMode('select')
+    if (measurement) setSelected(null)
   }
 
   // Commits a document from the inspector; false (field flagged) when the domain refused the value. Each field first
@@ -1063,8 +1103,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   return (
     <div className="editor">
       <ScreenHeader project={project} screen={screen} printTitle="The whole plan, to scale, with dimensions">
-        <button hidden={readOnly} aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
+        <button aria-pressed={mode === 'select'} onClick={() => pickMode('select')}>
           Select
+        </button>
+        <button aria-pressed={mode === 'ruler'} onClick={() => pickMode('ruler')}>
+          Ruler
         </button>
         <button hidden={readOnly} aria-pressed={mode === 'draw'} onClick={() => pickMode('draw')}>
           Draw Walls
@@ -1080,11 +1123,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         <button onClick={() => setView(fitted())} title="Wheel zooms; middle-drag pans">
           Reset view
         </button>
-        {!readOnly && buttons}
+        {buttons}
+        <label className="check">
+          <input type="checkbox" checked={measurementsShown(project, screen)} onChange={(e) => toggleMeasurements(e.target.checked)} />
+          Show measurements
+        </label>
       </ScreenHeader>
       {layout && <style>{`@page { size: letter ${layout.orientation} }`}</style>}
       {layout && <ScaleLine layout={layout} />}
-      {layout && <Legend screen={screen} />}
+      {layout && <Legend screen={screen} measured={measurements.length > 0} />}
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
@@ -1125,9 +1172,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             const kind = e.dataTransfer.getData('text/plain')
             if (!readOnly && isElementKind(kind) && !isMoldingTool(kind)) place(kind, toPlan(e))
           }}
-          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
+          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || mode === 'ruler' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >
-          <PlanContents drawing={drawing} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly}>
+          <PlanContents drawing={drawing} measurements={measurements} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly} pressTape={pressTape}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
@@ -1155,6 +1202,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           {nextCorner?.snapped && <circle cx={nextCorner.point.x} cy={nextCorner.point.y} r={5 * upp} className="snap" />}
           {isMoldingTool(mode) && nextCorner && corners.length > 0 && !samePoint(nextCorner.point, corners.at(-1)) && (
             <LineLength from={corners.at(-1)!} to={nextCorner.point} upp={upp} />
+          )}
+          {nextEnd && (
+            <g className="sketch">
+              {firstPoint && <Tape points={[firstPoint, nextEnd]} upp={upp} />}
+              {firstPoint && <circle cx={firstPoint.x} cy={firstPoint.y} r={5 * upp} className="snap" />}
+              <circle cx={nextEnd.x} cy={nextEnd.y} r={5 * upp} className="snap" />
+            </g>
           )}
           {rectangle && (
             <>
@@ -1193,7 +1247,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 </ul>
               </section>
             )}
-            {inspector ? (
+            {measurement ? (
+              <>
+                <h2>Measurement</h2>
+                <p>Distance: {formatLength(distance(...measurement.points))}</p>
+                <p>From: {measuredEndText(plan, measurement.from, (ref) => itemOf(items, ref)?.ref.id)}</p>
+                <p>To: {measuredEndText(plan, measurement.to, (ref) => itemOf(items, ref)?.ref.id)}</p>
+              </>
+            ) : inspector ? (
               <>
                 <h2>{inspector.title}</h2>
                 {!space && spaceLine(selected!)}
@@ -1222,7 +1283,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
               </>
             ) : (
               <p className="hint">
-                {readOnly
+                {mode === 'ruler'
+                  ? firstEnd ? 'Click the other end to save the Measurement; Esc drops the first.' : 'Click the two ends of a Measurement. Esc goes back to Select.'
+                  : readOnly
                   ? 'Click a Plan Element to highlight its Change in the list.'
                   : mode === 'draw'
                   ? 'Click to place corners. Each click starts the next Wall; Esc stops.'
@@ -1251,8 +1314,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
               />,
             )}
-          {section('Legend', 'Legend', <Legend screen={screen} />)}
+          {section('Legend', 'Legend', <Legend screen={screen} measured={measurements.length > 0} />)}
           {inspector && elementActions(inspector.what)}
+          {measurement && (
+            <div className="actions">
+              <button className="danger" onClick={removeSelected}>
+                Delete Measurement <kbd>Del</kbd>
+              </button>
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -2,7 +2,7 @@ import { FOOT } from './length.ts'
 import { openingWall } from './changes.ts'
 import type { Area } from './elevationLettering.ts'
 import { areaLabels, corners, lettering, textWidth } from './lettering.ts'
-import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan } from './project.ts'
+import { DOOR_TYPES, isMolding, moldingOutline, wallEnd, wallPoint, type Door, type Plan, type Point } from './project.ts'
 
 // Architectural scales, largest first: a plan prints at the first that fits the page.
 const SCALES = [
@@ -28,8 +28,8 @@ function doorReach({ doorType, hinge, side, width }: Door): [along: number, acro
 }
 
 // How far a plan reaches: the points of what is drawn on it, and the corners of its lettering. `marks` are the Change
-// Plan's, which its lettering depends on.
-function extent(plan: Plan, marks?: Map<string, string>) {
+// Plan's, which its lettering depends on, and `measured`, the ends of its Measurements.
+function extent(plan: Plan, marks?: Map<string, string>, measured: Point[] = []) {
   // A Cabinet, Appliance or Fixture by the circle it turns in, whatever its angle (Openings sit in their Walls, but
   // a door swings out of one). A molding is too long for that: it goes by its outline.
   const boxes = [...plan.cabinets.filter((c) => !isMolding(c.kind)), ...plan.appliances, ...plan.fixtures].flatMap(({ position: { x, y }, width, depth }) => {
@@ -47,6 +47,7 @@ function extent(plan: Plan, marks?: Map<string, string>) {
     ...boxes,
     ...plan.cabinets.filter((c) => isMolding(c.kind)).flatMap(moldingOutline),
     ...doors,
+    ...measured,
   ]
   return { points, text: lettering(plan, marks).flatMap(corners) }
 }
@@ -54,8 +55,8 @@ function extent(plan: Plan, marks?: Map<string, string>) {
 const FIT_MARGIN = 2 * FOOT
 const MIN_FIT = { w: 15 * FOOT, h: 10 * FOOT }
 // The part of a plan its screen opens on, and Reset view goes back to: all of it, labels too, centered with a margin.
-export function fittedView(plan: Plan, marks?: Map<string, string>): typeof HOME_VIEW {
-  const { points, text } = extent(plan, marks)
+export function fittedView(plan: Plan, marks?: Map<string, string>, measured?: Point[]): typeof HOME_VIEW {
+  const { points, text } = extent(plan, marks, measured)
   if (!points.length) return HOME_VIEW
   const span = (values: number[], least: number) => {
     const [from, to] = [Math.min(...values), Math.max(...values)]
@@ -70,8 +71,8 @@ export function fittedView(plan: Plan, marks?: Map<string, string>): typeof HOME
 
 // The part of a plan to print, framed with a margin, the scale it prints at, its size on paper in inches, and which way
 // the page turns: landscape, unless portrait prints the plan at a larger scale.
-export function printLayout(plan: Plan, marks?: Map<string, string>) {
-  const { points, text } = extent(plan, marks)
+export function printLayout(plan: Plan, marks?: Map<string, string>, measured?: Point[]) {
+  const { points, text } = extent(plan, marks, measured)
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   // Names may run into the margin, but not off the paper.

@@ -325,7 +325,7 @@ function PacketHelp() {
       <p>In this order:</p>
       <ol>
         <li>A cover with the main figures.</li>
-        <li>The three plans.</li>
+        <li>The three plans, with their <Link href="/help/existing#measure">Measurements</Link> unless you have hidden those.</li>
         <li>The Elevations of the Proposed Plan's Walls and Island Groups. See <Link href="/help/packet#packet-elevations">which ones</Link>.</li>
         <li>The Changes.</li>
         <li>The <Link href="/help/existing#cutout">cutouts</Link> and <Link href="/help/existing#hookups">Hookups</Link> of the Proposed Plan's Appliances and Fixtures, if you have given any. With them are the Utility Points that serve each item and its Hookup Warnings, accepted or not.</li>

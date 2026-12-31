@@ -157,6 +157,10 @@ _Avoid_: Swing, handing, French doors
 A note that an Appliance or Fixture on the Proposed Plan has a Hookup that no Utility Point linked to it provides, or whose circuit has other volts or too few amps. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until the Hookup or the circuit changes.
 _Avoid_: Mismatch, error, code check
 
+**Measurement**:
+A distance between two points of one plan page, drawn as a tape and kept with the Project. It is not a Plan Element and never produces a Change.
+_Avoid_: Dimension, ruler (the tool that makes one), tape
+
 **Change**:
 One difference between the Existing Plan and the Proposed Plan, such as a wall removed, a cabinet added or a sink moved. Changes are worked out from the two plans, never entered directly.
 _Avoid_: Change order, modification, edit
@@ -178,7 +182,7 @@ Every Change is exactly one of: **Add** (in the Proposed Plan only), **Remove** 
 _Avoid_: Demo (for Remove), move, swap
 
 **Clearance Warning**:
-A note that two things on the Proposed Plan, such as two items or an item and a Wall, are too close, too far apart or in each other's way, or that an item has too little counter near it, by a guideline for kitchens such as a 42" work aisle. It names what it is about and the distance. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until its measurement changes.
+A note that two things on the Proposed Plan, such as two items or an item and a Wall, are too close, too far apart or in each other's way, or that an item has too little counter near it, by a guideline for kitchens such as a 42" work aisle. It names what it is about and the distance. It is worked out from the plan, never entered, and refuses nothing. The Owner-Builder can accept one, which hides it until its distance changes.
 _Avoid_: Violation, error, code check, clash
 
 **Landing Area**:

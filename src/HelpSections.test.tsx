@@ -181,6 +181,12 @@ it('explains cutouts, and where they are listed', () => {
   expect(said('packet')).toContain('cutouts')
 })
 
+it('explains the Ruler and Measurements, on each plan page and in the packet', () => {
+  for (const words of ['Ruler', 'Show measurements', 'Delete Measurement', 'straight across']) expect(text('existing')).toContain(words)
+  expect(text('change-plan')).toContain('They never change either plan.')
+  for (const id of ['proposed', 'packet'] as const) expect(sections.get(id)!.body).toContain('/help/existing#measure')
+})
+
 it('explains every Change Kind on the Proposed Plan and the Change Plan', () => {
   for (const kind of ['Add', 'Remove', 'Relocate', 'Replace', 'Modify']) {
     expect(text('proposed')).toContain(kind)

@@ -2,6 +2,7 @@ import { Fragment, useEffect } from 'react'
 import { budget } from './domain/budget.ts'
 import { changes, drawnPlan, type PlanScreen } from './domain/changes.ts'
 import { allElevations, belongsInPacket, type AnyElevation } from './domain/islandElevations.ts'
+import { drawnMeasurements } from './domain/measurements.ts'
 import { printLayout } from './domain/print.ts'
 import { projectOverhang, proposedPlan, type ProjectDocument } from './domain/project.ts'
 import { tasks } from './domain/tasks.ts'
@@ -89,13 +90,14 @@ export function PacketScreen({ project }: { project: ProjectDocument }) {
 
 // One plan; on paper, a page of its own, turned as the plan printed alone is.
 function PlanSection({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
-  const { plan, marks } = drawnPlan(project, screen)
-  const layout = printLayout(plan, marks)
+  const drawing = drawnPlan(project, screen)
+  const measurements = drawnMeasurements(project, screen, drawing)
+  const layout = printLayout(drawing.plan, drawing.marks, measurements.flatMap((m) => m.points))
   return (
     <section id={screen} className={`plan-page ${layout.orientation}`}>
       <h2>{SCREEN_TITLES[screen]}</h2>
       <ScaleLine layout={layout} />
-      <Legend screen={screen} />
+      <Legend screen={screen} measured={measurements.length > 0} />
       <PlanDrawing project={project} screen={screen} />
     </section>
   )

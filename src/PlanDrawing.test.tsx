@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { ChangeList, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT, INCH } from './domain/length.ts'
+import { addMeasurement, showMeasurements } from './domain/measurements.ts'
 import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, drawWall, editPlan, flipDoor, moveElement, placeElement, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
@@ -206,4 +207,27 @@ it('draws the boxes from the lowest off the floor to the highest, with End Panel
   expect([...html.matchAll(/<g class="box ([^"]+)"/g)].map((m) => m[1].split(' ').at(-1))).toEqual([
     'base-cabinet', 'range', 'dishwasher', 'sink', 'wall-cabinet', 'hood', 'base-end-panel', 'wall-end-panel', 'crown-molding',
   ])
+})
+
+it('draws the Measurements of a page as tapes, over everything, unless it hides them', () => {
+  const spot = (x: number, y: number) => ({ at: { x: x * FOOT, y: y * FOOT } })
+  const project = addMeasurement(addMeasurement(room, { id: 'm', page: 'existing', from: spot(1, 2), to: spot(9, 2) }), { id: 'back', page: 'existing', from: spot(9, 3), to: spot(4, 3) })
+  const drawn = (doc: typeof room, screen: 'existing' | 'proposed' = 'existing') => renderToStaticMarkup(<PlanDrawing project={doc} screen={screen} />)
+  const [, tape, back] = drawn(project).split('class="tape"')
+  expect(tape).toContain('>96&quot;</text>')
+  expect(tape).not.toContain('rotate(180 ')
+  expect(back).toContain('rotate(180 ') // right to left, but not upside down
+  // at 1/4" to the foot a tick an inch would blur, and 1/4" is 24 pixels: the feet alone, less the one under the distance
+  expect(tape.match(/M (\S+) /g)).toEqual([1, 2, 3, 5, 6, 7].map((ft) => `M ${ft * FOOT} `))
+  expect(drawn(project).lastIndexOf('class="lettering')).toBeLessThan(drawn(project).indexOf('class="tape"'))
+  expect(drawn(project, 'proposed')).not.toContain('tape')
+  expect(drawn(showMeasurements(project, 'existing', false))).not.toContain('tape')
+  expect([true, false].map((measured) => renderToStaticMarkup(<Legend screen="existing" measured={measured} />).includes('a Measurement'))).toEqual([true, false])
+})
+
+it('writes a distance beside a tape too short for it', () => {
+  const project = addMeasurement(room, { id: 'm', page: 'existing', from: { at: { x: FOOT, y: FOOT } }, to: { at: { x: FOOT + INCH / 2, y: FOOT } } })
+  const [, tape] = renderToStaticMarkup(<PlanDrawing project={project} screen="existing" />).split('class="tape"')
+  expect(tape.match(/<rect/g)).toHaveLength(2)
+  expect(tape).toContain('>1/2&quot;</text>')
 })

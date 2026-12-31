@@ -1,13 +1,16 @@
 import { useId, type PointerEvent, type ReactNode } from 'react'
 import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
-import { FOOT, formatLength } from './domain/length.ts'
-import { areaMiddle, ceilingText, lettering } from './domain/lettering.ts'
+import { FOOT, INCH, formatLength } from './domain/length.ts'
+import { areaMiddle, ceilingText, lettering, textWidth } from './domain/lettering.ts'
+import { drawnMeasurements, type DrawnMeasurement } from './domain/measurements.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
+  angleOf,
   BACKSPLASH_DRAWN,
   backsplashOutline,
   BOXES,
+  distance,
   isEndPanel,
   isMolding,
   moldingOutline,
@@ -50,7 +53,8 @@ const COUNTERTOP_LINES = 6 * 16 // 6" between a Countertop's diagonal lines
 // it prints, its size on paper in its width and height, which on screen index.css overrides to fit the page's width.
 export function PlanDrawing({ project, screen }: { project: ProjectDocument; screen: PlanScreen }) {
   const drawing = drawnPlan(project, screen)
-  const layout = printLayout(drawing.plan, drawing.marks)
+  const measurements = drawnMeasurements(project, screen, drawing)
+  const layout = printLayout(drawing.plan, drawing.marks, measurements.flatMap((m) => m.points))
   const { view, paper } = layout
   return (
     <svg
@@ -61,7 +65,7 @@ export function PlanDrawing({ project, screen }: { project: ProjectDocument; scr
       width={`${paper.w}in`}
       height={`${paper.h}in`}
     >
-      <PlanContents drawing={drawing} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
+      <PlanContents drawing={drawing} measurements={measurements} sheet={view} upp={paperUnitsPerPixel(layout)} idPrefix={useId()} />
     </svg>
   )
 }
@@ -77,9 +81,10 @@ const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixel
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
 // selected, the Utility Points `linked` to it, what pressing a Plan Element does, whether the selected Cabinet, Appliance or
-// Fixture `holds` a press where it lies, even behind another, and `children`, drawn under the Utility Points.
+// Fixture `holds` a press where it lies, even behind another, what pressing a Measurement does, and `children`, drawn under the Utility Points.
 type PlanContentsProps = {
   drawing: DrawnPlan
+  measurements: DrawnMeasurement[]
   sheet: typeof HOME_VIEW
   upp: number
   idPrefix?: string
@@ -87,9 +92,10 @@ type PlanContentsProps = {
   linked?: UtilityPoint[]
   grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   holds?: boolean
+  pressTape?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   children?: ReactNode
 }
-export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet, upp, idPrefix = '', selected, linked, grab, holds, children }: PlanContentsProps) {
+export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measurements, sheet, upp, idPrefix = '', selected, linked, grab, holds, pressTape, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
   // From the lowest off the floor to the highest, so a click on a stack takes the highest, unless one lower is selected and `holds` it (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
@@ -211,7 +217,35 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, sheet
         const { name, text } = warningNote(plan, w)
         return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
       })}
+      {measurements.map((m) => <Tape key={m.id} points={m.points} upp={upp} selected={m.id === selected} onPointerDown={pressTape?.(m.id)} />)}
     </>
+  )
+}
+
+// A Measurement as a tape between its two points, a fixed width on screen at any zoom, ticked from the first: every inch, unless
+// that would blur, and every foot. Its distance is in the middle or, if it is too short, on a label beside it.
+const TAPE = 14 // how wide it is, in screen pixels
+const TICKS_APART = 4 // the closest that ticks can be, too
+export function Tape({ points: [from, to], upp, selected, onPointerDown }: { points: [Point, Point]; upp: number; selected?: boolean; onPointerDown?: (e: PointerEvent<SVGGElement>) => void }) {
+  const long = distance(from, to)
+  const angle = (angleOf([from, to]) + 360) % 360
+  const turned = angle > 90 && angle <= 270 // as in DimLabel, so it is never upside down
+  const [width, size] = [TAPE * upp, 11 * upp]
+  const text = formatLength(long)
+  const room = textWidth(text, size) * 1.06 + 8 * upp // a little over, as it is bolder
+  const beside = room > long
+  const y = beside ? (turned ? 1 : -1) * (width + 2 * upp) : 0
+  const ticks = [{ every: INCH, height: 4 }, { every: FOOT, height: 8 }].filter(({ every }) => every >= TICKS_APART * upp).flatMap(({ every, height }) =>
+    Array.from({ length: Math.floor(long / every) }, (_, i) => (i + 1) * every)
+      .filter((x) => x < long && (beside || Math.abs(x - long / 2) > room / 2))
+      .map((x) => `M ${x} ${-width / 2} v ${height * upp}`))
+  return (
+    <g transform={`translate(${from.x} ${from.y}) rotate(${angle})`} onPointerDown={onPointerDown} className={`tape${selected ? ' selected' : ''}`}>
+      <rect y={-width / 2} width={long} height={width} />
+      <path d={ticks.join(' ')} strokeWidth={upp} />
+      {beside && <rect x={(long - room) / 2} y={y - width / 2} width={room} height={width} />}
+      <text x={long / 2} y={y} transform={turned ? `rotate(180 ${long / 2} ${y})` : undefined} dominantBaseline="central" fontSize={size}>{text}</text>
+    </g>
   )
 }
 
@@ -380,8 +414,9 @@ export function DimLabel({ from, to, angle, thickness, upp, children }: { from: 
 }
 
 // How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
-// Change Kinds and ghosts only mean something on the Change Plan, and a warning's marker on the Proposed Plan.
-export function Legend({ screen }: { screen: PlanScreen }) {
+// Change Kinds and ghosts only mean something on the Change Plan, a warning's marker on the Proposed Plan, and a tape where a
+// Measurement is `measured`.
+export function Legend({ screen, measured }: { screen: PlanScreen; measured?: boolean }) {
   const changePlan = screen === 'change-plan'
   const idPrefix = useId()
   const box = (className: string) => (
@@ -453,6 +488,17 @@ export function Legend({ screen }: { screen: PlanScreen }) {
             <g className="clearance">{WARNING_SIGN}</g>
           </svg>
           Exclamation mark: a warning
+        </li>
+      )}
+      {measured && (
+        <li>
+          <svg viewBox="0 0 48 32" aria-hidden>
+            <g className="tape">
+              <rect x={2} y={9} width={44} height={14} />
+              <path d={[6, 10, 14, 18, 22, 26, 30, 34, 38, 42].map((x) => `M ${x} 9 v ${x === 22 ? 8 : 4}`).join(' ')} strokeWidth={1} />
+            </g>
+          </svg>
+          Yellow tape: a Measurement
         </li>
       )}
       {changePlan && (

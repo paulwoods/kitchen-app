@@ -38,6 +38,7 @@ test("a Wall's panel links to each of its Elevations, on both plans", async ({ p
   for (const [screen, wall, y, names] of [['proposed', SOUTH, 3264, ['Kitchen D']], ['existing', MIDDLE, 2704, ['Kitchen D', 'Kitchen E']]] as const) {
     await page.goto(projectPath(projectId, screen))
     await expect(page.locator('.workspace > svg')).toBeVisible()
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded() // on a phone, its foot is below the fold
     const at = await planToClient(page, 2000, y)
     await page.mouse.click(at.x, at.y)
     const links = page.locator('aside p', { hasText: 'Elevations:' }).getByRole('link')
