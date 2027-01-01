@@ -6,9 +6,9 @@ const client = new pg.Client({ database: 'postgres', connectionTimeoutMillis: 50
 try {
   await client.connect()
 } catch (error) {
-  console.error(`The browser tests need Postgres, and can't connect to it at ${client.host}:${client.port}. Is it up? (${error.code ?? error.message})`)
+  console.error(`The browser tests need Postgres, and can't connect to it at ${client.host}:${client.port}. Is it up? (${[error.code, error.message].filter(Boolean).join(': ')})`)
   process.exit(1)
 }
-await client.query('DROP DATABASE IF EXISTS kitchenapp_e2e WITH (FORCE)') // even if a killed run's server is still connected
+await client.query('DROP DATABASE IF EXISTS kitchenapp_e2e WITH (FORCE)') // even if something is still connected
 await client.query('CREATE DATABASE kitchenapp_e2e')
 await client.end()

@@ -29,7 +29,7 @@ export default defineConfig({
       PGHOST: process.env.PGHOST ?? 'localhost',
       PGUSER: process.env.PGUSER ?? 'postgres',
       PGPASSWORD: process.env.PGPASSWORD ?? 'postgres',
-      PGDATABASE: 'kitchenapp_e2e', // whatever the shell says: that is where the real Projects are
+      PGDATABASE: 'kitchenapp_e2e', // never the shell's PGDATABASE, which has the real Projects
     },
   },
   projects: [
