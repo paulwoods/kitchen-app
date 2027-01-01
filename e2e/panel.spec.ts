@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { planToClient, projectPath, saveProjectWithEveryColour, test, openSection } from './fixtures'
 
 // What becomes of a value typed in the side panel when the next press is on the plan.
-const cabinet = (page: Page, i: number) => page.locator('.workspace svg g.box.cabinets').nth(i)
+const cabinet = (page: Page, i: number) => page.locator('.workspace svg g.box.cabinets').nth(i) // not 1: on a phone, a Wall's number is over it
 const PRESS = { force: true } // once a Cabinet is selected, its outline over it takes the press for it, which Playwright would otherwise wait out
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' })
@@ -25,7 +25,7 @@ for (const screen of ['existing', 'proposed'])
       await openSection(page, section)
       const before = await field(page, label).inputValue()
       await field(page, label).fill(typed)
-      await cabinet(page, 1).click(PRESS)
+      await cabinet(page, 2).click(PRESS)
       await expect(field(page, label)).toHaveValue(before) // the other Cabinet's, which was never typed in
       await cabinet(page, 0).click(PRESS)
       await expect(field(page, label)).toHaveValue(saved)
@@ -47,7 +47,7 @@ test('a value typed in the panel is kept when the same Cabinet is pressed', asyn
   await expect(undo(page)).toBeDisabled()
 })
 
-for (const [which, i] of [['the same', 0], ['another', 1]] as const)
+for (const [which, i] of [['the same', 0], ['another', 2]] as const)
   test(`a value typed in the panel and a drag of ${which} Cabinet are both kept, an Undo step each`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, 'existing'))
     await cabinet(page, 0).click(PRESS)
@@ -67,7 +67,7 @@ for (const [which, i] of [['the same', 0], ['another', 1]] as const)
 
 const unsaved = (page: Page) => page.getByRole('status').filter({ hasText: 'not changed' })
 const WAYS: [name: string, go: (page: Page) => Promise<void>][] = [
-  ['another Cabinet is pressed', (page) => cabinet(page, 1).click(PRESS)],
+  ['another Cabinet is pressed', (page) => cabinet(page, 2).click(PRESS)],
   ['empty plan is pressed', (page) => page.locator('.workspace svg').first().click({ position: { x: 5, y: 5 } })],
   ['a tool is picked', (page) => page.getByRole('button', { name: 'Draw Walls' }).click()],
   ['a Change is clicked', async (page) => {
@@ -120,7 +120,7 @@ test("a value that can't be saved stays, in red and with no message, while its p
   }
   // Typed back as it was, there is nothing left to say.
   await field(page, 'Width').fill(before)
-  await cabinet(page, 1).click(PRESS)
+  await cabinet(page, 2).click(PRESS)
   await expect(page.locator('aside h2')).toBeVisible()
   await expect(page.getByRole('status')).toHaveCount(0)
 })
@@ -155,7 +155,7 @@ test('the message about one Cabinet stays when another is deleted', async ({ pag
   await cabinet(page, 0).click(PRESS)
   await openSection(page, 'Size and position')
   await field(page, 'Width').fill('abc')
-  await cabinet(page, 1).click(PRESS)
+  await cabinet(page, 2).click(PRESS)
   await page.locator('aside').getByRole('button', { name: 'Delete' }).click()
   await expect(undo(page)).toBeEnabled()
   await expect(unsaved(page)).toHaveCount(1)
@@ -166,7 +166,7 @@ test('the same value typed another way adds no Undo step', async ({ page, projec
   await cabinet(page, 0).click(PRESS)
   await openSection(page, 'Size and position')
   await field(page, 'Width').fill('24')
-  await cabinet(page, 1).click(PRESS)
+  await cabinet(page, 2).click(PRESS)
   await expect(undo(page)).toBeDisabled()
   await expect(page.getByRole('status')).toHaveCount(0)
 })
@@ -223,7 +223,7 @@ for (const screen of ['existing', 'proposed'])
     await expect(notes(page)).toHaveValue('soft-close hinges\nfiller strip on left')
 
     await notes(page).fill('push to open')
-    await cabinet(page, 1).click(PRESS)
+    await cabinet(page, 2).click(PRESS)
     await expect(notes(page)).toHaveValue('')
     await undo(page).click()
     await cabinet(page, 0).click(PRESS)

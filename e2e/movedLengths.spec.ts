@@ -4,19 +4,22 @@ import { test, editProject, openScreen, planToClient, projectPath } from './fixt
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const svg = (page: Page) => page.locator('.workspace > svg')
 const joins = (page: Page) => svg(page).locator('.joins')
-const grip = (page: Page) => svg(page).locator('.length-grip path')
-const middleOf = async (of: Locator) => {
-  const { x, y, width, height } = (await of.boundingBox())!
-  return { x: x + width / 2, y: y + height / 2 }
+const grips = (page: Page) => svg(page).locator('.length-grip path')
+// The middle on screen of the number nearest to a point of the plan.
+async function number(page: Page, x: number, y: number) {
+  await expect(grips(page).first()).toBeAttached()
+  const near = await planToClient(page, x, y)
+  return grips(page).evaluateAll((all, near) => all.map((g) => g.getBoundingClientRect()).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))
+    .sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y))[0], near)
 }
 async function press(page: Page, x: number, y: number) {
   await expect(svg(page)).toBeVisible()
   const at = await planToClient(page, x, y)
   await page.mouse.click(at.x, at.y)
 }
-// Drags the number of the selected item's length by so many plan units.
-async function pull(page: Page, dx: number, dy: number) {
-  const from = await middleOf(grip(page))
+// Drags the number nearest to a point by so many plan units, with no click first.
+async function pull(page: Page, [x, y]: [number, number], dx: number, dy: number) {
+  const from = await number(page, x, y)
   const [a, b] = [await planToClient(page, 0, 0), await planToClient(page, dx, dy)]
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -38,8 +41,9 @@ test.beforeEach(async ({ request, projectId }) => {
     }
   })
 })
-// Where to press each to select it, clear of its number.
-const ITEMS: [name: string, x: number, y: number][] = [['wall', X + 200, 0], ['window', X + 1200, 0], ['island', X + 400, 1100], ['fridge', X + 1200, 1100], ['sink', X + 1760, 1100], ['narrow', X + 2100, 1100]]
+// About where the number of each is; the window's goes first, as the Wall's is dragged to where it was.
+const ISLAND: [number, number] = [X + 400, 1344]
+const ITEMS: [name: string, x: number, y: number][] = [['window', X + 1200, 60], ['wall', X + 1200, -60], ['island', ...ISLAND], ['fridge', X + 1200, 1344], ['sink', X + 1760, 1344], ['narrow', X + 2100, 1344]]
 
 for (const screen of ['existing', 'proposed', 'change-plan'])
   test(`the length of each kind of item is dragged to either side on the ${screen} page, and kept`, async ({ page, projectId, request }) => {
@@ -49,9 +53,7 @@ for (const screen of ['existing', 'proposed', 'change-plan'])
     const before = await saved()
     let moved = 0
     for (const [name, x, y] of ITEMS) {
-      await press(page, x, y)
-      await expect(grip(page), name).toHaveCount(1)
-      await pull(page, 90, 640)
+      await pull(page, [x, y], 90, 640)
       await expect(joins(page), name).toHaveCount(++moved)
     }
     await expect.poll(async () => (await saved()).movedLengths?.length).toBe(ITEMS.length)
@@ -61,21 +63,22 @@ for (const screen of ['existing', 'proposed', 'change-plan'])
     await page.reload()
     await expect(joins(page)).toHaveCount(ITEMS.length)
     for (const [name, x, y] of ITEMS) {
-      await press(page, x, y)
-      await expect(grip(page), name).toHaveCount(1)
-      await pull(page, 0, -1700)
+      await pull(page, [x, y + 640], 0, -1700)
+      await expect(svg(page).locator('.selected').first(), name).toBeAttached()
     }
     await expect.poll(async () => (await saved()).movedLengths.map((m: { side: number }) => m.side)).toEqual(ITEMS.map(() => -1))
   })
 
-test('a press on the number changes nothing, a drag is one step of Undo, and it snaps back', async ({ page, projectId }) => {
+test('a press on the number only selects its item, a drag is one step of Undo, and it snaps back', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await press(page, X + 400, 1100)
-  const at = await middleOf(grip(page))
+  await expect(svg(page).locator('.selected')).toHaveCount(0)
+  const at = await number(page, ...ISLAND)
   await page.mouse.click(at.x, at.y)
   await expect(svg(page).locator('g.box.selected')).toHaveCount(1)
   await expect(button(page, 'Undo')).toBeDisabled()
-  await pull(page, 0, 640)
+  await press(page, X + 400, 600) // on the empty plan
+  await expect(svg(page).locator('.selected')).toHaveCount(0)
+  await pull(page, ISLAND, 0, 640)
   await expect(joins(page)).toHaveCount(1)
   await expect(svg(page).locator('g.box.selected')).toHaveCount(1)
   await button(page, 'Undo').click()
@@ -83,27 +86,22 @@ test('a press on the number changes nothing, a drag is one step of Undo, and it 
   await expect(button(page, 'Undo')).toBeDisabled()
   await button(page, 'Redo').click()
   await expect(joins(page)).toHaveCount(1)
-  await press(page, X + 400, 1100)
-  await pull(page, 0, -640)
+  await pull(page, [X + 400, 1984], 0, -640)
   await expect(joins(page)).toHaveCount(0)
 })
 
-test('the number of an item that is not selected, and the joining lines, let a press through', async ({ page, projectId }) => {
+test('the joining lines let a press through, an item is dragged clear of its number, and a double-click on that duplicates it', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await press(page, X + 400, 1100)
-  const inside = await middleOf(grip(page))
-  await pull(page, 0, 640)
-  const number = await middleOf(grip(page))
+  const inside = await number(page, ...ISLAND)
+  await pull(page, ISLAND, 0, 640)
   const line = await planToClient(page, X + 80, 1700) // on the left joining line
   await page.mouse.click(line.x, line.y)
   await expect(svg(page).locator('.selected')).toHaveCount(0)
-  await page.mouse.click(number.x, number.y) // on the empty plan
-  await expect(svg(page).locator('.selected')).toHaveCount(0)
   await button(page, 'Undo').click()
-  // on the Cabinet: it drags that, not the number
-  await page.mouse.move(inside.x, inside.y)
+  const back = await planToClient(page, X + 400, 1080)
+  await page.mouse.move(back.x, back.y)
   await page.mouse.down()
-  await page.mouse.move(inside.x + 60, inside.y, { steps: 4 })
+  await page.mouse.move(back.x + 60, back.y, { steps: 4 })
   await page.mouse.up()
   await expect(joins(page)).toHaveCount(0)
   await expect(button(page, 'Undo')).toBeEnabled()
@@ -117,13 +115,11 @@ test("a ghost's length is moved apart from its item's, and the packet and fitted
   await editProject(request, projectId, (p) => { p.proposedPlan.cabinets.find((c: { id: string }) => c.id === 'island').position.y = 2400 })
   await page.goto(projectPath(projectId, 'change-plan'))
   const bottom = async (of: Locator) => { const [, y, , h] = (await of.getAttribute('viewBox'))!.split(' ').map(Number); return y + h }
-  await press(page, X + 400, 1100) // the ghost
-  await pull(page, 0, 480)
+  await pull(page, ISLAND, 0, 480) // the ghost's, which the arrow runs over
   await expect(svg(page).locator('.joins.relocate.ghost')).toHaveCount(1)
   await expect(joins(page)).toHaveCount(1)
   const before = await bottom(svg(page))
-  await press(page, X + 200, 2300)
-  await pull(page, 0, 640)
+  await pull(page, [X + 400, 2544], 0, 640)
   await expect(joins(page)).toHaveCount(2)
   await openScreen(page, 'Project Packet')
   await expect(page.locator('#change-plan .joins')).toHaveCount(2)

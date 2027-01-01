@@ -703,10 +703,10 @@ export const ExistingHelp = () => (
       measure. Where there is no room for the arrows, you see only the number: zoom in, and those of a short Wall or a narrow door, window or cased opening appear. A width after a name has no arrows. If you click a line, you click what is under it.
     </p>
     <h3 id="move-a-length">Move a length out of the way</h3>
-    <ol>
-      <li>With <b>Select</b> on, click the Wall, door, window, cased opening, Cabinet, Appliance or Fixture.</li>
-      <li>Drag the number of its length, which for a Cabinet, Appliance or Fixture is its width, to either side. It moves by whole inches, and only straight out from what it measures.</li>
-    </ol>
+    <p>
+      With <b>Select</b> on, drag the number of a length to either side. You can do this for a Wall, door, window or cased opening, and for the width of a Cabinet, Appliance or Fixture. It moves by whole inches, and only straight out from what it measures. If you just click the number, you select its item.
+    </p>
+    <p>To move the item itself, drag it by any other part. If a Wall's number is over a Cabinet, press the Cabinet beside the number, or zoom in: the number then covers less of it.</p>
     <p>
       Outside a Cabinet, Appliance or Fixture, or beside a Wall, a moved length has a thin line from each of its ends back to what it measures. Names stay where they are. To put a length back, drag it close to its usual place and it snaps there.
     </p>
@@ -751,7 +751,7 @@ export const ExistingHelp = () => (
         <tr><th scope="row">Drag an empty part of the plan</th><td>Move the plan, with Select on</td></tr>
         <tr><th scope="row">Drag a Plan Element</th><td>Move it, with Select on</td></tr>
         <tr><th scope="row">Drag a Measurement's tape</th><td>Move it to one side, with Select on</td></tr>
-        <tr><th scope="row">Drag the number of the selected item's length</th><td>Move it out of the way, with Select on</td></tr>
+        <tr><th scope="row">Drag the number of a length</th><td>Move it out of the way, with Select on</td></tr>
         <tr><th scope="row">Double-click a Cabinet, Appliance, Fixture, Opening or Utility Point</th><td>Duplicate it, with Select on</td></tr>
         <tr><th scope="row">Drag from the palette</th><td>Place a Plan Element</td></tr>
         <tr><th scope="row">Drag with Countertop on</th><td>Draw a rectangular Countertop</td></tr>

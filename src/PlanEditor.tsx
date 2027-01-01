@@ -598,7 +598,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setDrag({ id, grab: toSvg(e) })
   }
 
-  // Pressing the number of the selected element's length starts dragging that. A double-click on it is still one on the element.
+  // In Select mode, pressing the number of an element's length selects the element and starts dragging the number. A double-click on it is still one on the element.
   const pressLength = (id: string) => (e: PointerEvent<SVGGElement>) => {
     if (mode !== 'select' || e.button !== 0) return
     e.stopPropagation()
@@ -607,6 +607,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     setNotice(null)
     setUnsaved([])
     leaveField()
+    if (id !== selected) selectAt(id, spotOn(plan, id, toSvg(e)))
     setDrag({ id, grab: toSvg(e), length: true })
   }
 

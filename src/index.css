@@ -176,7 +176,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .dim-line.beside { color: var(--plan-dim); }
 .dim-line path { fill: none; stroke: currentColor; }
 .dim-line .heads { fill: currentColor; stroke: none; }
-.length-grip { fill: none; pointer-events: all; cursor: move; } /* the number of the selected item's length */
+.length-grip { fill: none; pointer-events: all; } /* the number of a length */
+.select .length-grip { cursor: move; }
 .error { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 6px var(--gap); background: var(--danger-bg); color: var(--red); }
 .danger { color: var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }
@@ -328,7 +329,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
 .change-plan .add:is(.box.molding, .riser-molding, .crown-molding, .backsplash) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */
-.arrow { stroke: var(--relocate); }
+.arrow { stroke: var(--relocate); pointer-events: none; } /* it runs over the number of a ghost's length */
 .arrowhead { fill: var(--relocate); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }
 .tasks form:has(fieldset) { align-items: flex-start; }

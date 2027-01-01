@@ -3,7 +3,7 @@ import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, INCH, formatLength } from './domain/length.ts'
 import { areaMiddle, ceilingText, dimensionPaths, lettering, SIZE, textWidth } from './domain/lettering.ts'
-import { BESIDE, displayedLengths, lengthAt, lengthReach, movedLengths, wallLengthText, type DrawnLength } from './domain/lengths.ts'
+import { BESIDE, displayedLengths, lengthAt, lengthReach, movedLengths, wallLengthText, type DisplayedLength, type DrawnLength } from './domain/lengths.ts'
 import { drawnMeasurements, tapeReach, type DrawnMeasurement } from './domain/measurements.ts'
 import { paperUnitsPerPixel, printLayout, type HOME_VIEW } from './domain/print.ts'
 import {
@@ -84,8 +84,8 @@ const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixel
 // plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
 // selected, the Utility Points `linked` to it, what pressing a Plan Element does, whether the selected Cabinet, Appliance or
-// Fixture `holds` a press where it lies, even behind another, what pressing a Measurement or the number of the selected one's
-// length does, and `children`, drawn under the Utility Points.
+// Fixture `holds` a press where it lies, even behind another, what pressing a Measurement or the number of a length
+// does, and `children`, drawn under the Utility Points.
 type PlanContentsProps = {
   drawing: DrawnPlan
   measurements: DrawnMeasurement[]
@@ -112,7 +112,8 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
   const held = holds ? selectedBox : undefined
   const written = lettering(plan, marks)
   const movedOf = (id: string) => lengths.find((l) => l.id === id)
-  const selectedLength = pressLength && selected ? displayedLengths(plan, written).find((l) => l.id === selected) : undefined
+  const displayed = pressLength ? displayedLengths(plan, written) : []
+  const lengthGrip = (l: DisplayedLength) => <LengthGrip key={l.id} length={{ ...l, across: movedOf(l.id)?.across ?? l.usual(upp) }} upp={upp} onPointerDown={pressLength!(l.id)} />
   const heldBacksplash = holds ? selectedBacksplash : undefined
   const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
@@ -204,6 +205,8 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         </g>
       )}
       {children}
+      {/* under the Utility Points, which are small enough for a number to cover */}
+      {displayed.filter((l) => l.id !== selected).map(lengthGrip)}
       {plan.utilityPoints.map((u) => (
         <g
           key={u.id}
@@ -243,8 +246,8 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         const { name, text } = warningNote(plan, w)
         return <g key={w.id} role="img" aria-label={`${name}: ${text}`} transform={`translate(${w.at.x} ${w.at.y}) scale(${upp})`} className="clearance">{WARNING_SIGN}</g>
       })}
-      {/* over the arrow of a relocated item too, which starts from the middle of its ghost */}
-      {selectedLength && <LengthGrip length={{ ...selectedLength, across: movedOf(selectedLength.id)?.across ?? selectedLength.usual(upp) }} upp={upp} onPointerDown={pressLength!(selectedLength.id)} />}
+      {/* the selected one's is over everything, so that it is the one taken where numbers overlap */}
+      {displayed.filter((l) => l.id === selected).map(lengthGrip)}
       {measurements.map((m) => <Tape key={m.id} points={m.points} offset={m.offset} upp={upp} selected={m.id === selected} onPointerDown={pressTape?.(m.id)} />)}
     </>
   )

@@ -968,7 +968,9 @@ test('raising a ceiling is a Modify with Tasks, a Permit to cover it and a line 
 test('a Cabinet Code is hinted, typed, shown on the plan and kept', async ({ page, projectId, request }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const cabinet = page.locator('g.box.base-cabinet').nth(1) // the first has a Name, which would hide its code
-  await cabinet.locator('rect').click({ position: { x: 3, y: 3 } })
+  await page.evaluate(() => document.fonts.ready)
+  const { x, y, width, height } = (await cabinet.boundingBox())!
+  await page.mouse.click(x + width / 10, y + height / 10) // on a phone, a Wall's number is over most of it
   const field = page.getByLabel('Cabinet Code')
   await expect(field).toHaveValue('')
   await expect(field).toHaveAttribute('placeholder', 'B24')
