@@ -303,7 +303,7 @@ test("the packet tells a Cabinet's Inside finish under its Finish, only where ty
   await saveBusyProject(request, projectId)
   await editProject(request, projectId, (p) => {
     const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
-    p.proposedPlan.cabinets.push({ ...tall, id: 'lined', name: 'Lined', finish: undefined, insideFinish: 'maple' })
+    p.proposedPlan.cabinets.push({ ...tall, id: 'two-tone', name: 'Two-tone', finish: undefined, insideFinish: 'maple' })
   })
   await page.goto(projectPath(projectId, 'packet'))
   const finishes = page.locator('#cabinets tbody .finish')

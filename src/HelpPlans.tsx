@@ -1491,7 +1491,7 @@ export const ModelHelp = () => (
     </p>
     <p>
       The inside of a Cabinet goes by its <Link href="/help/existing#inside-finish">Inside finish</Link>, and is natural wood if that is blank or not known, whatever its Finish. That is its shelves, roll-out trays, drawer boxes and the inner faces of its box, with the
-      doors open or behind glass and open shelves. Doors, drawer fronts, the frames round open shelves and the outside keep the Finish.
+      doors open or behind glass and open shelves. Doors, drawer fronts, the frames round open shelves and oven openings, and the outside keep the Finish.
     </p>
 
     <h3 id="patterns-and-shine">Patterns and shine</h3>
@@ -1503,7 +1503,7 @@ export const ModelHelp = () => (
       So “White oak” is oak with its grain, “Oak, painted white” is plain white paint, and “Black granite” is black with speckles.
     </p>
     <p>
-      If the words give only a colour, or nothing known, Cabinets look painted, Appliances and Fixtures are brushed metal, Countertops are smooth stone, Backsplashes are plain and Flooring is wood planks. Patterns are at their real size,
+      If the words give only a colour, or nothing known, Cabinets look painted (but natural wood inside if nothing is known), Appliances and Fixtures are brushed metal, Countertops are smooth stone, Backsplashes are plain and Flooring is wood planks. Patterns are at their real size,
       however large the item is.
     </p>
 

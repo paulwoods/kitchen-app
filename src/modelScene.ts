@@ -397,10 +397,10 @@ function build(solids: Solid[]) {
       const middle = ([from, to]: [number, number]) => (from + to) / 2
       const { x, y } = unframe(shape.origin, shape.angle, middle(shape.along), middle(shape.across))
       const size = new Vector3(...[shape.along, shape.up, shape.across].map(([from, to]) => to - from))
-      const { lined } = s
+      const { inside } = s
       const geometry = s.material ? own(faces.clone()) : box
       if (s.material) layPattern(geometry, GRAIN[grainOf(shape)], size, [x + 3 * shape.along[0], y + 5 * shape.up[0] + 7 * shape.across[0]])
-      mesh = new Mesh(geometry, lined ? BOX_FACES.map((f) => materialOf(lined.faces.includes(f) ? { ...s, ...lined } : s)) : materialOf(s))
+      mesh = new Mesh(geometry, inside ? BOX_FACES.map((f) => materialOf(inside.faces.includes(f) ? { ...s, ...inside } : s)) : materialOf(s))
       mesh.position.set(x, middle(shape.up), y)
       mesh.rotation.y = -MathUtils.degToRad(shape.angle)
       mesh.scale.copy(size)

@@ -73,7 +73,7 @@ describe('the inside of a Cabinet in the 3D Model', () => {
   type Spot = [x: number, y: number, up: number] // in inches: `x` from the middle to the right, `y` out from it
   // The faces of a box toward the start and the end of it along x, y and up, and the color of one.
   const FACES: [Face, Face][] = [['left', 'right'], ['back', 'front'], ['bottom', 'top']]
-  const faceColor = (s: Solid, axis: number, end: number) => (s.lined?.faces.includes(FACES[axis][end]) ? s.lined.color : s.color)
+  const faceColor = (s: Solid, axis: number, end: number) => (s.inside?.faces.includes(FACES[axis][end]) ? s.inside.color : s.color)
   // The color of the first face met going from a place along x, y or up, either way, with everything that opens left out.
   const seen = (solids: Solid[], from: Spot, axis: 0 | 1 | 2, way: 1 | -1) => {
     const hits = solids.flatMap((s) => {
@@ -108,7 +108,13 @@ describe('the inside of a Cabinet in the 3D Model', () => {
   it('shows no two faces of different looks in one plane, which would flicker', () => {
     const under = placeElement(one('base-cabinet', { width: 36 }), 's', 'sink', { x: 0, y: 0 })
     const fronts = (['drawer-doors', 'drawers-3', 'shelves', 'glass', 'false-doors'] as const).flatMap((layout) => [one('base-cabinet'), one('base-cabinet', { width: 3 }), one('base-cabinet', { height: 9 }), under].map((p) => setFrontLayout(p, 'c', layout)))
-    for (const p of [...fronts, setFrontLayout(one('tall-cabinet', { width: 33, height: 93 }), 'c', 'single-oven'), setFrontRow(setFrontLayout(one('base-cabinet'), 'c', 'drawer-doors'), 'c', 1, { trays: 2 })]) {
+    // Every kind of row over every other, and under a sink.
+    const kinds = ['drawer', 'door', 'false', 'shelf', 'oven'] as const
+    const pairs = kinds.flatMap((a) => kinds.flatMap((b) => [one('base-cabinet'), one('tall-cabinet', { height: 90 }), under].map((p) => {
+      const c = cabinet(p, 'c')
+      return { ...p, cabinets: [{ ...c, front: [{ kind: a, height: c.height / 2 }, { kind: b }] }] }
+    })))
+    for (const p of [...fronts, ...pairs, setFrontLayout(one('tall-cabinet', { width: 33, height: 93 }), 'c', 'single-oven'), setFrontRow(setFrontLayout(one('base-cabinet'), 'c', 'drawer-doors'), 'c', 1, { trays: 2 })]) {
       const boxes = of(p).flatMap((s) => (s.shape.kind === 'box' && [WHITE, MAPLE].includes(s.color) ? [{ s, spans: [s.shape.along, s.shape.across, s.shape.up] }] : []))
       for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
         for (const axis of [0, 1, 2]) for (const end of [0, 1]) {
@@ -142,6 +148,9 @@ describe('the inside of a Cabinet in the 3D Model', () => {
     const falseFront = of(setFrontLayout(one('base-cabinet'), 'c', 'false-doors'))
     expect(seen(falseFront, [0.01, 99, 33], 1, -1)).toBe(WHITE)
     expect(seen(falseFront, [0.01, 0.01, 33], 1, 1)).toBe(MAPLE)
+    const under = one('base-cabinet')
+    const falseBelow = of({ ...under, cabinets: [{ ...cabinet(under, 'c'), front: [{ kind: 'door', height: 16 * INCH }, { kind: 'false' }] }] })
+    expect(seen(falseBelow, [0.01, 10.7, 25], 2, -1)).toBe(MAPLE) // the top of the board behind it, seen with the door over it open
   })
 
   it('keeps the dark hole of an oven opening, in a frame in the Finish', () => {
@@ -150,6 +159,7 @@ describe('the inside of a Cabinet in the 3D Model', () => {
     expect(hole).not.toBe(MAPLE)
     expect(hole).not.toBe(WHITE)
     expect(seen(solids, [16, 99, 50], 1, -1)).toBe(WHITE)
+    expect(seen(solids, [0.01, 10.5, 50], 2, 1)).toBe(WHITE) // the top of the hole, just behind its frame
   })
 
   it('is natural wood when blank or not known, whatever the Finish, and paint when only a color', () => {

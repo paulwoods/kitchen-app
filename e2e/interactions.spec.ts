@@ -1303,19 +1303,19 @@ test("a Purchase shows the link of its Item's SKU, and keeps it once ordered", a
 test("a Cabinet's Finish shows on the Cabinets page, where it is searched but not edited", async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
-    p.proposedPlan.cabinets.push({ ...tall, id: 'left', name: 'Left', finish: 'Navy blue' }, { ...tall, id: 'right', name: 'Right' }, { ...tall, id: 'lined', name: 'Lined', finish: 'White', insideFinish: 'Maple' })
+    p.proposedPlan.cabinets.push({ ...tall, id: 'left', name: 'Left', finish: 'Navy blue' }, { ...tall, id: 'right', name: 'Right' }, { ...tall, id: 'two-tone', name: 'Two-tone', finish: 'White', insideFinish: 'Maple' })
   })
   await page.goto(projectPath(projectId, 'cabinets'))
   const finish = (name: string) => page.getByRole('row', { name }).getByRole('cell').nth(3)
   await expect(finish('Left')).toHaveText('Navy blue')
   await expect(finish('Left').locator('input')).toHaveCount(0)
   await expect(finish('Right')).toHaveText('')
-  await expect(finish('Lined')).toHaveText('Whiteinside: Maple')
-  await expect(finish('Lined').locator('small')).toHaveCSS('display', 'block')
+  await expect(finish('Two-tone')).toHaveText('Whiteinside: Maple')
+  await expect(finish('Two-tone').locator('small')).toHaveCSS('display', 'block')
   await page.getByRole('searchbox').fill('navy')
   await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Left'])
   await page.getByRole('searchbox').fill('maple')
-  await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Lined'])
+  await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Two-tone'])
 })
 
 test('an Orphaned Task is kept or discarded, and any other Task is deleted', async ({ page, projectId, request }) => {
