@@ -39,9 +39,10 @@ import { warningNote } from './wording.ts'
 
 // What a Utility Point shows on a plan or an Elevation: one letter in a circle, coloured by its trade.
 const UTILITY_MARKS = { 'water-supply': 'W', drain: 'D', outlet: 'O', switch: 'S', light: 'L', gas: 'G', 'hvac-register': 'H', 'exhaust-vent': 'V' } as const
-const UTILITY_R = 5 * 16 // 5" radius
-export const UtilityMark = ({ kind, x, y, r = UTILITY_R }: { kind: UtilityKind; x: number; y: number; r?: number }) => (
-  <g transform={r === UTILITY_R ? undefined : `translate(${x} ${y}) scale(${r / UTILITY_R}) translate(${-x} ${-y})`}>
+const UTILITY_R = 5 * 16 // the radius the letter and outlines in index.css are sized for, which the Legend uses as it is
+const PLAN_MARK = 2.5 * 16 // the radius on a plan: small enough to leave most of a sink in view under its drain
+export const UtilityMark = ({ kind, x, y, r }: { kind: UtilityKind; x: number; y: number; r: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${r / UTILITY_R}) translate(${-x} ${-y})`}>
     <circle cx={x} cy={y} r={UTILITY_R} />
     <text x={x} y={y} dominantBaseline="central" className="mark">
       {UTILITY_MARKS[kind]}
@@ -223,7 +224,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings, preview
           onPointerDown={grab?.(u.id)}
           className={`utility ${UTILITIES[u.kind].group}${isLit(u.id) ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked?.includes(u) ? ' linked' : ''}`}
         >
-          <UtilityMark kind={u.kind} x={u.position.x} y={u.position.y} />
+          <UtilityMark kind={u.kind} x={u.position.x} y={u.position.y} r={PLAN_MARK} />
         </g>
       ))}
       {/* over all the items, so none hides another's name */}

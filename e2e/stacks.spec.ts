@@ -170,6 +170,36 @@ test('under one Countertop, a click lists only what is at that spot, and a Utili
   await expect(rows(page)).toHaveCount(0)
 })
 
+test('a Utility Point is 5" across on every plan, and a press just outside it reaches the sink under it', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    const sink = { id: 'sink', kind: 'sink', position: SPOT, angle: 0, width: 528, depth: 352, height: 144, elevation: 432 }
+    const points = ['water-supply', 'drain', 'outlet', 'switch', 'light', 'gas', 'hvac-register', 'exhaust-vent'].map((kind, i) => ({ id: kind, kind, position: { x: SPOT.x + 200 * i, y: SPOT.y }, height: 288 }))
+    for (const plan of [p.existingPlan, p.proposedPlan] as unknown as { fixtures: object[]; utilityPoints: object[] }[]) Object.assign(plan, { fixtures: [sink], utilityPoints: points })
+  })
+  const points = page.locator('.workspace > svg g.utility')
+  for (const [screen, title] of [['existing', 'Existing Plan'], ['change-plan', 'Change Plan'], ['proposed', 'Proposed Plan']]) {
+    if (screen === 'existing') await page.goto(projectPath(projectId, screen))
+    else await openScreen(page, title)
+    await expect(points).toHaveCount(8)
+    const across = await points.locator('circle').evaluateAll((circles) => (circles as SVGCircleElement[]).map((c) =>
+      Math.round((2 * c.r.baseVal.value * c.getScreenCTM()!.a) / c.ownerSVGElement!.getScreenCTM()!.a)))
+    expect(across).toEqual(Array(8).fill(5 * 16))
+  }
+
+  await press(page, SPOT.x, SPOT.y + 60) // within the 10" circle it once was
+  await expect(selected(page)).toHaveText('Sink')
+  await press(page, SPOT.x, SPOT.y)
+  await expect(selected(page)).toHaveText('Water supply')
+  const circle = points.first().locator('circle')
+  const before = (await circle.boundingBox())!
+  const [from, to] = [await at(page, SPOT.x, SPOT.y), await at(page, SPOT.x, SPOT.y + 480)]
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await circle.boundingBox())!.y).toBeGreaterThan(before.y + 10)
+})
+
 test('an element picked from the Changes list goes by its center, and nothing is listed for one alone or on the Change Plan', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     const range = { id: 'range', kind: 'range', angle: 0, width: 480, depth: 416, height: 576, elevation: 0, position: SPOT }

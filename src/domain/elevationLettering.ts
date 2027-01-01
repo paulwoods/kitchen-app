@@ -13,7 +13,7 @@ export type Numbered = Text & { id: string; says: string }
 export type Figure = Text & { of: number } // of: the place on its line that it belongs to
 export type DimensionLine = { at: number; ticks: number[]; figures: Figure[] }
 
-export const MARK = 3 * INCH // the radius of a Utility Point's mark: smaller than on a plan, as more of them stand close together
+export const MARK = 3 * INCH // the radius of a Utility Point's mark: small, as several often stand close together
 const ROW = SIZE * 1.2 // a line of lettering's height
 const PAD = INCH // between lettering and what it is beside
 const JOINT = 1 // how far things that only touch can overlap, being placed to the nearest 1/16"
