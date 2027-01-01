@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { editProject, openScreen, projectPath, test } from './fixtures'
+import { deleteProject, editProject, openScreen, projectPath, test } from './fixtures'
 
 test.describe.configure({ timeout: 60_000 })
 
@@ -17,6 +17,13 @@ const openModel = async (page: Page, id: string) => {
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
   })
 }
+// Opens it once more, fitted again rather than as it was left.
+const reopenFitted = async (page: Page, id: string) => {
+  await openModel(page, id)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+}
+const line = (page: Page) => page.locator('.model').getByRole('status')
+const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 async function type(page: Page, name: string, value: string) {
   await box(page, name).fill(value)
   await box(page, name).press('Enter')
@@ -50,14 +57,7 @@ test('dragging and the wheel turn, move and zoom it, the boxes follow, and Reset
   const start = await views(page)
   expect(start.slice(0, 2)).toEqual(['0', '35'])
   const first = await picture(page)
-  const { x, y, width, height } = (await canvas(page).boundingBox())!
-  const drag = async (button: 'left' | 'right', dx: number, dy: number) => {
-    await page.mouse.move(x + width / 2, y + height / 2)
-    await page.mouse.down({ button })
-    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: 4 })
-    await page.mouse.up({ button })
-  }
-  await drag('left', 60, 30) // it follows the pointer, so the camera goes to its left and looks right of the top
+  await drag(page, 'left', 60, 30) // it follows the pointer, so the camera goes to its left and looks right of the top
   const [facing, down, away] = await views(page)
   expect(Number(facing)).toBeGreaterThan(5)
   expect(Number(facing)).toBeLessThan(180)
@@ -67,7 +67,7 @@ test('dragging and the wheel turn, move and zoom it, the boxes follow, and Reset
   await expect.poll(async () => parseFloat((await views(page))[2])).toBeLessThan(parseFloat(away))
   const turned = await views(page)
   const before = await picture(page)
-  await drag('right', 50, 0)
+  await drag(page, 'right', 50, 0)
   expect(await views(page)).toEqual(turned)
   expect(await picture(page)).not.toBe(before)
   await page.getByRole('button', { name: 'Reset view' }).click()
@@ -92,6 +92,165 @@ test('typing in the boxes turns it, and what they cannot use goes back', async (
   await type(page, 'Facing', '')
   await expect(box(page, 'Facing')).toHaveValue('270')
 })
+
+// Presses on the middle of the model and drags from there.
+async function drag(page: Page, button: 'left' | 'right', dx: number, dy: number) {
+  const { x, y, width, height } = (await canvas(page).boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2)
+  await page.mouse.down({ button })
+  await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: 4 })
+  await page.mouse.up({ button })
+}
+// Gives the model so many times the room, and waits until it is drawn in it.
+async function resize(page: Page, by: number) {
+  const { width, height } = page.viewportSize()!
+  const was = await canvas(page).evaluate((c: HTMLCanvasElement) => c.height)
+  await page.setViewportSize({ width: Math.round(width * by), height: Math.round(height * by) })
+  await expect.poll(() => canvas(page).evaluate((c: HTMLCanvasElement) => c.height)).not.toBe(was)
+}
+
+test('it opens as it was left, for each Project apart, after leaving, a reload and an edit to the plan', async ({ page, projectId, request }) => {
+  await openModel(page, projectId)
+  const fitted = await picture(page)
+  await drag(page, 'left', 60, 30)
+  await drag(page, 'right', 40, 20)
+  const away = (await views(page))[2]
+  await page.mouse.wheel(0, -300)
+  await expect.poll(async () => (await views(page))[2]).not.toBe(away)
+  for (const name of ['Appliances', 'Lights']) await box(page, name).uncheck()
+  await box(page, 'Hide walls').check()
+  const [left, seen] = [await views(page), await picture(page)]
+  const same = async () => {
+    expect(await views(page)).toEqual(left)
+    for (const name of ['Appliances', 'Lights']) await expect(box(page, name)).not.toBeChecked()
+    await expect(box(page, 'Hide walls')).toBeChecked()
+    await expect.poll(() => picture(page)).toBe(seen)
+  }
+  await openScreen(page, 'Tasks')
+  await expect(canvas(page)).toHaveCount(0)
+  await openScreen(page, '3D Model')
+  await expect(box(page, 'Facing')).toBeVisible()
+  await same()
+  await openModel(page, projectId)
+  await same()
+
+  // Another Project, here a copy of it, starts fitted and is left at a view of its own.
+  await page.goto('/')
+  const copied = page.waitForResponse((r) => r.request().method() === 'PUT')
+  const row = page.getByRole('row').filter({ has: page.locator(`a[href="${projectPath(projectId, 'overview')}"]`) })
+  await row.getByRole('button', { name: 'Duplicate' }).click()
+  const copy = (await copied).url().split('/').at(-1)!.split('?')[0]
+  try {
+    await openModel(page, copy)
+    for (const name of ['Appliances', 'Lights']) await expect(box(page, name)).toBeChecked()
+    await expect(box(page, 'Hide walls')).not.toBeChecked()
+    expect(await picture(page)).toBe(fitted)
+    await type(page, 'Facing', '200')
+    await openModel(page, projectId)
+    await same()
+    await openModel(page, copy)
+    expect((await views(page))[0]).toBe('200')
+  } finally {
+    await page.goto('about:blank')
+    await deleteProject(request, copy)
+  }
+
+  // Something far off would have a fitted model further away.
+  await editProject(request, projectId, ({ proposedPlan: p }) => { p.cabinets.push({ ...p.cabinets[0], id: 'far', position: { x: 12000, y: 9000 } }) })
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(left)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  expect(parseFloat((await views(page))[2])).toBeGreaterThan(parseFloat(left[2]))
+})
+
+test('a view typed in is remembered and stays as the window changes size, until Reset view forgets it', async ({ page, projectId }) => {
+  await openModel(page, projectId)
+  const start = await views(page)
+  await type(page, 'Facing', '-90')
+  await type(page, 'Down', '20')
+  await type(page, 'Away', "12'")
+  await box(page, 'Lights').uncheck()
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(['270', '20', '144"'])
+  await resize(page, 0.8)
+  expect(await views(page)).toEqual(['270', '20', '144"'])
+  await resize(page, 1.25)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  expect(await views(page)).toEqual(start)
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(start)
+  await expect(box(page, 'Lights')).not.toBeChecked()
+  await expect(box(page, 'Appliances')).toBeChecked()
+  await resize(page, 0.8)
+  await expect.poll(() => views(page)).not.toEqual(start)
+})
+
+test('a click with either button, or a wheel turned sideways, remembers no view: the model stays fitted', async ({ page, projectId }) => {
+  await still(page)
+  await openModel(page, projectId)
+  const start = await views(page)
+  const { x, y, width, height } = (await canvas(page).boundingBox())!
+  const fits = async () => {
+    await resize(page, 0.8)
+    await expect.poll(() => views(page)).not.toEqual(start)
+    await resize(page, 1.25)
+    await expect.poll(() => views(page)).toEqual(start)
+  }
+  for (const button of ['left', 'right'] as const) {
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down({ button })
+    await page.mouse.move(x + width / 2 + 3, y + height / 2) // the hand shakes a little
+    await page.mouse.up({ button })
+    await fits()
+  }
+  await expect(line(page)).not.toHaveText('Click a door to open it, or any item for its size.')
+  await page.mouse.wheel(100, 0)
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(start)
+  await fits()
+  // After a view is remembered, a click leaves it as it is.
+  await type(page, 'Facing', '40')
+  const left = await views(page)
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await openModel(page, projectId)
+  expect(await views(page)).toEqual(left)
+})
+
+test('a Project deleted and imported again starts fitted', async ({ page, projectId, request }) => {
+  const rows: { project: { id: string; name: string } }[] = await (await request.get('/api/projects')).json()
+  const project = { ...rows.find((r) => r.project.id === projectId)!.project, name: `Again ${projectId}` }
+  await openModel(page, projectId)
+  const start = await views(page)
+  await type(page, 'Facing', '40')
+  await page.goto('about:blank')
+  await deleteProject(request, projectId)
+  await page.goto('/')
+  await page.getByLabel('Import JSON…').setInputFiles({ name: 'again.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) })
+  await page.getByRole('link', { name: project.name }).click()
+  await expect(page).toHaveURL(projectPath(projectId, 'overview')) // under the id it had
+  await openScreen(page, '3D Model')
+  await expect(box(page, 'Facing')).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => views(page)).toEqual(start)
+})
+
+for (const storage of ['blocked', 'damaged'] as const)
+  test(`with what is stored ${storage}, it opens fitted`, async ({ page, projectId }) => {
+    await openModel(page, projectId)
+    const start = await views(page)
+    await type(page, 'Facing', '40')
+    await box(page, 'Lights').uncheck()
+    await page.addInitScript((blocked) => {
+      if (blocked) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied', 'SecurityError') } })
+      else for (const key of Object.keys(localStorage)) localStorage.setItem(key, '{"camera":{"position":{"x":null}}')
+    }, storage === 'blocked')
+    await openModel(page, projectId)
+    expect(await views(page)).toEqual(start)
+    await expect(box(page, 'Lights')).toBeChecked()
+    await type(page, 'Facing', '40')
+    await box(page, 'Lights').uncheck()
+    await page.getByRole('button', { name: 'Reset view' }).click()
+    expect(await views(page)).toEqual(start)
+  })
 
 test('a phone turns it with one finger, and zooms with two', async ({ page, projectId }) => {
   await openModel(page, projectId)
@@ -162,8 +321,6 @@ async function level(page: Page) {
     return [x + width / 2 + right * scale, y + height / 2 - up * scale] as const
   }
 }
-const line = (page: Page) => page.locator('.model').getByRole('status')
-const still = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })
 
 test('a click opens each kind of door and drawer, another closes it, and it tells its name and size', async ({ page, projectId, request }) => {
   await still(page)
@@ -215,8 +372,7 @@ test('a click opens each kind of door and drawer, another closes it, and it tell
     return c.toDataURL() === before
   })
   expect(onPaper).toBe(true)
-  await page.reload() // leaving forgets them
-  await openModel(page, projectId)
+  await reopenFitted(page, projectId) // leaving closes them
   expect(await picture(page)).toBe(shut)
   await level(page)
   // A drawer comes straight out, so it is still where it was clicked.
@@ -259,7 +415,7 @@ test('it shows every Appliance and Fixture, Moldings, outlets, switches, registe
   await box(page, 'Lights').check()
   expect(await picture(page)).toBe(lit)
   await editProject(request, projectId, ({ proposedPlan: p }) => { p.utilityPoints = p.utilityPoints.filter((u: { kind: string }) => u.kind !== 'light') })
-  await openModel(page, projectId)
+  await reopenFitted(page, projectId)
   await type(page, 'Down', '20')
   expect(await picture(page)).toBe(dark) // only they went, and the rest is no darker
 })
@@ -280,7 +436,7 @@ test('outlets, switches and registers on a hidden Wall hide with it, and one cli
   await type(page, 'Facing', '180')
   const behind = await picture(page)
   await room([])
-  await openModel(page, projectId)
+  await reopenFitted(page, projectId)
   expect(await picture(page)).not.toBe(seen)
   await level(page)
   await type(page, 'Facing', '180')
@@ -294,7 +450,7 @@ test('an exhaust vent shows on a Wall and in the ceiling, and one clicked tells 
     if (height) (p as unknown as { utilityPoints: object[] }).utilityPoints.push({ id: 'vent', kind: 'exhaust-vent', position: { x: 960, y }, height: height * 16 })
   })
   const seen = async (down: string) => {
-    await openModel(page, projectId)
+    await reopenFitted(page, projectId)
     await type(page, 'Down', down)
     return picture(page)
   }
@@ -389,7 +545,7 @@ test('Hide walls hides every Wall and what is on it from any side, until unticke
   const bare = await round()
 
   await room(true)
-  await openModel(page, projectId)
+  await reopenFitted(page, projectId)
   expect(await views(page)).toEqual(start)
   const hide = box(page, 'Hide walls')
   await expect(hide).not.toBeChecked()
@@ -412,8 +568,6 @@ test('Hide walls hides every Wall and what is on it from any side, until unticke
   await hide.check()
   await page.mouse.click(...place)
   await expect(line(page)).toHaveText('Base: 24" wide, 24" deep, 96" high')
-  await page.reload() // leaving forgets it
-  await expect(hide).not.toBeChecked()
 })
 
 test('Cabinets and Appliances cast soft shadows, which go with what is hidden and come back with it', async ({ page, projectId, request }) => {
@@ -439,7 +593,7 @@ test('Cabinets and Appliances cast soft shadows, which go with what is hidden an
   const bare = await picture(page)
 
   await room(true)
-  await openModel(page, projectId)
+  await reopenFitted(page, projectId)
   const at = await level(page)
   expect(await wall(at, 100, 50)).toBeLessThan((await wall(at, 150, 80)) - 8) // under the Wall Cabinet, and away from everything
   const shut = await picture(page)

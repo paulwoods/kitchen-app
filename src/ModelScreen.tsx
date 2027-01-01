@@ -5,6 +5,7 @@ import { formatLength, parseLength } from './domain/length.ts'
 import { ceilingNote, itemLine, modelSolids } from './domain/model.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import type { ModelScene, View } from './modelScene.ts'
+import { keepModelView, readModelView } from './modelView.ts'
 import { Link, SCREEN_TITLES, projectPath } from './router.ts'
 import { ScreenHeader } from './useScreen.tsx'
 
@@ -17,10 +18,9 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   const [status, setStatus] = useState<'loading' | 'shown' | 'no 3D' | 'not loaded'>('loading')
   const [view, setView] = useState<View>()
   const [picked, setPicked] = useState<string>()
-  const [appliances, setAppliances] = useState(true)
-  const [lights, setLights] = useState(true)
-  const [hideWalls, setHideWalls] = useState(false)
+  const [{ appliances, lights, hideWalls }, setShown] = useState(() => readModelView(project.id))
   const [notSaved, setNotSaved] = useState(false)
+  const { id } = project
   const empty = !modelSolids(plan).length
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
     let left = false
     import('./modelScene.ts').then(({ showModel }) => {
       if (left) return
-      scene.current = showModel(holder.current!, plan, SCREEN_TITLES['3d-model'], setView, setPicked)
+      scene.current = showModel(holder.current!, plan, SCREEN_TITLES['3d-model'], setView, setPicked, readModelView(id).camera, (camera) => keepModelView(id, { camera }))
       setStatus(scene.current ? 'shown' : 'no 3D')
     }, () => left || setStatus('not loaded'))
     return () => {
@@ -36,7 +36,7 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
       scene.current?.dispose()
       scene.current = null
     }
-  }, [plan, empty])
+  }, [id, plan, empty])
   useEffect(() => scene.current?.show('appliances', appliances), [appliances, status])
   useEffect(() => scene.current?.show('lights', lights), [lights, status])
   useEffect(() => scene.current?.show('walls', !hideWalls), [hideWalls, status])
@@ -45,6 +45,10 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
   const turn = (change: Partial<View> | null) => {
     const now = change && scene.current?.turn(change)
     if (!now || (view && now.facing === view.facing && now.down === view.down && now.away === view.away)) return false
+  }
+  const tick = (change: Partial<Record<'appliances' | 'lights' | 'hideWalls', boolean>>) => {
+    setShown((shown) => ({ ...shown, ...change }))
+    keepModelView(id, change)
   }
   const saveImage = async () => {
     const image = await scene.current?.image().catch(() => null)
@@ -75,9 +79,9 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
               const away = parseLength(v ?? '')
               return turn(away === null ? null : { away })
             }} /></label>
-            <label><input type="checkbox" checked={appliances} onChange={(e) => setAppliances(e.target.checked)} /> Appliances</label>
-            <label><input type="checkbox" checked={lights} onChange={(e) => setLights(e.target.checked)} /> Lights</label>
-            <label><input type="checkbox" checked={hideWalls} onChange={(e) => setHideWalls(e.target.checked)} /> Hide walls</label>
+            <label><input type="checkbox" checked={appliances} onChange={(e) => tick({ appliances: e.target.checked })} /> Appliances</label>
+            <label><input type="checkbox" checked={lights} onChange={(e) => tick({ lights: e.target.checked })} /> Lights</label>
+            <label><input type="checkbox" checked={hideWalls} onChange={(e) => tick({ hideWalls: e.target.checked })} /> Hide walls</label>
           </div>
         )}
         {status === 'shown' && note && <p className="hint">{note}. Measure it on the {toPlan}.</p>}

@@ -32,6 +32,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FOOT, INCH } from './domain/length.ts'
 import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
+import type { Camera } from './modelView.ts'
 import { layPattern, surface, surroundings } from './modelSurfaces.ts'
 
 // Turns the solids of src/domain/model.ts into meshes and shows them. Only this and modelSurfaces.ts use three.js: import them only when
@@ -42,7 +43,7 @@ export type View = Turn & { away: number }
 export type ModelScene = {
   // Turns the camera as typed, leaving the rest; says where that put it.
   turn: (change: Partial<View>) => View
-  reset: () => void
+  reset: () => void // fits the model, and forgets the camera
   show: (what: 'appliances' | 'lights' | 'walls', shown: boolean) => void
   // The view as it is on screen, on white, as a large PNG; null if the browser can't make it.
   image: () => Promise<Blob | null>
@@ -58,8 +59,9 @@ const SHADOW_PIXELS = 1024 // along each side of the shadow map
 const OPEN_MS = 350 // how long a door or drawer takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
-// `onPick` of the id of each item clicked, or of none.
-export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void, onPick: (id?: string) => void): ModelScene | null {
+// `onPick` of the id of each item clicked, or of none. It starts from the camera `left`, or else fitted, and `onLeave` hears of
+// each camera to remember, or of none to.
+export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void, onPick: (id?: string) => void, left: Camera | undefined, onLeave: (camera?: Camera) => void): ModelScene | null {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true }) // kept, for the printout
   if (!context) return null
@@ -103,9 +105,13 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   }
   let fitted = true // until turned by hand, it stays fitted as the space it fills changes
   const reset = () => {
-    fitted = true
     controls.target.set(target.x, target.up, target.y)
     place({ ...START, away: fitAway(points, target, { ...START, aspect: camera.aspect, fov: FOV }) })
+    fitted = true // last, as placing it mid-drag counts as turning it
+  }
+  const leave = () => {
+    const at = ({ x, y, z }: Vector3) => ({ x, y, z })
+    onLeave({ position: at(camera.position), target: at(controls.target) })
   }
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = holder
@@ -198,14 +204,22 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
   const onMove = (e: PointerEvent) => {
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP) press = undefined
   }
+  let byHand = false // the controls are turning it
+  let clicked = false
+  const onEnd = () => { // comes before the click
+    byHand = false
+    clicked = !!press
+    if (press) {
+      // The controls turn the model by however little the pointer moved.
+      fitted = press.fitted
+      camera.position.copy(press.from)
+      controls.target.copy(press.target)
+      controls.update()
+      press = undefined
+    } else if (!fitted) leave()
+  }
   const onClick = (e: MouseEvent) => {
-    if (!press) return
-    // The controls turn the model by however little the pointer moved.
-    fitted = press.fitted
-    camera.position.copy(press.from)
-    controls.target.copy(press.target)
-    controls.update()
-    press = undefined
+    if (!clicked) return
     const solid = pick(e)
     onPick(solid?.id)
     if (solid?.opens) toggle(solid.opens.id)
@@ -216,11 +230,19 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
 
   renderer.setPixelRatio(devicePixelRatio)
   camera.position.set(0, 1, 1)
-  controls.addEventListener('start', () => (fitted = false))
+  controls.addEventListener('start', () => (byHand = true))
+  controls.addEventListener('end', onEnd)
   controls.addEventListener('change', () => {
+    if (byHand) fitted = false
     render()
     onView(view())
   })
+  if (left) {
+    fitted = false
+    camera.position.copy(left.position)
+    controls.target.copy(left.target)
+    controls.update()
+  }
   resize()
   const observer = new ResizeObserver(resize)
   observer.observe(holder)
@@ -229,9 +251,13 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     turn: (change) => {
       fitted = false
       place(change)
+      leave()
       return view()
     },
-    reset,
+    reset: () => {
+      reset()
+      onLeave()
+    },
     show: (what, shown) => {
       apart[what].visible = shown
       redraw()

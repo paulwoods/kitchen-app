@@ -1338,13 +1338,24 @@ export const ModelHelp = () => (
         <tr><th scope="row">Move it</th><td>Drag with the right mouse button</td><td>Drag with two fingers</td></tr>
       </tbody>
     </table>
-    <p><b>Reset view</b> goes back to where you started, with the whole model in view.</p>
     <p>The boxes above the model show where you are looking from, and you can type in them:</p>
     <ul>
       <li><b>Facing</b> is the direction you look: 0 is toward the top of the plan, and 90 toward its right.</li>
       <li><b>Down</b> is how steeply: 0 is level, and 90 straight down.</li>
       <li><b>Away</b> is how far you are from what you look at, such as <b>12'</b>.</li>
     </ul>
+
+    <h3 id="how-you-left-it">It opens as you left it</h3>
+    <p>
+      The next time you open the 3D Model, you look at it from the same place, and <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> are as you left them. Each Project has its own view, and editing the plan doesn't change it. Clicking
+      an item or a door doesn't count as turning the model.
+    </p>
+    <p>
+      <b>Reset view</b> forgets the view and puts the whole model in front of you again. It also opens that way next time, until you turn, move or zoom it. The three checkboxes stay as they are.
+    </p>
+    <p>
+      All this is kept in this browser only. It isn't saved with the Project or in an Export, so another browser or device, or a copy of the Project, starts with the whole model in view.
+    </p>
 
     <h2 id="see-past-the-walls">See past the Walls</h2>
     <p>
@@ -1356,7 +1367,7 @@ export const ModelHelp = () => (
       bring the Walls back.
     </p>
     <p>
-      Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them. <b>Reset view</b> leaves <b>Appliances</b>, <b>Lights</b> and <b>Hide walls</b> as they are. When you come back to this page, all three start afresh.
+      Untick <b>Appliances</b> or <b>Lights</b> to see the kitchen without them. Both stay that way, as <b>Hide walls</b> does, when you <Link href="/help/3d-model#how-you-left-it">come back to this page</Link>.
     </p>
 
     <h2 id="open-doors-and-drawers">Open doors and drawers</h2>

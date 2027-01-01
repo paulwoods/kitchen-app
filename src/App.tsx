@@ -16,6 +16,7 @@ import { ExportDialog } from './ExportDialog.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { helpTitle } from './HelpSections.tsx'
 import { ModelScreen } from './ModelScreen.tsx'
+import { forgetModelView } from './modelView.ts'
 import { OverviewScreen } from './OverviewScreen.tsx'
 import { PacketScreen } from './PacketScreen.tsx'
 import { PermitScreen } from './PermitScreen.tsx'
@@ -145,6 +146,7 @@ export default function App() {
     try {
       const { project, attachments, damaged } = importProject(await file.text())
       const p = isTaken(project.id) ? { ...project, id: newId() } : project
+      forgetModelView(p.id) // a Project of the same id may have been deleted here
       save(p)
       const missing = damaged.map((name) => `${name} (it is damaged)`)
       if (attachments.length) missing.push(...await importAttachments(p.id, attachments, (n) => setImporting(`Importing ${p.name}: adding Attachment ${n} of ${attachments.length}. Keep this page open until they are all added.`)))
