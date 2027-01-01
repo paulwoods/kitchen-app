@@ -1,4 +1,5 @@
 import { changes } from './changes.ts'
+import { frontRows, traysText } from './fronts.ts'
 import { INCH } from './length.ts'
 import { BOXES, isCasework, isMolding, moldingLength, moldingLines, proposedPlan, type Cabinet, type CabinetKind, type ProjectDocument } from './project.ts'
 
@@ -10,8 +11,9 @@ import { BOXES, isCasework, isMolding, moldingLength, moldingLines, proposedPlan
 export type LinePrice = { list?: number; sale?: number }
 export type CabinetLine = { id: string; company: string; style: string; codes: Record<string, string>; prices: Record<string, LinePrice>; links?: Record<string, string>; stockLengths?: Record<string, number>; notSupplied: string[] }
 
-// A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length, its `width` its total length with miters.
-export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; notes?: string; molding?: true }
+// A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length, its `width` its total length with miters. `trays` is how many Roll-out Trays
+// it has in all, in words.
+export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; trays?: string; notes?: string; molding?: true }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
@@ -22,10 +24,15 @@ const finishedSides = (c: Cabinet) => (c.finishedLeft ? (c.finishedRight ? 'Left
 
 // The Cabinets to price, in the order of their Purchases. Derived, never stored.
 export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
-  const cabinets = new Map(proposedPlan(doc).cabinets.map((c) => [c.id, c]))
+  const plan = proposedPlan(doc)
+  const cabinets = new Map(plan.cabinets.map((c) => [c.id, c]))
+  const trays = (c: Cabinet) => {
+    const count = frontRows(plan, c).reduce((sum, r) => sum + (r.trays ?? 0), 0)
+    return count ? traysText(count) : undefined
+  }
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: isMolding(c.kind) ? moldingLength(c) : c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
+    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: isMolding(c.kind) ? moldingLength(c) : c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), trays: trays(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
   })
 }
 

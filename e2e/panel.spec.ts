@@ -368,6 +368,55 @@ test("a Cabinet's Front is set in its panel, carried to the Proposed Plan, and a
   await expect(differences).toHaveCount(0)
 })
 
+test('roll-out trays are set by Drawer + 2 ROT or by number, on Cabinets that can have them', async ({ page, projectId }) => {
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const layout = page.locator('aside').getByRole('combobox', { name: 'Front Layout', exact: true })
+  const differences = page.locator('aside .changes .differences li', { hasText: 'front' })
+  const trays = field(page, 'Row 2 roll-out trays')
+  const type = async (text: string) => {
+    await trays.fill(text)
+    await trays.press('Enter')
+  }
+  await page.goto(projectPath(projectId, 'proposed'))
+  await cabinet(page, 0).click(PRESS)
+  await openSection(page, 'Front')
+  await expect(trays).toHaveValue('0')
+  const done = saved()
+  await layout.selectOption('Drawer + 2 ROT')
+  await done
+  await page.reload()
+  await cabinet(page, 0).click(PRESS)
+  await expect(layout.locator('option:checked')).toHaveText('Drawer + 2 ROT')
+  await expect(trays).toHaveValue('2')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveText(['front: drawer over doors → drawer + 2 ROT'])
+  await openSection(page, 'Front')
+  for (const bad of ['5', '-1', '1.5', 'two']) {
+    await type(bad)
+    await expect(trays, bad).toHaveAttribute('aria-invalid', 'true')
+  }
+  await type('3')
+  await expect(trays).toHaveValue('3')
+  await expect(layout).toHaveValue('rows')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveText(['front: drawer over doors → 6" drawer, single door hinged left with 3 roll-out trays'])
+  await openSection(page, 'Front')
+  await type('') // none
+  await expect(trays).toHaveValue('0')
+  await expect(layout).toHaveValue('drawer-doors')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveCount(0)
+
+  await page.locator('.workspace svg g.box.tall-cabinet').first().click(PRESS)
+  await openSection(page, 'Front')
+  await expect(trays).toHaveValue('0')
+  await expect(layout.locator('option', { hasText: 'ROT' })).toHaveCount(0)
+  await page.locator('.workspace svg g.box.wall-cabinet').first().click(PRESS)
+  await expect(field(page, 'Row 1 glass')).toBeVisible()
+  await expect(field(page, 'Row 1 roll-out trays')).toHaveCount(0)
+  await expect(layout.locator('option', { hasText: 'ROT' })).toHaveCount(0)
+})
+
 test('an Appliance or Fixture has no Finished Sides', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   for (const kind of ['appliances', 'fixtures']) {

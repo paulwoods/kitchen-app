@@ -7,7 +7,7 @@ import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
 import { broughtBack, changes, drawnPlan, towards, WAS, withPreview, type PlanScreen } from './domain/changes.ts'
-import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
+import { addFrontRow, canHaveTrays, FRONT_LAYOUTS, frontLayout, frontLayoutsFor, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
@@ -851,7 +851,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           <select value={c.front ? (frontLayout(plan, c) ?? 'rows') : ''} onChange={(e) => record(edit(setFrontLayout, c.id, (e.target.value || undefined) as FrontLayout | undefined))}>
             <option value="">Usual: {frontWords(plan, { ...c, front: undefined })}</option>
             {c.front && !frontLayout(plan, c) && <option value="rows" disabled>As set below</option>}
-            {Object.entries(FRONT_LAYOUTS).map(([layout, { label }]) => <option key={layout} value={layout}>{label}</option>)}
+            {frontLayoutsFor(c).map((layout) => <option key={layout} value={layout}>{FRONT_LAYOUTS[layout].label}</option>)}
           </select>
         </label>
         {rows.map((r, i) => {
@@ -879,6 +879,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   {name} glass
                 </label>
               )}
+              {isDoorRow(r.kind) && canHaveTrays(c.kind) && numberField(`${name} roll-out trays`, r.trays ?? 0, (v = 0) => edit(setFrontRow, c.id, i, { trays: v }))}
               {i < last ? lengthField(`${name} height`, r.height, (v) => edit(setFrontRow, c.id, i, { height: v })) : <p>{name} height: {formatLength(r.height)}, what is left</p>}
               {last > 0 && <button onClick={() => record(edit(removeFrontRow, c.id, i))}>Remove row {i + 1}</button>}
             </div>

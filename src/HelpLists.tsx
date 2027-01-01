@@ -13,6 +13,9 @@ export const CabinetsHelp = () => (
       right”, <Link href="/help/existing#finished-sides">as you face its front</Link>, or is blank for neither. To correct one of those, edit the Cabinet on the plan.
     </p>
     <p>
+      If a Cabinet has <Link href="/help/existing#roll-out-trays">roll-out trays</Link>, small text under its name says how many in all, such as “2 roll-out trays”. Once you've added a Cabinet Line, the <To screen="packet" /> says so too.
+    </p>
+    <p>
       To find a Cabinet in a long list, <Link href="/help/start#filters">search</Link> for its name, its Finish, its Finished Sides, its Cabinet Code, a SKU or a word in its Notes.
     </p>
 

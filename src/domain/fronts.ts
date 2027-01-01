@@ -2,14 +2,19 @@ import { INCH, formatLength } from './length.ts'
 import { boxCorner, CORNERS, frame, isCasework, topOfBox, type Box, type Cabinet, type Plan } from './project.ts'
 
 // One row of a Front as stored. The last has no height: it takes whatever is left, so rows always add up to the Cabinet's
-// height, its toe kick included. `hinge` is only on a single door hinged on the right, as you stand facing it, and `glass`
-// only on glass doors. Rows are compared as text, so their fields keep the order Postgres gives them: `stored` sees to it.
-export type StoredRow = { kind: RowKind; glass?: true; hinge?: 'right'; height?: number }
+// height, its toe kick included. `hinge` is only on a single door hinged on the right, as you stand facing it, `glass`
+// only on glass doors, and `trays` only on doors with Roll-out Trays behind them: how many. Rows are compared as text, so their
+// fields keep the order Postgres gives them: `stored` sees to it.
+export type StoredRow = { kind: RowKind; glass?: true; hinge?: 'right'; trays?: number; height?: number }
 export type FrontRow = StoredRow & { height: number }
 
 export const ROW_KINDS = { drawer: 'Drawer', door: 'Single door', doors: 'Pair of doors', false: 'False front', shelf: 'Open shelf' } as const
 export type RowKind = keyof typeof ROW_KINDS
 export const isDoorRow = (kind: RowKind) => kind === 'door' || kind === 'doors'
+
+// Whether a row can have so many Roll-out Trays, and whether a kind of Cabinet can have any.
+export const isTrayCount = (v: unknown, kind: RowKind) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 4 && isDoorRow(kind)
+export const canHaveTrays = (kind: Cabinet['kind']) => isCasework(kind) && kind !== 'wall-cabinet'
 
 const DRAWER = 6 * INCH
 const TALL_SPLIT = 54 * INCH // off the floor
@@ -36,6 +41,7 @@ function drawers(c: Cabinet, count: number): StoredRow[] {
 
 export const FRONT_LAYOUTS = {
   'drawer-doors': { label: 'Drawer over doors', rows: (c) => [{ kind: 'drawer', height: DRAWER }, { kind: doorKind(c) }] },
+  'drawer-rot-2': { label: 'Drawer + 2 ROT', rows: (c) => [{ kind: 'drawer', height: DRAWER }, { kind: doorKind(c), trays: 2 }] },
   doors: { label: 'Full-height doors', rows: (c) => [{ kind: doorKind(c) }] },
   'drawers-3': { label: '3 drawers', rows: (c) => drawers(c, 3) },
   'drawers-4': { label: '4 drawers', rows: (c) => drawers(c, 4) },
@@ -52,12 +58,17 @@ export const FRONT_LAYOUTS = {
 } as const satisfies Record<string, { label: string; rows: (c: Cabinet) => StoredRow[] }>
 export type FrontLayout = keyof typeof FRONT_LAYOUTS
 
+// The Front Layouts a Cabinet is offered: the one with Roll-out Trays only if it is a Base Cabinet or an Island.
+export const frontLayoutsFor = ({ kind }: Cabinet) =>
+  (Object.keys(FRONT_LAYOUTS) as FrontLayout[]).filter((k) => k !== 'drawer-rot-2' || kind === 'base-cabinet' || kind === 'island')
+
 // Rows as they are stored: nothing a row's kind has no use for, and no height on the last.
 const stored = (rows: StoredRow[]): StoredRow[] =>
-  rows.map(({ kind, glass, hinge, height }, i) => ({
+  rows.map(({ kind, glass, hinge, trays, height }, i) => ({
     kind,
     ...(glass && isDoorRow(kind) && { glass }),
     ...(hinge && kind === 'door' && { hinge }),
+    ...(trays && isDoorRow(kind) && { trays }),
     ...(i < rows.length - 1 && { height }),
   }))
 const sameRows = (a: StoredRow[], b: StoredRow[]) => JSON.stringify(stored(a)) === JSON.stringify(stored(b))
@@ -86,7 +97,7 @@ const lowestLast = (c: Cabinet, count: number) => Math.min(toeKick(c) + LEAST, c
 
 // The Front Layout a Cabinet's Front is as filled in from, if any.
 export const frontLayout = (plan: Plan, c: Cabinet) => layoutOf(c, frontRows(plan, c))
-const layoutOf = (c: Cabinet, rows: StoredRow[]) => (Object.keys(FRONT_LAYOUTS) as FrontLayout[]).find((k) => sameRows(FRONT_LAYOUTS[k].rows(c), rows))
+const layoutOf = (c: Cabinet, rows: StoredRow[]) => frontLayoutsFor(c).find((k) => sameRows(FRONT_LAYOUTS[k].rows(c), rows))
 
 // Sets a Cabinet's Front; `undefined` for the usual one. One set to what the usual one is now is kept as set, so a sink put
 // over the Cabinet later doesn't alter it.
@@ -101,12 +112,14 @@ function setFront(plan: Plan, id: string, change: (rows: FrontRow[], c: Cabinet)
 }
 
 export const setFrontLayout = (plan: Plan, id: string, layout: FrontLayout | undefined): Plan =>
-  setFront(plan, id, (_, c) => (layout ? FRONT_LAYOUTS[layout].rows(c) : undefined))
+  setFront(plan, id, (rows, c) => (!layout ? undefined : frontLayoutsFor(c).includes(layout) ? FRONT_LAYOUTS[layout].rows(c) : rows))
 
-// Changes one row, `hinge: undefined` hinging it on the left. A height that doesn't leave the last row room to show is refused.
+// Changes one row, `hinge: undefined` hinging it on the left. A height that doesn't leave the last row room to show is
+// refused, as are Roll-out Trays it can't have.
 export const setFrontRow = (plan: Plan, id: string, index: number, change: Partial<StoredRow>): Plan =>
   setFront(plan, id, (rows, c) => {
     const next = rows.map((r, i) => (i === index ? { ...r, ...change } : r))
+    if (change.trays !== undefined && !(canHaveTrays(c.kind) && isTrayCount(change.trays, next[index].kind))) return rows
     if (change.height === undefined) return next
     const sum = next.slice(0, -1).reduce((a, r) => a + r.height, 0)
     return Number.isInteger(change.height) && change.height >= LEAST && sum <= c.height - lowestLast(c, rows.length) ? next : rows
@@ -123,16 +136,22 @@ export const addFrontRow = (plan: Plan, id: string): Plan =>
 export const removeFrontRow = (plan: Plan, id: string, index: number): Plan =>
   setFront(plan, id, (rows) => (rows.length > 1 ? rows.filter((_, i) => i !== index) : rows))
 
-function rowWords({ kind, glass, hinge, height }: StoredRow): string {
+// How many Roll-out Trays, in words.
+export const traysText = (count: number) => `${count} roll-out tray${count === 1 ? '' : 's'}`
+
+function rowWords({ kind, glass, hinge, trays, height }: StoredRow): string {
   const name = { drawer: 'drawer', false: 'false front', shelf: 'open shelf', door: `single ${glass ? 'glass ' : ''}door hinged ${hinge ?? 'left'}`, doors: `pair of ${glass ? 'glass ' : ''}doors` }[kind]
-  return height === undefined ? name : `${formatLength(height)} ${name}`
+  const row = trays ? `${name} with ${traysText(trays)}` : name
+  return height === undefined ? row : `${formatLength(height)} ${row}`
 }
 
 // A Cabinet's Front in words: its Front Layout, such as "3 drawers", or else row by row.
 export function frontWords(plan: Plan, c: Cabinet, byRow = false): string {
   const rows = frontRows(plan, c)
   const layout = byRow ? undefined : layoutOf(c, rows)
-  return layout ? FRONT_LAYOUTS[layout].label.toLowerCase() : stored(rows).map(rowWords).join(', ')
+  if (!layout) return stored(rows).map(rowWords).join(', ')
+  const { label } = FRONT_LAYOUTS[layout]
+  return label[0].toLowerCase() + label.slice(1) // ROT keeps its capitals
 }
 
 // A Cabinet's Front as set, if that isn't what it would be anyway: what tells whether work done or ordered for it still fits.

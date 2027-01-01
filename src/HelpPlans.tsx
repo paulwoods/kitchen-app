@@ -613,9 +613,10 @@ export const ExistingHelp = () => (
     </p>
     <ol>
       <li>Click the Cabinet and open <b>Front</b> in its panel.</li>
-      <li>Choose a <b>Front Layout</b>: Drawer over doors, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
+      <li>Choose a <b>Front Layout</b>: Drawer over doors, Drawer + 2 ROT, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
       <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b> or <b>Open shelf</b>. <b>Row 1</b> is the top one.</li>
       <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
+      <li>For doors with roll-out trays behind them, type how many under <b>roll-out trays</b>, from 0 to 4. See <Link href="/help/existing#roll-out-trays">below</Link>.</li>
       <li>Type a row's <b>height</b>. The last row has none to type. It takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
       <li><b>Add row</b> splits the last row in two. <b>Remove row</b> gives a row's height to the last one.</li>
     </ol>
@@ -625,6 +626,19 @@ export const ExistingHelp = () => (
     </p>
     <p>A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</p>
     <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet.</Note>
+
+    <h3 id="roll-out-trays">Roll-out trays</h3>
+    <p>
+      ROT is short for roll-out tray: a low, open box on slides behind a door, which you pull out once the door is open. Companies use it in their own codes, such as “B24-ROT/2” for a 24" Base Cabinet with two.
+    </p>
+    <p>
+      <b>Drawer + 2 ROT</b> fills in a 6" drawer over a door with 2 trays behind it, or over a pair of doors if the Cabinet is more than 24" wide. Only Base Cabinets and Islands have it in their list. To put trays in a Tall Cabinet, or a
+      different number in any of these, type it beside the row's doors. Wall Cabinets can't have any.
+    </p>
+    <p>
+      If you make a row something other than doors, its trays go. <b>Add row</b> copies the last row with its trays. If you type anything but a whole number from 0 to 4, the box is outlined in red and the number isn't saved.
+    </p>
+    <p>The <To screen="elevations" /> don't show trays, as they are behind the doors. The <To screen="3d-model" /> does once you open those.</p>
 
     <h2 id="cabinet-notes">Write Notes on a Cabinet</h2>
     <p>
@@ -1374,6 +1388,10 @@ export const ModelHelp = () => (
     <p>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</p>
     <ul>
       <li><b>Cabinets and Appliances:</b> Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
+      <li>
+        <b>Roll-out trays:</b> open every door in front of them, then click a tray to slide it out, and again to slide it in. Each moves on its own. While one of a pair of doors is shut, they stay in. If you close a door with a tray out, the tray
+        slides in first.
+      </li>
       <li><b>Doors in your Walls</b> open the way the plan draws them. A Saloon door opens to one side only. A Pocket door leaves its edge showing, so that you can click it to close it.</li>
     </ul>
     <p><b>Reset view</b> leaves doors and drawers as they are. They are all closed again when you come back to this page.</p>
@@ -1394,6 +1412,10 @@ export const ModelHelp = () => (
     <h3 id="cabinets-appliances-and-fixtures">Cabinets, Appliances and Fixtures</h3>
     <ul>
       <li>Each Cabinet has the <Link href="/help/existing#front">Front</Link> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop.</li>
+      <li>
+        <Link href="/help/existing#roll-out-trays">Roll-out trays</Link> take the place of the shelves behind their doors. They are 3 1/2" high and evenly spaced, or lower where the row has no room for that. One that would reach the basin of a sink is left
+        out.
+      </li>
       <li>Each kind of Appliance and Fixture has one look, stretched to its size on the plan.</li>
       <li>
         A fridge or microwave has the <Link href="/help/existing#appliance-doors">Doors</Link> you set on the plan, or else the usual ones. A fridge 30" wide or more has a pair of doors over its freezer drawer. A narrower one has a single door hinged on the

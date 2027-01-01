@@ -234,6 +234,77 @@ describe('where things stand', () => {
     for (const layout of ['glass', 'shelves'] as const) expect(takesUp(noPulls(of(setFrontLayout(c, 'c', layout), 'c')))).toEqual(takesUp(noPulls(of(c, 'c'))))
   })
 
+  describe('Roll-out Trays', () => {
+    const cabinet = (width: number, kind: BoxKind = 'base-cabinet') => setBoxSize(place(empty, 'c', kind, 0, 0), 'c', { width: width * INCH, depth: 24 * INCH })
+    const withTrays = (p: Plan, count: number, row = 1) => setFrontRow(setFrontLayout(p, 'c', 'drawer-doors'), 'c', row, { trays: count })
+    // Each tray's pieces, from the bottom up.
+    const trays = (p: Plan) => {
+      const pieces = of(p, 'c').filter((s) => s.opens?.behind)
+      return [...new Set(pieces.map((s) => s.opens!.id))].map((id) => pieces.filter((s) => s.opens!.id === id)).sort((a, b) => takesUp(a)[2][0] - takesUp(b)[2][0])
+    }
+    const ups = (p: Plan) => trays(p).map((t) => takesUp(t)[2])
+
+    it('are open boxes 3 1/2" high, evenly spaced up the row in place of its shelves', () => {
+      for (const count of [1, 2, 3, 4]) {
+        const all = ups(withTrays(cabinet(24), count))
+        expect(all).toHaveLength(count)
+        for (const [from, to] of all) expect(to - from).toBeCloseTo(3.5)
+        const gaps = [...all.map(([from], i) => from - (all[i - 1]?.[1] ?? 4.75)), 27.75 - all.at(-1)![1]] // between the floor of the Cabinet and the board under its drawer
+        for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0])
+      }
+      const shelved = (p: Plan) => of(p, 'c').filter((s) => !s.opens).length
+      expect(shelved(withTrays(cabinet(24), 0)) - shelved(withTrays(cabinet(24), 2))).toBe(1)
+      for (const t of trays(withTrays(cabinet(24), 2))) expect(t).toHaveLength(5) // a bottom and four sides
+    })
+
+    it('slide straight out, each on its own, behind every door of their row', () => {
+      const doorIds = (p: Plan) => [...new Set(of(p, 'c').filter((s) => s.opens?.kind === 'swing').map((s) => s.opens!.id))]
+      for (const [width, doors] of [[24, 1], [36, 2]]) {
+        const p = withTrays(cabinet(width), 2)
+        expect(doorIds(p)).toHaveLength(doors)
+        const [low, high] = trays(p).map((t) => t[0].opens!)
+        expect(low.id).not.toBe(high.id)
+        for (const t of [low, high]) expect(t).toMatchObject({ kind: 'slide', by: { x: expect.closeTo(0), y: 18 * INCH }, behind: doorIds(p) })
+      }
+      const tall = setFrontRow(setFrontLayout(cabinet(36, 'tall-cabinet'), 'c', 'upper-lower'), 'c', 1, { trays: 1 })
+      expect(trays(tall)[0][0].opens!.behind).toEqual(doorIds(tall).slice(2)) // the lower doors only
+    })
+
+    // A door open past square stands a little within its end of the Cabinet, by up to its own thickness.
+    it.each([2, 6, 9, 12, 24, 48])('clear the open doors of a Cabinet %s" wide, and its sides', (width) => {
+      for (const t of trays(withTrays(cabinet(width), 2))) {
+        const [[from, to], [back, front]] = takesUp(t)
+        expect(to).toBeGreaterThan(from)
+        expect(from).toBeGreaterThanOrEqual(-width / 2 + 0.75)
+        expect(to).toBeLessThanOrEqual(width / 2 - 0.75)
+        expect(back).toBeGreaterThan(-12)
+        expect(front).toBeLessThan(12 - 0.75)
+      }
+    })
+
+    it('are lower in a row too low for them, and never through one another or the boards round them', () => {
+      for (const [height, floor] of [[14, 4.156], [16, 4.75], [20, 4.75]]) {
+        const all = ups(withTrays(setBoxSize(cabinet(24), 'c', { height: height * INCH }), 4))
+        expect(all).toHaveLength(4)
+        for (const [i, [from, to]] of all.entries()) {
+          expect(to).toBeGreaterThan(from)
+          expect(to - from).toBeLessThan(3.5)
+          expect(from).toBeGreaterThan(all[i - 1]?.[1] ?? floor)
+        }
+        expect(all.at(-1)![1]).toBeLessThan(height - 6 - 0.325) // the board under the drawer
+      }
+    })
+
+    it('are left out where they would reach the basin of a sink', () => {
+      const p = withTrays(cabinet(36), 4)
+      const under = (up: number) => ups(setBoxSize(place(p, 's', 'sink', 0, 0), 's', { elevation: up * INCH }))
+      expect(under(28)).toEqual(ups(p))
+      expect(under(20)).toEqual(ups(p).filter(([, to]) => to <= 20))
+      expect(under(20).length).toBeLessThan(4)
+      expect(under(20).length).toBeGreaterThan(0)
+    })
+  })
+
   it('lays a Countertop with its top at its height, open over a sink, whether inside it or out past its edge', () => {
     const top = countertop(rectangle(0, 0, 100, 25))
     const covers = (p: Plan, x: number, y: number) => of(p, 't').some(({ shape: s }) => s.kind === 'prism' && inside(s.points, at(x, y)))

@@ -285,6 +285,20 @@ test("the packet and the Cabinets page list a Cabinet's Finished Sides, and stil
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(720)
 })
 
+test('the packet and the Cabinets page tell the roll-out trays of each Cabinet that has any, under its name', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'trays', name: 'Pantry', front: [{ kind: 'door', trays: 1, height: 480 }, { kind: 'door', trays: 2 }] })
+  })
+  await page.goto(projectPath(projectId, 'packet'))
+  const inPacket = page.locator('#cabinets tbody th')
+  await expect(inPacket).toHaveText(['Tall cabinet', 'Pantry3 roll-out trays', 'Tall cabinet', 'Pantry3 roll-out trays'])
+  await expect(inPacket.locator('small').first()).toHaveCSS('display', 'block')
+  await page.goto(projectPath(projectId, 'cabinets'))
+  await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Tall cabinet', 'Pantry3 roll-out trays'])
+})
+
 test("the packet prints a Cabinet's Notes under its name in every Cabinet Line, line breaks and all, and nothing where there are none", async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await page.goto(projectPath(projectId, 'packet'))

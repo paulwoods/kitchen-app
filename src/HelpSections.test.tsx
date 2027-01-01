@@ -109,6 +109,13 @@ it("explains a Cabinet's Front, with every Front Layout and kind of row", () => 
   for (const words of ['Front Layout', 'Usual', 'Add row', 'Remove row', 'takes what is left', ...Object.values(FRONT_LAYOUTS).map((l) => l.label), ...Object.values(ROW_KINDS)]) expect(text('existing')).toContain(words)
 })
 
+it('explains roll-out trays, and what ROT stands for, wherever they show', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['ROT is short for roll-out tray', 'from 0 to 4', "Wall Cabinets can't have any", 'its trays go']) expect(said('existing')).toContain(words)
+  for (const words of ['open every door in front of them', 'slides in first', 'reach the basin of a sink']) expect(said('3d-model')).toContain(words)
+  expect(said('cabinets')).toContain('“2 roll-out trays”')
+})
+
 it('explains which of a stack a click selects', () => {
   expect(text('existing')).toContain('the highest off the floor is in front, so a click selects that one')
   for (const screen of ['existing', 'change-plan']) expect(text(screen)).toContain('in front of whatever is stacked with it')

@@ -59,14 +59,14 @@ export type Move =
   | { kind: 'drop'; at: Point3; angle: number; by: number } // its top out and down, about a level line at `angle`, by degrees
   | { kind: 'slide'; by: Point }
 
-// One piece of a Plan Element or a Space. `opens` is on the pieces of a door or drawer, which move together: a pair of
-// doors is two, each with an id of its own. `wallId` is the Wall it is, or is in or on, and hides with.
+// One piece of a Plan Element or a Space. `opens` is on the pieces of a door, drawer or Roll-out Tray, which move together: a
+// pair of doors is two, each with an id of its own. A tray is `behind` the doors with those ids. `wallId` is the Wall it is, or is in or on, and hides with.
 export type Solid = {
   id: string
   of: 'floor' | 'wall' | 'opening' | 'backsplash' | 'countertop' | 'cabinet' | 'appliance' | 'fixture' | 'utility' | 'light'
   part?: 'leaf' | 'pull' | 'toe-kick' | 'panel' | 'rack'
   wallId?: string
-  opens?: Move & { id: string }
+  opens?: Move & { id: string; behind?: string[] }
   color: string
   material?: Material // none for what has no Finish or material of its own, such as a Wall or a knob: it is plain
   glass?: true
@@ -355,7 +355,7 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
   const gap = Math.min(2, w / 32, h / 32) // round each front
   const place = (along: number) => unframe(b.position, b.angle, along - w / 2, d / 2) // along its front
   let count = 0
-  const moving = (move: Move, pieces: Solid[]) => {
+  const moving = (move: Move & { behind?: string[] }, pieces: Solid[]) => {
     const opens = { id: `${b.id}/${count++}`, ...move }
     return pieces.map((s) => ({ ...s, opens }))
   }
@@ -412,7 +412,8 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
     hinged: (side: 'left' | 'right', [l, r]: Span, pieces: Solid[]) => moving(side === 'left' ? { kind: 'swing', at: place(l), by: 105 } : { kind: 'swing', at: place(r), by: -105 }, pieces),
     // A door hung at its bottom edge.
     dropped: (bottom: number, pieces: Solid[]) => moving({ kind: 'drop', at: { ...place(0), up: b.elevation + bottom }, angle: b.angle, by: 90 }, pieces),
-    drawer: (pieces: Solid[]) => moving({ kind: 'slide', by: unframe({ x: 0, y: 0 }, b.angle, 0, 0.75 * d) }, pieces),
+    // A drawer, or a tray behind doors with these ids.
+    drawer: (pieces: Solid[], behind?: string[]) => moving({ kind: 'slide', by: unframe({ x: 0, y: 0 }, b.angle, 0, 0.75 * d), ...(behind && { behind }) }, pieces),
     // A rack in an oven or dishwasher: bars from back to front, on one at each end.
     rack: ({ along: [l, r], out: [back, out] }: { along: Span; out: Span }, up: number) => {
       const t = Math.min(INCH / 4, w / 64, d / 64, h / 64)
@@ -427,6 +428,7 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
 
 const PULL = 6 * INCH
 const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
+const TRAY = 3.5 * INCH // how high a Roll-out Tray is
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   if (isMolding(c.kind)) return [molding(c)]
@@ -439,6 +441,18 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   const room = Math.min(h, ...sinks.map((s) => s.elevation - c.elevation))
   const { t, inner, pieces: body } = p.hollow([0, w], [kick, h], [kick, h], !sinks.length)
   const within: Span = [inner.out[0], 0.9 * inner.out[1]] // a shelf stops short of the doors
+  // Roll-out Trays with as much room between them as under and over them, all lower where that leaves too little. An open door
+  // stands within its end of the Cabinet by up to its own thickness, which they clear.
+  const trays = (count: number, [low, high]: Span, behind: string[]) => {
+    const edge = Math.min(t, (high - low) / 3)
+    const between = high - low - 2 * edge
+    const tall = Math.min(TRAY, (0.75 * between) / count)
+    const gap = (between - count * tall) / (count + 1)
+    const side = Math.min(0.4 * w, Math.max(1.5 * t, face))
+    return Array.from({ length: count }, (_, i) => low + edge + gap + i * (tall + gap))
+      .filter((bottom) => bottom + tall <= room)
+      .flatMap((bottom) => p.drawer(p.openTop([side, w - side], within, [bottom, bottom + tall], BOARD / 1.5), behind))
+  }
   let top = h
   const rows = frontRows(plan, c).map((row) => {
     const up: Span = [Math.max(top - row.height, kick), top]
@@ -463,16 +477,18 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
     const inset = Math.min(1.25 * INCH, w / 8)
     // Within reach: near the top of a low door, and the bottom of a high one.
     const at = c.elevation + middle < 48 * INCH ? up[1] - inset - long / 2 : up[0] + inset + long / 2
+    const doors = row.kind === 'door'
+      ? p.hinged(row.hinge ?? 'left', [0, w], [...p.panelled([0, w], up, panel), p.pull(row.hinge === 'right' ? inset : w - inset, at, 'upright', long)])
+      : [
+          ...p.hinged('left', [0, w / 2], [...p.panelled([0, w / 2], up, panel), p.pull(w / 2 - inset, at, 'upright', long)]),
+          ...p.hinged('right', [w / 2, w], [...p.panelled([w / 2, w], up, panel), p.pull(w / 2 + inset, at, 'upright', long)]),
+        ]
+    if (row.trays) return [...doors, ...trays(row.trays, up, [...new Set(doors.map((s) => s.opens.id))])]
     const thick = Math.min(t, high / 8) / 2
     const shelves = (high < 28 * INCH ? [1 / 2] : [1 / 3, 2 / 3]).map((part) => up[0] + part * high).filter((at) => at + thick <= room)
     return [
       ...shelves.map((at) => p.box(inner.along, within, [at - thick, at + thick])),
-      ...(row.kind === 'door'
-        ? p.hinged(row.hinge ?? 'left', [0, w], [...p.panelled([0, w], up, panel), p.pull(row.hinge === 'right' ? inset : w - inset, at, 'upright', long)])
-        : [
-            ...p.hinged('left', [0, w / 2], [...p.panelled([0, w / 2], up, panel), p.pull(w / 2 - inset, at, 'upright', long)]),
-            ...p.hinged('right', [w / 2, w], [...p.panelled([w / 2, w], up, panel), p.pull(w / 2 + inset, at, 'upright', long)]),
-          ]),
+      ...doors,
     ]
   })
   return [

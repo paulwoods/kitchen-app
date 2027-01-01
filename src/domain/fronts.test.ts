@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
-import { addFrontRow, frontLayout, frontRows, removeFrontRow, setFrontLayout, setFrontRow, type FrontLayout } from './fronts.ts'
+import { addFrontRow, frontLayout, frontLayoutsFor, frontRows, removeFrontRow, setFrontLayout, setFrontRow, type FrontLayout } from './fronts.ts'
 import { INCH } from './length.ts'
 import { createProject, drawWall, deleteElement, drawMolding, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
@@ -84,6 +84,64 @@ describe("a Cabinet's Front", () => {
   })
 })
 
+describe('roll-out trays', () => {
+  const rot = pick('drawer-rot-2')
+  const trays = (count: number, row = 1) => (p: Plan) => setFrontRow(p, 'c', row, { trays: count })
+
+  it('are filled in by Drawer + 2 ROT, behind a pair of doors on a Cabinet over 24" wide', () => {
+    expect(rows(rot(one('base-cabinet', 34.5, 24)))).toEqual([['drawer', 6], ['door', 2, 28.5]])
+    expect(rows(rot(one('island', 34.5, 25)))).toEqual([['drawer', 6], ['doors', 2, 28.5]])
+    expect(frontLayout(rot(plan), cabinet(rot(plan)))).toBe('drawer-rot-2')
+    expect(frontLayout(trays(0)(rot(plan)), cabinet(trays(0)(rot(plan))))).toBe('drawer-doors')
+  })
+
+  it('have that Front Layout only on Base Cabinets and Islands', () => {
+    for (const [kind, offered] of [['base-cabinet', true], ['island', true], ['tall-cabinet', false], ['wall-cabinet', false]] as const) {
+      const p = one(kind, 60)
+      expect(frontLayoutsFor(cabinet(p)).includes('drawer-rot-2'), kind).toBe(offered)
+      expect(frontLayoutsFor(cabinet(p)), kind).toHaveLength(offered ? 9 : 8)
+      if (!offered) expect(rot(p), kind).toBe(p)
+    }
+    const tall = trays(2)(pick('drawer-doors')(one('tall-cabinet', 60)))
+    expect(rows(tall)).toEqual([['drawer', 6], ['doors', 2, 54]])
+    expect(frontLayout(tall, cabinet(tall))).toBeUndefined()
+  })
+
+  it('number 0 to 4 on a door row, but on no Wall Cabinet', () => {
+    const set = pick('drawer-doors')(plan)
+    for (const count of [1, 4]) expect(rows(trays(count)(set))[1]).toEqual(['doors', count, 28.5])
+    expect(cabinet(trays(0)(trays(3)(set))).front).toEqual(cabinet(set).front)
+    for (const count of [-1, 5, 1.5, NaN]) expect(trays(count)(set), `${count}`).toBe(set)
+    expect(trays(2, 0)(set)).toBe(set) // a drawer
+    const wall = one('wall-cabinet', 30)
+    expect(trays(2, 0)(wall)).toBe(wall)
+  })
+
+  it('go with the doors, stay as those change, and are copied to a new row', () => {
+    const set = rot(plan)
+    expect(rows(setFrontRow(set, 'c', 1, { kind: 'door', hinge: 'right', glass: true }))[1]).toEqual(['door', true, 'right', 2, 28.5])
+    for (const kind of ['drawer', 'false', 'shelf'] as const) expect(rows(setFrontRow(setFrontRow(set, 'c', 1, { kind }), 'c', 1, { kind: 'doors' }))[1], kind).toEqual(['doors', 28.5])
+    expect(rows(addFrontRow(set, 'c')).slice(1)).toEqual([['doors', 2, 14.25], ['doors', 2, 14.25]])
+  })
+
+  it('are told in a Change, by the name of the Front Layout or row by row', () => {
+    const changed = editPlan(existing, 'proposed', rot)
+    expect(told(changed)).toEqual([{ property: 'front', before: 'drawer over doors', after: 'drawer + 2 ROT' }])
+    expect(changes(editPlan(changed, 'proposed', trays(0)))).toEqual([])
+    const after = (count: number) => told(editPlan(existing, 'proposed', (p) => trays(count)(setFrontRow(p, 'c', 1, { kind: 'door' }))))[0].after
+    expect(after(3)).toBe('6" drawer, single door hinged left with 3 roll-out trays')
+    expect(after(1)).toBe('6" drawer, single door hinged left with 1 roll-out tray')
+  })
+
+  it('raise the warning about a Cabinet ordered without them', () => {
+    const added = editPlan(existing, 'proposed', (p) => placeElement(p, 'n', 'base-cabinet', at(100, 15)))
+    const ordered = editPurchase(added, 'add:n', { status: 'ordered', item: 'B24' })
+    const changed = editPlan(ordered, 'proposed', pick('drawer-rot-2', 'n'))
+    expect([...affectedPurchases(changed)]).toEqual(['add:n'])
+    expect([...affectedPurchases(editPlan(changed, 'proposed', pick('drawer-doors', 'n')))]).toEqual([])
+  })
+})
+
 describe("a change to a kept Cabinet's Front", () => {
   it('is a Modify told in words, until set back', () => {
     const changed = editPlan(existing, 'proposed', pick('drawers-3'))
@@ -146,7 +204,7 @@ describe("a change to a kept Cabinet's Front", () => {
 })
 
 describe('a set Front', () => {
-  const set = setFrontRow(pick('drawers-3')(plan), 'c', 2, { kind: 'door', hinge: 'right', glass: true })
+  const set = setFrontRow(pick('drawers-3')(plan), 'c', 2, { kind: 'door', hinge: 'right', glass: true, trays: 2 })
 
   it('is the same on a duplicate and a replacement', () => {
     for (const p of [duplicateElement(set, 'c', 'n'), replaceElement(set, 'c', 'n')]) expect(rows(p, 'n')).toEqual(rows(set))
@@ -155,7 +213,10 @@ describe('a set Front', () => {
   it('survives an export and import, and a damaged one is refused', () => {
     const doc = { ...existing, existingPlan: set }
     expect(importProject(exportProject(doc)).project).toEqual(doc)
-    for (const front of [[], 'doors', [{ kind: 'flap' }], [{ kind: 'drawer' }, { kind: 'door' }], [{ kind: 'drawer', height: -1 }, { kind: 'door' }], [{ kind: 'door', hinge: 'up' }], [{ kind: 'door', height: 96 }]])
+    for (const front of [[], 'doors', [{ kind: 'flap' }], [{ kind: 'drawer' }, { kind: 'door' }], [{ kind: 'drawer', height: -1 }, { kind: 'door' }], [{ kind: 'door', hinge: 'up' }], [{ kind: 'door', height: 96 }], [{ kind: 'doors', trays: 5 }], [{ kind: 'doors', trays: -1 }], [{ kind: 'doors', trays: 1.5 }], [{ kind: 'doors', trays: '2' }], [{ kind: 'drawer', trays: 2 }]])
       expect(() => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), front }] } })), JSON.stringify(front)).toThrow('damaged')
+    const onKind = (kind: string) => () => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), kind, front: [{ kind: 'doors', trays: 2 }] }] } }))
+    expect(onKind('tall-cabinet')).not.toThrow()
+    expect(onKind('wall-cabinet')).toThrow('damaged')
   })
 })

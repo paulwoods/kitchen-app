@@ -1,5 +1,5 @@
 import type { Attachment } from './attachments.ts'
-import { isDoorRow, ROW_KINDS, type RowKind } from './fronts.ts'
+import { canHaveTrays, isDoorRow, isTrayCount, ROW_KINDS, type RowKind } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
 import { withOwnLengths } from './ownLengths.ts'
 import { isLength } from './warranties.ts'
@@ -131,11 +131,11 @@ const oneOf = (...all: unknown[]) => (v: unknown) => all.includes(v)
 const isOpening = (o: Json) => o.kind !== 'door' || (optional(o.doorType, oneOf(...Object.keys(DOOR_TYPES))) && optional(o.hinge, oneOf('start', 'end')) && optional(o.side, oneOf(1, -1)))
 const isRow = (r: unknown, i: number, all: unknown[]) =>
   isObject(r) && Object.hasOwn(ROW_KINDS, r.kind as string) &&
-  optional(r.glass, (v) => v === true && isDoorRow(r.kind as RowKind)) && optional(r.hinge, (v) => v === 'right' && r.kind === 'door') &&
+  optional(r.glass, (v) => v === true && isDoorRow(r.kind as RowKind)) && optional(r.hinge, (v) => v === 'right' && r.kind === 'door') && optional(r.trays, (v) => isTrayCount(v, r.kind as RowKind)) &&
   (i === all.length - 1 ? r.height === undefined : Number.isInteger(r.height) && (r.height as number) >= 0)
 const isMoldingPath = ({ path, closed, roomSide }: Json) =>
   Array.isArray(path) && path.every((p) => isObject(p) && Number.isInteger(p.x) && Number.isInteger(p.y)) && optional(closed, (v) => v === true) && isPath(path, !!closed) && oneOf(1, -1)(roomSide)
-const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as BoxKind) && isMoldingPath(c))) && optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow))
+const isCabinet = (c: Json) => (c.path === undefined || (isMolding(c.kind as BoxKind) && isMoldingPath(c))) && optional(c.front, (f) => Array.isArray(f) && f.length > 0 && f.every(isRow) && (canHaveTrays(c.kind as Cabinet['kind']) || f.every((r) => r.trays === undefined)))
 const isSize = (v: unknown, least = 0) => typeof v === 'number' && Number.isFinite(v) && v >= least
 const isBacksplash = (b: Json, walls: unknown) =>
   Array.isArray(walls) && walls.some((w) => w.id === b.wallId) && oneOf(1, -1)(b.side) && isSize(b.offset) && isSize(b.elevation) && isSize(b.width, 1) && isSize(b.height, 1) && optional(b.material, (m) => typeof m === 'string')

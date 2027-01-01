@@ -3,6 +3,7 @@ import { affectedPurchases } from './affected.ts'
 import { budget } from './budget.ts'
 import { addCabinetLine, cabinetRows, cabinetLines, chooseCabinetLine, chosenLine, deleteCabinetLine, linePrice, lineTotals, renameCabinetLine, setSku, setLinePrice, setNotSupplied, setSkuLink, skuLink } from './cabinetLines.ts'
 import { changes } from './changes.ts'
+import { setFrontLayout, setFrontRow } from './fronts.ts'
 import { createProject, deleteElement, duplicateProject, editPlan, moveElement, placeElement, replaceElement, setBoxCode, setBoxFinish, setBoxName, setBoxNotes } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
 import { editPurchase, purchases } from './purchases.ts'
@@ -32,6 +33,14 @@ describe('the Cabinets to price', () => {
       { changeId: 'add:t1', elementId: 't1', name: 'Pantry', code: 'U2484', width: 24 * IN, height: 84 * IN, finish: 'navy blue' },
     ])
   })
+})
+
+it('a Cabinet to price tells how many Roll-out Trays it has in all, and nothing if none', () => {
+  const trays = (d: typeof doc) => cabinetRows(d).map((r) => r.trays)
+  expect(trays(doc)).toEqual([undefined, undefined, undefined, undefined])
+  const set = editPlan(doc, 'proposed', (p) => setFrontRow(setFrontRow(setFrontLayout(p, 'new', 'drawer-rot-2'), 't1', 0, { trays: 1 }), 't1', 1, { trays: 4 }))
+  expect(trays(set)).toEqual(['2 roll-out trays', undefined, undefined, '5 roll-out trays'])
+  expect(trays(editPlan(set, 'proposed', (p) => setFrontRow(p, 't1', 1, { trays: 0 })))[3]).toBe('1 roll-out tray')
 })
 
 describe('the prices of a Cabinet Line', () => {

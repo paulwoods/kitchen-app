@@ -32,6 +32,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FOOT, INCH } from './domain/length.ts'
 import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
+import { advance, toggle as toggleIn, type Moving } from './modelMoves.ts'
 import type { Camera } from './modelView.ts'
 import { layPattern, surface, surroundings } from './modelSurfaces.ts'
 
@@ -56,7 +57,7 @@ const FURTHEST = 1000 * FOOT
 const CLICK_SLOP = 4 // a press that moves no further than this many screen pixels is still a click
 const IMAGE_EDGE = 3840 // pixels along the longer edge of a saved image
 const SHADOW_PIXELS = 1024 // along each side of the shadow map
-const OPEN_MS = 350 // how long a door or drawer takes
+const OPEN_MS = 350 // how long a door, drawer or tray takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
 // `onPick` of the id of each item clicked, or of none. It starts from the camera `kept`, or else fitted, and `onKeep` hears of
@@ -176,28 +177,24 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     if (!hits.length || at(0).of !== 'floor') return hits.length ? at(0) : undefined
     return hits.map((_, i) => at(i)).reduce((a, b) => (solids.indexOf(b) > solids.indexOf(a) ? b : a)) // floors all lie at 0: the last is painted over the others
   }
+  const placeDoors = () => {
+    for (const d of doors.values()) d.place(MathUtils.smoothstep(d.at, 0, 1))
+    redraw()
+  }
   let frame = 0
   let then = 0
   const move = (now: number) => {
     const step = (now - then) / OPEN_MS
     then = now
-    let moving = false
-    for (const d of doors.values()) {
-      if (d.at === d.to) continue
-      d.at = d.to > d.at ? Math.min(d.to, d.at + step) : Math.max(d.to, d.at - step)
-      d.place(MathUtils.smoothstep(d.at, 0, 1))
-      moving ||= d.at !== d.to
-    }
-    redraw()
+    const moving = advance(doors, step)
+    placeDoors()
     frame = moving ? requestAnimationFrame(move) : 0
   }
   const toggle = (id: string) => {
-    const door = doors.get(id)!
-    door.to = door.to ? 0 : 1
+    toggleIn(doors, id)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      door.at = door.to
-      door.place(door.at)
-      redraw()
+      while (advance(doors, 1)); // a door's trays first, then the door
+      placeDoors()
     } else if (!frame) {
       then = performance.now()
       frame = requestAnimationFrame(move)
@@ -333,7 +330,7 @@ function castShadows(sun: DirectionalLight, solids: Solid[]) {
   Object.assign(sun.shadow, { radius: Math.min((3 * INCH) / pixel, 16), blurSamples: 10, normalBias: 2 * pixel, intensity: 0.6 })
 }
 
-// Places a door's or drawer's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
+// Places a door's, drawer's or tray's meshes, which keep their places in the model, part of the way from shut (0) to open (1).
 function mover(group: Group, m: Move) {
   if (m.kind === 'slide') return (part: number) => void group.position.set(m.by.x * part, 0, m.by.y * part)
   const about = m.kind === 'swing' ? new Vector3(m.at.x, 0, m.at.y) : new Vector3(m.at.x, m.at.up, m.at.y)
@@ -345,13 +342,13 @@ function mover(group: Group, m: Move) {
 }
 
 // The meshes: those of each Wall in a group of its own, as are all the Walls, the Appliances and the lights, to hide and show
-// together, and within those each door and drawer, to move. `pieces` tells what each mesh is of.
+// together, and within those each door, drawer and tray, to move. `pieces` tells what each mesh is of.
 function build(solids: Solid[]) {
   const scene = new Scene()
   const walls = new Map<string, Group>()
   const apart = { appliances: new Group(), lights: new Group(), walls: new Group() }
   const pieces = new Map<Mesh, Solid>()
-  const doors = new Map<string, { group: Group; place: (part: number) => void; at: number; to: number }>() // how far open each is, and is going to be
+  const doors = new Map<string, Moving & { group: Group; place: (part: number) => void }>()
   const made: { dispose: () => void }[] = []
   scene.add(apart.appliances, apart.lights, apart.walls, new AmbientLight('#ffffff', 1.7))
   const suns: DirectionalLight[] = []
@@ -429,7 +426,7 @@ function build(solids: Solid[]) {
     const group = s.wallId ? walls.get(s.wallId)! : s.of === 'appliance' ? apart.appliances : s.of === 'light' ? apart.lights : scene
     if (s.opens && !doors.has(s.opens.id)) {
       const door = new Group()
-      doors.set(s.opens.id, { group: door, place: mover(door, s.opens), at: 0, to: 0 })
+      doors.set(s.opens.id, { group: door, place: mover(door, s.opens), at: 0, to: 0, behind: s.opens.behind })
       group.add(door)
     }
     ;(s.opens ? doors.get(s.opens.id)!.group : group).add(mesh)

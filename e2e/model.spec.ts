@@ -397,6 +397,51 @@ test('a click opens each kind of door and drawer, another closes it, and it tell
   await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
 })
 
+test('roll-out trays slide out only once every door in front of them is open, and in before one closes', async ({ page, projectId, request }) => {
+  await still(page)
+  const front = (trays: number) => [{ kind: 'drawer', height: 96 }, { kind: 'doors', trays }]
+  // 126" by 24" by 36", its middle at 45" along. The low one's trays are lower; the last has a sink in it, which leaves only the lowest.
+  await stand(request, projectId, {
+    pair: { kind: 'base-cabinet', x: 0, w: 36, d: 24, h: 36, front: front(2) },
+    narrow: { kind: 'base-cabinet', x: 34.5, w: 9, d: 24, h: 36, front: [{ kind: 'door', trays: 3 }] },
+    low: { kind: 'base-cabinet', x: 60, w: 24, d: 24, h: 16, front: [{ kind: 'door', trays: 3 }] },
+    under: { kind: 'base-cabinet', x: 94.5, w: 27, d: 24, h: 36, front: [{ kind: 'false', height: 96 }, { kind: 'doors', trays: 3 }] },
+  })
+  await editProject(request, projectId, ({ proposedPlan: p }) => p.fixtures.push({ id: 'sink', kind: 'sink', position: { x: 94.5 * 16, y: 0 }, angle: 0, width: 352, depth: 288, height: 288, elevation: 288 }))
+  await openModel(page, projectId)
+  const at = await level(page)
+  const click = async (x: number, up: number, near = 12) => {
+    const before = await picture(page)
+    await page.mouse.click(...(await at(x - 45, up - 18, near)))
+    return (await picture(page)) !== before
+  }
+  const shut = await picture(page)
+  // The lower tray is from 10" to 13 1/2" off the floor, and its front 10" out from the middle.
+  const tray = () => click(-4, 11.5, 10)
+  const leftDoor = [-9, 20] as const
+  expect(await click(...leftDoor)).toBe(true)
+  expect(await tray()).toBe(false) // the other door is shut
+  await expect(line(page)).toHaveText('Base: 36" wide, 24" deep, 36" high')
+  expect(await click(9, 20)).toBe(true)
+  const open = await picture(page)
+  expect(await tray()).toBe(true)
+  expect(await tray()).toBe(true)
+  expect(await picture(page)).toBe(open)
+  expect(await tray()).toBe(true)
+  for (const x of [34.5, 60, 88, 101]) expect(await click(x, 9), `the door at ${x}"`).toBe(true)
+  await expect(canvas(page)).toHaveScreenshot('model-trays.png')
+  await reopenFitted(page, projectId)
+  await level(page)
+  expect(await picture(page)).toBe(shut)
+  await click(...leftDoor)
+  const left = await picture(page)
+  await click(9, 20)
+  await tray()
+  // The right door, open: its inner side is seen past the end of the Cabinet, over the other one.
+  expect(await click(20, 24, 21)).toBe(true)
+  expect(await picture(page)).toBe(left) // its tray went in
+})
+
 // A Wall 300" long with one of every Appliance and Fixture, a Molding, an End Panel, and Utility Points in front of it.
 const showroom = (request: APIRequestContext, id: string) => editProject(request, id, ({ proposedPlan: p }) => {
   for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0

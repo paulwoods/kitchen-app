@@ -44,7 +44,7 @@ const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Reco
   ['Island', (page) => place(page, 'Island'), {
     Details: ['Name', 'Cabinet Code', 'Finish', 'Finished left side', 'Finished right side', 'Notes'],
     'Size and position': BOX_SIZE,
-    Front: ['Front Layout', 'Row 1', 'Row 1 height', 'Remove row 1', 'Row 2', 'Row 2 glass', /^Row 2 height: /, 'Remove row 2', 'Add row'],
+    Front: ['Front Layout', 'Row 1', 'Row 1 height', 'Remove row 1', 'Row 2', 'Row 2 glass', 'Row 2 roll-out trays', /^Row 2 height: /, 'Remove row 2', 'Add row'],
   }],
   ['Base end panel', (page) => place(page, 'Base end panel'), { Details: ['Name', 'Cabinet Code', 'Finish', 'Notes'], 'Size and position': BOX_SIZE }],
   ['Crown molding', drawCrown, {

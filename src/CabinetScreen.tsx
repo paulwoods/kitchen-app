@@ -62,7 +62,7 @@ export function CabinetScreen({ project, onChange }: ScreenProps) {
               <tbody>
                 {rows.filter((r) => shows(r.changeId)).map((r) => (
                   <tr key={r.changeId}>
-                    <th scope="row"><b>{r.name}</b></th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td><td className="finish">{r.finish}</td><td>{r.finishedSides}</td>
+                    <th scope="row"><b>{r.name}</b>{r.trays && <small className="trays">{r.trays}</small>}</th><td>{r.code}</td><td className="size">{formatLength(r.width)}</td><td className="size">{formatLength(r.height)}</td><td className="finish">{r.finish}</td><td>{r.finishedSides}</td>
                     <td className="notes"><QuietTextarea label={`Notes on ${r.name}`} value={r.notes} onCommit={(notes) => run((d) => editPlan(d, 'proposed', (p) => setBoxNotes(p, r.elementId, notes)))} /></td>
                     {lines.map((l) => {
                       const notSupplied = l.notSupplied.includes(r.changeId)
