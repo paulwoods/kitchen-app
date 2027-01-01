@@ -250,10 +250,12 @@ function OverviewHelp() {
 
       <h2 id="start-here">Start here</h2>
       <p>
-        A new Project's Overview shows only <b>Start here</b>: the steps <Link href="/help/start">from plans to a finished kitchen</Link>, with a link to the screen for each. Once the Project has a Change, or a Task, Purchase, Quote, Permit, Payment
-        or Warranty, you see everything described below instead.
+        <b>Start here</b>, at the top, has the steps <Link href="/help/start">from plans to a finished kitchen</Link>, with a link to the screen for each. Press its heading to open or close it. If it's open when you press <b>Print</b>, the steps print too.
       </p>
-      <p>If you undo every Change later on, Start here comes back only when none of those is left. That way, anything you already ordered still shows.</p>
+      <p>
+        It's open each time you come to the Overview of a new Project. Once the Project has a Change, Task, Purchase, Quote, Permit, Payment or Warranty, it's closed each time instead. If you undo every Change later on, it's open again only when none of
+        those is left.
+      </p>
 
       <h2 id="see-what-needs-attention">See what needs attention</h2>
       <p>

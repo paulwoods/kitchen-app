@@ -183,11 +183,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .danger kbd { margin-left: 6px; font-size: 0.8em; opacity: 0.85; }
 
 .palette { flex: none; width: 140px; padding: 4px 8px; overflow-y: auto; }
-.workspace summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-soft); }
-.workspace summary::before { content: '▸'; }
-.workspace details[open] > summary::before { rotate: 90deg; }
-.workspace summary::-webkit-details-marker { display: none; }
-.workspace summary:hover { color: var(--ink); }
+:is(.workspace, .start) summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-soft); }
+:is(.workspace, .start) summary::before { content: '▸'; }
+:is(.workspace details, .start)[open] > summary::before { rotate: 90deg; }
+:is(.workspace, .start) summary::-webkit-details-marker { display: none; }
+:is(.workspace, .start) summary:hover { color: var(--ink); }
 .palette summary { margin: 8px 0 4px; }
 .palette h2 { font-size: 14px; margin: 4px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); color: var(--ink); }
 .palette h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; color: inherit; }
@@ -370,15 +370,17 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cutout { display: block; font-size: 12px; font-weight: normal; }
 .cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* The Overview: a line for each thing that needs attention, then the cards, then a line for each thing coming up.
-   A new Project has the steps to follow instead. */
-.overview li { break-inside: avoid; margin-bottom: 4px; border-radius: var(--radius-sm); }
+/* The Overview: the steps to follow, which open and close, then a line for each thing that needs attention, then the cards,
+   then a line for each thing coming up. */
+.overview section li { break-inside: avoid; margin-bottom: 4px; border-radius: var(--radius-sm); }
 .overview .serious li { background: var(--danger-bg); color: var(--red); }
 .overview .minor li { background: var(--warn-bg); color: var(--warn-fg); }
-.overview li a { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: var(--control-h); padding: 4px 10px; color: inherit; text-decoration: none; }
-.overview li b { color: var(--ink); overflow-wrap: anywhere; }
-.overview li a:hover b { text-decoration: underline; }
-.overview li small { margin-left: auto; color: var(--ink); }
+.overview section li a { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: var(--control-h); padding: 4px 10px; color: inherit; text-decoration: none; }
+.overview section li b { color: var(--ink); overflow-wrap: anywhere; }
+.overview section li a:hover b { text-decoration: underline; }
+.overview section li small { margin-left: auto; color: var(--ink); }
+.start summary { min-height: var(--control-h); }
+.start h2 { margin: 0; }
 .start ol { max-width: 80ch; margin: 8px 0; padding-left: 24px; line-height: 1.5; }
 .start li { margin: 8px 0; }
 .start h3 { font-size: 14px; margin: 8px 0; }
@@ -839,8 +841,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .shell, .workspace { display: block; }
   .workspace svg { flex: none; background: none; }
   .workspace aside { width: auto; border: 0; padding: 0; }
-  .workspace aside > :not(:has(.changes)), .workspace summary::before, .workspace .count { display: none; }
-  .workspace summary { display: block; color: inherit; }
+  .workspace aside > :not(:has(.changes)), :is(.workspace, .start) summary::before, .workspace .count { display: none; }
+  :is(.workspace, .start) summary { display: block; min-height: 0; color: inherit; }
   .tasks { overflow: visible; padding: 0; }
   .elevations { overflow: visible; padding: 0; background: none; border: 0; box-shadow: none; }
   .elevations [role='status'] { display: none; }

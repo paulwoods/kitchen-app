@@ -8,7 +8,7 @@ import { addOption, addSelection, chooseOption, editOption, setNeededBy } from '
 import { acceptQuote, addQuote, addSubcontractor, withdrawQuote } from './domain/subcontractors.ts'
 import { INSPECTIONS, addPunchItem, addTask, deleteTask, editTask, inspectionTaskId, type TaskOverride } from './domain/tasks.ts'
 import { addWarranty, deleteWarranty, editWarranty, type Warranty } from './domain/warranties.ts'
-import { attentionLines, comingUp, counts, showsStartHere } from './overview.ts'
+import { attentionLines, comingUp, counts, startsOpen } from './overview.ts'
 import { acceptedNote, clearanceNote } from './wording.ts'
 
 const IN = 16
@@ -28,9 +28,9 @@ describe('Start here', () => {
   const sub = addSubcontractor(same, { id: 'acme', name: 'Acme', contact: '', trades: ['painter'] })
   const paid = addPayment(permit, { id: 'pay', date: '2027-01-02', amount: 100, payee: '', for: { permitId: 'pm' } })
 
-  it('is for a new Project, and one with only an Existing Plan', () => {
-    expect(showsStartHere(createProject('p', 'k'))).toBe(true)
-    expect(showsStartHere(editPlan(createProject('p', 'k'), 'existing', () => start.existingPlan))).toBe(true)
+  it('starts open for a new Project, and one with only an Existing Plan', () => {
+    expect(startsOpen(createProject('p', 'k'))).toBe(true)
+    expect(startsOpen(editPlan(createProject('p', 'k'), 'existing', () => start.existingPlan))).toBe(true)
   })
 
   it.each([
@@ -42,15 +42,15 @@ describe('Start here', () => {
     ['a Permit', permit],
     ['a Payment', { ...same, payments: paid.payments }],
     ['a Warranty', { ...same, warranties: [{ id: 'w', for: { purchaseId: 'add:f' }, name: 'Fridge', length: { unit: 'lifetime' as const } }] }],
-  ])('gives way to %s alone', (_, doc) => {
-    expect(showsStartHere(doc)).toBe(false)
+  ])('starts closed with %s alone', (_, doc) => {
+    expect(startsOpen(doc)).toBe(false)
   })
 
-  it('comes back once every Change is undone, whatever was noted that does not count', () => {
-    expect(showsStartHere(same)).toBe(true)
-    expect(showsStartHere(undone(editPurchase(start, 'add:f', { supplier: 'Barn' })))).toBe(true) // never ordered
-    expect(showsStartHere(undone(decided))).toBe(true)
-    expect(showsStartHere(sub)).toBe(true)
+  it('starts open again once every Change is undone, whatever was noted that does not count', () => {
+    expect(startsOpen(same)).toBe(true)
+    expect(startsOpen(undone(editPurchase(start, 'add:f', { supplier: 'Barn' })))).toBe(true) // never ordered
+    expect(startsOpen(undone(decided))).toBe(true)
+    expect(startsOpen(sub)).toBe(true)
   })
 })
 

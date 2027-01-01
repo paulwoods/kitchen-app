@@ -7,7 +7,11 @@ const lines = (page: Page) => card(page, 'Needs attention').getByRole('listitem'
 const coming = (page: Page) => card(page, 'Coming up').getByRole('listitem').getByRole('link')
 const figures = async (page: Page, title: string) => Object.fromEntries(await card(page, title).locator('dl > div').evaluateAll((all) => all.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!])))
 
-// What keeps the Overview from showing Start here, besides a Change.
+// Start here's steps, and the heading that opens and closes them.
+const steps = (page: Page) => page.locator('.start li a')
+const startHere = (page: Page) => page.locator('summary', { has: page.getByRole('heading', { name: 'Start here', exact: true }) })
+
+// What has Start here closed at first, besides a Change.
 const RECORDED = ['taskOverrides', 'purchaseDetails', 'quotes', 'permits', 'payments', 'warranties']
 
 test.beforeEach(({ page }) => stopClock(page))
@@ -163,41 +167,43 @@ test('left open overnight, it catches up when the page is come back to', async (
   await expect(coming(page).last()).toContainText('Fridge Overdue: expected')
 })
 
-test('a new Project opens on Start here, whose steps lead to their screens, until it has a Change', async ({ page, request }) => {
+test('a new Project opens with Start here open above the rest, whose steps lead to their screens, and closed once it has a Change', async ({ page, request }) => {
   await page.goto('/')
   await page.getByLabel('Project name', { exact: true }).fill('Start here test')
   await page.getByRole('button', { name: 'New Project' }).click()
   await expect(page).toHaveURL(/\/projects\/[^/]+\/overview$/)
   const id = page.url().split('/').at(-2)!
   try {
-    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
-    await expect(page.getByRole('region')).toHaveCount(0) // none of the rest
-    const steps = page.locator('main li a')
-    await expect(steps).toHaveText(['Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Project Packet'])
-    expect(await steps.evaluateAll((all) => all.map((a) => getComputedStyle(a).display))).toEqual(Array(12).fill('inline')) // in their sentences
-    for (const [i, name] of (await steps.allTextContents()).entries()) {
-      await steps.nth(i).click()
+    await expect(page.locator('main h2')).toHaveText(['Start here', 'Needs attention', 'Budget', 'Tasks', 'Purchases', 'Permits', 'Coming up'])
+    await expect(page.getByText('Nothing needs attention.')).toBeVisible()
+    await expect(page.getByText('Nothing is overdue, starts or is expected in the next 14 days.')).toBeVisible()
+    for (const title of ['Tasks', 'Purchases', 'Permits']) expect(new Set(Object.values(await figures(page, title))), title).toEqual(new Set(['0']))
+    await expect(steps(page).first()).toBeVisible()
+    await expect(steps(page)).toHaveText(['Project list', 'Existing Plan', 'Proposed Plan', 'Change Plan', 'Cabinets', 'Tasks', 'Subcontractors', 'Selections', 'Purchases', 'Permits', 'Budget', 'Project Packet'])
+    expect(await steps(page).evaluateAll((all) => all.map((a) => getComputedStyle(a).display))).toEqual(Array(12).fill('inline')) // in their sentences
+    for (const [i, name] of (await steps(page).allTextContents()).entries()) {
+      await steps(page).nth(i).click()
       if (i) await expect(page.locator('.screen-name')).toHaveText(name)
       else await expect(page).toHaveURL('/')
       await page.goBack()
-      await expect(steps).toHaveCount(12)
+      await expect(steps(page)).toHaveCount(12)
     }
     for (const width of [390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      expect(await page.locator('.start').evaluate((e) => e.scrollWidth - e.clientWidth), `at ${width}`).toBe(0)
+      expect(await page.locator('.overview').evaluate((e) => e.scrollWidth - e.clientWidth), `at ${width}`).toBe(0)
     }
 
     const light = { id: 'l', kind: 'light', position: { x: 1600, y: 1600 }, height: 1536 }
     await expect(async () => editProject(request, id, (p) => (p.proposedPlan = { ...p.existingPlan, utilityPoints: [light] }))).toPass()
     await page.reload()
-    await expect(card(page, 'Coming up')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toHaveCount(0)
+    await expect(startHere(page)).toBeVisible()
+    await expect(steps(page).first()).toBeHidden()
   } finally {
     await deleteProject(request, id)
   }
 })
 
-test('with every Change undone, it still shows a Purchase already ordered, and Start here only with nothing recorded', async ({ page, projectId, request }) => {
+test('with every Change undone, Start here starts closed while a Purchase is still ordered, and open with nothing recorded', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => {
     for (const recorded of RECORDED) delete p[recorded]
     p.existingPlan.appliances = [] // its fridge and microwave have no counter near them
@@ -212,10 +218,36 @@ test('with every Change undone, it still shows a Purchase already ordered, and S
   })).toPass({ timeout: 10_000 })
   await page.goto(projectPath(projectId, 'overview'))
   await expect(lines(page)).toHaveText(['Purchase Its Change is gone since it was ordered: cancel or return it? Purchases'])
-  await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toHaveCount(0)
+  await expect(steps(page).first()).toBeHidden()
   await editProject(request, projectId, (p) => { delete p.purchaseDetails })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
+  await expect(steps(page).first()).toBeVisible()
+})
+
+test('Start here opens and closes by mouse and keyboard, prints as it is, and the next visit forgets it', async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await page.goto(projectPath(projectId, 'overview'))
+  const first = steps(page).first()
+  const printed = async (shown: boolean) => {
+    await page.emulateMedia({ media: 'print' })
+    await expect(first).toBeVisible({ visible: shown })
+    await page.emulateMedia({ media: 'screen' })
+  }
+  await expect(startHere(page)).toBeVisible()
+  await expect(first).toBeHidden()
+  await printed(false)
+  await startHere(page).click()
+  await expect(first).toBeVisible()
+  await printed(true)
+  await startHere(page).press('Enter')
+  await expect(first).toBeHidden()
+  await startHere(page).press('Space')
+  await expect(first).toBeVisible()
+  expect((await startHere(page).boundingBox())!.height).toBeGreaterThanOrEqual(page.viewportSize()!.width > 700 ? 28 : 44) // room for a finger
+  await openScreen(page, 'Tasks')
+  await openScreen(page, 'Overview')
+  await expect(startHere(page)).toBeVisible()
+  await expect(first).toBeHidden()
 })
 
 test('every way of opening a Project leads to the Overview, and Back leaves it', async ({ page, projectId }) => {
@@ -266,7 +298,8 @@ for (const colorScheme of ['light', 'dark'] as const)
     await editProject(request, projectId, (p) => { for (const recorded of ['proposedPlan', ...RECORDED]) delete p[recorded] })
     await page.emulateMedia({ colorScheme })
     await page.goto(projectPath(projectId, 'overview'))
-    await expect(page.getByRole('heading', { name: 'Start here', exact: true })).toBeVisible()
+    await expect(steps(page).first()).toBeVisible()
+    if (page.viewportSize()!.width > 700) await page.setViewportSize({ width: 1440, height: 1000 }) // all of it, where it scrolls in its panel
     await page.evaluate(() => document.fonts.ready)
     await expect(page).toHaveScreenshot({ fullPage: true })
   })
