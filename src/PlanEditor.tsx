@@ -1255,7 +1255,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           <nav className="palette" aria-label="Palette">
             <h2>Palette</h2>
             {PALETTE.map(([group, kinds]) => (
-              <details key={group} open={group === openGroup}>
+              // The browser opens a group by itself to show what its Find found there.
+              <details key={group} open={group === openGroup} onToggle={(e) => e.currentTarget.open && group !== openGroup && toggleGroup(group)}>
                 <summary onClick={(e) => (e.preventDefault(), toggleGroup(group))}>
                   <h3>{group}</h3>
                 </summary>

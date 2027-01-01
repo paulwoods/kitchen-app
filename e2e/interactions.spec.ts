@@ -316,6 +316,16 @@ for (const screen of ['existing', 'proposed'])
     await expect(open).toHaveCount(0)
   })
 
+test('a palette group the browser opens by itself, to show what Find found in it, closes the one that was open', async ({ page, projectId }) => {
+  await page.goto(projectPath(projectId, 'existing'))
+  const groups = page.locator('.palette details')
+  await expect(groups.first()).toHaveAttribute('open')
+  await groups.nth(2).evaluate((d: HTMLDetailsElement) => { d.open = true })
+  await expect(page.locator('.palette details[open] > summary')).toHaveText(['Appliance'])
+  await groups.nth(2).locator('summary').click()
+  await expect(page.locator('.palette details[open]')).toHaveCount(0)
+})
+
 test('the open palette group, or none, is kept on the other editable plan and after a reload', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const palette = page.getByRole('navigation', { name: 'Palette' })
@@ -343,6 +353,13 @@ test('a tool picked from the palette is still placed after its group closes', as
   await expect(page.locator('.palette button', { hasText: 'Fridge' })).toBeHidden()
   const at = await planToClient(page, 700, 1000)
   await page.mouse.click(at.x, at.y)
+  await expect(fridges).toHaveCount(2)
+  await pickTool(page, 'Fridge')
+  await page.locator('.palette summary', { hasText: 'Cabinet' }).click()
+  await page.keyboard.press('Escape')
+  const other = await planToClient(page, 700, 1500)
+  await page.mouse.click(other.x, other.y)
+  await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(fridges).toHaveCount(2)
 })
 
