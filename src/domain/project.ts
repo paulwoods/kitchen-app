@@ -1079,7 +1079,7 @@ export function replaceElement(plan: Plan, id: string, newId: string): Plan {
 export const draggedWall = (plan: Plan, w: Wall, by: Point) => landWall(plan.walls.filter((o) => o.id !== w.id), w, { x: w.start.x + by.x, y: w.start.y + by.y })
 
 // Moves any Plan Element by `by`, keeping it within the placement rules for its kind. The Plan is left as it was for an
-// End Panel or a Backsplash with no room there.
+// End Panel or a Backsplash with no room there, or an Opening that doesn't slide.
 export function moveElement(plan: Plan, id: string, by: Point): Plan {
   const opening = plan.openings.find((o) => o.id === id)
   if (opening) {
@@ -1087,7 +1087,7 @@ export function moveElement(plan: Plan, id: string, by: Point): Plan {
     const centre = wallPoint(w, opening.offset + opening.width / 2)
     const along = wallFrame(w, { x: centre.x + by.x, y: centre.y + by.y }).along
     const offset = fitOffset(plan, w, along, opening.width)
-    return patch(plan, 'openings', id, (o) => ({ ...o, offset }))
+    return offset === opening.offset ? plan : patch(plan, 'openings', id, (o) => ({ ...o, offset }))
   }
   if (plan.backsplashes.some((b) => b.id === id)) return slideBacksplash(plan, id, by).plan
   const wall = plan.walls.find((w) => w.id === id)

@@ -256,6 +256,10 @@ describe('moving an Opening', () => {
     expect(moveElement(room, 'o1', { x: 200 * IN, y: 0 }).openings[0].offset).toBe(88 * IN)
   })
 
+  it('leaves the Plan as it was when it does not slide', () => {
+    expect(moveElement(room, 'o1', { x: 0.3, y: 50 * IN })).toBe(room)
+  })
+
   it('goes by 1/16", on a Wall at any angle', () => {
     expect(moveElement(room, 'o1', { x: 3.4, y: 0 }).openings[0].offset).toBe(44 * IN + 3)
     const slanted = setWallAngle(room, 'w1', 35)

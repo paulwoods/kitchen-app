@@ -322,7 +322,7 @@ export const ExistingHelp = () => (
       <li><b>To move one,</b> drag it. A door, window, cased opening or Backsplash slides along its Wall in steps of 1/16". A Wall takes what is on it or against it along. It joins other Walls, or lines up with them, as it does <Link href="/help/existing#draw-walls">when you draw it</Link>, and otherwise moves in steps of 1/16" too. Zoom in for the smallest steps.</li>
       <li>
         <b>To put a door, window, cased opening or Backsplash at an exact place,</b> type its <b>Start along Wall</b> under <b>Size and position</b>. That is how far its nearer side is from the start of the Wall, the end the Wall was first
-        drawn from. If you don't know which end that is, type 0: it goes to that end. Then type the distance you want.
+        drawn from. If you don't know which end that is, type 0: it goes to that end, unless another Backsplash is in the way of a Backsplash. Then type the distance you want.
       </li>
       <li>
         <b>To change one,</b> type a new value in the panel. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new

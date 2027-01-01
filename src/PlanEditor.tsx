@@ -459,8 +459,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     return { x: snap(pt.x), y: snap(pt.y) }
   }
   // Walls, and what slides along them, move by 1/16", so the point of their drag is unsnapped.
-  const isFine = (id: string) => [...plan.walls, ...plan.openings, ...plan.backsplashes].some((e) => e.id === id)
-  const dragPoint = (id: string, e: ClientPoint): Point => (isFine(id) ? toSvg(e) : toPlan(e))
+  const movesBySixteenths = (id: string) => [...plan.walls, ...plan.openings, ...plan.backsplashes].some((e) => e.id === id)
+  const dragPoint = (id: string, e: ClientPoint): Point => (movesBySixteenths(id) ? toSvg(e) : toPlan(e))
   // Where a click or a drop places one of `kind`: an Opening lands to 1/16" along its Wall.
   const placePoint = (kind: ElementKind, e: ClientPoint): Point => (isOpeningKind(kind) ? toSvg(e) : toPlan(e))
   // As toPlan, but unsnapped for the Draw Walls, Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
@@ -708,7 +708,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const from = drawnPlan(project, screen).plan // before the drag
     const pulledWall = readOnly ? undefined : from.walls.find((w) => w.id === drag.id)
     // At 1/16" a click that slips by a pixel would move it.
-    if (isFine(drag.id) && !drag.doc && Math.hypot(by.x, by.y) <= CLICK_SLOP * upp) return
+    if (movesBySixteenths(drag.id) && !drag.doc && Math.hypot(by.x, by.y) <= CLICK_SLOP * upp) return
     setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined, guide: pulledWall && draggedWall(from, pulledWall, by).guide })
   }
 
