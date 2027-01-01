@@ -41,6 +41,10 @@ describe('placing a Backsplash', () => {
     expect(placeBacksplash(WALL, 'b', at(60, 60))).toBe(WALL)
   })
 
+  it('lands to the nearest 1/16"', () => {
+    expect(one(placeBacksplash(WALL, 'b', { x: 60 * IN + 5.4, y: BELOW * IN }))).toMatchObject({ offset: 45 * IN + 5, width: 30 * IN })
+  })
+
   it('is as long as the Countertop there and stands on it, and is left alone when that is lengthened', () => {
     const plan = placeBacksplash(setCountertopHeight(counter(WALL), 't', 34 * IN), 'b', at(100, BELOW))
     expect(inches(one(plan))).toEqual([12, 144, 34, 18, 1])
@@ -85,6 +89,12 @@ describe('editing a Backsplash', () => {
     expect(one(moveElement(plan, 'b', at(5, 40))).offset).toBe(25 * IN)
     expect(one(moveElement(plan, 'b', at(-50, 0))).offset).toBe(0)
     expect(moveElement(plan, 'b', at(0, 40))).toBe(plan)
+  })
+
+  it('goes by 1/16", on a Wall at any angle', () => {
+    expect(one(moveElement(plan, 'b', { x: 5.4, y: 0 })).offset).toBe(20 * IN + 5)
+    const down = setWallAngle(plan, 'w', 60)
+    expect(one(moveElement(down, 'b', { x: 7.3 * Math.cos(Math.PI / 3), y: 7.3 * Math.sin(Math.PI / 3) })).offset).toBe(20 * IN + 7)
   })
 
   it('can touch another on its side but not overlap it, and does not mind one on the other side', () => {

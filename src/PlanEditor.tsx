@@ -74,6 +74,7 @@ import {
   setCountertopHeight,
   setCountertopMaterial,
   setFlooringMaterial,
+  setOpeningOffset,
   setOpeningSize,
   flipDoor,
   setDoorType,
@@ -457,8 +458,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const pt = toSvg(e)
     return { x: snap(pt.x), y: snap(pt.y) }
   }
-  // Where a drag of `id` is: a Wall moves by 1/16", so its point is unsnapped.
-  const dragPoint = (id: string, e: ClientPoint): Point => (plan.walls.some((w) => w.id === id) ? toSvg(e) : toPlan(e))
+  // Walls, and what slides along them, move by 1/16", so the point of their drag is unsnapped.
+  const isFine = (id: string) => [...plan.walls, ...plan.openings, ...plan.backsplashes].some((e) => e.id === id)
+  const dragPoint = (id: string, e: ClientPoint): Point => (isFine(id) ? toSvg(e) : toPlan(e))
+  // Where a click or a drop places one of `kind`: an Opening lands to 1/16" along its Wall.
+  const placePoint = (kind: ElementKind, e: ClientPoint): Point => (isOpeningKind(kind) ? toSvg(e) : toPlan(e))
   // As toPlan, but unsnapped for the Draw Walls, Countertop, molding and Ruler tools, whose points may snap to an item instead, and the
   // Backsplash's, as the nearest inch can be on the other side of the Wall.
   const toCorner = (e: ClientPoint): Point => {
@@ -548,7 +552,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       record(addMeasurement(project, { id: newId(), page: screen, from: firstEnd, to: end }))
       return setFirstEnd(null)
     }
-    if (mode !== 'draw') return place(mode, p)
+    if (mode !== 'draw') return place(mode, placePoint(mode, e))
     if (start) {
       const drawn = measureWall(start, p, plan.walls)
       if (!drawn) return
@@ -703,8 +707,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     const by = { x: p.x - drag.grab.x, y: p.y - drag.grab.y }
     const from = drawnPlan(project, screen).plan // before the drag
     const pulledWall = readOnly ? undefined : from.walls.find((w) => w.id === drag.id)
-    // At 1/16" a click that slips by a pixel would move the Wall.
-    if (pulledWall && !drag.doc && Math.hypot(by.x, by.y) <= CLICK_SLOP * upp) return
+    // At 1/16" a click that slips by a pixel would move it.
+    if (isFine(drag.id) && !drag.doc && Math.hypot(by.x, by.y) <= CLICK_SLOP * upp) return
     setDrag({ ...drag, doc: by.x || by.y ? edit(moveElement, drag.id, by) : undefined, guide: pulledWall && draggedWall(from, pulledWall, by).guide })
   }
 
@@ -712,7 +716,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     if (drag?.doc && drag.doc !== project) record(drag.doc)
     if (drag?.doc === project && !readOnly && box && isEndPanel(box.kind)) setNotice(NO_ROOM_FOR_PANEL) // refused, so it is back where it was
     if (drag?.doc === project && backsplash) {
-      const p = toPlan(e)
+      const p = dragPoint(drag.id, e)
       setNotice(slideBacksplash(plan, backsplash.id, { x: p.x - drag.grab.x, y: p.y - drag.grab.y }).refused ?? null)
     }
     const pulled = dragOut(e) // where it is released: the last move may not have been rendered yet
@@ -927,8 +931,8 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         }}
       />
     ))
-  // A Backsplash's lengths say why one is refused, as a Side does.
-  const splashField = (label: string, id: string, key: keyof BacksplashSize, value: number, min?: number) => (
+  // A length that `set` may refuse, saying why, as a Side does.
+  const refusableField = (label: string, value: number, set: (p: Plan, v: number) => { plan: Plan; refused?: string }, min?: number) => (
     <Field
       key={`${selected}-${label}-${value}`}
       label={label}
@@ -937,12 +941,14 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       commit={(t) => {
         const v = parseLength(t, min)
         if (v === null) return false
-        const { refused } = setBacksplash(plan, id, { [key]: v })
+        const { refused } = set(plan, v)
         setUnsaved(refused ? [refused] : [])
-        return refused || v === value ? true : apply(edit((p) => setBacksplash(p, id, { [key]: v }).plan))
+        return refused || v === value ? true : apply(edit((p) => set(p, v).plan))
       }}
     />
   )
+  const splashField = (label: string, id: string, key: keyof BacksplashSize, value: number, min?: number) =>
+    refusableField(label, value, (p, v) => setBacksplash(p, id, { [key]: v }), min)
   // One length field per line of a molding, along the Cabinets, and what they come to.
   const lineFields = (m: Cabinet) => (
     <>
@@ -1047,6 +1053,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
         what: label,
         sections: [
           ['Size and position', <>
+            {refusableField('Start along Wall', opening.offset, (p, v) => setOpeningOffset(p, opening.id, v), 0)}
             {lengthField('Width', opening.width, (v) => edit(setOpeningSize, opening.id, { width: v }))}
             {lengthField('Height', opening.height, (v) => edit(setOpeningSize, opening.id, { height: v }))}
             {lengthField('Sill height', opening.sillHeight, (v) => edit(setOpeningSize, opening.id, { sillHeight: v }), 0)}
@@ -1291,7 +1298,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
           onDrop={(e) => {
             e.preventDefault()
             const kind = e.dataTransfer.getData('text/plain')
-            if (!readOnly && isElementKind(kind) && !isMoldingTool(kind)) place(kind, toPlan(e))
+            if (!readOnly && isElementKind(kind) && !isMoldingTool(kind)) place(kind, placePoint(kind, e))
           }}
           className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || mode === 'ruler' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
         >

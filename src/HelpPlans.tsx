@@ -319,7 +319,11 @@ export const ExistingHelp = () => (
       <li>
         <b>To select one,</b> click it with <b>Select</b> on, and its panel opens. That works for a Space too. Click a Countertop, Flooring or a Space on its outline or its label. To close the panel, click an empty part of the plan.
       </li>
-      <li><b>To move one,</b> drag it. A door, window or Backsplash slides along its Wall. A Wall takes what is on it or against it along. It joins other Walls, or lines up with them, as it does <Link href="/help/existing#draw-walls">when you draw it</Link>, and otherwise moves in steps of 1/16". Zoom in for the smallest steps.</li>
+      <li><b>To move one,</b> drag it. A door, window, cased opening or Backsplash slides along its Wall in steps of 1/16". A Wall takes what is on it or against it along. It joins other Walls, or lines up with them, as it does <Link href="/help/existing#draw-walls">when you draw it</Link>, and otherwise moves in steps of 1/16" too. Zoom in for the smallest steps.</li>
+      <li>
+        <b>To put a door, window, cased opening or Backsplash at an exact place,</b> type its <b>Start along Wall</b> under <b>Size and position</b>. That is how far its nearer side is from the start of the Wall, the end the Wall was first
+        drawn from. If you don't know which end that is, type 0: it goes to that end. Then type the distance you want.
+      </li>
       <li>
         <b>To change one,</b> type a new value in the panel. It is saved when you press <kbd>Enter</kbd> or <kbd>Tab</kbd>, or click anywhere else, even on another Plan Element. In a Cabinet's <b>Notes</b>, <kbd>Enter</kbd> starts a new
         line instead.
@@ -336,7 +340,8 @@ export const ExistingHelp = () => (
     <p>Its field turns red and keeps what you typed, so you can correct it.</p>
     <p>
       If you close the panel or its section instead, or go on to another Plan Element, the old value stays and a message says so, such as <b>“Width not changed: “abc” can't be used here.”</b> The message goes the next time you press on the
-      plan. A <Link href="/help/existing#sides">Side</Link> of a Countertop or a size of a <Link href="/help/existing#backsplash">Backsplash</Link> may give its own reason.
+      plan. A <Link href="/help/existing#sides">Side</Link> of a Countertop or a size of a <Link href="/help/existing#backsplash">Backsplash</Link> may give its own reason. So may the <b>Start along Wall</b> of an Opening, such
+      as <b>“An Opening must stay within its Wall: this one can start from 0" to 88" along it.”</b>
     </p>
 
     <h2 id="sections">Open a section of the panel</h2>
@@ -369,7 +374,8 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Opening</th>
           <td>
-            <b>Size and position</b>: <b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its Wall.<br />
+            <b>Size and position</b>: <b>Start along Wall</b>, how far it is from the end its Wall was first drawn from, <b>Width</b>, <b>Height</b> and <b>Sill height</b>, how far its bottom edge is off the floor. It can't be wider than its
+            Wall. A new <b>Width</b> keeps its middle where it is, if there is room.<br />
             <b>Door</b>, for a door only: its <b>Door type</b>, and buttons to flip it.
           </td>
         </tr>

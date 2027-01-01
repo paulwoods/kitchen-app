@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
+import { cabinetsUnder, countertopCorner, countertopRectangle, createProject, drawCountertop, drawFlooring, drawSpace, setCountertopHeight, setCountertopMaterial, setCeilingHeight, setSpaceName, spaceOf, tooTall, tooTallForWall, setFlooringMaterial, deleteElement, drawWall, moveElement, placeElement, replaceElement, setBoxSize, setOpeningOffset, setOpeningSize, setWallAngle, setWallLoadBearing, setWallHeight, setWallLength, setWallThickness, wallEnd, linkUtilityPoint, setUtilityPoint, utilityPointsOf, servedElements, wallJoins, joinWalls, type WallJoin, type ElementKind, wallPoint, editPlan, proposedPlan, restoreElement, restoreRefusal, sideLengths, setSideLength, sideLengthRefusal, projectOverhang, setOverhang } from './project.ts'
 import { centeredWall } from './testWalls.ts'
 import { measureWall } from './walls.ts'
 import { changes } from './changes.ts'
@@ -224,6 +224,11 @@ describe('Openings sit within a Wall', () => {
     expect(o).toMatchObject({ id: 'o1', kind: 'door', wallId: 'w1', offset: 44 * IN, width: 32 * IN })
   })
 
+  it('lands to the nearest 1/16"', () => {
+    expect(placeElement(room, 'o1', 'door', { x: 60 * IN + 5.4, y: 0 }).openings[0].offset).toBe(44 * IN + 5)
+    expect(placeElement(room, 'o1', 'door', { x: 60 * IN + 5.6, y: 0 }).openings[0].offset).toBe(44 * IN + 6)
+  })
+
   it('an Opening dropped away from every Wall is not placed', () => {
     expect(placeElement(room, 'o1', 'window', { x: 60 * IN, y: 60 * IN })).toBe(room)
   })
@@ -249,6 +254,33 @@ describe('moving an Opening', () => {
 
   it('stops at the end of its Wall', () => {
     expect(moveElement(room, 'o1', { x: 200 * IN, y: 0 }).openings[0].offset).toBe(88 * IN)
+  })
+
+  it('goes by 1/16", on a Wall at any angle', () => {
+    expect(moveElement(room, 'o1', { x: 3.4, y: 0 }).openings[0].offset).toBe(44 * IN + 3)
+    const slanted = setWallAngle(room, 'w1', 35)
+    const along = (by: number) => ({ x: by * Math.cos((35 * Math.PI) / 180), y: by * Math.sin((35 * Math.PI) / 180) })
+    expect(moveElement(slanted, 'o1', along(7.3)).openings[0].offset).toBe(44 * IN + 7)
+    expect(moveElement(slanted, 'o1', along(-7.3)).openings[0].offset).toBe(44 * IN - 7)
+  })
+})
+
+describe('typing where an Opening starts along its Wall', () => {
+  const room = placeElement(drawWall(EMPTY, 'w1', { x: 0, y: 0 }, { x: 120 * IN, y: 0 }), 'o1', 'door', { x: 60 * IN, y: 0 })
+
+  it('takes any 1/16" that keeps it within its Wall, up to either end', () => {
+    for (const offset of [0, 10 * IN + 3, 88 * IN]) expect(setOpeningOffset(room, 'o1', offset)).toEqual({ plan: { ...room, openings: [{ ...room.openings[0], offset }] } })
+  })
+
+  it('refuses one that would put it past the end, and says where it can start', () => {
+    expect(setOpeningOffset(room, 'o1', 88 * IN + 1)).toEqual({ plan: room, refused: 'An Opening must stay within its Wall: this one can start from 0" to 88" along it.' })
+    expect(setOpeningOffset(room, 'o1', -1).plan).toBe(room)
+    expect(setOpeningOffset(room, 'gone', 0)).toEqual({ plan: room })
+  })
+
+  it('does not mind another Opening there, as dragging does not', () => {
+    const two = placeElement(room, 'o2', 'window', { x: 100 * IN, y: 0 })
+    expect(setOpeningOffset(two, 'o2', 44 * IN).plan.openings[1].offset).toBe(44 * IN)
   })
 })
 
@@ -361,6 +393,14 @@ describe('typed sizes and heights', () => {
     expect(o).toMatchObject({ offset: 42 * IN, width: 36 * IN, height: 84 * IN })
     expect(setOpeningSize(p, 'o1', { width: 121 * IN })).toBe(p)
     expect(setOpeningSize(p, 'o1', { sillHeight: 0 }).openings[0].sillHeight).toBe(0)
+  })
+
+  it('an Opening at a fraction of an inch keeps its centre to 1/16", and its place when only its height is typed', () => {
+    const p = moveElement(placeElement(room, 'o1', 'door', { x: 60 * IN, y: 0 }), 'o1', { x: 5, y: 0 })
+    expect(setOpeningSize(p, 'o1', { width: 36 * IN }).openings[0].offset).toBe(42 * IN + 5)
+    expect(setOpeningSize(p, 'o1', { width: 32 * IN + 2 }).openings[0].offset).toBe(44 * IN + 4)
+    expect(setOpeningSize(p, 'o1', { height: 84 * IN }).openings[0].offset).toBe(44 * IN + 5)
+    expect(setOpeningSize(setOpeningOffset(p, 'o1', 88 * IN).plan, 'o1', { width: 36 * IN }).openings[0].offset).toBe(84 * IN) // pushed along
   })
 })
 

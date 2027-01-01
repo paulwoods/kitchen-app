@@ -37,7 +37,9 @@ test('a Backsplash is placed on the side clicked, sized in the panel, dragged al
   await press(page, 2208, 500) // 47 3/4" along the Wall
   await expect(title(page)).toHaveText('Backsplash')
   await openSection(page, 'Size and position')
-  for (const [label, value] of [['Start along Wall', '33"'], ['Width', '30"'], ['Height', '18"'], ['Height off floor', '36"']]) await expect(field(page, label)).toHaveValue(value)
+  for (const [label, value] of [['Start along Wall', /^3[23]( \d+\/\d+)?"$/], ['Width', '30"'], ['Height', '18"'], ['Height off floor', '36"']] as const) await expect(field(page, label)).toHaveValue(value)
+  await type(page, 'Start along Wall', '33')
+  await expect(field(page, 'Start along Wall')).toHaveValue('33"')
   await type(page, 'Width', '40')
   await expect(field(page, 'Width')).toHaveValue('40"')
 
@@ -47,7 +49,7 @@ test('a Backsplash is placed on the side clicked, sized in the panel, dragged al
   await drag(page, [2208, FACE], 160)
   await expect(title(page)).toHaveText('Backsplash')
   await openSection(page, 'Size and position')
-  await expect(field(page, 'Start along Wall')).toHaveValue(/^4[23]"$/) // 10" on, give or take a pixel
+  await expect(field(page, 'Start along Wall')).toHaveValue(/^4[23]( \d+\/\d+)?"$/) // 10" on, give or take a pixel
   await page.getByRole('button', { name: 'Undo' }).click()
   await press(page, 2208, FACE)
   await openSection(page, 'Size and position')

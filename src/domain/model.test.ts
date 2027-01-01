@@ -93,14 +93,14 @@ describe('Walls and Openings', () => {
   it('puts glass in a window', () => {
     const win = of(place(room, 'win', 'window', 60, 0), 'win')
     expect(win.some((s) => s.glass)).toBe(true)
-    expect(takesUp(win)).toEqual([[42.25, 78.25], [-2.25, 2.25], [36, 84]])
+    expect(takesUp(win)).toEqual([[42, 78], [-2.25, 2.25], [36, 84]])
     expect(win.every((s) => s.wallId === 'north')).toBe(true) // hidden with it
   })
 
   it('shuts a door in its Opening, a Barn door on the face it hangs on, with a pair of leaves where its Door Type has two', () => {
-    const door = place(room, 'd', 'door', 60, 0) // 32" wide, a whole number of inches from the start of its Wall at 2 1/4": 44 1/4" to 76 1/4"
+    const door = place(room, 'd', 'door', 60, 0) // 44" to 76", centred on where it was placed
     const leaves = (p: Plan) => of(p, 'd').filter((s) => s.part === 'leaf')
-    expect(takesUp(leaves(door))).toEqual([[44.25, 76.25], [-0.875, 0.875], [0, 80]])
+    expect(takesUp(leaves(door))).toEqual([[44, 76], [-0.875, 0.875], [0, 80]])
     for (const [type, count] of [['swing', 1], ['double-swing', 2], ['saloon', 2], ['pocket', 1], ['barn', 1]] as const) expect(leaves(setDoorType(door, 'd', type)), type).toHaveLength(count)
     const barn = setDoorType(door, 'd', 'barn')
     expect(takesUp(leaves(barn))[1][0]).toBeGreaterThanOrEqual(2.25)
@@ -343,11 +343,11 @@ describe('Utility Points', () => {
 
   it('moves it along clear of an Opening at its height, and of a Wall that meets its own part way', () => {
     const x = (p: Plan) => takesUp(of(p, 'u'))[0]
-    const door = place(room, 'd', 'door', 60, 0) // 44 1/4" to 76 1/4"
-    expect(x(place(door, 'u', 'switch', 77, 3))).toEqual([76.25, 79])
-    expect(x(place(door, 'u', 'switch', 58, 3))).toEqual([41.5, 44.25])
-    const win = place(room, 'win', 'window', 60, 0) // 42 1/4" to 78 1/4", from 36" up
-    expect(x(place(win, 'u', 'outlet', 77, 3))).toEqual([78.25, 81])
+    const door = place(room, 'd', 'door', 60, 0) // 44" to 76"
+    expect(x(place(door, 'u', 'switch', 77, 3))).toEqual([76, 78.75])
+    expect(x(place(door, 'u', 'switch', 58, 3))).toEqual([41.25, 44])
+    const win = place(room, 'win', 'window', 60, 0) // 42" to 78", from 36" up
+    expect(x(place(win, 'u', 'outlet', 77, 3))).toEqual([78, 80.75])
     expect(x(high(place(win, 'u', 'outlet', 60, 3), 18))).toEqual([58.625, 61.375]) // under it
     expect(x(place(centeredWall(room, 'middle', at(120, 0), at(120, 120)), 'u', 'outlet', 117, 2))).toEqual([115, 117.75])
   })
@@ -597,10 +597,10 @@ describe('what opens', () => {
     const flip = (p: Plan, way: 'hinge' | 'side') => flipDoor(p, 'd', way)
     expect(at(door)).toEqual([[[44, 46], [1, 33]]])
     expect(at(flip(door, 'side'))).toEqual([[[44, 46], [-33, -1]]])
-    expect(at(flip(door, 'hinge'))).toEqual([[[75, 76], [1, 33]]])
+    expect(at(flip(door, 'hinge'))).toEqual([[[74, 76], [1, 33]]])
     const both = setDoorType(door, 'd', 'double-swing')
-    expect(at(both)).toEqual([[[44, 46], [1, 17]], [[75, 76], [1, 17]]])
-    expect(at(flip(both, 'side'))).toEqual([[[44, 46], [-17, -1]], [[75, 76], [-17, -1]]])
+    expect(at(both)).toEqual([[[44, 46], [1, 17]], [[74, 76], [1, 17]]])
+    expect(at(flip(both, 'side'))).toEqual([[[44, 46], [-17, -1]], [[74, 76], [-17, -1]]])
     expect(at(setDoorType(flip(door, 'side'), 'd', 'saloon'))).toEqual(at(both)) // its side means nothing to it
     const barn = setDoorType(door, 'd', 'barn')
     expect(at(barn)[0][0]).toEqual([12, 44])

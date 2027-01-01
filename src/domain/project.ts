@@ -487,10 +487,10 @@ function clearSpan(plan: Plan, w: Wall, openEnded = false) {
   return { start: open('start') ? -Infinity : 0, end: open('end') ? Infinity : w.length }
 }
 
-// Offset that centres an Opening of `width` on `along`, kept within the Wall's clear span.
+// Offset, to 1/16", that centres an Opening of `width` on `along`, kept within the Wall's clear span.
 function fitOffset(plan: Plan, w: Wall, along: number, width: number) {
   const { start, end } = clearSpan(plan, w)
-  return clamp(snap(along - width / 2), start, end - width)
+  return clamp(Math.round(along - width / 2), start, end - width)
 }
 
 // Seats a Cabinet or Appliance against a Wall's face, kept within its clear span; centred, overhanging, if the span is
@@ -1338,13 +1338,13 @@ export function setBacksplash(plan: Plan, id: string, size: BacksplashSize): { p
   return { plan: patch(plan, 'backsplashes', id, () => b) }
 }
 
-// The Plan with a Backsplash slid along its Wall, as far as the Wall goes, or why it is refused.
+// The Plan with a Backsplash slid along its Wall by 1/16" steps, as far as the Wall goes, or why it is refused.
 export function slideBacksplash(plan: Plan, id: string, by: Point): { plan: Plan; refused?: string } {
   const b = plan.backsplashes.find((b) => b.id === id)
   const w = b && plan.walls.find((w) => w.id === b.wallId)
   if (!w) return { plan }
   const { start, end } = clearSpan(plan, w)
-  const offset = clamp(b.offset + snap(frame(ZERO, w.angle, by).along), start, end - b.width)
+  const offset = clamp(b.offset + Math.round(frame(ZERO, w.angle, by).along), start, end - b.width)
   return offset === b.offset ? { plan } : setBacksplash(plan, id, { offset })
 }
 
@@ -1431,6 +1431,16 @@ export function setOpeningSize(plan: Plan, id: string, size: OpeningSize): Plan 
   if (!isPositive(width) || width > span.end - span.start || !isPositive(height) || !isHeight(sillHeight)) return plan
   const offset = fitOffset(plan, w, o.offset + o.width / 2, width)
   return patch(plan, 'openings', id, (x) => ({ ...x, width, height, sillHeight, offset }))
+}
+
+// The Plan with an Opening's start along its Wall typed, or why it is refused. It may overlap another, as one dragged may.
+export function setOpeningOffset(plan: Plan, id: string, offset: number): { plan: Plan; refused?: string } {
+  const o = plan.openings.find((o) => o.id === id)
+  if (!o) return { plan }
+  const { start, end } = clearSpan(plan, plan.walls.find((w) => w.id === o.wallId)!)
+  const last = end - o.width
+  if (!(offset >= start && offset <= last)) return { plan, refused: `An Opening must stay within its Wall: this one can start from ${formatLength(start)} to ${formatLength(last)} along it.` }
+  return { plan: patch(plan, 'openings', id, (x) => ({ ...x, offset })) }
 }
 
 const flipped = ({ hinge, side }: DoorDirection): DoorDirection => ({ hinge: hinge === 'start' ? 'end' : 'start', side: side === 1 ? -1 : 1 })

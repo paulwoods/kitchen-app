@@ -58,9 +58,9 @@ const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Reco
     const at = await planToClient(page, 512, 1920)
     await page.mouse.click(at.x, at.y)
   }, { Details: ['Load-bearing', /^Join with in-line Wall$/], 'Size and position': ['Length', 'Angle (°)', 'Thickness', 'Height'] }],
-  ['Door', (page) => press(page, '.opening.door .gap'), { 'Size and position': ['Width', 'Height', 'Sill height'], Door: ['Door type', /^Flip hingesFlip side$/] }],
-  ['Window', (page) => press(page, '.opening.window .gap'), { 'Size and position': ['Width', 'Height', 'Sill height'] }],
-  ['Cased opening', (page) => press(page, '.opening.cased-opening .gap'), { 'Size and position': ['Width', 'Height', 'Sill height'] }],
+  ['Door', (page) => press(page, '.opening.door .gap'), { 'Size and position': ['Start along Wall', 'Width', 'Height', 'Sill height'], Door: ['Door type', /^Flip hingesFlip side$/] }],
+  ['Window', (page) => press(page, '.opening.window .gap'), { 'Size and position': ['Start along Wall', 'Width', 'Height', 'Sill height'] }],
+  ['Cased opening', (page) => press(page, '.opening.cased-opening .gap'), { 'Size and position': ['Start along Wall', 'Width', 'Height', 'Sill height'] }],
   ['Countertop', (page) => press(page, '.countertop polygon'), { Details: ['Material', /^Spans \d Cabinet/], 'Size and position': ['Side 1', 'Side 2', 'Side 3', 'Side 4', 'Counter height'] }],
   ['Flooring', (page) => press(page, '.flooring polygon'), { Details: ['Material'] }],
   ['Space', (page) => press(page, '.space polygon'), { Details: ['Name'], 'Size and position': ['Ceiling height'] }],
