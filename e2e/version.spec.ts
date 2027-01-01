@@ -24,8 +24,8 @@ for (const screen of ['overview', 'existing', 'proposed', 'change-plan', '3d-mod
   test(`${screen} shows the version`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, screen))
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 })
-    // Every palette group open, so the palette is at its tallest.
-    for (const group of await page.locator('.palette details:not([open]) summary').all()) await group.click()
+    // The longest palette group open, so the palette is at its tallest.
+    if (await page.locator('.palette').isVisible()) await page.locator('.palette summary', { hasText: 'Cabinet' }).click()
     await expectVersionInPlace(page)
     await page.emulateMedia({ media: 'print' })
     await expect(page.getByText(VERSION, { exact: true })).toBeHidden()
@@ -39,7 +39,8 @@ test('the version stays put while a tall palette scrolls', async ({ page, projec
   await page.goto(projectPath(projectId, 'existing'))
   const palette = page.getByRole('navigation', { name: 'Palette' })
   await expect(palette).toBeVisible({ timeout: 10_000 })
-  await palette.getByRole('button').last().scrollIntoViewIfNeeded()
+  await palette.locator('summary', { hasText: 'Cabinet' }).click()
+  await palette.locator('summary').last().scrollIntoViewIfNeeded()
   expect(await palette.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   await expectVersionInPlace(page)
 })

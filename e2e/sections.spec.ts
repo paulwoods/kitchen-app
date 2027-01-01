@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { openSection, planToClient, projectPath, saveProjectWithEveryColour, test } from './fixtures'
+import { openSection, planToClient, projectPath, saveProjectWithEveryColour, test, pickTool } from './fixtures'
 
 // The sections of the plans' side panel: one is open at a time, and the panel itself never scrolls.
 const summary = (page: Page, name: string) => page.locator('aside summary', { hasText: name })
@@ -18,12 +18,12 @@ const press = async (page: Page, target: string) => {
 const pressEmpty = (page: Page) => page.locator('.workspace > svg').click({ position: { x: 5, y: 5 } })
 // Places one from the palette in open floor.
 const place = async (page: Page, name: string) => {
-  await page.locator('.palette').getByRole('button', { name, exact: true }).click()
+  await pickTool(page, name)
   const at = await planToClient(page, 700, 1000)
   await page.mouse.click(at.x, at.y)
 }
 const drawCrown = async (page: Page) => {
-  await page.locator('.palette').getByRole('button', { name: 'Crown molding', exact: true }).click()
+  await pickTool(page, 'Crown molding')
   for (const x of [300, 900]) {
     const at = await planToClient(page, x, 1000)
     await page.mouse.click(at.x, at.y)
@@ -263,7 +263,8 @@ test('the Changes print whichever section is open', async ({ page, projectId }) 
 test('Enter on a heading opens its section, and does not finish what is being drawn', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   for (const tool of ['Flooring', 'Crown molding']) {
-    await page.getByRole('button', { name: tool, exact: true }).click()
+    if (tool === 'Flooring') await page.getByRole('button', { name: tool, exact: true }).click()
+    else await pickTool(page, tool)
     for (const x of [300, 900]) {
       const at = await planToClient(page, x, 1000)
       await page.mouse.click(at.x, at.y)

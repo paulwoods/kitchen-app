@@ -189,7 +189,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .workspace summary::-webkit-details-marker { display: none; }
 .workspace summary:hover { color: var(--ink); }
 .palette summary { margin: 8px 0 4px; }
-.palette h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; color: inherit; }
+.palette h2 { font-size: 14px; margin: 4px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); color: var(--ink); }
+.palette h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; color: inherit; }
 .palette button { display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 8px; min-height: 28px; font-size: 13px; cursor: grab; }
 .workspace svg.place { cursor: copy; }
 .workspace aside label.check { flex-direction: row; align-items: center; gap: 6px; }

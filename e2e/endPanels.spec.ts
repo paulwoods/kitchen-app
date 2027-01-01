@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection, pickTool } from './fixtures.ts'
 
 const PANELS = ['Base end panel', 'Wall end panel', 'Tall end panel', 'Refrigerator end panel']
 const panels = (page: Page) => page.locator('.workspace > svg g.end-panel')
@@ -11,7 +11,7 @@ const press = async (page: Page, x: number, y: number) => {
   await page.mouse.click(at.x, at.y)
 }
 const place = async (page: Page, name: string, x: number, y: number) => {
-  await page.getByRole('button', { name, exact: true }).click()
+  await pickTool(page, name)
   await press(page, x, y)
   await expect(selected(page)).toHaveText(name)
 }
@@ -118,7 +118,7 @@ test('an End Panel goes past the open end of a Wall, and is refused where there 
   const undo = page.getByRole('button', { name: 'Undo', exact: true })
   await page.goto(projectPath(projectId, 'existing'))
 
-  await page.getByRole('button', { name: 'Base end panel', exact: true }).click()
+  await pickTool(page, 'Base end panel')
   await press(page, 2512, 1428)
   await expect(notice).toBeVisible()
   await expect(panels(page)).toHaveCount(0)

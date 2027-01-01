@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, openSection, planToClient, projectPath, saveBusyProject, test } from './fixtures'
+import { editProject, openScreen, openSection, planToClient, projectPath, saveBusyProject, test, pickTool } from './fixtures'
 
 // The Budget's expected total, and how many Changes are not priced, in the heading of the plans' Changes list.
 const heading = (page: Page) => page.locator('aside summary', { hasText: 'Changes' })
@@ -32,7 +32,7 @@ test('a Cabinet with no cost is counted as not priced, until it has an Allowance
   await page.goto(projectPath(projectId, 'proposed'))
   await expect(cost(page)).toHaveText('· $0.00')
   const before = await notPricedCount(page)
-  await page.locator('.palette').getByRole('button', { name: 'Island', exact: true }).click()
+  await pickTool(page, 'Island')
   const at = await planToClient(page, 700, 1000)
   await page.mouse.click(at.x, at.y)
   await expect(notPriced(page)).toHaveText(`${before + 1} not priced`)

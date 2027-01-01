@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection, pickTool } from './fixtures.ts'
 
 const moldings = (page: Page) => page.locator('.workspace > svg g.molding')
 const field = (page: Page, label: string) => page.locator('aside').getByLabel(label, { exact: true })
@@ -9,9 +9,8 @@ const press = async (page: Page, x: number, y: number) => {
   const at = await planToClient(page, x, y)
   await page.mouse.click(at.x, at.y)
 }
-const pick = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 const draw = async (page: Page, name: string, ...points: (readonly [number, number])[]) => {
-  await pick(page, name)
+  await pickTool(page, name)
   for (const [x, y] of points) await press(page, x, y)
   await page.keyboard.press('Enter')
   await expect(selected(page)).toHaveText(name)
@@ -43,7 +42,7 @@ test('a crown is drawn around a corner, a point of it dragged, and its total is 
     p.proposedPlan.cabinets.push(...row)
   })
   await page.goto(projectPath(projectId, 'proposed'))
-  await pick(page, 'Crown molding')
+  await pickTool(page, 'Crown molding')
   await press(page, ...AROUND[0])
   await press(page, ...AROUND[1])
   await expect(total(page)).toContainText(/ 12"$/)
@@ -97,14 +96,14 @@ test('a line between an outside and an inside corner counts by its whole board i
 test('Backspace takes back a point, Esc cancels, the last point again or the first finishes, and one Undo takes it all back', async ({ page, projectId, request }) => {
   await editProject(request, projectId, (p) => p.existingPlan.cabinets.push(...row))
   await page.goto(projectPath(projectId, 'existing'))
-  await pick(page, 'Riser molding')
+  await pickTool(page, 'Riser molding')
   for (const at of AROUND) await press(page, ...at)
   await page.keyboard.press('Backspace')
   await press(page, 2240, 1604)
   await page.keyboard.press('Escape')
   await expect(moldings(page)).toHaveCount(0)
 
-  await pick(page, 'Riser molding')
+  await pickTool(page, 'Riser molding')
   await press(page, ...AROUND[1])
   await press(page, ...AROUND[1]) // one point is not a line yet
   await page.keyboard.press('Enter')
@@ -120,12 +119,12 @@ test('Backspace takes back a point, Esc cancels, the last point again or the fir
   await expect(field(page, 'Line 2')).toHaveCount(0)
   await expect(moldings(page)).toHaveCount(1)
 
-  await pick(page, 'Crown molding')
+  await pickTool(page, 'Crown molding')
   for (const at of [[1760, 1760], [2240, 1760], [2720, 1776], [1760, 1760]] as const) await press(page, ...at)
   await expect(page.getByRole('status')).toHaveText("A molding can't fold back on itself: close it from another point.")
   await page.keyboard.press('Escape')
 
-  await pick(page, 'Crown molding')
+  await pickTool(page, 'Crown molding')
   for (const at of [...AROUND, [2712, 1415], AROUND[0]] as const) await press(page, ...at)
   await expect(field(page, 'Line 4')).toHaveValue('60"')
   await expect(total(page)).toContainText(/ 168"$/) // 66 + 18 + 66 + 18

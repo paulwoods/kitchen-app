@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, deleteProject, editProject, openScreen, projectPath, planToClient, saveProjectWithEveryColour, openSection } from './fixtures'
+import { test, deleteProject, editProject, openScreen, projectPath, planToClient, saveProjectWithEveryColour, openSection, pickTool } from './fixtures'
 
 test('the Select tool inspects a Wall and a box', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
@@ -300,25 +300,50 @@ test('a save over a change made in another tab asks to reload and sends nothing 
   expect(puts).toHaveLength(1)
 })
 
-test('a closed palette group stays closed on the other editable plan and after a reload', async ({ page, projectId }) => {
+for (const screen of ['existing', 'proposed'])
+  test(`the palette on the ${screen} screen is titled, and one of its groups is open at a time`, async ({ page, projectId }) => {
+    await page.goto(projectPath(projectId, screen))
+    const palette = page.getByRole('navigation', { name: 'Palette' })
+    const open = palette.locator('details[open] > summary')
+    await expect(palette.getByRole('heading', { level: 2 })).toHaveText(['Palette'])
+    await expect(palette.getByRole('heading', { level: 3 })).toHaveText(['Opening', 'Cabinet', 'Appliance', 'Fixture', 'Utility'])
+    await expect(open).toHaveText(['Opening'])
+    await palette.locator('summary', { hasText: 'Cabinet' }).click()
+    await expect(open).toHaveText(['Cabinet'])
+    await palette.locator('summary', { hasText: 'Appliance' }).press('Enter')
+    await expect(open).toHaveText(['Appliance'])
+    await palette.locator('summary', { hasText: 'Appliance' }).click()
+    await expect(open).toHaveCount(0)
+  })
+
+test('the open palette group, or none, is kept on the other editable plan and after a reload', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   const palette = page.getByRole('navigation', { name: 'Palette' })
-  const fridge = palette.getByRole('button', { name: 'Fridge', exact: true })
-  const sink = palette.getByRole('button', { name: 'Sink', exact: true })
-  await expect(fridge).toBeVisible()
-  await page.locator('summary', { hasText: 'Appliance' }).click()
-  await expect(fridge).toBeHidden()
+  const open = palette.locator('details[open] > summary')
+  await palette.locator('summary', { hasText: 'Fixture' }).click()
   await openScreen(page, 'Proposed Plan')
-  await expect(sink).toBeVisible()
-  await expect(fridge).toBeHidden()
+  await expect(open).toHaveText(['Fixture'])
   await page.reload()
-  await expect(sink).toBeVisible()
-  await expect(fridge).toBeHidden()
-  await page.locator('summary', { hasText: 'Appliance' }).click()
-  // The toggle event that saves it fires a task after the click: wait for it before leaving.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('kitchen-app.palette.closed'))).toBe('[]')
+  await expect(open).toHaveText(['Fixture'])
+  await palette.locator('summary', { hasText: 'Fixture' }).click()
+  await openScreen(page, 'Existing Plan')
+  await expect(palette).toBeVisible()
+  await expect(open).toHaveCount(0)
+  await page.reload()
+  await expect(palette).toBeVisible()
+  await expect(open).toHaveCount(0)
+})
+
+test('a tool picked from the palette is still placed after its group closes', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
-  await expect(fridge).toBeVisible()
+  const fridges = page.locator('.workspace > svg g.box.fridge')
+  await expect(fridges).toHaveCount(1)
+  await pickTool(page, 'Fridge')
+  await page.locator('.palette summary', { hasText: 'Cabinet' }).click()
+  await expect(page.locator('.palette button', { hasText: 'Fridge' })).toBeHidden()
+  const at = await planToClient(page, 700, 1000)
+  await page.mouse.click(at.x, at.y)
+  await expect(fridges).toHaveCount(2)
 })
 
 // A Countertop drawn over the Existing Plan's Base Cabinet centred at (3312, 2476): 24" (384) by 26" (416), its corners
@@ -557,7 +582,7 @@ test('clicked round two runs at a right angle, an L-shaped Countertop has straig
     const at = await planToClient(page, x, y)
     await page.mouse.click(at.x, at.y)
   }
-  await page.getByRole('button', { name: 'Base', exact: true }).click()
+  await pickTool(page, 'Base')
   await click(5020, 2080)
   await page.getByRole('button', { name: 'Countertop', exact: true }).click()
   await click(4280, 2290)
@@ -1371,7 +1396,7 @@ test("an outlet's volts and amps are typed and cleared separately, and what an o
 for (const screen of ['existing', 'proposed'] as const)
   test(`an exhaust vent placed on the ${screen} screen serves a hood and moves with it`, async ({ page, projectId }) => {
     await page.goto(projectPath(projectId, screen))
-    await page.getByRole('navigation', { name: 'Palette' }).getByRole('button', { name: 'Exhaust vent', exact: true }).click()
+    await pickTool(page, 'Exhaust vent')
     const at = await planToClient(page, 3712, 416) // the Wall behind the hood
     await page.mouse.click(at.x, at.y)
     await expect(page.locator('aside h2').first()).toHaveText('Exhaust vent')

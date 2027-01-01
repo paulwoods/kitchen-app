@@ -32,6 +32,14 @@ export async function openSection(page: Page, name: string) {
   await expect(section).toHaveAttribute('open')
 }
 
+// Picks a tool from the palette, opening its group unless that is open already.
+export async function pickTool(page: Page, name: string) {
+  const tool = page.getByRole('button', { name, exact: true, includeHidden: true })
+  const group = page.locator('.palette details').filter({ has: tool })
+  if (!(await group.evaluate((d: HTMLDetailsElement) => d.open))) await group.locator('summary').click()
+  await group.getByRole('button', { name, exact: true }).click()
+}
+
 // A position on the app's plan, in plan units, as viewport coordinates (getScreenCTM reads user units —
 // a plan point straight to client pixels; the app's own toSvg() does the reverse). Fonts are awaited first:
 // a late font swap shifts the header and the plan with it.

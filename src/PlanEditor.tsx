@@ -136,14 +136,13 @@ type ClientPoint = { clientX: number; clientY: number }
 // `click`: if it comes to no more than a click, it cancels a typed Length
 type Pan = { clientX: number; clientY: number; view: View; scale: number; click?: true }
 
-// The palette groups the Owner-Builder has closed, kept in this browser: one key, so both editable plans share it.
-const CLOSED_GROUPS = 'kitchen-app.palette.closed'
-const readClosedGroups = (): string[] => {
+// The palette group that is open, '' if all are closed, kept in this browser: one key, so both editable plans share it.
+const OPEN_GROUP = 'kitchen-app.palette.open'
+const readOpenGroup = () => {
   try {
-    const v = JSON.parse(localStorage.getItem(CLOSED_GROUPS) ?? '[]')
-    return Array.isArray(v) ? v : []
+    return localStorage.getItem(OPEN_GROUP) ?? 'Opening'
   } catch {
-    return []
+    return 'Opening'
   }
 }
 
@@ -236,14 +235,13 @@ export function PlanEditor({ project, screen, onChange }: Props) {
     return fittedView(drawing.plan, drawing.marks, [...tapeReach(drawnMeasurements(project, screen, drawing)), ...lengthReach(movedLengths(project, screen, drawing))])
   }
   const [view, setView] = useState(fitted)
-  const [closedGroups, setClosedGroups] = useState(readClosedGroups)
-  // Reads the element, not the click: the toggle event also fires when React first renders a group open.
-  const toggleGroup = (group: string, open: boolean) => {
-    const next = closedGroups.filter((g) => g !== group).concat(open ? [] : [group])
-    setClosedGroups(next)
+  const [openGroup, setOpenGroup] = useState(readOpenGroup)
+  const toggleGroup = (group: string) => {
+    const next = group === openGroup ? '' : group
+    setOpenGroup(next)
     try {
-      localStorage.setItem(CLOSED_GROUPS, JSON.stringify(next))
-    } catch { /* unavailable: the groups are kept until the page is reloaded */ }
+      localStorage.setItem(OPEN_GROUP, next)
+    } catch { /* unavailable: it is kept until the page is reloaded */ }
   }
   const [lastSection, setLastSection] = useState(readLastSection)
   // The section of the side panel opened by hand while `id` was selected, null if all were closed; until then, the usual one is open.
@@ -1255,10 +1253,11 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       <div className="workspace">
         {!readOnly && (
           <nav className="palette" aria-label="Palette">
+            <h2>Palette</h2>
             {PALETTE.map(([group, kinds]) => (
-              <details key={group} open={!closedGroups.includes(group)} onToggle={(e) => toggleGroup(group, e.currentTarget.open)}>
-                <summary>
-                  <h2>{group}</h2>
+              <details key={group} open={group === openGroup}>
+                <summary onClick={(e) => (e.preventDefault(), toggleGroup(group))}>
+                  <h3>{group}</h3>
                 </summary>
                 {kinds.map((k) => (
                   <button

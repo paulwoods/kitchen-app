@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, openScreen, planToClient, projectPath, test, openSection } from './fixtures.ts'
+import { editProject, openScreen, planToClient, projectPath, test, openSection, pickTool } from './fixtures.ts'
 
 const boxes = (page: Page, kind: string) => page.locator(`.workspace > svg g.box.${kind}`)
 const selected = (page: Page) => page.locator('aside h2').first()
@@ -46,7 +46,7 @@ test('the Duplicate button does the same, and a single click or a Wall adds noth
 test('a double-click that places an element places only one', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'existing'))
   await expect(boxes(page, 'island')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Island', exact: true }).click()
+  await pickTool(page, 'Island')
   await doubleClick(page, 2600, 1500)
   await expect(selected(page)).toHaveText('Island')
   await expect(boxes(page, 'island')).toHaveCount(1)

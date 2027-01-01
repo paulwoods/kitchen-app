@@ -50,6 +50,10 @@ _Avoid_: Room height, headroom
 Any item placed on a plan: a wall, opening, cabinet, countertop, appliance, fixture, flooring area, Backsplash or Utility Point.
 _Avoid_: Object, item, component, shape
 
+**Palette**:
+The list of kinds of Plan Element beside the Existing and Proposed Plans, in groups, from which the Owner-Builder picks one to place. Walls, Countertops, Flooring and Backsplashes are not in it.
+_Avoid_: Toolbox, toolbar, sidebar
+
 **Wall**:
 A Plan Element with length and thickness, marked as load-bearing or not. Its Length is that of its own rectangle, from end to end, and never includes a Corner. It runs to the ceiling unless it is given a height of its own, as a half wall is; no height means "to the ceiling", never "unknown". Two Walls that carry straight on from each other can be joined into one on the Existing Plan: a correction, never a Change.
 

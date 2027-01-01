@@ -112,7 +112,10 @@ export const ExistingHelp = () => (
       <li>The new Plan Element is selected, so you can type its real sizes in its panel.</li>
     </ol>
     <p>
-      To change your mind before you click, press <kbd>Esc</kbd>, or the same button again. Press a group's name to fold it away. The app remembers which ones you folded.
+      To change your mind before you click, press <kbd>Esc</kbd>, or the same button again.
+    </p>
+    <p>
+      The palette shows one group at a time, and starts with <b>Opening</b>. Press a group's name to open it, and the one that was open closes. Press the name of the open one to close it. What you picked stays picked when its group closes. The app remembers which group is open, even after you reload the page, and uses it for the Existing and Proposed Plans alike.
     </p>
     <table>
       <thead>
