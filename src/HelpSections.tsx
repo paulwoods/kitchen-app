@@ -313,7 +313,7 @@ function OverviewHelp() {
       <p>A line that says <b>Warranty ends</b> is never red. It goes after the Warranty's last day.</p>
 
       <h2 id="overview-print-it">Print it</h2>
-      <p><b>Print</b> prints the whole page, always in light colours. The <To screen="packet" /> doesn't include it.</p>
+      <p><b>Print</b> prints the whole page, except Start here's steps when it's closed, always in light colours. The <To screen="packet" /> doesn't include it.</p>
     </>
   )
 }

@@ -20,7 +20,7 @@ import { AFFECTED_QUOTE, PERMIT_DECISIONS, affectedPurchase, inspectionNote, per
 
 // Whether the Overview has Start here open at first: the Project has no Changes, and no work or money recorded that outlives them.
 // A Subcontractor, Cabinet Line or Allowance alone doesn't count.
-export const startsOpen = (doc: ProjectDocument) =>
+export const startHereStartsOpen = (doc: ProjectDocument) =>
   [changes, tasks, purchases, quotes, permits, payments, warranties].every((list) => !list(doc).length)
 
 // A line of the Overview: what it is about, what it says of it, up to a `date` if it has one, and the screen that has it,

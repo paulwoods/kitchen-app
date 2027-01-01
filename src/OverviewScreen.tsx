@@ -4,17 +4,17 @@ import type { ProjectDocument } from './domain/project.ts'
 import { STATUSES } from './domain/tasks.ts'
 import { ATTENTION, writeFilters } from './filters.ts'
 import { STEPS_TITLE, Steps } from './helpParts.tsx'
-import { COMING_DAYS, attentionLines, comingUp, counts, startsOpen, type Line } from './overview.ts'
+import { COMING_DAYS, attentionLines, comingUp, counts, startHereStartsOpen, type Line } from './overview.ts'
 import { Link, SCREEN_TITLES, projectPath, type Screen } from './router.ts'
 import { ScreenHeader, dollars, localDay, titled, useToday } from './useScreen.tsx'
 
 // A `YYYY-MM-DD` date as it is read, e.g. "Jan 5, 2027".
 const shownDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
 
-// How the whole Project stands, only to read: how to go about one, which opens and closes, then what needs attention, then a
+// How the whole Project stands, only to read: Start here, which opens and closes, then what needs attention, then a
 // card each for the Budget, Tasks, Purchases and Permits, then what is coming up. Everything links to the screen it comes from.
 export function OverviewScreen({ project }: { project: ProjectDocument }) {
-  const [open] = useState(() => startsOpen(project)) // only at first: after that it is the Owner-Builder's to open and close
+  const [open] = useState(() => startHereStartsOpen(project)) // only at first: after that it is the Owner-Builder's to open and close
   const today = localDay(useToday())
   const lines = attentionLines(project)
   const coming = comingUp(project, today)

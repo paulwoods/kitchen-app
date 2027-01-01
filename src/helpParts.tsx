@@ -8,7 +8,7 @@ export const To = ({ screen, children }: { screen: Screen; children?: ReactNode 
 // Something that may surprise the Owner-Builder.
 export const Note = ({ children }: { children: ReactNode }) => <p className="help-note"><b>Note:</b> {children}</p>
 
-// The whole of a Project in order, for Help and for a new Project's Overview, which link to its screens in their own ways.
+// The whole of a Project in order, for Help and for the Overview, which link to its screens in their own ways.
 export const STEPS_TITLE = 'From plans to a finished kitchen'
 export function Steps({ link }: { link: (to: Screen | 'projects', name: string) => ReactNode }) {
   const to = (screen: Screen) => link(screen, SCREEN_TITLES[screen])
