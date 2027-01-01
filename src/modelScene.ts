@@ -41,8 +41,8 @@ import { layPattern, surface, surroundings } from './modelSurfaces.ts'
 // Where the camera is, as the boxes above the model show it: in whole degrees, and `away` to a whole inch.
 export type View = Turn & { away: number }
 export type ModelScene = {
-  // Turns the camera as typed, leaving the rest; says where that put it.
-  turn: (change: Partial<View>) => View
+  // Turns the camera as typed, leaving the rest. False if the boxes would show no change: then it stays where it is.
+  turn: (change: Partial<View>) => boolean
   reset: () => void // fits the model, and forgets the camera
   show: (what: 'appliances' | 'lights' | 'walls', shown: boolean) => void
   // The view as it is on screen, on white, as a large PNG; null if the browser can't make it.
@@ -59,9 +59,9 @@ const SHADOW_PIXELS = 1024 // along each side of the shadow map
 const OPEN_MS = 350 // how long a door or drawer takes
 
 // Shows a Plan in `holder`, which it fills; null if the browser can't show 3D. `onView` hears of every turn of the camera, and
-// `onPick` of the id of each item clicked, or of none. It starts from the camera `left`, or else fitted, and `onLeave` hears of
-// each camera to remember, or of none to.
-export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void, onPick: (id?: string) => void, left: Camera | undefined, onLeave: (camera?: Camera) => void): ModelScene | null {
+// `onPick` of the id of each item clicked, or of none. It starts from the camera `kept`, or else fitted, and `onKeep` hears of
+// each camera to keep, or of none once it is to be forgotten.
+export function showModel(holder: HTMLElement, plan: Plan, label: string, onView: (view: View) => void, onPick: (id?: string) => void, kept: Camera | undefined, onKeep: (camera?: Camera) => void): ModelScene | null {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true }) // kept, for the printout
   if (!context) return null
@@ -109,9 +109,14 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     place({ ...START, away: fitAway(points, target, { ...START, aspect: camera.aspect, fov: FOV }) })
     fitted = true // last, as placing it mid-drag counts as turning it
   }
-  const leave = () => {
+  const keep = () => {
     const at = ({ x, y, z }: Vector3) => ({ x, y, z })
-    onLeave({ position: at(camera.position), target: at(controls.target) })
+    onKeep({ position: at(camera.position), target: at(controls.target) })
+  }
+  const putBack = (to: Camera) => {
+    camera.position.copy(to.position)
+    controls.target.copy(to.target)
+    controls.update()
   }
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = holder
@@ -199,8 +204,8 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     }
   }
   // A press that turns, moves or zooms the model is no click, even one that ends where it began.
-  let press: { x: number; y: number; fitted: boolean; from: Vector3; target: Vector3 } | undefined
-  const onDown = (e: PointerEvent) => (press = e.isPrimary ? { x: e.clientX, y: e.clientY, fitted, from: camera.position.clone(), target: controls.target.clone() } : undefined)
+  let press: { x: number; y: number; fitted: boolean; position: Vector3; target: Vector3 } | undefined
+  const onDown = (e: PointerEvent) => (press = e.isPrimary ? { x: e.clientX, y: e.clientY, fitted, position: camera.position.clone(), target: controls.target.clone() } : undefined)
   const onMove = (e: PointerEvent) => {
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP) press = undefined
   }
@@ -212,11 +217,9 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     if (press) {
       // The controls turn the model by however little the pointer moved.
       fitted = press.fitted
-      camera.position.copy(press.from)
-      controls.target.copy(press.target)
-      controls.update()
+      putBack(press)
       press = undefined
-    } else if (!fitted) leave()
+    } else if (!fitted) keep()
   }
   const onClick = (e: MouseEvent) => {
     if (!clicked) return
@@ -237,11 +240,9 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
     render()
     onView(view())
   })
-  if (left) {
+  if (kept) {
     fitted = false
-    camera.position.copy(left.position)
-    controls.target.copy(left.target)
-    controls.update()
+    putBack(kept)
   }
   resize()
   const observer = new ResizeObserver(resize)
@@ -249,14 +250,20 @@ export function showModel(holder: HTMLElement, plan: Plan, label: string, onView
 
   return {
     turn: (change) => {
-      fitted = false
+      const [was, from] = [view(), { position: camera.position.clone(), target: controls.target.clone() }]
       place(change)
-      leave()
-      return view()
+      const now = view()
+      if (now.facing === was.facing && now.down === was.down && now.away === was.away) {
+        putBack(from)
+        return false
+      }
+      fitted = false
+      keep()
+      return true
     },
     reset: () => {
       reset()
-      onLeave()
+      onKeep()
     },
     show: (what, shown) => {
       apart[what].visible = shown

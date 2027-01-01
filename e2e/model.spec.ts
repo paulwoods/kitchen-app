@@ -185,7 +185,7 @@ test('a view typed in is remembered and stays as the window changes size, until 
   await expect.poll(() => views(page)).not.toEqual(start)
 })
 
-test('a click with either button, or a wheel turned sideways, remembers no view: the model stays fitted', async ({ page, projectId }) => {
+test('a click with either button, a wheel turned sideways, or typing where it is already, remembers no view: the model stays fitted', async ({ page, projectId }) => {
   await still(page)
   await openModel(page, projectId)
   const start = await views(page)
@@ -204,16 +204,25 @@ test('a click with either button, or a wheel turned sideways, remembers no view:
     await fits()
   }
   await expect(line(page)).not.toHaveText('Click a door to open it, or any item for its size.')
+  await canvas(page).evaluate((c) => c.addEventListener('wheel', () => (c.dataset.wheeled = 'yes')))
   await page.mouse.wheel(100, 0)
+  await expect(canvas(page)).toHaveAttribute('data-wheeled', 'yes')
+  await type(page, 'Facing', '360') // where it is already
+  await expect(box(page, 'Facing')).toHaveValue('0')
   await openModel(page, projectId)
   expect(await views(page)).toEqual(start)
   await fits()
   // After a view is remembered, a click leaves it as it is.
-  await type(page, 'Facing', '40')
-  const left = await views(page)
-  await page.mouse.click(x + width / 2, y + height / 2)
+  await drag(page, 'left', 61, 33)
+  const left = await picture(page)
+  for (let i = 0; i < 2; i++) { // the second closes what the first opens
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2 + 3, y + height / 2)
+    await page.mouse.up()
+  }
   await openModel(page, projectId)
-  expect(await views(page)).toEqual(left)
+  expect(await picture(page)).toBe(left)
 })
 
 test('a Project deleted and imported again starts fitted', async ({ page, projectId, request }) => {
@@ -270,6 +279,9 @@ test('a phone turns it with one finger, and zooms with two', async ({ page, proj
   await touch('touchEnd')
   await expect.poll(async () => parseFloat((await views(page))[2])).toBeLessThan(parseFloat(start[2]))
   expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+  const left = await picture(page)
+  await openModel(page, projectId)
+  expect(await picture(page)).toBe(left)
 })
 
 test('it shows the kitchen from the back too, and without its Appliances', async ({ page, projectId, request }) => {

@@ -2,7 +2,7 @@
 type Place = { x: number; y: number; z: number }
 // Where the camera is and the place it looks at, as modelScene.ts has them.
 export type Camera = { position: Place; target: Place }
-type ModelView = { camera?: Camera; appliances: boolean; lights: boolean; hideWalls: boolean } // no camera: the model is fitted
+export type ModelView = { camera?: Camera; appliances: boolean; lights: boolean; hideWalls: boolean } // no camera: the model is fitted
 
 const KEY = 'kitchen-app.model.'
 const isPlace = (p?: Partial<Place>) => [p?.x, p?.y, p?.z].every(Number.isFinite)

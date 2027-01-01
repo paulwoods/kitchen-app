@@ -5,7 +5,7 @@ import { formatLength, parseLength } from './domain/length.ts'
 import { ceilingNote, itemLine, modelSolids } from './domain/model.ts'
 import { proposedPlan, type ProjectDocument } from './domain/project.ts'
 import type { ModelScene, View } from './modelScene.ts'
-import { keepModelView, readModelView } from './modelView.ts'
+import { keepModelView, readModelView, type ModelView } from './modelView.ts'
 import { Link, SCREEN_TITLES, projectPath } from './router.ts'
 import { ScreenHeader } from './useScreen.tsx'
 
@@ -43,10 +43,9 @@ export function ModelScreen({ project }: { project: ProjectDocument }) {
 
   // Turns the camera as typed. What can't be used, or changes nothing, is refused, so the box shows where the camera is.
   const turn = (change: Partial<View> | null) => {
-    const now = change && scene.current?.turn(change)
-    if (!now || (view && now.facing === view.facing && now.down === view.down && now.away === view.away)) return false
+    if (!change || !scene.current?.turn(change)) return false
   }
-  const tick = (change: Partial<Record<'appliances' | 'lights' | 'hideWalls', boolean>>) => {
+  const tick = (change: Partial<Omit<ModelView, 'camera'>>) => {
     setShown((shown) => ({ ...shown, ...change }))
     keepModelView(id, change)
   }
