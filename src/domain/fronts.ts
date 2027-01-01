@@ -123,7 +123,7 @@ export const ovenFrame = (width: number, height: number) => ({ side: Math.min(1.
 
 // Places what is picked from the palette, as `placeElement` does, but a Wall oven on a Tall Cabinet starts over the hole of its
 // highest Oven opening with none in it yet: as deep as the Cabinet, so that its face is in line with the frame.
-export function placeOnPlan(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
+export function placeFromPalette(plan: Plan, id: string, kind: ElementKind, at: Point): Plan {
   const [fitted] = kind !== 'wall-oven' ? [] : plan.cabinets.flatMap((c): Appliance[] => {
     const { along, across } = frame(c.position, c.angle, at)
     if (c.kind !== 'tall-cabinet' || Math.abs(along) > c.width / 2 || Math.abs(across) > c.depth / 2) return []

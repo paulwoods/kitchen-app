@@ -7,7 +7,7 @@ import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
 import { broughtBack, changes, drawnPlan, towards, WAS, withPreview, type PlanScreen } from './domain/changes.ts'
-import { addFrontRow, canHaveTrays, FRONT_LAYOUTS, frontLayout, frontLayoutsFor, frontRows, frontWords, isDoorRow, placeOnPlan, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
+import { addFrontRow, canHaveTrays, FRONT_LAYOUTS, frontLayout, frontLayoutsFor, frontRows, frontWords, isDoorRow, placeFromPalette, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
 import { elevationsWith } from './domain/islandElevations.ts'
@@ -479,7 +479,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
 
   const place = (kind: ElementKind, at: Point) => {
     const id = newId()
-    const next = edit(placeOnPlan, id, kind, at)
+    const next = edit(placeFromPalette, id, kind, at)
     if (next === project) return setNotice(isEndPanel(kind as Box['kind']) ? NO_ROOM_FOR_PANEL : `A ${kindLabel(kind).toLowerCase()} sits within a Wall: drop it on one.`)
     record(next)
     setNotice(null)

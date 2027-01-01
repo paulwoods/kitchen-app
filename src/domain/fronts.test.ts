@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
-import { addFrontRow, frontLayout, frontLayoutsFor, frontRows, placeOnPlan, removeFrontRow, setFrontLayout, setFrontRow, shownRows, type FrontLayout } from './fronts.ts'
+import { addFrontRow, frontLayout, frontLayoutsFor, frontRows, placeFromPalette, removeFrontRow, setFrontLayout, setFrontRow, shownRows, type FrontLayout } from './fronts.ts'
 import { INCH } from './length.ts'
 import { createProject, drawWall, deleteElement, drawMolding, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
@@ -188,7 +188,7 @@ describe('an Oven opening', () => {
 })
 
 describe('a Wall oven placed from the palette', () => {
-  const put = (id: string, x = 100, y = 100) => (p: Plan) => placeOnPlan(p, id, 'wall-oven', at(x, y))
+  const put = (id: string, x = 100, y = 100) => (p: Plan) => placeFromPalette(p, id, 'wall-oven', at(x, y))
   const oven = (p: Plan, id = 'o') => p.appliances.find((a) => a.id === id)!
   const size = (p: Plan, id = 'o') => (['width', 'depth', 'height', 'elevation'] as const).map((k) => oven(p, id)[k] / INCH)
   const tall = pick('single-oven')(one('tall-cabinet', 93, 33))
@@ -228,7 +228,7 @@ describe('a Wall oven placed from the palette', () => {
     const opening = (kind: BoxKind) => setFrontRow(one(kind, 60), 'c', 0, { kind: 'oven' })
     for (const p of [walled, opening('base-cabinet'), opening('wall-cabinet')]) for (const [x, y] of [[40, 15], [100, 100], [150, 15]]) expect(put('o', x, y)(p)).toEqual(placeElement(p, 'o', 'wall-oven', at(x, y)))
     expect(put('o', 130, 100)(tall)).toEqual(placeElement(tall, 'o', 'wall-oven', at(130, 100)))
-    expect(placeOnPlan(tall, 'm', 'microwave', at(100, 100))).toEqual(placeElement(tall, 'm', 'microwave', at(100, 100)))
+    expect(placeFromPalette(tall, 'm', 'microwave', at(100, 100))).toEqual(placeElement(tall, 'm', 'microwave', at(100, 100)))
   })
 })
 

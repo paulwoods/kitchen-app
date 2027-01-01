@@ -1265,7 +1265,7 @@ export const ElevationsHelp = () => (
     <ul>
       <li>The line near the floor is its toe kick.</li>
       <li>The dashed V on a door points to the side its hinges are on.</li>
-      <li>A short line across a row is a drawer. A row without one is a false front or an open shelf.</li>
+      <li>A short line across a row is a drawer. A plain row without one is a false front or an open shelf.</li>
       <li>A dark hole in a plain frame is an <Link href="/help/existing#oven-opening">oven opening</Link>. A wall oven in it covers the hole.</li>
       <li>A second outline inside a door is glass.</li>
     </ul>
