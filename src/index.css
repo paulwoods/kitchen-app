@@ -371,7 +371,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .cabinet-lines small { font-weight: normal; }
 :is(.cabinet-lines, .punch-table, .warranty-table) textarea { display: block; resize: vertical; field-sizing: content; }
 @media screen { .cabinet-lines .notes { min-width: 200px; } :is(.cabinet-lines, .punch-table, .warranty-table) textarea { padding-block: calc(var(--control-h) / 2 - 10px); } } /* its first line is level with the other fields */
-.cutout, .behind-doors { display: block; font-size: 12px; font-weight: normal; }
+.cutout, .behind-doors, .inside-finish { display: block; font-size: 12px; font-weight: normal; }
 .cabinet-notes { display: block; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The Overview: the steps to follow, which open and close, then a line for each thing that needs attention, then the cards,
@@ -423,7 +423,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
   .many-columns { --columns: many; } /* and these need more */
   .quiet td { padding: 4px 1px; } /* so a field's text starts under its heading's */
   .quiet td:not(:has(input, select, textarea, button, summary, .badge)) { padding: calc(var(--control-h) / 2 - 6px) 8px; } /* level with them, as text on its own */
-  .quiet tbody small:not(.cutout, .behind-doors) { padding: 0 7px; }
+  .quiet tbody small:not(.cutout, .behind-doors, .inside-finish) { padding: 0 7px; }
   .money input:not(:hover, :focus)::-webkit-inner-spin-button { display: none; } /* so a figure ends under its heading */
   .option-table.quiet tbody th { padding-inline: 1px; } /* its name is a field */
   .option-table tbody th .badge { margin-left: 7px; }

@@ -29,7 +29,7 @@ test('each End Panel is placed from the palette, sized in its panel, and listed 
     await expect(page.locator('aside summary')).toHaveText(['Details', 'Size and position', /^Changes/, 'Legend']) // no Front
     await openSection(page, 'Details')
     for (const label of ['Finish', 'Name', 'Cabinet Code', 'Notes']) await expect(field(page, label)).toBeEditable()
-    await expect(page.getByLabel(/^Finished (left|right) side$/)).toHaveCount(0)
+    await expect(page.getByLabel(/^(Finished (left|right) side|Inside finish)$/)).toHaveCount(0)
     await openSection(page, 'Size and position')
     await expect(field(page, 'Width')).toHaveValue('3/4"')
     for (const label of ['Depth', 'Height', 'Height off floor']) await expect(field(page, label)).toBeEditable()

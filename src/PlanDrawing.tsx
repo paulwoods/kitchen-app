@@ -613,7 +613,7 @@ export function Legend({ screen, measured }: { screen: PlanScreen; measured?: bo
 }
 
 const CHANGE_KINDS = { add: 'Add', remove: 'Remove', relocate: 'Relocate', replace: 'Replace', modify: 'Modify' } as const
-const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', finishedLeft: 'finished left side', finishedRight: 'finished right side', roomSide: 'room side', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
+const PROPERTY_LABELS: Record<string, string> = { elevation: 'height off floor', sillHeight: 'sill height', loadBearing: 'load-bearing', ceilingHeight: 'ceiling height', insideFinish: 'inside finish', finishedLeft: 'finished left side', finishedRight: 'finished right side', roomSide: 'room side', doorType: 'Door type', hinge: 'hinges', side: 'opens to', slide: 'slides', face: 'hangs on' }
 const propertyValue = (v: Difference['before']) =>
   v === undefined ? 'none' : typeof v === 'number' ? formatLength(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v
 // e.g. "finish: oak → painted white"

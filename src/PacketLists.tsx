@@ -96,7 +96,7 @@ export function CabinetList({ project }: { project: ProjectDocument }) {
                   const link = skuLink(l, r.changeId)
                   return (
                     <tr key={r.changeId}>
-                      <th scope="row">{r.name}{r.behindDoors && <small className="behind-doors">{r.behindDoors}</small>}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}</td><td>{r.finishedSides}</td>
+                      <th scope="row">{r.name}{r.behindDoors && <small className="behind-doors">{r.behindDoors}</small>}{r.notes && <small className="cabinet-notes">{r.notes}</small>}</th><td>{r.code}</td><td className="whole">{formatLength(r.width)}</td><td className="whole">{formatLength(r.height)}</td><td className="finish">{r.finish}{r.insideFinish && <small className="inside-finish">inside: {r.insideFinish}</small>}</td><td>{r.finishedSides}</td>
                       {l.notSupplied.includes(r.changeId) ? <td colSpan={3}>Not supplied</td> : <><td className="whole">{link ? <WebLink href={link}>{l.codes[r.changeId]}</WebLink> : l.codes[r.changeId]}{r.molding && <div>{formatLength(r.width)} · {stockPieces(project, l, r.changeId)} × {formatLength(stockLength(l, r.changeId))}</div>}</td><td className="money">{$(price.list)}</td><td className="money">{$(price.sale)}</td></>}
                     </tr>
                   )

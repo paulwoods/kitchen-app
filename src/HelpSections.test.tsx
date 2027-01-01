@@ -116,6 +116,13 @@ it('explains roll-out trays, and what ROT stands for, wherever they show', () =>
   expect(said('cabinets')).toContain('“3 shelves, 4 roll-out trays”')
 })
 
+it('explains the Inside finish, what blank means, and where it shows', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['Below Finish, type its Inside finish', "Blank means you haven't recorded one", '“inside finish: maple → white”']) expect(said('existing')).toContain(words)
+  expect(said('3d-model')).toContain('natural wood if that is blank or not known')
+  expect(said('cabinets')).toContain('“inside: maple”')
+})
+
 it('explains shelves behind doors, what none and an empty box mean, and the Pantry layout', () => {
   const said = (id: string) => text(id).replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replace(/\s+/g, ' ')
   for (const words of ['from 0 to 8', 'not the same as an empty box', 'never both', 'upper doors with 3 shelves', 'meet 54" off the floor']) expect(said('existing')).toContain(words)

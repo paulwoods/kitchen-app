@@ -30,7 +30,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FOOT, INCH } from './domain/length.ts'
-import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
+import { START, bounds, fitAway, grainOf, hiddenWalls, modelSolids, type Face, type Move, type Point3, type Solid, type Turn } from './domain/model.ts'
 import { unframe, type Plan } from './domain/project.ts'
 import { advance, toggle as toggleIn, type Moving } from './modelMoves.ts'
 import type { Camera } from './modelView.ts'
@@ -305,6 +305,8 @@ function lofted(outlines: Point3[][]) {
   return { geometry: toCreasedNormals(geometry, MathUtils.degToRad(CREASE)), ways }
 }
 
+// The faces of three.js's box, in its order.
+const BOX_FACES: Face[] = ['right', 'left', 'top', 'bottom', 'front', 'back']
 const GRAIN = { along: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), across: new Vector3(0, 0, 1) }
 
 // Has a light cast soft shadows over the whole model, lights on the plan aside: its shadow map fits what the model takes up as the light sees it.
@@ -372,13 +374,15 @@ function build(solids: Solid[]) {
   const materials = new Map<string, Material>()
   const materialOf = ({ color, material, glass, lit, of, shape }: Solid) => {
     const loft = shape.kind === 'loft' // its outlines may go round either way
-    const key = `${color}${material}${glass ?? ''}${lit ?? ''}${of === 'floor'}${loft}`
+    const key = `${color}${material}${glass ?? ''}${lit ?? ''}${of === 'floor'}${of === 'cabinet'}${loft}`
     if (!materials.has(key)) {
       // Floors all lie at 0, so they are painted in order, each over the last, and everything else over them.
       const m = lit ? new MeshBasicMaterial({ color }) : material ? surface(material, color, around) : new MeshLambertMaterial({ color })
       if (lit || loft || glass) m.side = DoubleSide
       if (glass) Object.assign(m, { transparent: true, opacity: 0.45 })
       if (glass || of === 'floor') m.depthWrite = false
+      // A face seen almost edge on is set back a little, or specks of the inside of a Cabinet show through its outside.
+      if (of === 'cabinet') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1 })
       if ('map' in m && m.map) own(m.map)
       materials.set(key, own(m))
     }
@@ -393,9 +397,10 @@ function build(solids: Solid[]) {
       const middle = ([from, to]: [number, number]) => (from + to) / 2
       const { x, y } = unframe(shape.origin, shape.angle, middle(shape.along), middle(shape.across))
       const size = new Vector3(...[shape.along, shape.up, shape.across].map(([from, to]) => to - from))
+      const { lined } = s
       const geometry = s.material ? own(faces.clone()) : box
       if (s.material) layPattern(geometry, GRAIN[grainOf(shape)], size, [x + 3 * shape.along[0], y + 5 * shape.up[0] + 7 * shape.across[0]])
-      mesh = new Mesh(geometry, materialOf(s))
+      mesh = new Mesh(geometry, lined ? BOX_FACES.map((f) => materialOf(lined.faces.includes(f) ? { ...s, ...lined } : s)) : materialOf(s))
       mesh.position.set(x, middle(shape.up), y)
       mesh.rotation.y = -MathUtils.degToRad(shape.angle)
       mesh.scale.copy(size)

@@ -382,7 +382,7 @@ export const ExistingHelp = () => (
         <tr>
           <th scope="row">Cabinet, Appliance, Fixture</th>
           <td>
-            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <Link href="/help/existing#cabinet-code">Cabinet Code</Link>, <Link href="/help/existing#finished-sides">Finished Sides</Link> (not an End Panel or molding) and <Link href="/help/existing#cabinet-notes">Notes</Link>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <Link href="/help/existing#appliance-doors">Doors</Link>. A Cabinet, End Panel or Appliance in an <Link href="/help/elevations#island-elevations">Island Group</Link> has links to the group's <b>Elevations</b>.<br />
+            <b>Details</b>: <b>Name</b> (your own label, such as Pantry) and <b>Finish</b>. A Cabinet also has its <Link href="/help/existing#cabinet-code">Cabinet Code</Link>, <Link href="/help/existing#inside-finish">Inside finish</Link> and <Link href="/help/existing#finished-sides">Finished Sides</Link> (neither on an End Panel or molding) and <Link href="/help/existing#cabinet-notes">Notes</Link>. An Appliance or Fixture also lists the <b>Utility Points</b> that serve it, and a fridge or microwave has its <Link href="/help/existing#appliance-doors">Doors</Link>. A Cabinet, End Panel or Appliance in an <Link href="/help/elevations#island-elevations">Island Group</Link> has links to the group's <b>Elevations</b>.<br />
             <b>Size and position</b>: <b>Width</b>, <b>Depth</b>, <b>Height</b> and <b>Height off floor</b>. <b>Angle (°)</b> shows only when it isn't against a Wall, and <Link href="/help/existing#correct-wall">goes in steps of 5°</Link>. A <Link href="/help/existing#moldings">molding</Link> has the length of each line, its total and <b>Flip side</b> in place of <b>Width</b> and <b>Angle (°)</b>.<br />
             <b>Hookups</b>, for an Appliance or Fixture: <Link href="/help/existing#hookups">what it takes</Link>, such as a circuit or gas.<br />
             <b>Cutout</b>, for a cooktop, wall oven, microwave, dishwasher, fridge or sink: <Link href="/help/existing#cutout">the opening it fits into</Link>.<br />
@@ -588,13 +588,28 @@ export const ExistingHelp = () => (
     </p>
     <Note>A cutout is only for information. The item is still drawn at its overall size, and the app doesn't check that it fits the Cabinet. A cutout never makes a Change, a Task or a warning, even after the item is ordered.</Note>
 
+    <h2 id="inside-finish">Say what the inside of a Cabinet looks like</h2>
+    <p>
+      The inside of a Cabinet is often another material than its doors, such as maple in a Cabinet painted white. Base, Wall and Tall Cabinets and Islands have an <b>Inside finish</b> for it. End Panels and moldings don't.
+    </p>
+    <ol>
+      <li>Click the Cabinet, and open <b>Details</b> in its panel.</li>
+      <li>Below <b>Finish</b>, type its <b>Inside finish</b>, such as <b>maple</b>, <b>white</b> or <b>painted gray</b>. Empty it to clear it.</li>
+    </ol>
+    <p>
+      The <To screen="3d-model" /> draws the shelves, roll-out trays, drawer boxes and the rest of the inside in it. Blank means you haven't recorded one, and the inside is then drawn as natural wood. Plans and Elevations don't show it.
+      If the Cabinet is one to buy, <To screen="cabinets" /> says “inside: maple” under its Finish, and so does the <To screen="packet" /> once you have added a Cabinet Line.
+    </p>
+    <p>A copy of the Cabinet has the same one, and so does a new one that replaces it.</p>
+    <Note>On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “inside finish: maple → white”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away.</Note>
+
     <h2 id="finished-sides">Mark the Finished Sides of a Cabinet</h2>
     <p>
       Some Cabinets need a Finished Side because it will be seen, such as at the end of a run. If a separate piece covers that side instead, place an <Link href="/help/existing#end-panels">End Panel</Link>.
     </p>
     <ol>
       <li>Click the Cabinet, and open <b>Details</b> in its panel.</li>
-      <li>Below <b>Finish</b>, tick <b>Finished left side</b>, <b>Finished right side</b> or both.</li>
+      <li>Below <b>Inside finish</b>, tick <b>Finished left side</b>, <b>Finished right side</b> or both.</li>
     </ol>
     <p>
       Left and right are as you stand facing the Cabinet's front, the heavy edge on the plan, however it is turned. The plan itself doesn't mark Finished Sides. If the Cabinet is one to buy, <To screen="cabinets" /> lists them
@@ -855,7 +870,7 @@ export const ProposedHelp = () => (
         <tr><th scope="row">Add</th><td>Placed or drew something that isn't there today.</td></tr>
         <tr><th scope="row">Remove</th><td>Deleted something that is there today.</td></tr>
         <tr><th scope="row">Relocate</th><td>Moved something to another place, or turned it.</td></tr>
-        <tr><th scope="row">Modify</th><td>Kept something but changed it, such as its size, finish, Finished Sides or Front. The old and new values are listed below it.</td></tr>
+        <tr><th scope="row">Modify</th><td>Kept something but changed it, such as its size, finish, Inside finish, Finished Sides or Front. The old and new values are listed below it.</td></tr>
         <tr><th scope="row">Replace</th><td>Swapped something for a new one, with the Replace button.</td></tr>
       </tbody>
     </table>
@@ -1473,6 +1488,10 @@ export const ModelHelp = () => (
     </p>
     <p>
       Anything blank or not known has a standard colour: off-white Cabinets, stainless Appliances and Fixtures, light stone Countertops, pale gray-green Backsplashes and light oak Flooring.
+    </p>
+    <p>
+      The inside of a Cabinet goes by its <Link href="/help/existing#inside-finish">Inside finish</Link>, and is natural wood if that is blank or not known, whatever its Finish. That is its shelves, roll-out trays, drawer boxes and the inner faces of its box, with the
+      doors open or behind glass and open shelves. Doors, drawer fronts, the frames round open shelves and the outside keep the Finish.
     </p>
 
     <h3 id="patterns-and-shine">Patterns and shine</h3>

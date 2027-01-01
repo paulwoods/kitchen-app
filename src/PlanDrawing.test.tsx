@@ -5,7 +5,7 @@ import { ChangeList, DimLabel, Legend, PlanDrawing } from './PlanDrawing.tsx'
 import { FOOT, INCH } from './domain/length.ts'
 import { dragLength } from './domain/lengths.ts'
 import { addMeasurement, showMeasurements } from './domain/measurements.ts'
-import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setBoxSize, setCeilingHeight, setDoorType, setFinishedSide, setWallHeight } from './domain/project.ts'
+import { createProject, deleteElement, drawCountertop, drawFlooring, drawMolding, drawSpace, editPlan, flipDoor, moveElement, placeElement, setBoxSize, setCeilingHeight, setDoorType, setFinishedSide, setInsideFinish, setWallHeight } from './domain/project.ts'
 import { centeredWall } from './domain/testWalls.ts'
 
 // A 20 by 12 foot kitchen with a Countertop over an Island, whose Proposed Plan moves the range, takes out the sink and adds a fridge.
@@ -108,6 +108,11 @@ it('draws a Wall that stops short of the ceiling lighter, with its height beside
   expect(drawn('proposed').match(/class="short-wall"/g)).toHaveLength(1)
   expect(drawn('existing')).not.toMatch(/ high<|short-wall/)
   expect(renderToStaticMarkup(<ChangeList project={low} />)).toContain('height: to the ceiling → 42&quot;')
+})
+
+it('tells a new Inside finish in words', () => {
+  const was = editPlan(room, 'existing', (p) => setInsideFinish(p, 'i', 'maple'))
+  expect(renderToStaticMarkup(<ChangeList project={editPlan(was, 'proposed', (p) => setInsideFinish(p, 'i', 'white'))} />)).toContain('<li>inside finish: maple → white</li>')
 })
 
 it('tells a Finished Side ticked or unticked in words', () => {

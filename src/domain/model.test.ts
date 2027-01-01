@@ -186,7 +186,10 @@ describe('Cabinets', () => {
     const bare = of(layout, 'c')
     expect(new Set(bare.flatMap((s) => s.opens?.id ?? [])).size).toBe(5) // 2 doors and 3 drawers
     const dark = bare.filter((s) => s.part === 'panel')
-    expect(takesUp(dark.slice(0, 1))).toEqual([[85, 115], expect.anything(), [35.5, 65]]) // its back
+    const [, left, right, floor, top] = dark.map((s) => takesUp([s]))
+    expect([left[0][1], right[0][0], floor[2][1], top[2][0]]).toEqual([85, 115, 35.5, 65]) // the sides of the hole
+    const [back] = dark.map((s) => takesUp([s]))
+    expect(back[0][0] < 85 && back[0][1] > 115 && back[2][0] < 35.5 && back[2][1] > 65).toBe(true) // behind them all
     const p = placeFromPalette(layout, 'o', 'wall-oven', at(100, 100))
     expect(of(p, 'c')).toEqual(bare)
     expect(takesUp(of(p, 'o').filter((s) => s.part !== 'pull'))).toEqual([[85, 115], [88, 112], [35.5, 65]])

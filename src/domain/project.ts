@@ -63,13 +63,14 @@ export type WallAttachment = { wallId: string; along: number; side: 1 | -1 }
 // `code` is its Cabinet Code, e.g. "B24", as the Owner-Builder typed it: only a label, never a Change, though a
 // different one flags what was ordered or done. `notes` are the Owner-Builder's reminders about it, of one or more
 // lines: only a label too, and flagging nothing, as its name. Neither a duplicate nor a replacement takes them.
+// `insideFinish` is what its inside looks like, as `finish` is for the rest of it; absent, it is not recorded.
 // `finishedLeft` and `finishedRight` are its Finished Sides, left and right as you stand facing its front (left is the
 // start of its width); absent, never false, while not finished, so a side set back is no Modify.
 // `front` is its Front once one is set; until then it is absent, and has the usual one.
 // A molding is a `path` of points, in whole sixteenths from its `position` as it is turned by its `angle`. Those two change only when
 // all of it is moved, so its shape and its place are told apart; `width` is 0, its length being its lines'. `closed` is a loop, back
 // to its first point; `roomSide`, the side of the path its room is on (+1 is clockwise of its direction).
-export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; path?: Point[]; closed?: true; roomSide?: 1 | -1 }
+export type Cabinet = BoxOf<CabinetKind> & { wall?: WallAttachment; code?: string; notes?: string; insideFinish?: string; finishedLeft?: true; finishedRight?: true; front?: StoredRow[]; path?: Point[]; closed?: true; roomSide?: 1 | -1 }
 // `hookups` are absent until the Owner-Builder gives some: they say what it takes, not work to be done, so are never a Change.
 // `cutout`, only on those in `CUTOUT_KINDS`, is the opening it fits into, absent until any of it is given: it never changes the size
 // drawn, nor is a Change. It is one model's, so a duplicate takes it but a replacement doesn't.
@@ -1370,11 +1371,12 @@ export function setBoxSize(plan: Plan, id: string, size: BoxSize): Plan {
   })
 }
 
-// A finish, name, Cabinet Code or notes are trimmed; a blank one clears it.
-function setBoxText(plan: Plan, id: string, key: 'finish' | 'name' | 'code' | 'notes', text: string): Plan {
+// A finish, inside finish, name, Cabinet Code or notes are trimmed; a blank one clears it.
+function setBoxText(plan: Plan, id: string, key: 'finish' | 'insideFinish' | 'name' | 'code' | 'notes', text: string): Plan {
   return updateBox(plan, id, (b) => ({ ...b, [key]: text.trim() || undefined }))
 }
 export const setBoxFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'finish', finish)
+export const setInsideFinish = (plan: Plan, id: string, finish: string) => setBoxText(plan, id, 'insideFinish', finish)
 export const setBoxName = (plan: Plan, id: string, name: string) => setBoxText(plan, id, 'name', name)
 export const setBoxCode = (plan: Plan, id: string, code: string) => setBoxText(plan, id, 'code', code)
 export const setBoxNotes = (plan: Plan, id: string, notes: string) => setBoxText(plan, id, 'notes', notes)

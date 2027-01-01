@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addPayment, setAllowance } from './domain/budget.ts'
 import { addCabinetLine, setSku } from './domain/cabinetLines.ts'
 import { addPermit, decidePermit, recordInspection } from './domain/permits.ts'
-import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish, setBoxNotes, setFinishedSide } from './domain/project.ts'
+import { createProject, deleteElement, drawWall, editPlan, placeElement, setBoxFinish, setBoxNotes, setFinishedSide, setInsideFinish } from './domain/project.ts'
 import { editPurchase } from './domain/purchases.ts'
 import { addQuote, addSubcontractor } from './domain/subcontractors.ts'
 import { addTask, editTask } from './domain/tasks.ts'
@@ -82,6 +82,11 @@ describe('matching', () => {
     const d = editPlan(doc, 'proposed', (p) => setBoxFinish(p, 'c1', 'Navy blue'))
     expect(found('cabinets', '?q=navy', d)).toEqual(['add:c1'])
     expect(found('cabinets', '?q=navy')).toEqual([])
+  })
+
+  it('finds a Cabinet by its Inside finish', () => {
+    const d = editPlan(doc, 'proposed', (p) => setInsideFinish(p, 'c1', 'Maple'))
+    expect(found('cabinets', '?q=maple', d)).toEqual(['add:c1'])
   })
 
   it('finds a Cabinet by its Finished Sides', () => {

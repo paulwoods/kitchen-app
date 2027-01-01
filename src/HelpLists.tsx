@@ -9,14 +9,14 @@ export const CabinetsHelp = () => (
       Cabinets is where you compare what your new Cabinets cost from different companies. Each Cabinet you add or replace on the <To screen="proposed" /> has a row.
     </p>
     <p>
-      A row starts with the Cabinet's name, <Link href="/help/existing#cabinet-code">Cabinet Code</Link>, width and height. <b>Finish</b> is blank if you haven't typed one. <b>Finished sides</b> says “Left”, “Right” or “Left and
+      A row starts with the Cabinet's name, <Link href="/help/existing#cabinet-code">Cabinet Code</Link>, width and height. <b>Finish</b> is blank if you haven't typed one. Small text under it, such as “inside: maple”, is the <Link href="/help/existing#inside-finish">Inside finish</Link>, if you typed that. <b>Finished sides</b> says “Left”, “Right” or “Left and
       right”, <Link href="/help/existing#finished-sides">as you face its front</Link>, or is blank for neither. To correct one of those, edit the Cabinet on the plan.
     </p>
     <p>
       If you set a number of <Link href="/help/existing#shelves">shelves</Link> behind a Cabinet's doors, or it has <Link href="/help/existing#roll-out-trays">roll-out trays</Link>, small text under its name says how many in all, such as “3 shelves, 4 roll-out trays”. Shelves you set no number for aren't counted. Once you've added a Cabinet Line, the <To screen="packet" /> says so too.
     </p>
     <p>
-      To find a Cabinet in a long list, <Link href="/help/start#filters">search</Link> for its name, its Finish, its Finished Sides, its Cabinet Code, a SKU or a word in its Notes.
+      To find a Cabinet in a long list, <Link href="/help/start#filters">search</Link> for its name, its Finish, its Inside finish, its Finished Sides, its Cabinet Code, a SKU or a word in its Notes.
     </p>
 
     <h2 id="write-notes-while-you-compare">Write Notes while you compare</h2>

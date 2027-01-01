@@ -42,7 +42,7 @@ const TYPICAL = "Only typical: check the maker's instructions."
 const HOOKUPS = ['Volts', 'Amps', 'Gas', 'Water supply', 'Drain', 'Exhaust vent']
 const ELEMENTS: [name: string, go: (page: Page) => Promise<void>, sections: Record<string, (string | RegExp)[]>][] = [
   ['Island', (page) => place(page, 'Island'), {
-    Details: ['Name', 'Cabinet Code', 'Finish', 'Finished left side', 'Finished right side', 'Notes'],
+    Details: ['Name', 'Cabinet Code', 'Finish', 'Inside finish', 'Finished left side', 'Finished right side', 'Notes'],
     'Size and position': BOX_SIZE,
     Front: ['Front Layout', 'Row 1', 'Row 1 height', 'Remove row 1', 'Row 2', 'Row 2 glass', 'Row 2 roll-out trays', 'Row 2 shelves', /^Row 2 height: /, 'Remove row 2', 'Add row'],
   }],

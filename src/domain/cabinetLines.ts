@@ -13,7 +13,7 @@ export type CabinetLine = { id: string; company: string; style: string; codes: R
 
 // A Cabinet the Project needs to buy, by the Change that adds or replaces it; a `molding` by the stock length, its `width` its total length with miters. `behindDoors` is how many
 // shelves and Roll-out Trays are set for it in all, in words.
-export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; finishedSides?: string; behindDoors?: string; notes?: string; molding?: true }
+export type CabinetRow = { changeId: string; elementId: string; name: string; code?: string; width: number; height: number; finish?: string; insideFinish?: string; finishedSides?: string; behindDoors?: string; notes?: string; molding?: true }
 
 export const cabinetLines = (doc: ProjectDocument): CabinetLine[] => doc.cabinetLines ?? []
 
@@ -33,7 +33,7 @@ export function cabinetRows(doc: ProjectDocument): CabinetRow[] {
   }
   return changes(doc).flatMap(({ id, kind, elementId }) => {
     const c = kind === 'add' || kind === 'replace' ? cabinets.get(elementId) : undefined
-    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: isMolding(c.kind) ? moldingLength(c) : c.width, height: c.height, finish: c.finish, finishedSides: finishedSides(c), behindDoors: behindDoors(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
+    return c ? [{ changeId: id, elementId, name: c.name ?? kindName(c.kind), code: c.code, width: isMolding(c.kind) ? moldingLength(c) : c.width, height: c.height, finish: c.finish, insideFinish: c.insideFinish, finishedSides: finishedSides(c), behindDoors: behindDoors(c), notes: c.notes, ...(isMolding(c.kind) && { molding: true as const }) }] : []
   })
 }
 

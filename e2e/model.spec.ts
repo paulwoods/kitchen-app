@@ -313,13 +313,13 @@ test('it draws the Fronts as set, glass and open shelves included', async ({ pag
 })
 
 // Only these items, all standing level along the page and facing down it, in inches. `x` and `y` are an item's middle.
-type Item = { kind: string; x: number; y?: number; w: number; d: number; h: number; up?: number; front?: object[] }
+type Item = { kind: string; x: number; y?: number; w: number; d: number; h: number; up?: number; front?: object[]; finish?: string; insideFinish?: string }
 const stand = (request: APIRequestContext, id: string, items: Record<string, Item>, more: (p: { walls: object[]; openings: object[] }) => void = () => {}) =>
   editProject(request, id, ({ proposedPlan: p }) => {
     for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0
-    for (const [id, { kind, x, y = 0, w, d, h, up = 0, front }] of Object.entries(items)) {
+    for (const [id, { kind, x, y = 0, w, d, h, up = 0, ...rest }] of Object.entries(items)) {
       const list = /cabinet/.test(kind) ? p.cabinets : p.appliances
-      list.push({ id, kind, position: { x: x * 16, y: y * 16 }, angle: 0, width: w * 16, depth: d * 16, height: h * 16, elevation: up * 16, ...(front && { front }) })
+      list.push({ id, kind, position: { x: x * 16, y: y * 16 }, angle: 0, width: w * 16, depth: d * 16, height: h * 16, elevation: up * 16, ...rest })
     }
     more(p)
   })
@@ -482,6 +482,32 @@ test('a pantry has the shelves set for it behind its upper doors, and trays behi
     expect(await picture(page), `the door at ${x + side}", ${up}" up`).not.toBe(before)
   }
   await expect(canvas(page)).toHaveScreenshot('model-pantry.png')
+})
+
+test('the inside of a Cabinet is in its Inside finish, or natural wood, and all else in its Finish, shut and open', async ({ page, projectId, request }) => {
+  await still(page)
+  const base = (x: number, w: number, front: object[], more: object = {}) => ({ kind: 'base-cabinet', x, w, d: 24, h: 36, front, finish: 'white', insideFinish: 'maple', ...more })
+  // 153" by 24" by 36", its middle at 64.5" along. The narrow and low ones are as thin as boards get; the sink is over the last, which has no top.
+  await stand(request, projectId, {
+    drawers: base(0, 24, [{ kind: 'drawer', height: 192 }, { kind: 'drawer' }]),
+    trays: base(24, 24, [{ kind: 'false', height: 96 }, { kind: 'door', trays: 2 }]),
+    open: base(48, 24, [{ kind: 'shelf', height: 256 }, { kind: 'shelf' }], { insideFinish: 'painted navy' }),
+    glass: base(72, 24, [{ kind: 'door', glass: true }], { insideFinish: undefined }),
+    narrow: base(88.5, 9, [{ kind: 'door' }]),
+    low: base(102, 18, [{ kind: 'door' }], { h: 12 }),
+    under: base(126, 30, [{ kind: 'doors' }]),
+  })
+  await editProject(request, projectId, ({ proposedPlan: p }) => p.fixtures.push({ id: 'sink', kind: 'sink', position: { x: 126 * 16, y: 0 }, angle: 0, width: 352, depth: 288, height: 144, elevation: 432 }))
+  await openModel(page, projectId)
+  await expect(canvas(page)).toHaveScreenshot('model-inside-shut.png')
+  const at = await level(page)
+  for (const [x, up] of [[0, 30], [24, 18], [72, 18], [88.5, 18], [102, 8], [119, 18], [133, 18]]) {
+    const before = await picture(page)
+    await page.mouse.click(...(await at(x - 64.5, up - 18, 12)))
+    expect(await picture(page), `what is at ${x}", ${up}" up`).not.toBe(before)
+  }
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(canvas(page)).toHaveScreenshot('model-inside-open.png')
 })
 
 // A Wall 300" long with one of every Appliance and Fixture, a Molding, an End Panel, and Utility Points in front of it.

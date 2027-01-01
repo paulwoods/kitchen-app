@@ -593,6 +593,48 @@ test('a Single Oven layout is for Tall Cabinets, and a Change tells it in lowerc
   await expect(page.locator('aside .changes .differences li', { hasText: 'front' })).toHaveText(['front: drawer over doors → 20" oven opening, single door hinged left', 'front: upper and lower doors → single oven 2 door, 3 drawer'])
 })
 
+test("a Cabinet's Inside finish is typed in its panel, kept after a reload, and a Modify when changed on the Proposed Plan", async ({ page, projectId }) => {
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const type = async (text: string) => {
+    const done = saved()
+    await field(page, 'Inside finish').fill(text)
+    await field(page, 'Inside finish').press('Enter')
+    await done
+  }
+  await page.goto(projectPath(projectId, 'existing'))
+  await cabinet(page, 0).click(PRESS)
+  await expect(field(page, 'Inside finish')).toHaveValue('')
+  await type(' maple ')
+  await page.reload()
+  await cabinet(page, 0).click(PRESS)
+  await expect(field(page, 'Inside finish')).toHaveValue('maple')
+
+  await page.goto(projectPath(projectId, 'proposed'))
+  const differences = page.locator('aside .changes .differences li', { hasText: 'inside finish' })
+  await cabinet(page, 0).click(PRESS)
+  await expect(field(page, 'Inside finish')).toHaveValue('maple') // carried there
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveCount(0)
+  await openSection(page, 'Details')
+  await type('white')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveText(['inside finish: maple → white'])
+  await openSection(page, 'Details')
+  await type('maple')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveCount(0)
+  for (const kind of ['wall-cabinet', 'tall-cabinet']) {
+    await page.locator(`.workspace svg g.box.${kind}`).first().click(PRESS)
+    await openSection(page, 'Details')
+    await expect(field(page, 'Inside finish')).toBeVisible()
+  }
+  for (const kind of ['appliances', 'fixtures']) {
+    await page.locator(`.workspace svg g.box.${kind}`).first().click()
+    await expect(field(page, 'Finish')).toBeVisible()
+    await expect(field(page, 'Inside finish')).toHaveCount(0)
+  }
+})
+
 test('an Appliance or Fixture has no Finished Sides', async ({ page, projectId }) => {
   await page.goto(projectPath(projectId, 'proposed'))
   for (const kind of ['appliances', 'fixtures']) {

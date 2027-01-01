@@ -59,6 +59,9 @@ export type Move =
   | { kind: 'drop'; at: Point3; angle: number; by: number } // its top out and down, about a level line at `angle`, by degrees
   | { kind: 'slide'; by: Point }
 
+// A face of a box, as you stand facing the front of what it is part of.
+export type Face = 'left' | 'right' | 'back' | 'front' | 'bottom' | 'top'
+
 // One piece of a Plan Element or a Space. `opens` is on the pieces of a door, drawer or Roll-out Tray, which move together: a
 // pair of doors is two, each with an id of its own. A tray is `behind` the doors with those ids. `wallId` is the Wall it is, or is in or on, and hides with.
 export type Solid = {
@@ -70,6 +73,7 @@ export type Solid = {
   color: string
   material?: Material // none for what has no Finish or material of its own, such as a Wall or a knob: it is plain
   glass?: true
+  lined?: { color: string; material?: Material; faces: Face[] } // the faces of a box that look different from the rest: those toward the inside of a Cabinet
   lit?: true // looks lit, whatever light falls on it
   shape: Shape
 }
@@ -343,7 +347,7 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
   const { width: w, depth: d, height: h } = b
   const { color } = own
   const detail = of !== 'cabinet' && isDark(color) ? COLORS.pale : COLORS.dark // glass, knobs and burners, to stand out on it
-  const box = (along: Span, out: Span, up: Span, look: Pick<Solid, 'part' | 'glass'> & { color?: string } = {}): Solid => ({
+  const box = (along: Span, out: Span, up: Span, look: Pick<Solid, 'part' | 'glass' | 'lined'> & Partial<Look> = {}): Solid => ({
     id: b.id, of, ...(look.color ? { color } : own), ...look,
     shape: { kind: 'box', origin: b.position, angle: b.angle, along: [along[0] - w / 2, along[1] - w / 2], across: [out[0] - d / 2, out[1] - d / 2], up: [b.elevation + up[0], b.elevation + up[1]] },
   })
@@ -385,26 +389,28 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
       return box([at - a, at + a], [d, d + INCH], [up - u, up + u], { part: 'pull', color: detail })
     },
     // A box open at the top, its sides `thick`.
-    openTop: ([l, r]: Span, [back, out]: Span, [bottom, top]: Span, thick: number) => {
+    openTop: ([l, r]: Span, [back, out]: Span, [bottom, top]: Span, thick: number, look?: Look) => {
       const t = Math.min(thick, (r - l) / 4, (out - back) / 4, (top - bottom) / 4)
       return [
-        box([l, r], [back, out], [bottom, bottom + t]),
-        box([l, l + t], [back, out], [bottom + t, top]), box([r - t, r], [back, out], [bottom + t, top]),
-        box([l + t, r - t], [back, back + t], [bottom + t, top]), box([l + t, r - t], [out - t, out], [bottom + t, top]),
+        box([l, r], [back, out], [bottom, bottom + t], look),
+        box([l, l + t], [back, out], [bottom + t, top], look), box([r - t, r], [back, out], [bottom + t, top], look),
+        box([l + t, r - t], [back, back + t], [bottom + t, top], look), box([l + t, r - t], [out - t, out], [bottom + t, top], look),
       ]
     },
     // The body behind the fronts, from `low` to `high`, hollow behind the part of its front given; with no `lid`, open at
-    // the top. `inner` is the room inside, and `t` how thick its thinnest sides are.
-    hollow: ([left, right]: Span, [bottom, top]: Span, [low, high]: Span, lid = true) => {
+    // the top. `inner` is the room inside, and `t` how thick its thinnest sides are. With a `lining`, that is the
+    // look of the face of each board that is toward the room inside.
+    hollow: ([left, right]: Span, [bottom, top]: Span, [low, high]: Span, lid = true, lining?: Look) => {
       const t = Math.min(BOARD, w / 16, d / 16, (high - low) / 16)
       const body: Span = [0, d - face]
       const along: Span = [Math.max(left, t), Math.min(right, w - t)]
       const up: Span = [Math.max(bottom, low + t), lid ? Math.min(top, high - t) : high]
+      const lined = (...faces: Face[]) => lining && { lined: { ...lining, faces } }
       return {
         t, inner: { along, out: [t, d - face] as Span, up },
         pieces: [
-          box([0, along[0]], body, [low, high]), box([along[1], w], body, [low, high]), box(along, [0, t], [low, high]),
-          box(along, [t, d - face], [low, up[0]]), ...(lid ? [box(along, [t, d - face], [up[1], high])] : []),
+          box([0, along[0]], body, [low, high], lined('right')), box([along[1], w], body, [low, high], lined('left')), box(along, [0, t], [low, high], lined('front')),
+          box(along, [t, d - face], [low, up[0]], lined('top')), ...(lid ? [box(along, [t, d - face], [up[1], high], lined('bottom'))] : []),
         ],
       }
     },
@@ -431,16 +437,20 @@ const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
 const TRAY = 3.5 * INCH // how high a Roll-out Tray is
 const SHELF_GAP = 4 * INCH // the least from one shelf behind doors to the next, when it is set how many
 
+// What the inside of a Cabinet looks like: natural wood unless its words say.
+const insideLook = (c: Cabinet) => look(lookColor(c.insideFinish, '') ? c.insideFinish : 'Natural', 'cabinet')
+
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   if (isMolding(c.kind)) return [molding(c)]
   const p = parts(c, 'cabinet', look(c.finish, 'cabinet'))
   const { w, d, h, face } = p
   if (!isCasework(c.kind)) return [p.box([0, w], [0, d], [0, h])]
+  const lining = insideLook(c)
   const kick = toeKick(c)
   // A sink that reaches down into it: it is open at the top, and shelves and drawer boxes stay below the basin.
   const sinks = itemsOver(plan, c, ['sink']).filter((s) => s.elevation < topOfBox(c) && topOfBox(s) > c.elevation)
   const room = Math.min(h, ...sinks.map((s) => s.elevation - c.elevation))
-  const { t, inner, pieces: body } = p.hollow([0, w], [kick, h], [kick, h], !sinks.length)
+  const { t, inner, pieces: body } = p.hollow([0, w], [kick, h], [kick, h], !sinks.length, lining)
   const within: Span = [inner.out[0], 0.9 * inner.out[1]] // a shelf stops short of the doors
   // Roll-out Trays with as much room between them as under and over them, all lower where that leaves too little. An open door
   // stands within its end of the Cabinet by up to its own thickness, which they clear.
@@ -453,25 +463,29 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
     const side = Math.min(0.4 * w, Math.max(1.5 * t, face))
     return Array.from({ length: count }, (_, i) => low + t + gap + i * (tall + gap))
       .filter((bottom) => bottom + tall <= room)
-      .flatMap((bottom) => p.drawer(p.openTop([side, w - side], within, [bottom, bottom + tall], BOARD / 1.5), behind))
+      .flatMap((bottom) => p.drawer(p.openTop([side, w - side], within, [bottom, bottom + tall], BOARD / 1.5, lining), behind))
   }
   const rows = shownRows(plan, c).map((row) => ({ ...row, up: [row.bottom - c.elevation, row.top - c.elevation] as Span }))
   const fronts = rows.flatMap((row) => {
     const { up } = row
     const high = up[1] - up[0]
     if (row.kind === 'shelf') return p.panelled([0, w], up, 'open')
-    if (row.kind === 'false') return [p.front([0, w], up), p.box(inner.along, [d - face - t, d - face], up)] // a board behind it, as nothing opens there
+    if (row.kind === 'false') {
+      const faces: Face[] = up[0] > inner.up[0] ? ['back', 'bottom'] : ['back'] // its bottom is hidden in the Cabinet's floor
+      return [p.front([0, w], up), p.box(inner.along, [d - face - t, d - face], up, { lined: { ...lining, faces } })] // a board behind it, as nothing opens there
+    }
     if (row.kind === 'oven') {
       const { side, end } = ovenFrame(w, high)
       const [l, r, bottom, top] = [side, w - side, up[0] + end, up[1] - end]
-      const [out, deep]: Span[] = [[d - face, d], [t, d - face]]
+      const [out, deep, wide]: Span[] = [[d - face, d], [t, d - face], [l - side / 4, r + side / 4]]
       const dark = (along: Span, out: Span, up: Span) => p.box(along, out, up, { part: 'panel', color: COLORS.dark })
       return [
         p.box([0, l], out, up), p.box([r, w], out, up), p.box([l, r], out, [up[0], bottom]), p.box([l, r], out, [top, up[1]]),
-        p.box(inner.along, [within[1], d - face], [top, up[1]]), // from there back to the board over it, or the dark shows under an open door
-        // Dark all round, outside what an oven set into the hole takes up; its back shows through the oven's own.
-        dark([l, r], [t, t + end / 4], [bottom, top]), dark([l - side / 4, l], deep, [bottom, top]), dark([r, r + side / 4], deep, [bottom, top]),
-        dark([l, r], deep, [bottom - end / 4, bottom]), dark([l, r], [t, within[1]], [top, top + end / 4]),
+        p.box(inner.along, [within[1], d - face], [top, up[1]], lining), // from there back to the board over it, or the dark shows under an open door
+        // Dark all round, outside what an oven set into the hole takes up; its back shows through the oven's own. They overlap in
+        // the corners, or the inside of the Cabinet shows there.
+        dark(wide, [t, t + end / 4], [bottom - end / 4, top + end / 4]), dark([l - side / 4, l], deep, [bottom, top]), dark([r, r + side / 4], deep, [bottom, top]),
+        dark(wide, deep, [bottom - end / 4, bottom]), dark(wide, [t, within[1]], [top, top + end / 4]),
       ]
     }
     const panel = row.glass ? 'glass' : 'solid'
@@ -480,7 +494,7 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
       const [bottom, rim] = [up[0] + 0.15 * high, Math.min(up[1] - 0.25 * high, room)]
       return p.drawer([
         p.front([0, w], up), p.pull(w / 2, middle, 'level', Math.min(PULL, w / 2)),
-        ...(rim > bottom ? p.openTop([inner.along[0] + t / 2, inner.along[1] - t / 2], inner.out, [bottom, rim], BOARD / 1.5) : []),
+        ...(rim > bottom ? p.openTop([inner.along[0] + t / 2, inner.along[1] - t / 2], inner.out, [bottom, rim], BOARD / 1.5, lining) : []),
       ])
     }
     const long = Math.min(PULL, high / 3)
@@ -498,13 +512,13 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
     const count = row.shelves === undefined ? (high < 28 * INCH ? 1 : 2) : Math.max(0, Math.min(row.shelves, Math.floor(high / SHELF_GAP) - 1))
     const shelves = Array.from({ length: count }, (_, i) => up[0] + ((i + 1) / (count + 1)) * high).filter((at) => at + thick <= room)
     return [
-      ...shelves.map((at) => p.box(inner.along, within, [at - thick, at + thick])),
+      ...shelves.map((at) => p.box(inner.along, within, [at - thick, at + thick], lining)),
       ...doors,
     ]
   })
   return [
     ...body,
-    ...(sinks.length ? [] : rows.slice(1)).map(({ up }) => p.box(inner.along, within, [Math.max(kick, up[1] - t / 2), up[1] + t / 2])), // where one row meets the next
+    ...(sinks.length ? [] : rows.slice(1)).map(({ up }) => p.box(inner.along, within, [Math.max(kick, up[1] - t / 2), up[1] + t / 2], lining)), // where one row meets the next
     ...(kick ? [p.box([0, w], [0, d - face - Math.min(3 * INCH, d / 4)], [0, kick], { part: 'toe-kick', color: COLORS.toeKick })] : []),
     ...fronts,
   ]

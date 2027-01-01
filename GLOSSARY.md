@@ -97,6 +97,10 @@ _Avoid_: Standard name, cabinet name, SKU, model number
 One company's own code for a Cabinet, such as "HH-W3030", as typed in a Cabinet Line. It is not the industry Cabinet Code, which is the same whoever makes the Cabinet. Its prices, and its link to the company's page for it, belong to the SKU within its Cabinet Line, so every Cabinet with that SKU there shares them.
 _Avoid_: Company code, model number, part number
 
+**Inside Finish**:
+What the inside of a Cabinet looks like, such as "maple" in a Cabinet painted white: its shelves, Roll-out Trays and drawer boxes, and the inner faces of its box. Blank means not recorded, and the 3D Model then draws natural wood. It describes the Cabinet, so changing it on a kept Cabinet is a Modify. It is not the Cabinet's Finish, which is what its doors, drawer fronts and outside look like, nor a Finished Side, which is an outer side of the Cabinet that will be seen. End Panels and Moldings have none.
+_Avoid_: Interior, interior color, box material, lining
+
 **Finished Side**:
 The left or right side of a Cabinet that is finished because it will be seen, such as at the end of a run. Left and right are as you stand facing the Cabinet's front, however it is turned on the plan. It describes the Cabinet, so changing one on a kept Cabinet is a Modify. It is not the Cabinet's Finish, which is what the Cabinet looks like, such as "oak", nor the finish Phase, when finishing work is done.
 _Avoid_: Finished end, end panel (a separate piece: see End Panel), exposed side

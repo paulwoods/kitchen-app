@@ -299,6 +299,18 @@ test('the packet and the Cabinets page tell the shelves and roll-out trays set f
   await expect(page.locator('.cabinet-lines tbody th')).toHaveText(['Tall cabinet', 'Pantry3 shelves, 4 roll-out trays'])
 })
 
+test("the packet tells a Cabinet's Inside finish under its Finish, only where typed", async ({ page, projectId, request }) => {
+  await saveBusyProject(request, projectId)
+  await editProject(request, projectId, (p) => {
+    const tall = p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet')
+    p.proposedPlan.cabinets.push({ ...tall, id: 'lined', name: 'Lined', finish: undefined, insideFinish: 'maple' })
+  })
+  await page.goto(projectPath(projectId, 'packet'))
+  const finishes = page.locator('#cabinets tbody .finish')
+  await expect(finishes).toHaveText(['Painted navy blue', 'inside: maple', 'Painted navy blue', 'inside: maple'])
+  await expect(finishes.locator('small')).toHaveCount(2)
+})
+
 test("the packet prints a Cabinet's Notes under its name in every Cabinet Line, line breaks and all, and nothing where there are none", async ({ page, projectId, request }) => {
   await saveBusyProject(request, projectId)
   await page.goto(projectPath(projectId, 'packet'))

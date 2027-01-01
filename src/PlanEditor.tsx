@@ -68,6 +68,7 @@ import {
   setBoxSize,
   setBoxFinish,
   setFinishedSide,
+  setInsideFinish,
   replaceElement,
   setCeilingHeight,
   setCountertopHeight,
@@ -1093,6 +1094,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             {textField('Name', box.name ?? '', (t) => edit(setBoxName, box.id, t))}
             {cabinet && textField('Cabinet Code', cabinet.code ?? '', (t) => edit(setBoxCode, box.id, t), { hint: cabinetCodeHint(cabinet) })}
             {textField('Finish', box.finish ?? '', (t) => edit(setBoxFinish, box.id, t))}
+            {cabinet && isCasework(cabinet.kind) && textField('Inside finish', cabinet.insideFinish ?? '', (t) => edit(setInsideFinish, box.id, t))}
             {appliance && doorChoices && (
               <label>
                 Doors
