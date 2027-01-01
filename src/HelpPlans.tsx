@@ -1452,7 +1452,7 @@ export const ModelHelp = () => (
       <li>Each Cabinet has the <Link href="/help/existing#front">Front</Link> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop.</li>
       <li>An <Link href="/help/existing#oven-opening">oven opening</Link> is a dark hole in a plain frame. A wall oven in it covers the hole.</li>
       <li>
-        Behind doors are as many <Link href="/help/existing#shelves">shelves</Link> as you set, evenly spaced, or else one or two. A row too low for the number you set gets only as many as can be 4" apart. One that would reach the basin of a sink is left out.
+        Behind doors are as many <Link href="/help/existing#shelves">shelves</Link> as you set, evenly spaced, or else one or two. A row too low for the number you set gets only as many as can be 4" apart, so none if it shows less than 8" high. One that would reach the basin of a sink is left out.
       </li>
       <li>
         <Link href="/help/existing#roll-out-trays">Roll-out trays</Link> take the place of the shelves behind their doors. They are 3 1/2" high and evenly spaced, or lower where the row has no room for that. One that would reach the basin of a sink is left

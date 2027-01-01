@@ -39,6 +39,9 @@ function tallUpper(c: Cabinet): number | undefined {
   return c.kind === 'tall-cabinet' && upper > 0 && upper < c.height ? upper : undefined
 }
 
+// How high the upper of two rows of doors is: halfway where there is no such split.
+const upperDoors = (c: Cabinet) => tallUpper(c) ?? Math.floor(c.height / 2)
+
 // A 6" drawer over others that show as much as each other, to the quarter inch.
 function drawers(c: Cabinet, count: number): StoredRow[] {
   const each = Math.max(0, Math.floor((c.height - toeKick(c) - DRAWER) / (count - 1) / 4) * 4)
@@ -59,8 +62,8 @@ export const FRONT_LAYOUTS = {
   'drawers-3': { label: '3 drawers', rows: (c) => drawers(c, 3) },
   'drawers-4': { label: '4 drawers', rows: (c) => drawers(c, 4) },
   'false-doors': { label: 'False front over doors', rows: (c) => [{ kind: 'false', height: DRAWER }, { kind: doorKind(c) }] },
-  'upper-lower': { label: 'Upper and lower doors', rows: (c) => [{ kind: doorKind(c), height: tallUpper(c) ?? Math.floor(c.height / 2) }, { kind: doorKind(c) }] },
-  pantry: { label: 'Pantry', rows: (c) => [{ kind: doorKind(c), height: tallUpper(c) ?? Math.floor(c.height / 2), shelves: 3 }, { kind: doorKind(c), trays: 4 }] },
+  'upper-lower': { label: 'Upper and lower doors', rows: (c) => [{ kind: doorKind(c), height: upperDoors(c) }, { kind: doorKind(c) }] },
+  pantry: { label: 'Pantry', rows: (c) => [{ kind: doorKind(c), height: upperDoors(c), shelves: 3 }, { kind: doorKind(c), trays: 4 }] },
   glass: { label: 'Glass doors', rows: (c) => [{ kind: doorKind(c), glass: true }] },
   shelves: {
     label: 'Open shelves',
