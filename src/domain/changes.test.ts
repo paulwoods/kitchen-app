@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { editPlan, type Plan, type ProjectDocument, type UtilitySettings, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths } from './project.ts'
-import { changes, changePlan, changeSnapshots } from './changes.ts'
+import { editPlan, type Plan, type ProjectDocument, type UtilitySettings, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths, placeBacksplash, restoreElement, setWallAngle } from './project.ts'
+import { broughtBack, changes, changePlan, changeSnapshots, drawnPlan, withGhosts } from './changes.ts'
 
 const IN = 16
 
@@ -608,5 +608,54 @@ describe('a changed Ceiling Height', () => {
     const { plan, marks } = changePlan(raised)
     expect(marks.get('k')).toBe('modify')
     expect(plan.spaces.map((s) => [s.id, s.ceilingHeight])).toEqual([['k', 96 * IN], ['d', undefined]])
+  })
+})
+
+describe('what pointing at a Remove shows', () => {
+  // A Wall with a door and a Backsplash, and a Cabinet against it.
+  const at = (x: number, y = 0) => ({ x: x * IN, y: y * IN })
+  const furnished = editPlan(existing, 'existing', (p) =>
+    placeElement(placeBacksplash(placeElement(p, 'd1', 'door', at(20)), 'b1', at(80, 3)), 'c1', 'base-cabinet', at(80, 12)))
+  const without = (...ids: string[]) => editPlan(furnished, 'proposed', (p) => ids.reduce(deleteElement, p))
+  const preview = (doc: ProjectDocument, id: string) => withGhosts(drawnPlan(doc, 'proposed'), broughtBack(doc, id))
+  const has = (doc: ProjectDocument, id: string) => [...broughtBack(doc, id).ids].sort()
+
+  it('is the item alone, as a ghost beside what the Proposed Plan has', () => {
+    const { plan, marks, arrows } = preview(editPlan(without('s1', 'c1'), 'proposed', (p) => placeElement(p, 'f1', 'fridge', at(100, 60))), 's1')
+    expect(plan.fixtures.map((f) => f.id)).toEqual(['s1'])
+    expect(plan.cabinets).toEqual([])
+    expect([...marks]).toEqual([['s1', 'remove ghost']])
+    expect(arrows).toEqual([])
+  })
+
+  it('takes in the Openings and Backsplashes that come back with a Wall', () => {
+    expect(has(without('w1'), 'w1')).toEqual(['b1', 'd1', 'w1'])
+    expect(preview(without('w1'), 'w1').plan.walls.map((w) => w.id)).toEqual(['w1'])
+  })
+
+  it('is only an Opening or Backsplash whose Wall is removed too, placed by that Wall but without it', () => {
+    for (const id of ['d1', 'b1']) {
+      const { plan, preview: shown } = preview(without('w1'), id)
+      expect(has(without('w1'), id)).toEqual([id])
+      expect(plan.walls).toEqual([])
+      expect([...plan.openings, ...plan.backsplashes].map((e) => e.id)).toEqual([id])
+      expect(shown!.hung.map((w) => w.id)).toEqual(['w1'])
+    }
+  })
+
+  it('is where Restore puts it, even against a Wall that was turned since', () => {
+    for (const id of ['c1', 'd1', 'b1']) {
+      const doc = editPlan(without(id), 'proposed', (p) => setWallAngle(p, 'w1', 90))
+      const find = (plan: Plan) => [...plan.cabinets, ...plan.openings, ...plan.backsplashes].find((e) => e.id === id)
+      expect(find(proposedPlan(doc))).toBeUndefined()
+      expect(find(preview(doc, id).plan)).toEqual(find(proposedPlan(restoreElement(doc, id))))
+    }
+    expect(preview(editPlan(without('c1'), 'proposed', (p) => setWallAngle(p, 'w1', 90)), 'c1').plan.cabinets[0].angle).not.toBe(furnished.existingPlan.cabinets[0].angle)
+  })
+
+  it('shows a Backsplash that another one keeps from being restored', () => {
+    const doc = editPlan(without('b1'), 'proposed', (p) => placeBacksplash(p, 'b2', at(80, 3)))
+    expect(restoreElement(doc, 'b1')).toBe(doc)
+    expect(preview(doc, 'b1').plan.backsplashes.map((b) => b.id)).toEqual(['b2', 'b1'])
   })
 })

@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { newId } from './id.ts'
-import { ChangeList, CornerShape, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape } from './PlanDrawing.tsx'
+import { ChangeList, CornerShape, CountertopFill, DimLabel, Legend, PlanContents, ScaleLine, Tape, type PointedBy } from './PlanDrawing.tsx'
 import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
-import { changes, drawnPlan, towards, WAS, type PlanScreen } from './domain/changes.ts'
+import { broughtBack, changes, drawnPlan, towards, WAS, withGhosts, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
@@ -223,6 +223,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const [litSide, setLitSide] = useState<{ id: string; side: number } | null>(null) // the Side, or line of a molding, whose field is pointed at or focused
   const [resizing, setResizing] = useState<Resizing | null>(null)
   const [litEnd, setLitEnd] = useState<WallEnd | null>(null) // the end of that Wall that is pointed at or focused
+  const [pointedAt, setPointedAt] = useState<Partial<Record<PointedBy, string>>>({}) // what the Removes whose rows are pointed at or focused are about
   const lengthInput = useRef<HTMLInputElement>(null)
   const justAsked = useRef(false) // leaving the Length field brought up the choice of an end
   const [corners, setCorners] = useState<Point[]>([])
@@ -270,6 +271,12 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   const shown = drag?.doc ?? project // a drag shows its result live and saves once on release
   const drawing = drawnPlan(shown, screen)
   const { plan } = drawing
+  // Once a Remove is gone, so is its row, which then hears nothing leave it.
+  const gone = Object.values(pointedAt).some((id) => id && !changes(shown).some((c) => c.kind === 'remove' && c.elementId === id))
+  if (gone) setPointedAt({})
+  const removed = gone || printing ? undefined : pointedAt.pointer ?? pointedAt.focus // one at a time, or neither says which is which
+  const back = removed ? broughtBack(shown, removed) : undefined
+  const ghosted = back && !readOnly ? withGhosts(drawing, back) : undefined
   const measurements = drawnMeasurements(shown, screen, drawing)
   const lengths = movedLengths(shown, screen, drawing)
   const measurement = measurements.find((m) => m.id === selected)
@@ -1300,9 +1307,9 @@ export function PlanEditor({ project, screen, onChange }: Props) {
             const kind = e.dataTransfer.getData('text/plain')
             if (!readOnly && isElementKind(kind) && !isMoldingTool(kind)) place(kind, placePoint(kind, e))
           }}
-          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || mode === 'ruler' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ''}`}
+          className={`${pan ? 'panning' : mode === 'select' ? 'select' : mode === 'draw' || mode === 'ruler' || isAreaTool(mode) || isMoldingTool(mode) ? 'draw' : 'place'}${readOnly ? ' change-plan' : ghosted ? ' change-plan with-ghost' : ''}`}
         >
-          <PlanContents drawing={drawing} measurements={measurements} lengths={lengths} sheet={sheet} upp={upp} selected={selected} linked={linked} grab={grab} holds={!readOnly} pressTape={pressTape} pressLength={pressLength}>
+          <PlanContents drawing={ghosted ?? drawing} measurements={measurements} lengths={lengths} sheet={sheet} upp={upp} selected={selected} lit={readOnly ? back?.ids : undefined} linked={linked} grab={grab} holds={!readOnly} pressTape={pressTape} pressLength={pressLength}>
             {countertop && ( // a selected Countertop numbers its Sides, matching its panel's Side fields
               <SideNumbers points={countertop.points} lit={litSide?.id === countertop.id ? litSide.side : null} upp={upp} />
             )}
@@ -1449,6 +1456,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 active={readOnly ? selected?.split(WAS)[0] : undefined}
                 onSelect={readOnly ? setSelected : (id) => (pickMode('select'), setSpot(null), setSelected(id), setOpened({ id, section: 'Changes' }))}
                 restore={screen === 'proposed' ? { refusal: (id) => restoreRefusal(project, id), run: (id) => record(restoreElement(project, id)) } : undefined}
+                point={(by, id) => setPointedAt((was) => ({ ...was, [by]: id }))}
               />,
             )}
           {section('Legend', 'Legend', <Legend screen={screen} measured={measurements.length > 0} />)}

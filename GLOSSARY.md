@@ -181,6 +181,10 @@ _Avoid_: Change order, modification, edit
 A view of the plan that overlays every Change on one drawing: removed items dashed, added items bold, relocated items with an arrow.
 _Avoid_: Demo plan, diff view, overlay
 
+**Ghost**:
+A faded, dashed drawing of a Plan Element where it stands on the Existing Plan, once the Proposed Plan has removed, replaced or relocated it. The Change Plan always draws them. The Proposed Plan draws only that of a Remove the Owner-Builder points at in the Changes list, where Restore would put it, and it goes when they stop pointing. It is worked out from the plans, never entered, and nothing on the Proposed Plan can select or move it.
+_Avoid_: Shadow, outline, placeholder
+
 **3D Model**:
 A view of the Proposed Plan in three dimensions, worked out from it and only to look at. What the plan doesn't record, such as a ceiling not yet measured, is drawn at a usual size and never saved.
 _Avoid_: Render, 3D plan, walkthrough

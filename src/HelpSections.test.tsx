@@ -135,6 +135,12 @@ it('explains how to move a length out of the way, and links there from the Chang
   expect(sections.get('change-plan')!.body).toContain('/help/existing#move-a-length')
 })
 
+it('explains how to see what a Remove is about', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
+  for (const words of ['To see which item a Remove is about first, point at it', 'where Restore would put it', "doesn't show on a touch screen"]) expect(said('proposed')).toContain(words)
+  for (const words of ['By pointing at a Remove', 'What you clicked stays selected']) expect(said('change-plan')).toContain(words)
+})
+
 it('explains where the Change Plan puts the names of ghosts', () => {
   for (const words of ['name is faded', 'B27, W2430 24" and a faded B24 24"']) expect(text('change-plan')).toContain(words)
 })

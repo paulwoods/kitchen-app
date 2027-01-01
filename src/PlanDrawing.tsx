@@ -1,4 +1,4 @@
-import { Fragment, useId, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useEffectEvent, useId, type FocusEvent, type PointerEvent, type ReactNode } from 'react'
 import { SCREEN_TITLES } from './router.ts'
 import { changes, drawnPlan, openingWall, type Change, type Difference, type DrawnPlan, type PlanScreen } from './domain/changes.ts'
 import { FOOT, INCH, formatLength } from './domain/length.ts'
@@ -81,7 +81,7 @@ export function ScaleLine({ layout }: { layout: ReturnType<typeof printLayout> }
 const GRIP = 16 // how wide an End Panel or molding is to press, in screen pixels
 
 // Everything a plan draws, `lengths` being those moved, for the svg of the plan editor or of a PlanDrawing. `sheet` is what the grid covers; `upp`,
-// plan units per screen pixel, so labels can hold a fixed size. `idPrefix` keeps this svg's definitions apart from those
+// plan units per screen pixel, so labels can hold a fixed size. Those `lit` look selected too, but aren't. `idPrefix` keeps this svg's definitions apart from those
 // of any other on the page; the editor, of which there is only ever one, goes without. The rest is the editor's: what is
 // selected, the Utility Points `linked` to it, what pressing a Plan Element does, whether the selected Cabinet, Appliance or
 // Fixture `holds` a press where it lies, even behind another, what pressing a Measurement or the number of a length
@@ -94,6 +94,7 @@ type PlanContentsProps = {
   upp: number
   idPrefix?: string
   selected?: string | null
+  lit?: Set<string>
   linked?: UtilityPoint[]
   grab?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   holds?: boolean
@@ -101,21 +102,18 @@ type PlanContentsProps = {
   pressLength?: (id: string) => (e: PointerEvent<SVGGElement>) => void
   children?: ReactNode
 }
-export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measurements, lengths, sheet, upp, idPrefix = '', selected, linked, grab, holds, pressTape, pressLength, children }: PlanContentsProps) {
+export function PlanContents({ drawing: { plan, marks, arrows, warnings, preview }, measurements, lengths, sheet, upp, idPrefix = '', selected, lit, linked, grab, holds, pressTape, pressLength, children }: PlanContentsProps) {
   // A Plan Element's Change Plan classes (its Change Kinds, and `ghost` for where a removed, replaced or relocated one stood).
   const changeClass = (id: string) => marks.get(id) ?? ''
+  const isLit = (id: string) => id === selected || !!lit?.has(id)
+  const onWalls = { ...plan, walls: [...plan.walls, ...(preview?.hung ?? [])] }
   // From the lowest off the floor to the highest, so a click on a stack takes the highest, unless one lower is selected and `holds` it (End Panels and moldings are still drawn after the rest); the sort keeps the order of equals.
   const boxes = [...plan.cabinets, ...plan.appliances, ...plan.fixtures].sort((a, b) => a.elevation - b.elevation)
-  const selectedBox = boxes.find((b) => b.id === selected)
-  const selectedCountertop = plan.countertops.find((a) => a.id === selected)
-  const selectedBacksplash = plan.backsplashes.find((b) => b.id === selected)
-  const held = holds ? selectedBox : undefined
   const written = lettering(plan, marks)
   const movedOf = (id: string) => lengths.find((l) => l.id === id)
-  const displayed = pressLength ? displayedLengths(plan, written) : []
+  const displayed = pressLength ? displayedLengths(plan, written).filter((l) => !preview?.ids.has(l.id)) : []
   const lengthGrip = (l: DisplayedLength) => <LengthGrip key={l.id} length={{ ...l, across: movedOf(l.id)?.across ?? l.usual(upp) }} upp={upp} onPointerDown={pressLength!(l.id)} />
-  const heldBacksplash = holds ? selectedBacksplash : undefined
-  const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${b.id === selected ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
+  const boxClass = (b: Box) => `box ${BOXES[b.kind].group}${isEndPanel(b.kind) ? ' end-panel' : isMolding(b.kind) ? ' molding' : ''} ${b.kind}${isLit(b.id) ? ' selected' : ''}${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}`
   return (
     <>
       <defs>
@@ -131,10 +129,10 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
       </defs>
       <rect x={sheet.x} y={sheet.y} width={sheet.w} height={sheet.h} fill={`url(#${idPrefix}grid)`} />
       {plan.spaces.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="space" className={changeClass(a.id)} label={a.name} detail={ceilingText(a)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="space" className={changeClass(a.id)} label={a.name} detail={ceilingText(a)} selected={isLit(a.id)} onPointerDown={grab?.(a.id)} />
       ))}
       {plan.flooring.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="flooring" className={changeClass(a.id)} label={a.material} selected={isLit(a.id)} onPointerDown={grab?.(a.id)} />
       ))}
       {plan.walls.map((w) => {
         const end = wallEnd(w)
@@ -146,7 +144,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
               x2={end.x}
               y2={end.y}
               strokeWidth={w.thickness + (changeClass(w.id) === 'add' ? 16 : 0)}
-              className={`wall${w.loadBearing ? ' load-bearing' : ''}${w.id === selected ? ' selected' : ''}`}
+              className={`wall${w.loadBearing ? ' load-bearing' : ''}${isLit(w.id) ? ' selected' : ''}`}
             />
             {/* a path: the Change Plan recolours lines. It lightens all but the edges of whatever colour the Wall has */}
             {w.height !== undefined && <path d={`M ${w.start.x} ${w.start.y} L ${end.x} ${end.y}`} strokeWidth={(w.thickness * 2) / 3} className="short-wall" />}
@@ -159,8 +157,8 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         <CornerShape key={c.id} corner={c} className={changeClass(c.walls[0]) === changeClass(c.walls[1]) ? changeClass(c.walls[0]) : ''} />
       ))}
       {plan.openings.map((o) => {
-        const w = openingWall(plan, o)
-        return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} moved={!!movedOf(o.id)} className={changeClass(o.id)} selected={o.id === selected} onPointerDown={grab?.(o.id)} />
+        const w = openingWall(onWalls, o)
+        return w && <OpeningShape key={o.id} o={o} w={w} upp={upp} moved={!!movedOf(o.id)} className={changeClass(o.id)} selected={isLit(o.id)} onPointerDown={grab?.(o.id)} />
       })}
       {boxes.filter((b) => !isEndPanel(b.kind) && !isMolding(b.kind)).map((b) => (
         <g key={b.id} onPointerDown={grab?.(b.id)} className={boxClass(b)}>
@@ -182,28 +180,33 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         </g>
       ))}
       {plan.countertops.map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={a.id === selected} onPointerDown={grab?.(a.id)} />
+        <AreaShape key={a.id} points={a.points} kind="countertop" idPrefix={idPrefix} className={changeClass(a.id)} selected={isLit(a.id)} onPointerDown={grab?.(a.id)} />
       ))}
       {/* the highest last, as the boxes are, so a click on two takes that one */}
       {plan.backsplashes.toSorted((a, b) => a.elevation - b.elevation).map((b) => (
-        <g key={b.id} onPointerDown={grab?.(b.id)} className={`backsplash${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}${b.id === selected ? ' selected' : ''}`}>
-          <BacksplashStrip plan={plan} b={b} grip={grab && upp} />
+        <g key={b.id} onPointerDown={grab?.(b.id)} className={`backsplash${changeClass(b.id) ? ` ${changeClass(b.id)}` : ''}${isLit(b.id) ? ' selected' : ''}`}>
+          <BacksplashStrip plan={onWalls} b={b} grip={grab && upp} />
         </g>
       ))}
       {/* a Space's outline runs under its Walls, so one with a Change is outlined again over them */}
       {plan.spaces.filter((a) => changeClass(a.id)).map((a) => (
-        <AreaShape key={a.id} points={a.points} kind="space" className={`outline ${changeClass(a.id)}`} selected={a.id === selected} />
+        <AreaShape key={a.id} points={a.points} kind="space" className={`outline ${changeClass(a.id)}`} selected={isLit(a.id)} />
       ))}
-      {/* the selected one's outline again, over whatever is stacked with it */}
-      {(selectedBox || selectedCountertop || selectedBacksplash) && (
-        <g onPointerDown={(held || heldBacksplash) && grab?.(selected!)} className={`selected-outline ${selectedBox?.kind ?? (selectedCountertop ? 'countertop' : 'backsplash')} ${changeClass(selected!)}${held || heldBacksplash ? ' holds' : ''}`}>
-          {selectedBox && <BoxOutline b={selectedBox} />}
-          {held && isEndPanel(held.kind) && <EndPanelGrip b={held} upp={upp} />}
-          {held && isMolding(held.kind) && <MoldingGrip m={held as Cabinet} upp={upp} />}
-          {selectedBacksplash && <BacksplashStrip plan={plan} b={selectedBacksplash} grip={heldBacksplash && upp} />}
-          {selectedCountertop && <polygon points={selectedCountertop.points.map((q) => `${q.x},${q.y}`).join(' ')} />}
-        </g>
-      )}
+      {/* the selected one's outline again, and those of the lit, over whatever is stacked with them */}
+      {[...boxes, ...plan.countertops, ...plan.backsplashes].filter((e) => isLit(e.id)).map((e) => {
+        const held = holds && e.id === selected && !('points' in e)
+        return (
+          <g key={e.id} onPointerDown={held ? grab?.(e.id) : undefined} className={`selected-outline ${'points' in e ? 'countertop' : 'wallId' in e ? 'backsplash' : e.kind} ${changeClass(e.id)}${held ? ' holds' : ''}`}>
+            {'points' in e ? <polygon points={e.points.map((q) => `${q.x},${q.y}`).join(' ')} /> : 'wallId' in e ? <BacksplashStrip plan={onWalls} b={e} grip={held ? upp : undefined} /> : (
+              <>
+                <BoxOutline b={e} />
+                {held && isEndPanel(e.kind) && <EndPanelGrip b={e} upp={upp} />}
+                {held && isMolding(e.kind) && <MoldingGrip m={e as Cabinet} upp={upp} />}
+              </>
+            )}
+          </g>
+        )
+      })}
       {children}
       {/* under the Utility Points, which are small enough for a number to cover */}
       {displayed.filter((l) => l.id !== selected).map(lengthGrip)}
@@ -211,7 +214,7 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings }, measu
         <g
           key={u.id}
           onPointerDown={grab?.(u.id)}
-          className={`utility ${UTILITIES[u.kind].group}${u.id === selected ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked?.includes(u) ? ' linked' : ''}`}
+          className={`utility ${UTILITIES[u.kind].group}${isLit(u.id) ? ' selected' : ''}${changeClass(u.id) ? ` ${changeClass(u.id)}` : ''}${linked?.includes(u) ? ' linked' : ''}`}
         >
           <UtilityMark kind={u.kind} x={u.position.x} y={u.position.y} />
         </g>
@@ -623,13 +626,23 @@ function RestoreButton({ id, restore }: { id: string; restore: Restore }) {
 
 // Every Change of a Project, grouped by Space: only to read, unless `onSelect`; then clicking one selects its Plan Element, or a ceiling's Space
 // (a removed one is no longer on this plan, unless `ghosts`: then one is drawn, and the Change of the selected element
-// (`active`) is highlighted). With `restore`, a Remove offers to Restore its Plan Element (the button first, so it
+// (`active`) is highlighted). `point` hears which Remove's row is pointed at, but not by touch, and which has its button focused by keyboard. With `restore`, a Remove offers to Restore its Plan Element (the button first, so it
 // floats right of the text), or says why it can't yet.
+export type PointedBy = 'pointer' | 'focus'
 type Restore = { refusal: (id: string) => string | undefined; run: (id: string) => void }
-export function ChangeList({ project, heading = true, onSelect, ghosts, active, restore }: { project: ProjectDocument; heading?: boolean; onSelect?: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore }) {
+export function ChangeList({ project, heading = true, onSelect, ghosts, active, restore, point }: { project: ProjectDocument; heading?: boolean; onSelect?: (id: string) => void; ghosts?: boolean; active?: string; restore?: Restore; point?: (by: PointedBy, id?: string) => void }) {
   const all = changes(project)
   const group = (c: Change) => c.space ?? 'No Space'
   const spaces = [...new Set(all.map(group))]
+  // A row that goes away with the list hears neither the pointer nor the focus leave it.
+  const onGone = useEffectEvent(() => (point?.('pointer'), point?.('focus')))
+  useEffect(() => () => void onGone(), [])
+  const pointing = (c: Change) => c.kind === 'remove' && point && {
+    onPointerEnter: (e: PointerEvent) => e.pointerType !== 'touch' && point('pointer', c.elementId),
+    onPointerLeave: () => point('pointer'),
+    onFocus: (e: FocusEvent) => e.target.matches(':focus-visible') && point('focus', c.elementId),
+    onBlur: () => point('focus'),
+  }
   return (
     <section className="changes">
       {heading && <h2>Changes</h2>}
@@ -639,7 +652,7 @@ export function ChangeList({ project, heading = true, onSelect, ghosts, active, 
           <h3>{space}</h3>
           <ul>
             {all.filter((c) => group(c) === space).map((c) => (
-              <li key={c.id} className={active && (c.elementId === active || c.replaces === active) ? 'active' : undefined}>
+              <li key={c.id} className={active && (c.elementId === active || c.replaces === active) ? 'active' : undefined} {...pointing(c)}>
                 {c.kind === 'remove' && restore && <RestoreButton id={c.elementId} restore={restore} />}
                 <b className={`change ${c.kind}`}>{CHANGE_KINDS[c.kind]}</b>{' '}
                 {!onSelect || (c.kind === 'remove' && !ghosts) ? label(c.elementKind) : <button className="pick" onClick={() => onSelect(c.elementId)}>{label(c.elementKind)}</button>}

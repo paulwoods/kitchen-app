@@ -873,7 +873,12 @@ export const ProposedHelp = () => (
     <p>You can replace anything but a Wall or a Space. If you delete the new one later, the old one counts as removed.</p>
 
     <h2 id="bring-back-something-you-removed">Bring back something you removed</h2>
-    <p>Find its Remove in the Changes list and press <b>Restore</b> beside it. It comes back just as it is on the Existing Plan. Sometimes you'll see one of these instead:</p>
+    <p>Find its Remove in the Changes list and press <b>Restore</b> beside it. It comes back just as it is on the Existing Plan.</p>
+    <p>
+      To see which item a Remove is about first, point at it in the list, or move to its <b>Restore</b> with the Tab key. Its <Link href="/help/change-plan#change-plan-read-the-drawing">ghost</Link> shows on the plan, faded and dashed, where Restore would put it. A Wall's
+      shows with the Openings and Backsplashes that come back with it. The ghost goes when you move away, and it never prints. The plan doesn't move to show it, so if you can't see it, zoom out. It doesn't show on a touch screen.
+    </p>
+    <p>Sometimes you'll see one of these under a Remove, and its <b>Restore</b> can't be pressed. Pointing at it still shows its ghost:</p>
     <ul>
       <li><b>“Restore its Wall first”</b>, beside a door, window or Backsplash. You removed the Wall it belongs to as well. Restore the Wall, and this comes back with it.</li>
       <li><b>“Another Backsplash is in its place”</b>. One you added is in the way, so move or delete that first.</li>
@@ -1118,6 +1123,10 @@ export const ChangePlanHelp = () => (
     <ul>
       <li><b>From the plan:</b> click a Plan Element, or the label of a Space whose Ceiling Height changes, and a bar marks its Change in the list.</li>
       <li><b>From the list:</b> click a Change, and its Plan Element or Space gets a heavier outline on the plan. A Cabinet, Appliance, Fixture, Countertop or Backsplash's outline shows in front of whatever is stacked with it.</li>
+      <li>
+        <b>By pointing at a Remove:</b> point at one in the list, or move to its name with the Tab key, and its ghost gets that heavier outline until you move away. A Wall's Openings and Backsplashes that went with it get one too. What you
+        clicked stays selected. This doesn't work by touch.
+      </li>
     </ul>
     <p>The heading of the Changes list shows <Link href="/help/proposed#changes-cost">what they cost</Link>.</p>
 

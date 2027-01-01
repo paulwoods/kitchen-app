@@ -325,11 +325,13 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
 /* A Corner says a Change only when both its Walls have the same one: amber would look like a Modify. */
-.change-plan .corner { stroke: var(--plan-stroke); }
+.change-plan:not(.with-ghost) .corner { stroke: var(--plan-stroke); }
 .change-plan .corner:is(.add, .remove, .relocate, .replace, .modify) { stroke: var(--change); }
 .change-plan .add :is(rect, circle) { stroke-width: 16; }
 .change-plan .add :is(polygon, .mark):not(.swing, .slide) { stroke-width: 24; }
 .change-plan .add:is(.box.molding, .riser-molding, .crown-molding, .backsplash) polygon { stroke-width: 16; } /* the kinds, for its selected outline; .box.molding, to outrank the rule above */
+/* The ghost of a Remove that is pointed at on the Proposed Plan, which a press goes through to what is under it. */
+.change-plan.with-ghost .ghost, .change-plan.with-ghost .ghost * { pointer-events: none; }
 .arrow { stroke: var(--relocate); pointer-events: none; } /* it runs over the number of a ghost's length */
 .arrowhead { fill: var(--relocate); }
 .grid-line { stroke: var(--grid-line); pointer-events: none; }

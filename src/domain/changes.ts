@@ -2,7 +2,7 @@ import { clearanceWarnings, type ClearanceWarning } from './clearance.ts'
 import { hookupWarnings, type HookupWarning } from './hookups.ts'
 import { frontDifference, setFrontOf } from './fronts.ts'
 import { formatLength } from './length.ts'
-import { angleOf, asOnProposed, asUsed, comparable, BOXES, circuitText, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type UtilityPoint, type Wall } from './project.ts'
+import { angleOf, asOnProposed, asUsed, comparable, BOXES, circuitText, DOOR_DEFAULTS, DOOR_TYPES, longestLine, moldingLines, PLAN_KEYS, proposedPlan, referencePoints, restoreElement, sideLengths, spaceOf, unframe, type Cabinet, type Countertop, type Door, type ElementKind, type Opening, type Pair, type Plan, type Point, type ProjectDocument, type UtilityPoint, type Wall } from './project.ts'
 import { isRelocated } from './walls.ts'
 
 export type ChangeKind = 'add' | 'remove' | 'relocate' | 'replace' | 'modify'
@@ -206,7 +206,7 @@ export const openingWall = (plan: Plan, o: Pick<Opening, 'id' | 'wallId'>) =>
   (o.id.endsWith(WAS) ? plan.walls.find((w) => w.id === o.wallId + WAS) : undefined) ?? plan.walls.find((w) => w.id === o.wallId)
 export type Arrow = { id: string; from: Point; to: Point }
 export type PlanWarning = ClearanceWarning | HookupWarning
-export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: PlanWarning[] }
+export type DrawnPlan = { plan: Plan; marks: Map<string, string>; arrows: Arrow[]; warnings: PlanWarning[]; preview?: { ids: Set<string>; hung: Wall[] } } // `preview`: ghosts that only show what pointing at a Remove is about, and the Walls they are on that aren't drawn
 
 export function changePlan(doc: ProjectDocument): DrawnPlan {
   const proposed = proposedPlan(doc)
@@ -250,6 +250,33 @@ export function changePlan(doc: ProjectDocument): DrawnPlan {
 export type PlanScreen = 'existing' | 'proposed' | 'change-plan'
 export const drawnPlan = (doc: ProjectDocument, screen: PlanScreen): DrawnPlan =>
   screen === 'change-plan' ? changePlan(doc) : { plan: screen === 'proposed' ? proposedPlan(doc) : doc.existingPlan, marks: new Map(), arrows: [], warnings: screen === 'proposed' ? [...clearanceWarnings(doc), ...hookupWarnings(doc)] : [] }
+
+// What a Remove is about: the ids of what restoring it brings back, and a plan that has those where Restore puts them. An Opening or
+// Backsplash whose Wall is removed too is alone, where it would be once that Wall is back; one that can't be restored, as on the Change Plan.
+type BroughtBack = { plan: Plan; ids: Set<string> }
+export function broughtBack(doc: ProjectDocument, id: string): BroughtBack {
+  const idsOf = (plan: Plan) => PLAN_KEYS.flatMap((k) => (k === 'spaces' ? [] : plan[k].map((e) => e.id)))
+  const proposed = proposedPlan(doc)
+  const wallId = [...doc.existingPlan.openings, ...doc.existingPlan.backsplashes].find((e) => e.id === id)?.wallId
+  const wallGone = wallId !== undefined && !proposed.walls.some((w) => w.id === wallId)
+  const back = restoreElement(doc, wallGone ? wallId : id)
+  if (back === doc) return { plan: changePlan(doc).plan, ids: new Set([id]) }
+  const plan = proposedPlan(back)
+  const there = new Set(idsOf(proposed))
+  return { plan, ids: new Set(wallGone ? [id] : idsOf(plan).filter((e) => !there.has(e))) }
+}
+
+// A drawing with that on it too, as ghosts.
+export function withGhosts(drawing: DrawnPlan, { plan: from, ids }: BroughtBack): DrawnPlan {
+  const drawn = PLAN_KEYS.filter((k) => k !== 'spaces').map((k) => [k, [...drawing.plan[k], ...from[k].filter((e) => ids.has(e.id))]])
+  const plan: Plan = { ...drawing.plan, ...Object.fromEntries(drawn) }
+  return {
+    ...drawing,
+    plan,
+    marks: new Map([...drawing.marks, ...[...ids].map((id) => [id, 'remove ghost'] as const)]),
+    preview: { ids, hung: from.walls.filter((w) => !plan.walls.some((o) => o.id === w.id)) },
+  }
+}
 
 const doorBuilt = (door: Door) => {
   const used = asUsed(door)
