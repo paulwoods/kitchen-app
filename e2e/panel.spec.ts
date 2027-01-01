@@ -381,6 +381,11 @@ test('roll-out trays are set by Drawer + 2 ROT or by number, on Cabinets that ca
   await cabinet(page, 0).click(PRESS)
   await openSection(page, 'Front')
   await expect(trays).toHaveValue('0')
+  await type('') // the same as the 0 it shows, so nothing is set
+  await expect(trays).toHaveValue('0')
+  await expect(trays).toHaveAttribute('aria-invalid', 'false')
+  await expect(layout).toHaveValue('')
+  await expect(undo(page)).toBeDisabled()
   const done = saved()
   await layout.selectOption('Drawer + 2 ROT')
   await done

@@ -811,15 +811,15 @@ export function PlanEditor({ project, screen, onChange }: Props) {
       }}
     />
   )
-  // A positive number that may be blank, which clears it.
-  const numberField = (label: string, value: number | undefined, set: (v: number | undefined) => ProjectDocument) => (
+  // A positive number that may be blank, which clears it, or is the same as `blank`.
+  const numberField = (label: string, value: number | undefined, set: (v: number | undefined) => ProjectDocument, blank?: number) => (
     <Field
       key={`${selected}-${label}-${value}`}
       label={label}
       value={value === undefined ? '' : String(value)}
       reportUnsaved={reportUnsaved}
       commit={(t) => {
-        const v = t.trim() ? Number(t) : undefined
+        const v = t.trim() ? Number(t) : blank
         return v === value || apply(set(v))
       }}
     />
@@ -879,7 +879,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                   {name} glass
                 </label>
               )}
-              {isDoorRow(r.kind) && canHaveTrays(c.kind) && numberField(`${name} roll-out trays`, r.trays ?? 0, (v = 0) => edit(setFrontRow, c.id, i, { trays: v }))}
+              {isDoorRow(r.kind) && canHaveTrays(c.kind) && numberField(`${name} roll-out trays`, r.trays ?? 0, (v) => edit(setFrontRow, c.id, i, { trays: v }), 0)}
               {i < last ? lengthField(`${name} height`, r.height, (v) => edit(setFrontRow, c.id, i, { height: v })) : <p>{name} height: {formatLength(r.height)}, what is left</p>}
               {last > 0 && <button onClick={() => record(edit(removeFrontRow, c.id, i))}>Remove row {i + 1}</button>}
             </div>

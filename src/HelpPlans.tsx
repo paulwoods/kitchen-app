@@ -629,14 +629,14 @@ export const ExistingHelp = () => (
 
     <h3 id="roll-out-trays">Roll-out trays</h3>
     <p>
-      ROT is short for roll-out tray: a low, open box on slides behind a door, which you pull out once the door is open. Companies use it in their own codes, such as “B24-ROT/2” for a 24" Base Cabinet with two.
+      ROT is short for roll-out tray: a low, open box on slides behind a door, which you pull out once the door is open. Companies use it in their SKUs, such as “B24-ROT/2” for a 24" Base Cabinet with two.
     </p>
     <p>
       <b>Drawer + 2 ROT</b> fills in a 6" drawer over a door with 2 trays behind it, or over a pair of doors if the Cabinet is more than 24" wide. Only Base Cabinets and Islands have it in their list. To put trays in a Tall Cabinet, or a
       different number in any of these, type it beside the row's doors. Wall Cabinets can't have any.
     </p>
     <p>
-      If you make a row something other than doors, its trays go. <b>Add row</b> copies the last row with its trays. If you type anything but a whole number from 0 to 4, the box is outlined in red and the number isn't saved.
+      If you make a row something other than doors, its trays go. <b>Add row</b> copies the last row with its trays. An empty box is the same as 0. If you type anything else but a whole number from 0 to 4, the box is outlined in red and the number isn't saved.
     </p>
     <p>The <To screen="elevations" /> don't show trays, as they are behind the doors. The <To screen="3d-model" /> does once you open those.</p>
 

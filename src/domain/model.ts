@@ -444,12 +444,13 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   // Roll-out Trays with as much room between them as under and over them, all lower where that leaves too little. An open door
   // stands within its end of the Cabinet by up to its own thickness, which they clear.
   const trays = (count: number, [low, high]: Span, behind: string[]) => {
-    const edge = Math.min(t, (high - low) / 3)
-    const between = high - low - 2 * edge
+    const over = Math.max(t / 2, Math.min(t, (high - low - t) / 2)) // the board over them
+    const between = high - low - t - over
+    if (between <= 0) return [] // that board and the one under them fill the row
     const tall = Math.min(TRAY, (0.75 * between) / count)
     const gap = (between - count * tall) / (count + 1)
     const side = Math.min(0.4 * w, Math.max(1.5 * t, face))
-    return Array.from({ length: count }, (_, i) => low + edge + gap + i * (tall + gap))
+    return Array.from({ length: count }, (_, i) => low + t + gap + i * (tall + gap))
       .filter((bottom) => bottom + tall <= room)
       .flatMap((bottom) => p.drawer(p.openTop([side, w - side], within, [bottom, bottom + tall], BOARD / 1.5), behind))
   }

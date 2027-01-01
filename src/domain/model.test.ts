@@ -295,6 +295,17 @@ describe('where things stand', () => {
       }
     })
 
+    it('stand clear of the boards under and over a row that barely shows, and are left out where those fill it', () => {
+      const showing = (high: number) => ups(setFrontRow(withTrays(cabinet(24), 1), 'c', 0, { height: (30.5 - high) * INCH }))
+      for (const high of [1.5, 2, 3]) {
+        const [[from, to]] = showing(high)
+        expect(from, `${high}"`).toBeGreaterThan(4.75)
+        expect(to).toBeGreaterThan(from)
+        expect(to, `${high}"`).toBeLessThan(4 + high - 0.375)
+      }
+      expect(showing(1)).toEqual([])
+    })
+
     it('are left out where they would reach the basin of a sink', () => {
       const p = withTrays(cabinet(36), 4)
       const under = (up: number) => ups(setBoxSize(place(p, 's', 'sink', 0, 0), 's', { elevation: up * INCH }))
