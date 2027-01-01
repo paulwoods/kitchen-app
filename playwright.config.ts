@@ -21,7 +21,7 @@ export default defineConfig({
     colorScheme: 'light',
   },
   webServer: {
-    command: `vite build --outDir ${OUT}/dist && vite build --ssr server/index.ts --outDir ${OUT}/dist-server && exec node ${OUT}/dist-server/index.js`,
+    command: `node e2e/freshDatabase.ts && vite build --outDir ${OUT}/dist && vite build --ssr server/index.ts --outDir ${OUT}/dist-server && exec node ${OUT}/dist-server/index.js`,
     url: `${URL}api/projects`, // answers once the database does too
     env: {
       NODE_ENV: process.env.CI ? 'development' : 'production',
@@ -29,7 +29,7 @@ export default defineConfig({
       PGHOST: process.env.PGHOST ?? 'localhost',
       PGUSER: process.env.PGUSER ?? 'postgres',
       PGPASSWORD: process.env.PGPASSWORD ?? 'postgres',
-      PGDATABASE: process.env.PGDATABASE ?? 'kitchenapp',
+      PGDATABASE: 'kitchenapp_e2e', // whatever the shell says: that is where the real Projects are
     },
   },
   projects: [
