@@ -17,6 +17,7 @@ import {
   moldingOutline,
   moldingRun,
   UTILITIES,
+  wallCorners,
   wallEnd,
   wallHeightText,
   wallPoint,
@@ -207,6 +208,12 @@ export function PlanContents({ drawing: { plan, marks, arrows, warnings, preview
           </g>
         )
       })}
+      {/* a Wall or Opening with a Change keeps its colour when selected, so an outline shows that it is */}
+      {[...plan.walls.map((w) => ({ id: w.id, w, from: 0, to: w.length })), ...plan.openings.map((o) => ({ id: o.id, w: openingWall(onWalls, o), from: o.offset, to: o.offset + o.width }))].map(({ id, w, from, to }) => w && isLit(id) && changeClass(id) && (
+        <g key={id} className={`selected-outline on-wall ${changeClass(id)}`}>
+          <polygon points={wallCorners({ ...w, start: wallPoint(w, from), length: to - from }).map((q) => `${q.x},${q.y}`).join(' ')} />
+        </g>
+      ))}
       {children}
       {/* under the Utility Points, which are small enough for a number to cover */}
       {displayed.filter((l) => l.id !== selected).map(lengthGrip)}
@@ -507,7 +514,7 @@ export function DimLabel({ from, to, angle, thickness, upp, children }: { from: 
 }
 
 // How the drawing is marked, drawn with the plan's own classes so a swatch always looks like what it explains. The
-// Change Kinds and ghosts only mean something on the Change Plan, a warning's marker on the Proposed Plan, and a tape where a
+// Change Kinds and ghosts are explained only on the Change Plan (the Proposed Plan has a ghost only in passing), a warning's marker on the Proposed Plan, and a tape where a
 // Measurement is `measured`.
 export function Legend({ screen, measured }: { screen: PlanScreen; measured?: boolean }) {
   const changePlan = screen === 'change-plan'

@@ -6,7 +6,7 @@ import { elevationPath, Link } from './router.ts'
 import { dollars, ScreenHeader, useUndo } from './useScreen.tsx'
 import { acceptedNote, boxKindLabel, measuredEndText, servedName, warningNote } from './wording.ts'
 import { budget } from './domain/budget.ts'
-import { broughtBack, changes, drawnPlan, towards, WAS, withGhosts, type PlanScreen } from './domain/changes.ts'
+import { broughtBack, changes, drawnPlan, towards, WAS, withPreview, type PlanScreen } from './domain/changes.ts'
 import { addFrontRow, FRONT_LAYOUTS, frontLayout, frontRows, frontWords, isDoorRow, removeFrontRow, ROW_KINDS, setFrontLayout, setFrontRow, type FrontLayout, type RowKind } from './domain/fronts.ts'
 import { acceptClearance, acceptedClearances } from './domain/clearance.ts'
 import { acceptHookup, acceptedHookups } from './domain/hookups.ts'
@@ -276,7 +276,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
   if (gone) setPointedAt({})
   const removed = gone || printing ? undefined : pointedAt.pointer ?? pointedAt.focus // one at a time, or neither says which is which
   const back = removed ? broughtBack(shown, removed) : undefined
-  const ghosted = back && !readOnly ? withGhosts(drawing, back) : undefined
+  const ghosted = back && !readOnly ? withPreview(drawing, back) : undefined
   const measurements = drawnMeasurements(shown, screen, drawing)
   const lengths = movedLengths(shown, screen, drawing)
   const measurement = measurements.find((m) => m.id === selected)

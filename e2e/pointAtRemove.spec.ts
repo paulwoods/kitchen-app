@@ -88,11 +88,28 @@ test('a removed Wall shows with its Openings, and one of those alone though its 
   }
 })
 
+test('a selected Pocket door looks selected while the ghost of something else shows', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) plan.openings.find((o: { kind: string }) => o.kind === 'door').doorType = 'pocket'
+  })
+  await open(page, projectId, 'proposed')
+  const door = svg(page).locator('.opening.pocket')
+  await door.locator('.gap').click({ force: true }) // its leaf lies over its middle
+  await expect(door).toHaveClass(/selected/)
+  await openSection(page, 'Changes')
+  const colour = () => door.locator('.gap').evaluate((e) => getComputedStyle(e).stroke)
+  const selected = await colour()
+  await hoodRow(page).hover()
+  await expect(ghosts(page)).toHaveCount(1)
+  expect(await colour()).toBe(selected)
+  await expect(door).toHaveClass(/selected/)
+})
+
 test('focusing Restore by keyboard shows the ghost, which a press goes through', async ({ page, projectId }) => {
   await open(page, projectId, 'proposed')
   const restore = hoodRow(page).getByRole('button', { name: 'Restore' })
-  await page.keyboard.press('Tab') // so that the focus counts as the keyboard's
-  await restore.focus()
+  await page.locator('aside summary', { hasText: 'Changes' }).focus()
+  for (let i = 0; i < 40 && !(await restore.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab')
   const hood = svg(page).locator('g.box.hood.ghost')
   await expect(hood).toHaveCount(1)
   const middle = await planToClient(page, 3712, 548)
@@ -159,7 +176,12 @@ test('on the Change Plan, pointing at or focusing a Remove highlights its ghost 
   const lit = async (i: number) => {
     await row(page, /Remove\s*Wall/).nth(i).hover()
     await expect(svg(page).locator('g.ghost > .wall.selected')).toHaveCount(1)
-    return svg(page).locator('.opening.ghost.selected').count()
+    const openings = await svg(page).locator('.opening.ghost.selected').count()
+    // each has an outline that shows, as its colour alone would not
+    const outlines = svg(page).locator('.selected-outline.on-wall polygon')
+    await expect(outlines).toHaveCount(1 + openings)
+    await expect(outlines.first()).toHaveCSS('stroke-dasharray', 'none')
+    return openings
   }
   expect([await lit(0), await lit(1)].sort()).toEqual([0, 2])
 })

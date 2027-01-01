@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { editPlan, type Plan, type ProjectDocument, type UtilitySettings, createProject, drawCountertop, deleteElement, drawSpace, drawWall, moveElement, setCeilingHeight, setSpaceName, linkUtilityPoint, placeElement, proposedPlan, setBoxSize, drawFlooring, setFlooringMaterial, setUtilityPoint, setBoxFinish, setBoxName, replaceElement, setWallHeight, setWallLength, setCountertopMaterial, setSideLength, sideLengths, placeBacksplash, restoreElement, setWallAngle } from './project.ts'
-import { broughtBack, changes, changePlan, changeSnapshots, drawnPlan, withGhosts } from './changes.ts'
+import { broughtBack, changes, changePlan, changeSnapshots, drawnPlan, withPreview } from './changes.ts'
 
 const IN = 16
 
@@ -617,7 +617,7 @@ describe('what pointing at a Remove shows', () => {
   const furnished = editPlan(existing, 'existing', (p) =>
     placeElement(placeBacksplash(placeElement(p, 'd1', 'door', at(20)), 'b1', at(80, 3)), 'c1', 'base-cabinet', at(80, 12)))
   const without = (...ids: string[]) => editPlan(furnished, 'proposed', (p) => ids.reduce(deleteElement, p))
-  const preview = (doc: ProjectDocument, id: string) => withGhosts(drawnPlan(doc, 'proposed'), broughtBack(doc, id))
+  const preview = (doc: ProjectDocument, id: string) => withPreview(drawnPlan(doc, 'proposed'), broughtBack(doc, id))
   const has = (doc: ProjectDocument, id: string) => [...broughtBack(doc, id).ids].sort()
 
   it('is the item alone, as a ghost beside what the Proposed Plan has', () => {

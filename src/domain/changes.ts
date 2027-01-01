@@ -267,7 +267,7 @@ export function broughtBack(doc: ProjectDocument, id: string): BroughtBack {
 }
 
 // A drawing with that on it too, as ghosts.
-export function withGhosts(drawing: DrawnPlan, { plan: from, ids }: BroughtBack): DrawnPlan {
+export function withPreview(drawing: DrawnPlan, { plan: from, ids }: BroughtBack): DrawnPlan {
   const drawn = PLAN_KEYS.filter((k) => k !== 'spaces').map((k) => [k, [...drawing.plan[k], ...from[k].filter((e) => ids.has(e.id))]])
   const plan: Plan = { ...drawing.plan, ...Object.fromEntries(drawn) }
   return {

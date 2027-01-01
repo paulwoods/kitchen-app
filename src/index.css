@@ -311,7 +311,8 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .tasks form input { flex: 1; }
 .tasks form select { max-width: 100%; }
 .changes li.active { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
-/* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood. */
+/* The Change Plan: every Change drawn in its Change list colour; a ghost is dashed where the item stood.
+   The Proposed Plan has these classes too, and `with-ghost`, while it shows the ghost of a Remove that is pointed at. */
 .change-plan .add { --change: var(--add); } .change-plan .remove { --change: var(--remove); } .change-plan .relocate { --change: var(--relocate); }
 .change-plan .replace { --change: var(--replace); } .change-plan .modify { --change: var(--modify); }
 .change-plan :is(.add, .remove, .relocate, .replace, .modify) :is(line, rect, polygon, circle) { stroke: var(--change); }
@@ -320,10 +321,11 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .change-plan .ghost.selected:is(.box, .countertop, .backsplash) :is(rect, polygon, .front) { stroke-opacity: 0; }
 .change-plan .ghost:is(.end-panel, .molding) :is(rect, polygon) { fill-opacity: 0; } /* so its dashes show */
 /* A leaf that lies in its Opening would be lost in a coloured gap. */
-.change-plan .opening:is(.saloon, .pocket) .gap { stroke: var(--sheet); stroke-dasharray: none; }
+.change-plan .opening:is(.add, .remove, .relocate, .replace, .modify):is(.saloon, .pocket) .gap { stroke: var(--sheet); stroke-dasharray: none; }
 /* A picked Plan Element keeps the thicker `selected` outline, but its Change Kind still says its colour. */
 .change-plan :is(.add, .remove, .relocate, .replace, .modify).selected :is(line, rect, polygon, circle) { stroke: var(--change); }
 .change-plan .ghost :is(line, rect, polygon, circle) { stroke-dasharray: 24 16; }
+.change-plan .on-wall.selected-outline polygon { stroke-width: 24; stroke-dasharray: none; } /* unlike the dashed Wall inside it */
 /* A Corner says a Change only when both its Walls have the same one: amber would look like a Modify. */
 .change-plan:not(.with-ghost) .corner { stroke: var(--plan-stroke); }
 .change-plan .corner:is(.add, .remove, .relocate, .replace, .modify) { stroke: var(--change); }
