@@ -184,6 +184,9 @@ test('a Utility Point is 5" across on every plan, and a press just outside it re
     const across = await points.locator('circle').evaluateAll((circles) => (circles as SVGCircleElement[]).map((c) =>
       Math.round((2 * c.r.baseVal.value * c.getScreenCTM()!.a) / c.ownerSVGElement!.getScreenCTM()!.a)))
     expect(across).toEqual(Array(8).fill(5 * 16))
+    const letters = await points.locator('.mark').evaluateAll((marks) => (marks as SVGTextElement[]).map((m) =>
+      Math.round((parseFloat(getComputedStyle(m).fontSize) * m.getScreenCTM()!.a) / m.ownerSVGElement!.getScreenCTM()!.a)))
+    expect(letters).toEqual(Array(8).fill(3 * 16)) // halved with it
   }
 
   await press(page, SPOT.x, SPOT.y + 60) // within the 10" circle it once was
