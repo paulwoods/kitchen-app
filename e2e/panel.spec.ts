@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { planToClient, projectPath, saveProjectWithEveryColour, test, openSection } from './fixtures'
+import { dropOnPlan, editProject, openSection, pickTool, planToClient, projectPath, saveProjectWithEveryColour, test } from './fixtures'
 
 // What becomes of a value typed in the side panel when the next press is on the plan.
 const cabinet = (page: Page, i: number) => page.locator('.workspace svg g.box.cabinets').nth(i) // not 1: on a phone, a Wall's number is over it
@@ -420,6 +420,103 @@ test('roll-out trays are set by Drawer + 2 ROT or by number, on Cabinets that ca
   await expect(field(page, 'Row 1 glass')).toBeVisible()
   await expect(field(page, 'Row 1 roll-out trays')).toHaveCount(0)
   await expect(layout.locator('option', { hasText: 'ROT' })).toHaveCount(0)
+})
+
+test('a Tall Cabinet is set up for a wall oven, which starts in its Oven opening by click and by drag', async ({ page, projectId, request }) => {
+  const TALL = { x: 4320, y: 3036 } // where the Tall Cabinet is, clear of the wall oven that was beside it
+  await editProject(request, projectId, (p) => {
+    for (const plan of [p.existingPlan, p.proposedPlan]) plan.appliances = plan.appliances.filter((a: { kind: string }) => a.kind !== 'wall-oven')
+  })
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const choice = (name: string) => page.locator('aside').getByRole('combobox', { name, exact: true })
+  const ovens = page.locator('.workspace svg g.box.wall-oven')
+  const type = async (label: string, text: string) => {
+    await field(page, label).fill(text)
+    await field(page, label).press('Enter')
+  }
+  const sized = async (width: string, height: string, up: string) => {
+    await openSection(page, 'Size and position')
+    await expect(field(page, 'Width')).toHaveValue(width)
+    await expect(field(page, 'Height')).toHaveValue(height)
+    await expect(field(page, 'Height off floor')).toHaveValue(up)
+  }
+  const client = async (x: number, y: number) => {
+    await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+    return planToClient(page, x, y)
+  }
+  const press = async () => {
+    const { x, y } = await client(TALL.x, TALL.y)
+    await page.mouse.click(x, y)
+  }
+  await page.goto(projectPath(projectId, 'proposed'))
+  await press()
+  await openSection(page, 'Size and position')
+  await type('Width', '33')
+  await type('Height', '93')
+  await openSection(page, 'Front')
+  let done = saved()
+  await choice('Front Layout').selectOption('Single Oven 2 Door, 3 Drawer')
+  await done
+  await page.reload()
+  await press()
+  await expect(choice('Front Layout').locator('option:checked')).toHaveText('Single Oven 2 Door, 3 Drawer')
+  await expect(field(page, 'Row 1 height')).toHaveValue('27"')
+  await expect(choice('Row 2').locator('option:checked')).toHaveText('Oven opening')
+  await expect(field(page, 'Row 2 height')).toHaveValue('31 1/2"')
+
+  await pickTool(page, 'Wall oven')
+  await press()
+  await expect(ovens).toHaveCount(1)
+  await sized('30"', '29 1/2"', '35 1/2"')
+  await undo(page).click() // one step
+  await expect(ovens).toHaveCount(0)
+  const at = await client(TALL.x, TALL.y)
+  await dropOnPlan(page, 'wall-oven', at)
+  await sized('30"', '29 1/2"', '35 1/2"')
+
+  // Its top row made an opening too: the next oven goes there, and one after that starts as it does elsewhere.
+  await undo(page).click()
+  await press()
+  await openSection(page, 'Front')
+  await choice('Row 1').selectOption('Oven opening')
+  await expect(choice('Front Layout')).toHaveValue('rows')
+  for (const [height, up] of [['25"', '67"'], ['29 1/2"', '35 1/2"']]) {
+    await pickTool(page, 'Wall oven')
+    await press()
+    await sized('30"', height, up)
+  }
+  await pickTool(page, 'Wall oven')
+  await press()
+  await sized('30"', '50"', '20"')
+  await expect(ovens).toHaveCount(3)
+  done = saved()
+  await pickTool(page, 'Wall oven')
+  const clear = await client(3000, 1700)
+  await page.mouse.click(clear.x, clear.y)
+  await sized('30"', '50"', '20"')
+  await done
+})
+
+test('a Single Oven layout is for Tall Cabinets, and a Change tells it in lowercase', async ({ page, projectId, request }) => {
+  await editProject(request, projectId, (p) => { p.existingPlan.cabinets.push({ ...p.proposedPlan.cabinets.find((c: { kind: string }) => c.kind === 'tall-cabinet'), id: 'kept', position: { x: 3000, y: 1700 }, wall: undefined }) })
+  await editProject(request, projectId, (p) => { p.proposedPlan.cabinets.push(p.existingPlan.cabinets.find((c: { id: string }) => c.id === 'kept')) })
+  const layout = page.locator('aside').getByRole('combobox', { name: 'Front Layout', exact: true })
+  const row = page.locator('aside').getByRole('combobox', { name: 'Row 1', exact: true })
+  await page.goto(projectPath(projectId, 'proposed'))
+  await cabinet(page, 0).click(PRESS)
+  await openSection(page, 'Front')
+  await expect(layout.locator('option', { hasText: 'Oven' })).toHaveCount(0)
+  await row.selectOption('Oven opening') // any Cabinet can have the row
+  await expect(row).toHaveValue('oven')
+  await field(page, 'Row 1 height').fill('20')
+  await field(page, 'Row 1 height').press('Enter')
+  await expect(field(page, 'Row 1 height')).toHaveValue('20"')
+  await page.locator('.workspace > svg').scrollIntoViewIfNeeded()
+  const { x, y } = await planToClient(page, 3000, 1700)
+  await page.mouse.click(x, y)
+  await layout.selectOption('Single Oven 2 Door, 3 Drawer')
+  await openSection(page, 'Changes')
+  await expect(page.locator('aside .changes .differences li', { hasText: 'front' })).toHaveText(['front: drawer over doors → 20" oven opening, single door hinged left', 'front: upper and lower doors → single oven 2 door, 3 drawer'])
 })
 
 test('an Appliance or Fixture has no Finished Sides', async ({ page, projectId }) => {

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { editProject, LANDSCAPE, openScreen, openSection, pdfPages, planToClient, PORTRAIT, projectPath, stopClock, test } from './fixtures'
+import { editProject, LANDSCAPE, openScreen, OVEN_FRONT, openSection, pdfPages, planToClient, PORTRAIT, projectPath, stopClock, test } from './fixtures'
 
 const SOUTH = 'a46959a9-f059-493a-895c-2ed76978e848' // the Wall with the Cabinets on it, on both plans
 const MIDDLE = '1aade525-9949-435a-b13d-10cda3b7ed5c' // only on the Existing Plan
@@ -203,6 +203,24 @@ test('an Elevation in dark mode', async ({ page, projectId }) => {
   await page.evaluate(() => document.fonts.ready)
   await expect(page).toHaveScreenshot()
 })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`an empty Oven opening and one with an oven in it show on an Elevation in ${colorScheme} mode`, async ({ page, projectId, request }) => {
+    await editProject(request, projectId, ({ proposedPlan: p }) => {
+      const start = p.walls.find((w: { id: string }) => w.id === SOUTH).start.x
+      const on = (along: number) => ({ angle: 180, position: { x: start - along, y: 3036 }, wall: { wallId: SOUTH, along, side: 1 } })
+      const tall = { kind: 'tall-cabinet', width: 528, depth: 384, height: 1488, elevation: 0, front: OVEN_FRONT }
+      p.cabinets = [{ id: 'empty', name: 'Empty', ...tall, ...on(300) }, { id: 'fitted', name: 'Fitted', ...tall, ...on(828) }]
+      p.appliances = [{ id: 'oven', kind: 'wall-oven', width: 480, depth: 384, height: 472, elevation: 568, ...on(828) }]
+      p.utilityPoints = []
+    })
+    await page.emulateMedia({ colorScheme })
+    await page.goto(`${projectPath(projectId, 'elevations')}?plan=proposed&elevation=${SOUTH}.r0`)
+    await expect(drawing(page)).toHaveAccessibleName('Kitchen D: Empty, Fitted, Wall oven')
+    await expect(drawing(page).locator('.hole')).toHaveCount(2)
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('.elevation-view')).toHaveScreenshot(`oven-openings-${colorScheme}.png`)
+  })
 
 const box = (id: string, kind: string, x: number, y: number, angle: number, more = {}) => ({ id, kind, position: { x, y }, angle, width: 384, depth: 384, height: 552, elevation: 0, ...more })
 // In place of what stands free on the Proposed Plan: 72" of Base Cabinets facing south and two facing north with a dishwasher

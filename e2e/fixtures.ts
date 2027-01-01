@@ -73,6 +73,17 @@ export async function saveProjectWithEveryColour(request: APIRequestContext, id:
   expect((await request.put(`/api/projects/${id}`, { data: { version: 1, project: { ...rest, id, existingPlan, proposedPlan } } })).ok()).toBe(true)
 }
 
+// Drops one of `kind` from the palette at a place on the screen.
+export const dropOnPlan = (page: Page, kind: string, at: { x: number; y: number }) =>
+  page.locator('.workspace > svg').evaluate((svg, { kind, x, y }) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.setData('text/plain', kind)
+    svg.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer }))
+  }, { kind, ...at })
+
+// The Front of a 93" Tall Cabinet with the Front Layout Single Oven 2 Door, 3 Drawer.
+export const OVEN_FRONT = [{ kind: 'doors', height: 432 }, { kind: 'oven', height: 504 }, { kind: 'drawer', height: 96 }, { kind: 'drawer', height: 196 }, { kind: 'drawer' }]
+
 // Changes the saved Project before the page opens it. `edit` alters the document in place.
 export async function editProject(request: APIRequestContext, id: string, edit: (project: typeof fixture) => void) {
   const rows: { version: number; project: typeof fixture }[] = await (await request.get('/api/projects')).json()

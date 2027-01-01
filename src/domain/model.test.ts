@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frontRows, setFrontLayout, setFrontRow } from './fronts.ts'
+import { frontRows, placeOnPlan, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { lookColor, STANDARD } from './looks.ts'
 import { bounds, ceilingNote, fitAway, grainOf, hiddenWalls, itemLine, modelSolids, solidPoints, wallHeights, type Solid } from './model.ts'
@@ -179,6 +179,24 @@ describe('Cabinets', () => {
     }
     expect(rows(place(one('base-cabinet', 36), 's', 'sink', 134, 100))[0]).toEqual(['drawer', 6]) // 1/2" over its edge
     expect(rows(place(one('wall-cabinet', 36), 's', 'sink', 100, 100))).toEqual([['doors', 30]])
+  })
+
+  it('has a dark hole in a frame for an Oven opening, which an oven placed there covers, and nothing of it opens', () => {
+    const layout = setFrontLayout(setBoxSize(one('tall-cabinet', 33), 'c', { height: 93 * INCH }), 'c', 'single-oven')
+    const bare = of(layout, 'c')
+    expect(new Set(bare.flatMap((s) => s.opens?.id ?? [])).size).toBe(5) // 2 doors and 3 drawers
+    const dark = bare.filter((s) => s.part === 'panel')
+    expect(takesUp(dark.slice(0, 1))).toEqual([[85, 115], expect.anything(), [35.5, 65]]) // its back
+    const p = placeOnPlan(layout, 'o', 'wall-oven', at(100, 100))
+    expect(of(p, 'c')).toEqual(bare)
+    expect(takesUp(of(p, 'o').filter((s) => s.part !== 'pull'))).toEqual([[85, 115], [88, 112], [35.5, 65]])
+    // No door or drawer is behind or in front of it.
+    for (const s of bare.filter((s) => s.opens && s.part !== 'pull')) {
+      const [, , [low, high]] = takesUp([s])
+      expect(high <= 35.5 || low >= 65).toBe(true)
+    }
+    const only = setFrontRow(setFrontLayout(one('base-cabinet', 24), 'c', 'doors'), 'c', 0, { kind: 'oven' })
+    expect(of(only, 'c').some((s) => s.opens)).toBe(false)
   })
 
   it('has a toe kick only when it stands on the floor', () => {

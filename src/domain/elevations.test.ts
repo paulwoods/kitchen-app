@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { elevationDrawing, elevations, elevationsOf, hasSomethingOn, type Elevation } from './elevations.ts'
-import { setFrontLayout, setFrontRow } from './fronts.ts'
+import { placeOnPlan, setFrontLayout, setFrontRow } from './fronts.ts'
 import { FOOT, INCH } from './length.ts'
 import { createProject, drawMolding, drawSpace, placeElement, setBoxCode, setBoxName, setBoxSize, setCeilingHeight, setWallHeight, setWallThickness, type Plan } from './project.ts'
 import { centeredWall } from './testWalls.ts'
@@ -390,6 +390,14 @@ describe('the Front of a Cabinet on an Elevation', () => {
     expect(shown(base).kick / INCH).toBe(4)
     expect(inches(base)).toEqual([['drawer', 28.5, 34.5, ''], ['door', 4, 28.5, 'left']])
     expect(inches(setFrontLayout(base, 'c', 'doors'))).toEqual([['door', 4, 34.5, 'left']])
+  })
+
+  it('has an Oven opening as a row that opens nowhere, the oven placed in it within that row', () => {
+    const tall = setFrontLayout(setBoxSize(place(room, 'c', 'tall-cabinet', 60, 14), 'c', { width: 33 * INCH }), 'c', 'single-oven')
+    expect(inches(tall).slice(0, 2)).toEqual([['doors', 66, 84, 'left,right'], ['oven', 34.5, 66, '']])
+    const p = placeOnPlan(tall, 'o', 'wall-oven', at(60, 14))
+    const { left, right } = shown(p)
+    expect(drawn(p, 'Kitchen A').appliances).toMatchObject([{ id: 'o', left: left + 1.5 * INCH, right: right - 1.5 * INCH, bottom: 35.5 * INCH, top: 65 * INCH }])
   })
 
   it('has each door hinged on the side it is as you face it', () => {

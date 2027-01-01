@@ -76,13 +76,21 @@ const DRAWN: { names: string[]; least: number; on: string[]; under?: string; gho
   { names: ['select', 'plan-cabinet', 'plan-appliance', 'plan-fixture', 'plan-countertop', 'plan-backsplash', 'plan-flooring', 'plan-corner'], least: 3, on: [...BOXES, ...UTILITIES], under: 'plan-countertop-fill' },
   { names: ['warn-fg'], least: 3, on: [...BOXES, ...UTILITIES, 'warn-bg'], under: 'plan-countertop-fill' }, // a Clearance Warning's marker
 ]
-const OTHER = ['plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft', 'warn-bg', 'tape', 'tape-ink']
+const OTHER = ['plan-hole', 'plan-countertop-fill', 'plan-countertop-line', 'grid-line', 'select-soft', 'warn-bg', 'tape', 'tape-ink']
 
 it('gives every colour the plan draws with a contrast to meet', () => {
   // Only drawings are stroked and filled, so these are all the plan's colours. --change stands for each Change Kind.
   const drawn = new Set([...rules.matchAll(/(?:stroke|fill|--change):\s*var\(--([\w-]+)\)/g)].map((m) => m[1]).filter((n) => n !== 'change'))
   expect([...drawn].sort()).toEqual([...DRAWN.flatMap((d) => d.names), ...FLOORS, ...BOXES, ...UTILITIES, ...OTHER].sort())
   expect(Object.keys(darkValues).filter((n) => n.startsWith('plan-') && !drawn.has(n))).toEqual(['plan-ghost-opacity'])
+})
+
+it('tells the hole of an Oven opening from the Cabinet round it, by its fill or its outline', () => {
+  for (const from of [lightValues, darkValues]) {
+    const [hole, outline, fill] = ['plan-hole', 'plan-cabinet', 'plan-cabinet-fill'].map((name) => parse(name, from).rgb)
+    expect(luminance(hole)).toBeLessThan(luminance(fill))
+    expect(Math.max(contrast(hole, fill), contrast(hole, outline))).toBeGreaterThanOrEqual(4.5)
+  }
 })
 
 it('draws a Measurement in the same black on yellow in both themes', () => {

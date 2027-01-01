@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { deleteProject, editProject, openScreen, projectPath, test } from './fixtures'
+import { deleteProject, editProject, openScreen, OVEN_FRONT, projectPath, test } from './fixtures'
 
 test.describe.configure({ timeout: 60_000 })
 
@@ -395,6 +395,33 @@ test('a click opens each kind of door and drawer, another closes it, and it tell
   const { x, y } = (await canvas(page).boundingBox())!
   await page.mouse.click(x + 5, y + 5) // past everything
   await expect(line(page)).toHaveText('Click a door to open it, or any item for its size.')
+})
+
+test('an Oven opening is a dark hole that stays shut, and an oven set into one covers it and opens', async ({ page, projectId, request }) => {
+  await still(page)
+  // 69" by 24" by 93", its middle at 18" along.
+  await stand(request, projectId, {
+    empty: { kind: 'tall-cabinet', x: 0, w: 33, d: 24, h: 93, front: OVEN_FRONT },
+    fitted: { kind: 'tall-cabinet', x: 36, w: 33, d: 24, h: 93, front: OVEN_FRONT },
+    oven: { kind: 'wall-oven', x: 36, w: 30, d: 24, h: 29.5, up: 35.5 },
+  })
+  await openModel(page, projectId)
+  await expect(canvas(page)).toHaveScreenshot('model-ovens.png')
+  const at = await level(page)
+  const click = async (x: number, up: number) => {
+    const before = await picture(page)
+    await page.mouse.click(...(await at(x - 18, up - 46.5, 12)))
+    return (await picture(page)) !== before
+  }
+  expect(await click(0, 50)).toBe(false)
+  await expect(line(page)).toHaveText('Tall: 33" wide, 24" deep, 93" high')
+  expect(await click(36, 50)).toBe(true)
+  await expect(line(page)).toHaveText('Wall oven: 30" wide, 24" deep, 29 1/2" high')
+  for (const x of [-8, 8]) expect(await click(x, 75), `the door at ${x}"`).toBe(true)
+  for (const up of [31, 22, 10]) expect(await click(0, up), `the drawer ${up}" up`).toBe(true)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(canvas(page)).toHaveScreenshot('model-ovens-opened-dark.png')
 })
 
 test('roll-out trays slide out only once every door in front of them is open, and in before one closes', async ({ page, projectId, request }) => {

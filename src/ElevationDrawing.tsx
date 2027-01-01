@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { DrawnCabinet, DrawnRow, Elevation, ElevationDrawing as Drawing } from './domain/elevations.ts'
 import { elevationLettering, MARK, type Area, type DimensionLine } from './domain/elevationLettering.ts'
 import { drawingOf, isOfGroup, type AnyElevation, type GroupElevation } from './domain/islandElevations.ts'
+import { ovenFrame } from './domain/fronts.ts'
 import { INCH } from './domain/length.ts'
 import { SIZE } from './domain/lettering.ts'
 import { elevationLayout } from './domain/print.ts'
@@ -150,10 +151,12 @@ function Row({ r, c }: { r: DrawnRow; c: Area }) {
   const middle = -(r.top + r.bottom) / 2
   const pull = Math.min(3 * INCH, (c.right - c.left) / 4)
   const glass = Math.min(2 * INCH, (r.top - r.bottom) / 4, (c.right - c.left) / 8)
+  const { side, end } = ovenFrame(c.right - c.left, r.top - r.bottom)
   return (
     <g className={`row ${r.kind}`}>
       {r.bottom > c.bottom && <path d={`M ${c.left} ${-r.bottom} H ${c.right}`} />}
       {r.kind === 'drawer' && <path d={`M ${(c.left + c.right) / 2 - pull} ${middle} h ${2 * pull}`} />}
+      {r.kind === 'oven' && <g className="hole"><Outline of={{ left: c.left + side, right: c.right - side, bottom: r.bottom + end, top: r.top - end }} /></g>}
       {r.doors.map((d) => {
         const [hinge, latch] = d.hinge === 'left' ? [d.left, d.right] : [d.right, d.left]
         return (

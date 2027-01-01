@@ -134,7 +134,7 @@ export const ExistingHelp = () => (
         </tr>
         <tr>
           <th scope="row">Appliance</th>
-          <td>Range, Cooktop, Wall oven, Fridge, Dishwasher, Microwave and Hood. All but the Cooktop, which sits in a Countertop, back onto a Wall like Cabinets.</td>
+          <td>Range, Cooktop, Wall oven, Fridge, Dishwasher, Microwave and Hood. All but the Cooktop, which sits in a Countertop, back onto a Wall like Cabinets. A Wall oven can also go <Link href="/help/existing#oven-opening">in a Tall Cabinet</Link>.</td>
         </tr>
         <tr><th scope="row">Fixture</th><td>Sink and Faucet. They stay just where you drop them.</td></tr>
         <tr>
@@ -605,7 +605,7 @@ export const ExistingHelp = () => (
 
     <h2 id="front">Set a Cabinet's Front</h2>
     <p>
-      The Front is the Cabinet's face: rows of drawers, doors, false fronts and open shelves, from top to bottom. The plan doesn't draw it, but the <To screen="elevations" /> and the <To screen="3d-model" /> do. Base, Wall and Tall Cabinets
+      The Front is the Cabinet's face: rows of drawers, doors, false fronts, open shelves and oven openings, from top to bottom. The plan doesn't draw it, but the <To screen="elevations" /> and the <To screen="3d-model" /> do. Base, Wall and Tall Cabinets
       and Islands have one. End Panels and moldings don't.
     </p>
     <p>
@@ -613,8 +613,8 @@ export const ExistingHelp = () => (
     </p>
     <ol>
       <li>Click the Cabinet and open <b>Front</b> in its panel.</li>
-      <li>Choose a <b>Front Layout</b>: Drawer over doors, Drawer + 2 ROT, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors or Open shelves. It fills in the rows below.</li>
-      <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b> or <b>Open shelf</b>. <b>Row 1</b> is the top one.</li>
+      <li>Choose a <b>Front Layout</b>: Drawer over doors, Drawer + 2 ROT, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors, Open shelves or, for a Tall Cabinet, Single Oven 2 Door, 3 Drawer. It fills in the rows below.</li>
+      <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b>, <b>Open shelf</b> or <b>Oven opening</b>. <b>Row 1</b> is the top one.</li>
       <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
       <li>For doors with roll-out trays behind them, type how many under <b>roll-out trays</b>, from 0 to 4. See <Link href="/help/existing#roll-out-trays">below</Link>.</li>
       <li>Type a row's <b>height</b>. The last row has none to type. It takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
@@ -639,6 +639,27 @@ export const ExistingHelp = () => (
       If you make a row something other than doors, its trays go. <b>Add row</b> copies the last row with its trays. An empty box is the same as 0. If you type anything else but a whole number from 0 to 4, the box is outlined in red and the number isn't saved.
     </p>
     <p>The <To screen="elevations" /> don't show trays, as they are behind the doors. The <To screen="3d-model" /> does once you open those.</p>
+
+    <h3 id="oven-opening">A Tall Cabinet for a wall oven</h3>
+    <p>
+      An <b>Oven opening</b> is a plain frame round a hole, for an oven to go in. It can be any row of a Front. To set up a Cabinet for a single oven:
+    </p>
+    <ol>
+      <li>Click a Tall Cabinet and open <b>Front</b> in its panel.</li>
+      <li>
+        Under <b>Front Layout</b>, choose <b>Single Oven 2 Door, 3 Drawer</b>. It fills in a pair of doors, a 31 1/2" oven opening and 3 drawers. The drawers and the toe kick take the bottom 34 1/2", and the doors take what is left at the top. In a
+        Cabinet less than 72" high, every row is lower.
+      </li>
+      <li>In the palette, open <b>Appliance</b>, click <b>Wall oven</b>, then click the Cabinet on the plan. You can also drag <b>Wall oven</b> onto the Cabinet.</li>
+    </ol>
+    <p>
+      The oven starts in the middle of the opening, 3" narrower than the Cabinet, 2" lower than the opening and as deep as the Cabinet. In a 33" Cabinet that is 30" wide and 29 1/2" high. If the Cabinet has more than one oven opening, the oven goes in the
+      highest one without an oven. If none is free, or you place it anywhere else, it starts at its usual size and height off the floor.
+    </p>
+    <p>
+      The oven is an Appliance of its own, so type its real size in its panel, and its <Link href="/help/existing#cutout">cutout</Link> if you know it. Changing the Cabinet later doesn't move or resize the oven, and the app doesn't check that the oven fits or that an
+      opening has one. Dragging the oven moves it out beside the Cabinet.
+    </p>
 
     <h2 id="cabinet-notes">Write Notes on a Cabinet</h2>
     <p>
@@ -1245,6 +1266,7 @@ export const ElevationsHelp = () => (
       <li>The line near the floor is its toe kick.</li>
       <li>The dashed V on a door points to the side its hinges are on.</li>
       <li>A short line across a row is a drawer. A row without one is a false front or an open shelf.</li>
+      <li>A dark hole in a plain frame is an <Link href="/help/existing#oven-opening">oven opening</Link>. A wall oven in it covers the hole.</li>
       <li>A second outline inside a door is glass.</li>
     </ul>
 
@@ -1387,7 +1409,7 @@ export const ModelHelp = () => (
     <h2 id="open-doors-and-drawers">Open doors and drawers</h2>
     <p>Click a door or drawer to open it, and click it again to close it. On a phone, tap it. A pair of doors opens one door at a time.</p>
     <ul>
-      <li><b>Cabinets and Appliances:</b> Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts and open shelves don't open.</li>
+      <li><b>Cabinets and Appliances:</b> Cabinet doors and drawers open, and so do the doors of a range, wall oven, dishwasher, fridge and microwave. You see the shelves, drawer boxes and racks inside. False fronts, open shelves and oven openings don't open.</li>
       <li>
         <b>Roll-out trays:</b> open every door in front of them, then click a tray to slide it out, and again to slide it in. Each moves on its own. While one of a pair of doors is shut, they stay in. If you close a door with a tray out, the tray
         slides in first.
@@ -1412,6 +1434,7 @@ export const ModelHelp = () => (
     <h3 id="cabinets-appliances-and-fixtures">Cabinets, Appliances and Fixtures</h3>
     <ul>
       <li>Each Cabinet has the <Link href="/help/existing#front">Front</Link> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop.</li>
+      <li>An <Link href="/help/existing#oven-opening">oven opening</Link> is a dark hole in a plain frame. A wall oven in it covers the hole.</li>
       <li>
         <Link href="/help/existing#roll-out-trays">Roll-out trays</Link> take the place of the shelves behind their doors. They are 3 1/2" high and evenly spaced, or lower where the row has no room for that. One that would reach the basin of a sink is left
         out.

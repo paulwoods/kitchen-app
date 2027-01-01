@@ -19,7 +19,7 @@
   --plan-load-bearing: #000; /* blacker than ink */
   --plan-corner: #9a6700; /* amber, dark enough to show on paper printed in black and white */
   /* What the plan draws: the bare name is its outline, or a utility service's mark; -fill is what it is filled with. */
-  --plan-cabinet: #8d6e63; --plan-cabinet-fill: #f5efe3; --plan-appliance: #546e7a; --plan-appliance-fill: #eceff1;
+  --plan-cabinet: #8d6e63; --plan-cabinet-fill: #f5efe3; --plan-hole: #4e3f38; --plan-appliance: #546e7a; --plan-appliance-fill: #eceff1;
   --plan-fixture: #1e88e5; --plan-fixture-fill: #e3f2fd; --plan-countertop: #424242; --plan-countertop-fill: #9e9e9e;
   --plan-countertop-line: rgba(66, 66, 66, 0.35); /* faint, so the labels it crosses stay readable */
   --plan-backsplash: #00796b; --plan-backsplash-fill: #d5efec;
@@ -53,7 +53,7 @@
     --sheet: #161e2d; --grid-line: #334155; --select: #8f8cff; --select-soft: #5b5fc7;
     --plan-stroke: #b4b4b4; --plan-dim: #d0d0d0; --plan-label: #e0e0e0; --plan-load-bearing: #fff; /* brighter than ink */
     --plan-corner: #ffc107;
-    --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
+    --plan-cabinet: #a68a80; --plan-cabinet-fill: #2e2723; --plan-hole: #0b0807; --plan-appliance: #8fa5b0; --plan-appliance-fill: #242c30;
     --plan-fixture: #4289da; --plan-fixture-fill: #17293a; --plan-countertop: #9e9e9e; --plan-countertop-fill: #9e9e9e40;
     --plan-countertop-line: #9e9e9e33; /* fainter than in light mode, for the same reason */
     --plan-backsplash: #4db6ac; --plan-backsplash-fill: #12332f;
@@ -686,6 +686,7 @@ input[aria-invalid='true'] { outline: 2px solid var(--red); }
 .elevation .cabinet > rect { fill: var(--plan-cabinet-fill); }
 .elevation .cabinet :is(rect, path) { stroke: var(--plan-cabinet); }
 .elevation .cabinet .swing { stroke-width: 5; stroke-dasharray: 32 20; }
+.elevation .hole rect { fill: var(--plan-hole); } /* an Oven opening's */
 .elevation .end-panel > rect { fill: var(--plan-cabinet); }
 .elevation .appliance rect { fill: var(--plan-appliance-fill); stroke: var(--plan-appliance); }
 .elevation .countertop rect { fill: var(--plan-countertop-fill); stroke: var(--plan-countertop); }

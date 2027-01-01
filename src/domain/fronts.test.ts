@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { affectedPurchases, affectedTasks } from './affected.ts'
 import { changes } from './changes.ts'
-import { addFrontRow, frontLayout, frontLayoutsFor, frontRows, removeFrontRow, setFrontLayout, setFrontRow, type FrontLayout } from './fronts.ts'
+import { addFrontRow, frontLayout, frontLayoutsFor, frontRows, placeOnPlan, removeFrontRow, setFrontLayout, setFrontRow, shownRows, type FrontLayout } from './fronts.ts'
 import { INCH } from './length.ts'
 import { createProject, drawWall, deleteElement, drawMolding, duplicateElement, editPlan, placeElement, proposedPlan, replaceElement, setBoxFinish, setBoxSize, type BoxKind, type Plan } from './project.ts'
 import { exportProject, importProject } from './projectFile.ts'
@@ -99,7 +99,7 @@ describe('roll-out trays', () => {
     for (const [kind, offered] of [['base-cabinet', true], ['island', true], ['tall-cabinet', false], ['wall-cabinet', false]] as const) {
       const p = one(kind, 60)
       expect(frontLayoutsFor(cabinet(p)).includes('drawer-rot-2'), kind).toBe(offered)
-      expect(frontLayoutsFor(cabinet(p)), kind).toHaveLength(offered ? 9 : 8)
+      expect(frontLayoutsFor(cabinet(p)), kind).toHaveLength(offered || kind === 'tall-cabinet' ? 9 : 8)
       if (!offered) expect(rot(p), kind).toBe(p)
     }
     const tall = trays(2)(pick('drawer-doors')(one('tall-cabinet', 60)))
@@ -139,6 +139,96 @@ describe('roll-out trays', () => {
     const changed = editPlan(ordered, 'proposed', pick('drawer-rot-2', 'n'))
     expect([...affectedPurchases(changed)]).toEqual(['add:n'])
     expect([...affectedPurchases(editPlan(changed, 'proposed', pick('drawer-doors', 'n')))]).toEqual([])
+  })
+})
+
+describe('an Oven opening', () => {
+  const laid = pick('single-oven')
+  const tall = (height: number, width = 33) => laid(one('tall-cabinet', height, width))
+
+  it('is filled in between a pair of doors and 3 drawers, the doors taking up the difference in height', () => {
+    const below = [['oven', 31.5], ['drawer', 6], ['drawer', 12.25], ['drawer', 16.25]]
+    for (const [height, doors] of [[72, 6], [84, 18], [93, 27]]) expect(rows(tall(height)), `${height}`).toEqual([['doors', doors], ...below])
+    for (const width of [12, 24]) expect(rows(tall(84, width))[0], `${width}`).toEqual(['doors', 18])
+    expect(frontLayout(tall(84), cabinet(tall(84)))).toBe('single-oven')
+  })
+
+  it('is lower with every other row on a Cabinet under 72" high, in the same proportions', () => {
+    expect(rows(tall(36))).toEqual([['doors', 3], ['oven', 15.75], ['drawer', 3], ['drawer', 6.125], ['drawer', 8.125]])
+    for (const height of [24, 47.3125, 60, 71.9375]) {
+      const p = tall(height)
+      expect(total(p)).toBe(height * INCH)
+      expect(shownRows(p, cabinet(p)), `${height}`).toHaveLength(5)
+      expect(frontLayout(p, cabinet(p))).toBe('single-oven')
+    }
+  })
+
+  it('has that Front Layout only on Tall Cabinets, whose usual Front stays as it is', () => {
+    for (const kind of ['base-cabinet', 'island', 'wall-cabinet', 'tall-cabinet'] as const) {
+      const p = one(kind, 84)
+      expect(frontLayoutsFor(cabinet(p)).includes('single-oven'), kind).toBe(kind === 'tall-cabinet')
+      if (kind !== 'tall-cabinet') expect(laid(p), kind).toBe(p)
+    }
+    expect(rows(one('tall-cabinet', 84))).toEqual([['doors', 30], ['doors', 54]])
+  })
+
+  it('can be any row of any Cabinet with a Front, with its height typed, and keeps nothing of a door', () => {
+    for (const kind of ['base-cabinet', 'island', 'wall-cabinet', 'tall-cabinet'] as const) {
+      const set = setFrontRow(pick('upper-lower')(one(kind, 60)), 'c', 0, { glass: true })
+      expect(rows(setFrontRow(setFrontRow(set, 'c', 0, { kind: 'oven' }), 'c', 0, { height: 20 * INCH }))[0], kind).toEqual(['oven', 20])
+    }
+  })
+
+  it('is told in a Change, the name of its Front Layout in lowercase', () => {
+    const doc = editPlan(createProject('p', 'k'), 'existing', () => one('tall-cabinet', 84))
+    const changed = editPlan(doc, 'proposed', laid)
+    expect(told(changed)).toEqual([{ property: 'front', before: 'upper and lower doors', after: 'single oven 2 door, 3 drawer' }])
+    expect(told(editPlan(changed, 'proposed', (p) => setFrontRow(p, 'c', 0, { kind: 'drawer' })))[0].after).toBe('18" drawer, 31 1/2" oven opening, 6" drawer, 12 1/4" drawer, drawer')
+  })
+})
+
+describe('a Wall oven placed from the palette', () => {
+  const put = (id: string, x = 100, y = 100) => (p: Plan) => placeOnPlan(p, id, 'wall-oven', at(x, y))
+  const oven = (p: Plan, id = 'o') => p.appliances.find((a) => a.id === id)!
+  const size = (p: Plan, id = 'o') => (['width', 'depth', 'height', 'elevation'] as const).map((k) => oven(p, id)[k] / INCH)
+  const tall = pick('single-oven')(one('tall-cabinet', 93, 33))
+
+  it('starts in the middle of the Oven opening of the Tall Cabinet it is placed on', () => {
+    const p = put('o', 112, 92)(tall)
+    expect(size(p)).toEqual([30, 24, 29.5, 35.5])
+    expect(oven(p).position).toEqual(cabinet(p).position)
+    expect(p.cabinets).toEqual(tall.cabinets)
+  })
+
+  it('is against the same Wall, turned as the Cabinet is, and as deep', () => {
+    const walled = setBoxSize(placeElement(drawWall(createProject('p', 'k').existingPlan, 'w', at(200, 0), at(0, 0)), 'c', 'tall-cabinet', at(80, 15)), 'c', { depth: 30 * INCH })
+    const p = put('o', 80, 20)(pick('single-oven')(walled))
+    expect(size(p)).toEqual([21, 30, 29.5, 35.5])
+    const { wall, angle, position } = cabinet(p)
+    expect(wall).toBeDefined()
+    expect(oven(p)).toMatchObject({ wall, angle, position })
+  })
+
+  it('takes the highest opening with no Wall oven in it, and its usual start once all have one', () => {
+    // The doors become an opening too: 27" high, from 66" up.
+    const double = setFrontRow(tall, 'c', 0, { kind: 'oven' })
+    const one = put('o')(double)
+    expect(size(one)).toEqual([30, 24, 25, 67])
+    const two = put('n')(one)
+    expect(size(two, 'n')).toEqual([30, 24, 29.5, 35.5])
+    const full = put('x')(two)
+    expect(oven(full, 'x')).toEqual(oven(placeElement(two, 'x', 'wall-oven', at(100, 100)), 'x'))
+    expect(size(put('x')(deleteElement(two, 'o')), 'x')).toEqual(size(one))
+    // One made a little too high for its opening isn't in the next one as well.
+    expect(size(put('n')(setBoxSize(one, 'o', { height: 30 * INCH, elevation: 63 * INCH })), 'n')).toEqual(size(two, 'n'))
+  })
+
+  it('starts as it always has anywhere else', () => {
+    const walled = placeElement(drawWall(createProject('p', 'k').existingPlan, 'w', at(0, 0), at(200, 0)), 'c', 'tall-cabinet', at(40, 15))
+    const opening = (kind: BoxKind) => setFrontRow(one(kind, 60), 'c', 0, { kind: 'oven' })
+    for (const p of [walled, opening('base-cabinet'), opening('wall-cabinet')]) for (const [x, y] of [[40, 15], [100, 100], [150, 15]]) expect(put('o', x, y)(p)).toEqual(placeElement(p, 'o', 'wall-oven', at(x, y)))
+    expect(put('o', 130, 100)(tall)).toEqual(placeElement(tall, 'o', 'wall-oven', at(130, 100)))
+    expect(placeOnPlan(tall, 'm', 'microwave', at(100, 100))).toEqual(placeElement(tall, 'm', 'microwave', at(100, 100)))
   })
 })
 
@@ -204,7 +294,7 @@ describe("a change to a kept Cabinet's Front", () => {
 })
 
 describe('a set Front', () => {
-  const set = setFrontRow(pick('drawers-3')(plan), 'c', 2, { kind: 'door', hinge: 'right', glass: true, trays: 2 })
+  const set = setFrontRow(setFrontRow(pick('drawers-3')(plan), 'c', 2, { kind: 'door', hinge: 'right', glass: true, trays: 2 }), 'c', 1, { kind: 'oven' })
 
   it('is the same on a duplicate and a replacement', () => {
     for (const p of [duplicateElement(set, 'c', 'n'), replaceElement(set, 'c', 'n')]) expect(rows(p, 'n')).toEqual(rows(set))
@@ -213,7 +303,7 @@ describe('a set Front', () => {
   it('survives an export and import, and a damaged one is refused', () => {
     const doc = { ...existing, existingPlan: set }
     expect(importProject(exportProject(doc)).project).toEqual(doc)
-    for (const front of [[], 'doors', [{ kind: 'flap' }], [{ kind: 'drawer' }, { kind: 'door' }], [{ kind: 'drawer', height: -1 }, { kind: 'door' }], [{ kind: 'door', hinge: 'up' }], [{ kind: 'door', height: 96 }], [{ kind: 'doors', trays: 5 }], [{ kind: 'doors', trays: -1 }], [{ kind: 'doors', trays: 1.5 }], [{ kind: 'doors', trays: '2' }], [{ kind: 'drawer', trays: 2 }]])
+    for (const front of [[], 'doors', [{ kind: 'flap' }], [{ kind: 'drawer' }, { kind: 'door' }], [{ kind: 'drawer', height: -1 }, { kind: 'door' }], [{ kind: 'door', hinge: 'up' }], [{ kind: 'door', height: 96 }], [{ kind: 'doors', trays: 5 }], [{ kind: 'doors', trays: -1 }], [{ kind: 'doors', trays: 1.5 }], [{ kind: 'doors', trays: '2' }], [{ kind: 'drawer', trays: 2 }], [{ kind: 'oven', glass: true }]])
       expect(() => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), front }] } })), JSON.stringify(front)).toThrow('damaged')
     const onKind = (kind: string) => () => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), kind, front: [{ kind: 'doors', trays: 2 }] }] } }))
     expect(onKind('tall-cabinet')).not.toThrow()

@@ -116,6 +116,11 @@ it('explains roll-out trays, and what ROT stands for, wherever they show', () =>
   expect(said('cabinets')).toContain('“2 roll-out trays”')
 })
 
+it('explains an oven opening, and placing an oven in it', () => {
+  for (const words of ['A Tall Cabinet for a wall oven', 'then click the Cabinet on the plan', '3" narrower than the Cabinet', 'less than 72" high']) expect(text('existing').replaceAll('&quot;', '"').replace(/\s+/g, ' ')).toContain(words)
+  for (const screen of ['elevations', '3d-model']) expect(text(screen), screen).toContain('A wall oven in it covers the hole')
+})
+
 it('explains which of a stack a click selects', () => {
   expect(text('existing')).toContain('the highest off the floor is in front, so a click selects that one')
   for (const screen of ['existing', 'change-plan']) expect(text(screen)).toContain('in front of whatever is stacked with it')

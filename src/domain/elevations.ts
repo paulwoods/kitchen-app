@@ -1,4 +1,4 @@
-import { frontRows, itemsOver, toeKick, type FrontRow } from './fronts.ts'
+import { itemsOver, shownRows, toeKick, type FrontRow } from './fronts.ts'
 import { INCH } from './length.ts'
 import { alongFace, ceilingNote, COUNTERTOP, roomSides, wallHeights, type Span } from './model.ts'
 import { boxCorner, boxName, cabinetsUnder, CORNERS, frame, inside, isCasework, isEndPanel, isMolding, moldingAlong, OPENINGS, signedArea, spaceAt, topOfBox, UTILITIES, wallCorners, wallEnd, wallPoint, type Box, type BoxKind, type Cabinet, type OpeningKind, type Plan, type Point, type UtilityKind, type UtilityPoint, type Wall } from './project.ts'
@@ -276,17 +276,13 @@ export function elevationDrawing(plan: Plan, { wallId, side, from, to }: Elevati
 
 // A Cabinet with its Front to you, `left` to `right` on an Elevation.
 export function drawnCabinet(plan: Plan, c: Cabinet, { left, right }: { left: number; right: number }): DrawnCabinet {
-  const kick = toeKick(c)
-  let top = topOfBox(c)
-  const rows = frontRows(plan, c).map(({ kind, glass, hinge, height }): DrawnRow => {
-    const row = { kind, ...(glass && { glass }), top, bottom: Math.max(top - height, c.elevation + kick) }
-    top -= height
+  const rows = shownRows(plan, c).map(({ kind, glass, hinge, bottom, top }): DrawnRow => {
     const middle = (left + right) / 2
     const doors: DrawnRow['doors'] =
       kind === 'door' ? [{ hinge: hinge ?? 'left', left, right }]
       : kind === 'doors' ? [{ hinge: 'left', left, right: middle }, { hinge: 'right', left: middle, right }]
       : []
-    return { ...row, doors }
-  }).filter((r) => r.top - r.bottom >= INCH / 2) // or nothing of it shows above the toe kick
-  return { id: c.id, kind: c.kind, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick, rows }
+    return { kind, ...(glass && { glass }), top, bottom, doors }
+  })
+  return { id: c.id, kind: c.kind, name: boxName(c), left, right, bottom: c.elevation, top: topOfBox(c), kick: toeKick(c), rows }
 }

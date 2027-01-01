@@ -55,13 +55,14 @@ export function elevationLettering(d: ElevationDrawing) {
 
 // Names
 
-// Each name in the middle of the clearest part of what it names.
+// Each name in the middle of the clearest part of what it names, not in the dark hole of an Oven opening if there is another row.
 function namesOn(d: ElevationDrawing, marks: Area[]): Name[] {
   const boxes = [...d.cabinets, ...d.endPanels, ...d.appliances]
   const nearer = (a: Near) => boxes.filter((b) => isNearer(b, a))
+  const rowsOf = (c: ElevationDrawing['cabinets'][number]) => c.rows.filter((r) => r.kind !== 'oven')
   return [
     ...d.openings.map((o) => name(o, o)),
-    ...d.cabinets.map((c) => ({ c, over: nearer(c) })).map(({ c, over }) => name(widestClear(c, over), clearest(c, c.rows.length ? c.rows : [c], [...d.appliances, ...d.countertops, ...d.inCounter, ...marks, ...over]))),
+    ...d.cabinets.map((c) => ({ c, over: nearer(c) })).map(({ c, over }) => name(widestClear(c, over), clearest(c, rowsOf(c).length ? rowsOf(c) : [c], [...d.appliances, ...d.countertops, ...d.inCounter, ...marks, ...over]))),
     ...d.appliances.map((a) => ({ a, over: nearer(a) })).map(({ a, over }) => name(widestClear(a, over), clearest(a, [a], [...d.inCounter, ...marks, ...over]))),
     ...d.inCounter.map((b) => (b.kind === 'faucet' ? { id: b.id, scale: 1, turned: false, ...line(b.name, middle(b).x, b.top + ROW / 2) } : name(b, b))), // a faucet is too narrow to have its name in it
   ]

@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { editProject, openSection, pickTool, planToClient, projectPath, test } from './fixtures.ts'
+import { dropOnPlan, editProject, openSection, pickTool, planToClient, projectPath, test } from './fixtures.ts'
 
 const IN = 16
 const WALL = { start: { x: 1200, y: 800 }, length: 2400, angle: 35 }
@@ -96,11 +96,7 @@ test('a new Opening lands where the Wall is clicked or it is dropped, to 1/16"',
   }
   const to = await at(page, 1900)
   wanted.push((await along(to)) - 16 * IN)
-  await page.locator('.workspace > svg').evaluate((svg, { x, y }) => {
-    const dataTransfer = new DataTransfer()
-    dataTransfer.setData('text/plain', 'door')
-    svg.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer }))
-  }, to)
+  await dropOnPlan(page, 'door', to)
   await expect.poll(async () => (await saved(request, projectId, 'openings')).length).toBe(3)
   const offsets = await saved(request, projectId, 'openings')
   offsets.forEach((offset, i) => {

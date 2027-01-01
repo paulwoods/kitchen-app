@@ -1,4 +1,4 @@
-import { frontRows, itemsOver, toeKick } from './fronts.ts'
+import { itemsOver, ovenFrame, shownRows, toeKick } from './fronts.ts'
 import { FOOT, INCH, formatLength } from './length.ts'
 import { isDark, lookColor, lookMaterial, STANDARD, type Material } from './looks.ts'
 import {
@@ -454,17 +454,25 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
       .filter((bottom) => bottom + tall <= room)
       .flatMap((bottom) => p.drawer(p.openTop([side, w - side], within, [bottom, bottom + tall], BOARD / 1.5), behind))
   }
-  let top = h
-  const rows = frontRows(plan, c).map((row) => {
-    const up: Span = [Math.max(top - row.height, kick), top]
-    top -= row.height
-    return { ...row, up }
-  }).filter(({ up }) => up[1] - up[0] >= INCH / 2) // or nothing of it shows above the toe kick
+  const rows = shownRows(plan, c).map((row) => ({ ...row, up: [row.bottom - c.elevation, row.top - c.elevation] as Span }))
   const fronts = rows.flatMap((row) => {
     const { up } = row
     const high = up[1] - up[0]
     if (row.kind === 'shelf') return p.panelled([0, w], up, 'open')
     if (row.kind === 'false') return [p.front([0, w], up), p.box(inner.along, [d - face - t, d - face], up)] // a board behind it, as nothing opens there
+    if (row.kind === 'oven') {
+      const { side, end } = ovenFrame(w, high)
+      const [l, r, bottom, top] = [side, w - side, up[0] + end, up[1] - end]
+      const [out, deep]: Span[] = [[d - face, d], [t, d - face]]
+      const dark = (along: Span, out: Span, up: Span) => p.box(along, out, up, { part: 'panel', color: COLORS.dark })
+      return [
+        p.box([0, l], out, up), p.box([r, w], out, up), p.box([l, r], out, [up[0], bottom]), p.box([l, r], out, [top, up[1]]),
+        p.box(inner.along, [within[1], d - face], [top, up[1]]), // from there back to the board over it, or the dark shows under an open door
+        // Dark all round, outside what an oven set into the hole takes up; its back shows through the oven's own.
+        dark([l, r], [t, t + end / 4], [bottom, top]), dark([l - side / 4, l], deep, [bottom, top]), dark([r, r + side / 4], deep, [bottom, top]),
+        dark([l, r], deep, [bottom - end / 4, bottom]), dark([l, r], [t, within[1]], [top, top + end / 4]),
+      ]
+    }
     const panel = row.glass ? 'glass' : 'solid'
     const middle = (up[0] + up[1]) / 2
     if (row.kind === 'drawer') {

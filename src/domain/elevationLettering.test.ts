@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { elevationLettering } from './elevationLettering.ts'
 import { elevationDrawing, elevations, elevationsOf } from './elevations.ts'
+import { setFrontLayout, setFrontRow } from './fronts.ts'
 import { INCH } from './length.ts'
 import { createProject, drawMolding, drawSpace, placeElement, setBoxSize, setCeilingHeight, type Plan } from './project.ts'
 import { centeredWall } from './testWalls.ts'
@@ -152,6 +153,17 @@ describe('what locates Utility Points, sinks and cooktops on an Elevation', () =
     expect(labels.length + list.length).toBe(7)
     expect(list.length).toBeGreaterThanOrEqual(3)
   })
+})
+
+it("keeps a Cabinet's name out of the hole of an Oven opening, unless it has no other row", () => {
+  const room = centeredWall(createProject('p', 'k').existingPlan, 'w', { x: 0, y: 0 }, { x: 200 * INCH, y: 0 })
+  const tall = setFrontLayout(placeElement(room, 'c', 'tall-cabinet', { x: 100 * INCH, y: 15 * INCH }), 'c', 'single-oven')
+  const up = (p: Plan) => {
+    const n = elevationLettering(elevationDrawing(p, elevationsOf(p, 'w')[0])).names.find((n) => n.id === 'c')!
+    return (n.bottom + n.top) / 2 / INCH
+  }
+  expect(up(tall)).toBe(75) // in the doors, from 66" to 84"
+  expect(up(setFrontRow(setFrontLayout(tall, 'c', 'doors'), 'c', 0, { kind: 'oven' }))).toBe(42)
 })
 
 it('keeps the widths clear of heights that are bunched at the top of the Wall', () => {
