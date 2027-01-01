@@ -469,6 +469,21 @@ test('roll-out trays slide out only once every door in front of them is open, an
   expect(await picture(page)).toBe(left) // its tray went in
 })
 
+test('a pantry has the shelves set for it behind its upper doors, and trays behind the lower', async ({ page, projectId, request }) => {
+  await still(page)
+  const tall = (x: number, shelves?: number) => ({ kind: 'tall-cabinet', x, w: 30, d: 24, h: 93, front: [{ kind: 'doors', height: 624, ...(shelves !== undefined && { shelves }) }, { kind: 'doors', trays: 4 }] })
+  // 126" by 24" by 93", its middle at 48" along: 3 shelves, none, and as many as it draws by itself.
+  await stand(request, projectId, { pantry: tall(0, 3), none: tall(48, 0), automatic: tall(96) })
+  await openModel(page, projectId)
+  const at = await level(page)
+  for (const x of [0, 48, 96]) for (const [side, up] of [[-7, 75], [7, 75], [-7, 30], [7, 30]]) {
+    const before = await picture(page)
+    await page.mouse.click(...(await at(x + side - 48, up - 46.5, 12)))
+    expect(await picture(page), `the door at ${x + side}", ${up}" up`).not.toBe(before)
+  }
+  await expect(canvas(page)).toHaveScreenshot('model-pantry.png')
+})
+
 // A Wall 300" long with one of every Appliance and Fixture, a Molding, an End Panel, and Utility Points in front of it.
 const showroom = (request: APIRequestContext, id: string) => editProject(request, id, ({ proposedPlan: p }) => {
   for (const list of Object.values(p)) if (Array.isArray(list)) list.length = 0

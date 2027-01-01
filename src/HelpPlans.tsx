@@ -613,10 +613,11 @@ export const ExistingHelp = () => (
     </p>
     <ol>
       <li>Click the Cabinet and open <b>Front</b> in its panel.</li>
-      <li>Choose a <b>Front Layout</b>: Drawer over doors, Drawer + 2 ROT, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors, Open shelves or, for a Tall Cabinet, Single Oven 2 Door, 3 Drawer. It fills in the rows below.</li>
+      <li>Choose a <b>Front Layout</b>: Drawer over doors, Drawer + 2 ROT, Full-height doors, 3 drawers, 4 drawers, False front over doors, Upper and lower doors, Glass doors, Open shelves or, for a Tall Cabinet, Pantry or Single Oven 2 Door, 3 Drawer. It fills in the rows below.</li>
       <li>To change a row, choose what it is beside its number: <b>Drawer</b>, <b>Single door</b>, <b>Pair of doors</b>, <b>False front</b>, <b>Open shelf</b> or <b>Oven opening</b>. <b>Row 1</b> is the top one.</li>
       <li>For a single door, choose which side its <b>hinges</b> are on, as you stand facing it. Tick <b>glass</b> for glass doors.</li>
       <li>For doors with roll-out trays behind them, type how many under <b>roll-out trays</b>, from 0 to 4. See <Link href="/help/existing#roll-out-trays">below</Link>.</li>
+      <li>For doors without trays, type how many shelves are behind them under <b>shelves</b>, from 0 to 8, or leave it empty. See <Link href="/help/existing#shelves">below</Link>.</li>
       <li>Type a row's <b>height</b>. The last row has none to type. It takes what is left, so the rows always add up to the Cabinet's height, toe kick included.</li>
       <li><b>Add row</b> splits the last row in two. <b>Remove row</b> gives a row's height to the last one.</li>
     </ol>
@@ -627,12 +628,27 @@ export const ExistingHelp = () => (
     <p>A copy of the Cabinet, or a new one that replaces it, starts with the same Front.</p>
     <Note>The Front is part of the Cabinet. On the Proposed Plan, changing it on a Cabinet you are keeping is a Modify, such as “front: drawer over doors → 3 drawers”. If you change it after the Cabinet is ordered or its work is done, you get a warning. Set it back and both go away. Putting a sink over a Cabinet whose Front you never set is no Change to that Cabinet.</Note>
 
+    <h3 id="shelves">Shelves behind doors</h3>
+    <p>
+      Every row of doors has a <b>shelves</b> box, on Wall Cabinets too. While it is empty, the <To screen="3d-model" /> draws one or two shelves, whichever suits the height of the row. Type a number to set how many there are. <b>0</b> means none, which
+      is not the same as an empty box. Empty the box to go back to one or two.
+    </p>
+    <p>
+      If you type anything else but a whole number from 0 to 8, the box is outlined in red and the number isn't saved. A row has shelves or roll-out trays, never both: once you give it trays, its number of shelves goes and so does the box. Make the trays
+      0 to get the box back, empty. If you make a row something other than doors, its number goes too. <b>Add row</b> copies the last row with its number.
+    </p>
+    <p>
+      <b>Pantry</b> is a Front Layout for Tall Cabinets: upper doors with 3 shelves behind them, over lower doors with 4 roll-out trays. They meet 54" off the floor, or halfway up a Cabinet that doesn't reach past that. They are pairs of doors if the
+      Cabinet is more than 24" wide, and single doors otherwise.
+    </p>
+    <p>The <To screen="elevations" /> don't show these shelves, as they are behind the doors. An <b>Open shelf</b> is a row of its own, with no door.</p>
+
     <h3 id="roll-out-trays">Roll-out trays</h3>
     <p>
       ROT is short for roll-out tray: a low, open box on slides behind a door, which you pull out once the door is open. Companies use it in their SKUs, such as “B24-ROT/2” for a 24" Base Cabinet with two.
     </p>
     <p>
-      <b>Drawer + 2 ROT</b> fills in a 6" drawer over a door with 2 trays behind it, or over a pair of doors if the Cabinet is more than 24" wide. Only Base Cabinets and Islands have it in their list. To put trays in a Tall Cabinet, or a
+      <b>Drawer + 2 ROT</b> fills in a 6" drawer over a door with 2 trays behind it, or over a pair of doors if the Cabinet is more than 24" wide. Only Base Cabinets and Islands have it in their list. A Tall Cabinet has <b>Pantry</b>, with 4. To have a
       different number in any of these, type it beside the row's doors. Wall Cabinets can't have any.
     </p>
     <p>
@@ -1435,6 +1451,9 @@ export const ModelHelp = () => (
     <ul>
       <li>Each Cabinet has the <Link href="/help/existing#front">Front</Link> you set on the plan, or else the usual doors and drawers for its kind and width, with a false front under a sink or cooktop.</li>
       <li>An <Link href="/help/existing#oven-opening">oven opening</Link> is a dark hole in a plain frame. A wall oven in it covers the hole.</li>
+      <li>
+        Behind doors are as many <Link href="/help/existing#shelves">shelves</Link> as you set, evenly spaced, or else one or two. A row too low for the number you set gets only as many as can be 4" apart. One that would reach the basin of a sink is left out.
+      </li>
       <li>
         <Link href="/help/existing#roll-out-trays">Roll-out trays</Link> take the place of the shelves behind their doors. They are 3 1/2" high and evenly spaced, or lower where the row has no room for that. One that would reach the basin of a sink is left
         out.

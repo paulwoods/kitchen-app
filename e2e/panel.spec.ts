@@ -422,6 +422,80 @@ test('roll-out trays are set by Drawer + 2 ROT or by number, on Cabinets that ca
   await expect(layout.locator('option', { hasText: 'ROT' })).toHaveCount(0)
 })
 
+test('shelves behind doors are set by number or by Pantry, and give way to roll-out trays', async ({ page, projectId }) => {
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PUT' && r.ok())
+  const layout = page.locator('aside').getByRole('combobox', { name: 'Front Layout', exact: true })
+  const differences = page.locator('aside .changes .differences li', { hasText: 'front' })
+  const shelves = (row: number) => field(page, `Row ${row} shelves`)
+  const trays = (row: number) => field(page, `Row ${row} roll-out trays`)
+  const type = async (box: ReturnType<typeof field>, text: string) => {
+    await box.fill(text)
+    await box.press('Enter')
+  }
+  const reopen = async (kind: string) => {
+    await page.reload()
+    await page.locator(`.workspace svg g.box.${kind}`).first().click(PRESS)
+  }
+  await page.goto(projectPath(projectId, 'proposed'))
+  await cabinet(page, 0).click(PRESS)
+  await openSection(page, 'Front')
+  await expect(shelves(1)).toHaveCount(0) // a drawer
+  await expect(shelves(2)).toHaveValue('')
+  await type(shelves(2), '') // automatic already, so nothing is set
+  await expect(undo(page)).toBeDisabled()
+  for (const bad of ['9', '-1', '1.5', 'two']) {
+    await type(shelves(2), bad)
+    await expect(shelves(2), bad).toHaveAttribute('aria-invalid', 'true')
+  }
+  let done = saved()
+  await type(shelves(2), '0')
+  await done
+  await reopen('base-cabinet')
+  await expect(shelves(2)).toHaveValue('0')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveText(['front: drawer over doors → 6" drawer, single door hinged left with no shelves'])
+  await openSection(page, 'Front')
+  done = saved()
+  await type(shelves(2), '')
+  await done
+  await reopen('base-cabinet')
+  await expect(shelves(2)).toHaveValue('')
+  await expect(layout).toHaveValue('drawer-doors')
+  await openSection(page, 'Changes')
+  await expect(differences).toHaveCount(0)
+  await openSection(page, 'Front')
+  await type(shelves(2), '3')
+  await type(trays(2), '2')
+  await expect(shelves(2)).toHaveCount(0)
+  await type(trays(2), '0')
+  await expect(shelves(2)).toHaveValue('')
+  await expect(layout.locator('option', { hasText: 'Pantry' })).toHaveCount(0)
+
+  await page.locator('.workspace svg g.box.tall-cabinet').first().click(PRESS)
+  done = saved()
+  await layout.selectOption('Pantry')
+  await done
+  await reopen('tall-cabinet')
+  await expect(layout.locator('option:checked')).toHaveText('Pantry')
+  await expect(shelves(1)).toHaveValue('3')
+  await expect(trays(1)).toHaveValue('0')
+  await expect(shelves(2)).toHaveCount(0)
+  await expect(trays(2)).toHaveValue('4')
+  await type(trays(2), '0')
+  await type(shelves(2), '2')
+  await page.getByRole('button', { name: 'Add row' }).click()
+  await expect(shelves(3)).toHaveValue('2')
+  const kind = page.locator('aside').getByRole('combobox', { name: 'Row 3', exact: true })
+  await kind.selectOption('Drawer')
+  await expect(shelves(3)).toHaveCount(0)
+  await kind.selectOption('Single door')
+  await expect(shelves(3)).toHaveValue('')
+
+  await page.locator('.workspace svg g.box.wall-cabinet').first().click(PRESS)
+  await expect(shelves(1)).toHaveValue('')
+  await expect(layout.locator('option', { hasText: 'Pantry' })).toHaveCount(0)
+})
+
 test('a Tall Cabinet is set up for a wall oven, which starts in its Oven opening by click and by drag', async ({ page, projectId, request }) => {
   const TALL = { x: 4320, y: 3036 } // where the Tall Cabinet is, clear of the wall oven that was beside it
   await editProject(request, projectId, (p) => {

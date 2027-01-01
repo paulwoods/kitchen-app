@@ -879,6 +879,7 @@ export function PlanEditor({ project, screen, onChange }: Props) {
                 </label>
               )}
               {isDoorRow(r.kind) && canHaveTrays(c.kind) && numberField(`${name} roll-out trays`, r.trays ?? 0, (v) => edit(setFrontRow, c.id, i, { trays: v }), 0)}
+              {isDoorRow(r.kind) && !r.trays && numberField(`${name} shelves`, r.shelves, (v) => edit(setFrontRow, c.id, i, { shelves: v }))}
               {i < last ? lengthField(`${name} height`, r.height, (v) => edit(setFrontRow, c.id, i, { height: v })) : <p>{name} height: {formatLength(r.height)}, what is left</p>}
               {last > 0 && <button onClick={() => record(edit(removeFrontRow, c.id, i))}>Remove row {i + 1}</button>}
             </div>

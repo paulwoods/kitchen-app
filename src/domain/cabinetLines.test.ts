@@ -35,12 +35,15 @@ describe('the Cabinets to price', () => {
   })
 })
 
-it('a Cabinet to price tells how many Roll-out Trays it has in all, and nothing if none', () => {
-  const trays = (d: typeof doc) => cabinetRows(d).map((r) => r.trays)
-  expect(trays(doc)).toEqual([undefined, undefined, undefined, undefined])
+it('a Cabinet to price tells how many shelves and Roll-out Trays are set behind its doors in all, and nothing if none', () => {
+  const inside = (d: typeof doc) => cabinetRows(d).map((r) => r.behindDoors)
+  expect(inside(doc)).toEqual([undefined, undefined, undefined, undefined])
   const set = editPlan(doc, 'proposed', (p) => setFrontRow(setFrontRow(setFrontLayout(p, 'new', 'drawer-rot-2'), 't1', 0, { trays: 1 }), 't1', 1, { trays: 4 }))
-  expect(trays(set)).toEqual(['2 roll-out trays', undefined, undefined, '5 roll-out trays'])
-  expect(trays(editPlan(set, 'proposed', (p) => setFrontRow(p, 't1', 1, { trays: 0 })))[3]).toBe('1 roll-out tray')
+  expect(inside(set)).toEqual(['2 roll-out trays', undefined, undefined, '5 roll-out trays'])
+  expect(inside(editPlan(set, 'proposed', (p) => setFrontRow(p, 't1', 1, { trays: 0 })))[3]).toBe('1 roll-out tray')
+  const pantry = editPlan(set, 'proposed', (p) => setFrontRow(setFrontRow(setFrontLayout(p, 't1', 'pantry'), 'u1', 0, { shelves: 1 }), 'u2', 0, { shelves: 0 }))
+  expect(inside(pantry)).toEqual(['2 roll-out trays', '1 shelf', undefined, '3 shelves, 4 roll-out trays'])
+  expect(inside(editPlan(pantry, 'proposed', (p) => setFrontRow(setFrontRow(p, 't1', 1, { trays: 0 }), 't1', 1, { shelves: 2 })))[3]).toBe('5 shelves')
 })
 
 describe('the prices of a Cabinet Line', () => {

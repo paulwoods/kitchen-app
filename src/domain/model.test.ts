@@ -334,6 +334,40 @@ describe('where things stand', () => {
     })
   })
 
+  describe('shelves behind doors', () => {
+    const cabinet = (height: number, kind: BoxKind = 'wall-cabinet') => setFrontLayout(setBoxSize(place(empty, 'c', kind, 0, 0), 'c', { width: 30 * INCH, depth: 24 * INCH, height: height * INCH, elevation: 0 }), 'c', 'doors')
+    const set = (p: Plan, shelves: number | undefined) => setFrontRow(p, 'c', 0, { shelves })
+    // The middle of each shelf off the floor, in inches: a level board between the top and bottom of the Cabinet, which stops short of its doors.
+    const shelves = (p: Plan) => {
+      const all = of(p, 'c').filter((s) => !s.opens && s.part !== 'toe-kick').map((s) => takesUp([s]))
+      const [bottom, top] = [Math.min(...all.map(([, , up]) => up[0])), Math.max(...all.map(([, , up]) => up[1]))]
+      return all.filter(([x, , [from, to]]) => to - from < 1 && x[1] - x[0] > 20 && from > bottom && to < top - 1).map(([, , [from, to]]) => (from + to) / 2).sort((a, b) => a - b)
+    }
+    const near = (values: number[]) => values.map((v) => expect.closeTo(v, 1))
+
+    it('are as many as set, evenly spaced up the row, or else one or two', () => {
+      expect(shelves(cabinet(24))).toEqual(near([12]))
+      expect(shelves(cabinet(36))).toEqual(near([12, 24]))
+      expect(modelSolids(set(set(cabinet(36), 3), undefined))).toEqual(modelSolids(cabinet(36)))
+      expect(shelves(set(cabinet(36), 0))).toEqual([])
+      expect(shelves(set(cabinet(36), 1))).toEqual(near([18]))
+      expect(shelves(set(cabinet(36), 3))).toEqual(near([9, 18, 27]))
+      expect(shelves(set(cabinet(36), 8))).toEqual(near([4, 8, 12, 16, 20, 24, 28, 32]))
+    })
+
+    it('are only as many as leave 4" from one to the next in a low row', () => {
+      expect(shelves(set(cabinet(20), 8))).toEqual(near([4, 8, 12, 16]))
+      expect(shelves(set(cabinet(19), 8))).toEqual(near([4.75, 9.5, 14.25]))
+      expect(shelves(set(cabinet(7), 8))).toEqual([])
+    })
+
+    it('are left out where they would reach the basin of a sink', () => {
+      const base = set(cabinet(34, 'base-cabinet'), 4) // 4" to 34" off the floor
+      expect(shelves(base)).toEqual(near([10, 16, 22, 28]))
+      expect(shelves(setBoxSize(place(base, 's', 'sink', 0, 0), 's', { elevation: 20 * INCH }))).toEqual(near([10, 16]))
+    })
+  })
+
   it('lays a Countertop with its top at its height, open over a sink, whether inside it or out past its edge', () => {
     const top = countertop(rectangle(0, 0, 100, 25))
     const covers = (p: Plan, x: number, y: number) => of(p, 't').some(({ shape: s }) => s.kind === 'prism' && inside(s.points, at(x, y)))

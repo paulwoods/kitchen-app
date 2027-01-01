@@ -113,7 +113,14 @@ it('explains roll-out trays, and what ROT stands for, wherever they show', () =>
   const said = (id: string) => text(id).replaceAll('&#x27;', "'").replace(/\s+/g, ' ')
   for (const words of ['ROT is short for roll-out tray', 'from 0 to 4', "Wall Cabinets can't have any", 'its trays go']) expect(said('existing')).toContain(words)
   for (const words of ['open every door in front of them', 'slides in first', 'reach the basin of a sink']) expect(said('3d-model')).toContain(words)
-  expect(said('cabinets')).toContain('“2 roll-out trays”')
+  expect(said('cabinets')).toContain('“3 shelves, 4 roll-out trays”')
+})
+
+it('explains shelves behind doors, what none and an empty box mean, and the Pantry layout', () => {
+  const said = (id: string) => text(id).replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replace(/\s+/g, ' ')
+  for (const words of ['from 0 to 8', 'not the same as an empty box', 'never both', 'upper doors with 3 shelves', 'meet 54" off the floor']) expect(said('existing')).toContain(words)
+  expect(said('3d-model')).toContain('only as many as can be 4" apart')
+  expect(said('cabinets')).toContain("Shelves you set no number for aren't counted")
 })
 
 it('explains an oven opening, and placing an oven in it', () => {

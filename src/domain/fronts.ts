@@ -3,9 +3,10 @@ import { boxCorner, CORNERS, frame, isCasework, placeElement, topOfBox, type App
 
 // One row of a Front as stored. The last has no height: it takes whatever is left, so rows always add up to the Cabinet's
 // height, its toe kick included. `hinge` is only on a single door hinged on the right, as you stand facing it, `glass`
-// only on glass doors, and `trays` only on doors with Roll-out Trays behind them: how many. Rows are compared as text, so their
+// only on glass doors, and `trays` only on doors with Roll-out Trays behind them: how many. `shelves` is how many shelves are
+// behind doors without trays: none if 0, and as many as the 3D Model finds fit if absent. Rows are compared as text, so their
 // fields keep the order Postgres gives them: `stored` sees to it.
-export type StoredRow = { kind: RowKind; glass?: true; hinge?: 'right'; trays?: number; height?: number }
+export type StoredRow = { kind: RowKind; glass?: true; hinge?: 'right'; trays?: number; height?: number; shelves?: number }
 export type FrontRow = StoredRow & { height: number }
 
 export const ROW_KINDS = { drawer: 'Drawer', door: 'Single door', doors: 'Pair of doors', false: 'False front', shelf: 'Open shelf', oven: 'Oven opening' } as const
@@ -15,6 +16,8 @@ export const isDoorRow = (kind: RowKind) => kind === 'door' || kind === 'doors'
 // Whether a row can have so many Roll-out Trays, and whether a kind of Cabinet can have any.
 export const isTrayCount = (v: unknown, kind: RowKind) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 4 && isDoorRow(kind)
 export const canHaveTrays = (kind: Cabinet['kind']) => isCasework(kind) && kind !== 'wall-cabinet'
+// Whether a row can have so many shelves behind it.
+export const isShelfCount = (v: unknown, { kind, trays }: Pick<StoredRow, 'kind' | 'trays'>) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 8 && isDoorRow(kind) && !trays
 
 const DRAWER = 6 * INCH
 const TALL_SPLIT = 54 * INCH // off the floor
@@ -57,6 +60,7 @@ export const FRONT_LAYOUTS = {
   'drawers-4': { label: '4 drawers', rows: (c) => drawers(c, 4) },
   'false-doors': { label: 'False front over doors', rows: (c) => [{ kind: 'false', height: DRAWER }, { kind: doorKind(c) }] },
   'upper-lower': { label: 'Upper and lower doors', rows: (c) => [{ kind: doorKind(c), height: tallUpper(c) ?? Math.floor(c.height / 2) }, { kind: doorKind(c) }] },
+  pantry: { label: 'Pantry', rows: (c) => [{ kind: doorKind(c), height: tallUpper(c) ?? Math.floor(c.height / 2), shelves: 3 }, { kind: doorKind(c), trays: 4 }] },
   glass: { label: 'Glass doors', rows: (c) => [{ kind: doorKind(c), glass: true }] },
   shelves: {
     label: 'Open shelves',
@@ -70,18 +74,19 @@ export const FRONT_LAYOUTS = {
 export type FrontLayout = keyof typeof FRONT_LAYOUTS
 
 // The Front Layouts only some kinds of Cabinet are offered, and those a Cabinet is.
-const ONLY_FOR: Partial<Record<FrontLayout, Cabinet['kind'][]>> = { 'drawer-rot-2': ['base-cabinet', 'island'], 'single-oven': ['tall-cabinet'] }
+const ONLY_FOR: Partial<Record<FrontLayout, Cabinet['kind'][]>> = { 'drawer-rot-2': ['base-cabinet', 'island'], 'single-oven': ['tall-cabinet'], pantry: ['tall-cabinet'] }
 export const frontLayoutsFor = ({ kind }: Cabinet) =>
   (Object.keys(FRONT_LAYOUTS) as FrontLayout[]).filter((k) => ONLY_FOR[k]?.includes(kind) ?? true)
 
 // Rows as they are stored: nothing a row's kind has no use for, and no height on the last.
 const stored = (rows: StoredRow[]): StoredRow[] =>
-  rows.map(({ kind, glass, hinge, trays, height }, i) => ({
+  rows.map(({ kind, glass, hinge, trays, height, shelves }, i) => ({
     kind,
     ...(glass && isDoorRow(kind) && { glass }),
     ...(hinge && kind === 'door' && { hinge }),
     ...(trays && isDoorRow(kind) && { trays }),
     ...(i < rows.length - 1 && { height }),
+    ...(shelves !== undefined && isShelfCount(shelves, { kind, trays }) && { shelves }),
   }))
 const sameRows = (a: StoredRow[], b: StoredRow[]) => JSON.stringify(stored(a)) === JSON.stringify(stored(b))
 
@@ -158,12 +163,13 @@ function setFront(plan: Plan, id: string, change: (rows: FrontRow[], c: Cabinet)
 export const setFrontLayout = (plan: Plan, id: string, layout: FrontLayout | undefined): Plan =>
   setFront(plan, id, (rows, c) => (!layout ? undefined : frontLayoutsFor(c).includes(layout) ? FRONT_LAYOUTS[layout].rows(c) : rows))
 
-// Changes one row, `hinge: undefined` hinging it on the left. A height that doesn't leave the last row room to show is
-// refused, as are Roll-out Trays it can't have.
+// Changes one row, `hinge: undefined` hinging it on the left and `shelves: undefined` leaving how many to the 3D Model. A height
+// that doesn't leave the last row room to show is refused, as are Roll-out Trays or shelves it can't have.
 export const setFrontRow = (plan: Plan, id: string, index: number, change: Partial<StoredRow>): Plan =>
   setFront(plan, id, (rows, c) => {
     const next = rows.map((r, i) => (i === index ? { ...r, ...change } : r))
     if (change.trays !== undefined && !(canHaveTrays(c.kind) && isTrayCount(change.trays, next[index].kind))) return rows
+    if (change.shelves !== undefined && !isShelfCount(change.shelves, next[index])) return rows
     if (change.height === undefined) return next
     const sum = next.slice(0, -1).reduce((a, r) => a + r.height, 0)
     return Number.isInteger(change.height) && change.height >= LEAST && sum <= c.height - lowestLast(c, rows.length) ? next : rows
@@ -180,12 +186,13 @@ export const addFrontRow = (plan: Plan, id: string): Plan =>
 export const removeFrontRow = (plan: Plan, id: string, index: number): Plan =>
   setFront(plan, id, (rows) => (rows.length > 1 ? rows.filter((_, i) => i !== index) : rows))
 
-// How many Roll-out Trays, in words.
+// How many Roll-out Trays, or shelves, in words.
 export const traysText = (count: number) => `${count} roll-out tray${count === 1 ? '' : 's'}`
+export const shelvesText = (count: number) => `${count || 'no'} ${count === 1 ? 'shelf' : 'shelves'}`
 
-function rowWords({ kind, glass, hinge, trays, height }: StoredRow): string {
+function rowWords({ kind, glass, hinge, trays, height, shelves }: StoredRow): string {
   const name = { drawer: 'drawer', false: 'false front', shelf: 'open shelf', oven: 'oven opening', door: `single ${glass ? 'glass ' : ''}door hinged ${hinge ?? 'left'}`, doors: `pair of ${glass ? 'glass ' : ''}doors` }[kind]
-  const row = trays ? `${name} with ${traysText(trays)}` : name
+  const row = trays ? `${name} with ${traysText(trays)}` : shelves !== undefined ? `${name} with ${shelvesText(shelves)}` : name
   return height === undefined ? row : `${formatLength(height)} ${row}`
 }
 

@@ -102,7 +102,7 @@ The left or right side of a Cabinet that is finished because it will be seen, su
 _Avoid_: Finished end, end panel (a separate piece: see End Panel), exposed side
 
 **Front**:
-The face of a Cabinet, as rows from top to bottom, each a drawer, a single door, a pair of doors, a false front, an open shelf or an oven opening, which is a plain frame round a hole for an oven; the oven itself is an Appliance. Doors may be glass, and may have Roll-out Trays behind them. Until the Owner-Builder sets one, a Cabinet has the usual Front for its kind and width, and for a sink or cooktop above it. It describes the Cabinet, so changing it on a kept Cabinet is a Modify. End Panels and Moldings have none.
+The face of a Cabinet, as rows from top to bottom, each a drawer, a single door, a pair of doors, a false front, an open shelf or an oven opening, which is a plain frame round a hole for an oven; the oven itself is an Appliance. Doors may be glass, and may have Roll-out Trays behind them, or a number of shelves, from none to eight, but never both. Until that number is set, the 3D Model draws one or two. An open shelf is a row of its own, not one of these. Until the Owner-Builder sets one, a Cabinet has the usual Front for its kind and width, and for a sink or cooktop above it. It describes the Cabinet, so changing it on a kept Cabinet is a Modify. End Panels and Moldings have none.
 _Avoid_: Face, elevation (a drawing of a Wall: see Elevation), door style
 
 **Front Layout**:
@@ -110,7 +110,7 @@ A named set of rows, such as "Drawer over doors" or "3 drawers", that the Owner-
 _Avoid_: Template, preset, configuration
 
 **Roll-out Tray**:
-A low, open box on slides behind the doors of a Base Cabinet, an Island or a Tall Cabinet, pulled out once they are open. A row of doors in a Front has up to four, in place of shelves. They are part of the Front, so changing how many there are on a kept Cabinet is a Modify. "ROT" is short for it, in names such as "Drawer + 2 ROT".
+A low, open box on slides behind the doors of a Base Cabinet, an Island or a Tall Cabinet, pulled out once they are open. A row of doors in a Front has up to four, in place of shelves: giving it any drops its number of shelves. They are part of the Front, so changing how many there are on a kept Cabinet is a Modify. "ROT" is short for it, in names such as "Drawer + 2 ROT".
 _Avoid_: Pull-out, roll-out shelf, inner drawer (a drawer is a row of the Front, with a face of its own)
 
 **Notes**:

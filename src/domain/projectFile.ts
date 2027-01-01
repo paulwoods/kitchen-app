@@ -1,5 +1,5 @@
 import type { Attachment } from './attachments.ts'
-import { canHaveTrays, isDoorRow, isTrayCount, ROW_KINDS, type RowKind } from './fronts.ts'
+import { canHaveTrays, isDoorRow, isShelfCount, isTrayCount, ROW_KINDS, type RowKind, type StoredRow } from './fronts.ts'
 import { HAND_ADDED } from './tasks.ts'
 import { withOwnLengths } from './ownLengths.ts'
 import { isLength } from './warranties.ts'
@@ -132,6 +132,7 @@ const isOpening = (o: Json) => o.kind !== 'door' || (optional(o.doorType, oneOf(
 const isRow = (r: unknown, i: number, all: unknown[]) =>
   isObject(r) && Object.hasOwn(ROW_KINDS, r.kind as string) &&
   optional(r.glass, (v) => v === true && isDoorRow(r.kind as RowKind)) && optional(r.hinge, (v) => v === 'right' && r.kind === 'door') && optional(r.trays, (v) => isTrayCount(v, r.kind as RowKind)) &&
+  optional(r.shelves, (v) => isShelfCount(v, r as StoredRow)) &&
   (i === all.length - 1 ? r.height === undefined : Number.isInteger(r.height) && (r.height as number) >= 0)
 const isMoldingPath = ({ path, closed, roomSide }: Json) =>
   Array.isArray(path) && path.every((p) => isObject(p) && Number.isInteger(p.x) && Number.isInteger(p.y)) && optional(closed, (v) => v === true) && isPath(path, !!closed) && oneOf(1, -1)(roomSide)

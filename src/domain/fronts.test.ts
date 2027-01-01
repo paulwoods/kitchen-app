@@ -99,7 +99,7 @@ describe('roll-out trays', () => {
     for (const [kind, offered] of [['base-cabinet', true], ['island', true], ['tall-cabinet', false], ['wall-cabinet', false]] as const) {
       const p = one(kind, 60)
       expect(frontLayoutsFor(cabinet(p)).includes('drawer-rot-2'), kind).toBe(offered)
-      expect(frontLayoutsFor(cabinet(p)), kind).toHaveLength(offered || kind === 'tall-cabinet' ? 9 : 8)
+      expect(frontLayoutsFor(cabinet(p)), kind).toHaveLength(kind === 'tall-cabinet' ? 10 : offered ? 9 : 8)
       if (!offered) expect(rot(p), kind).toBe(p)
     }
     const tall = trays(2)(pick('drawer-doors')(one('tall-cabinet', 60)))
@@ -290,6 +290,78 @@ describe("a change to a kept Cabinet's Front", () => {
       const back = editPlan(changed, 'proposed', pick(layout, 'n'))
       expect([...affectedPurchases(back), ...affectedTasks(back)]).toEqual([])
     }
+  })
+})
+
+describe('shelves behind doors', () => {
+  const shelves = (count: number | undefined, row = 0) => (p: Plan) => setFrontRow(p, 'c', row, { shelves: count })
+  const doors = pick('doors')(plan)
+  const front = (p: Plan) => cabinet(p).front
+
+  it('are filled in by Pantry over 4 trays, split 54" up, or halfway on a low Cabinet', () => {
+    for (const [height, upper, width, kind] of [[93, 39, 36, 'doors'], [84, 30, 36, 'doors'], [93, 39, 24, 'door'], [50, 25, 24.5, 'doors']] as const) {
+      const p = pick('pantry')(one('tall-cabinet', height, width))
+      expect(front(p), `${height}`).toEqual([{ kind, height: upper * INCH, shelves: 3 }, { kind, trays: 4 }])
+      expect(frontLayout(p, cabinet(p))).toBe('pantry')
+    }
+    expect(frontLayout(one('tall-cabinet', 93), cabinet(one('tall-cabinet', 93)))).toBe('upper-lower')
+  })
+
+  it('have that Front Layout only on Tall Cabinets', () => {
+    for (const kind of ['base-cabinet', 'island', 'wall-cabinet'] as const) {
+      const p = one(kind, 60)
+      expect(frontLayoutsFor(cabinet(p)), kind).not.toContain('pantry')
+      expect(pick('pantry')(p), kind).toBe(p)
+    }
+  })
+
+  it('number 0 to 8 on a door row of every kind of Cabinet, or are automatic', () => {
+    for (const kind of ['base-cabinet', 'island', 'tall-cabinet', 'wall-cabinet'] as const) {
+      const set = pick('doors')(one(kind, 30))
+      for (const count of [0, 1, 8]) expect(front(shelves(count)(set)), `${kind} ${count}`).toEqual([{ kind: 'doors', shelves: count }])
+      for (const count of [-1, 9, 1.5, NaN]) expect(shelves(count)(set), `${kind} ${count}`).toBe(set)
+      expect(front(shelves(undefined)(shelves(0)(set)))).toEqual(front(set))
+    }
+    const drawer = pick('drawers-3')(plan)
+    expect(shelves(2)(drawer)).toBe(drawer)
+  })
+
+  it('give way to trays, go with the doors, and are copied to a new row', () => {
+    const set = shelves(3)(doors)
+    const trays = setFrontRow(set, 'c', 0, { trays: 2 })
+    expect(front(trays)).toEqual([{ kind: 'doors', trays: 2 }])
+    expect(shelves(3)(trays)).toBe(trays)
+    expect(front(setFrontRow(set, 'c', 0, { trays: 0 }))).toEqual(front(set))
+    expect(front(setFrontRow(set, 'c', 0, { kind: 'door' }))).toEqual([{ kind: 'door', shelves: 3 }])
+    for (const kind of ['drawer', 'false', 'shelf', 'oven'] as const) expect(front(setFrontRow(setFrontRow(set, 'c', 0, { kind }), 'c', 0, { kind: 'doors' })), kind).toEqual(front(doors))
+    expect(front(addFrontRow(set, 'c'))).toEqual([{ kind: 'doors', height: 17.25 * INCH, shelves: 3 }, { kind: 'doors', shelves: 3 }])
+  })
+
+  it('are told in a Change, none and automatic apart, and in the warning about an ordered Cabinet', () => {
+    const kept = editPlan(existing, 'existing', pick('doors'))
+    const after = (count: number) => told(editPlan(kept, 'proposed', shelves(count)))
+    expect(after(3)).toEqual([{ property: 'front', before: 'full-height doors', after: 'pair of doors with 3 shelves' }])
+    expect(after(1)[0].after).toBe('pair of doors with 1 shelf')
+    expect(after(0)[0].after).toBe('pair of doors with no shelves')
+    expect(changes(editPlan(editPlan(kept, 'proposed', shelves(0)), 'proposed', shelves(undefined)))).toEqual([])
+
+    const replaced = editPlan(kept, 'proposed', (p) => replaceElement(p, 'c', 'n'))
+    const ordered = editPurchase(replaced, 'replace:c', { status: 'ordered' })
+    const changed = editPlan(ordered, 'proposed', (p) => setFrontRow(p, 'n', 0, { shelves: 0 }))
+    expect([...affectedPurchases(changed)]).toHaveLength(1)
+    expect([...affectedPurchases(editPlan(changed, 'proposed', (p) => setFrontRow(p, 'n', 0, { shelves: undefined })))]).toEqual([])
+  })
+
+  it('are kept in the order Postgres gives their fields, on a copy, a replacement and an import, and refused where they can\'t be', () => {
+    const set = pick('pantry')(one('tall-cabinet', 93))
+    expect(Object.keys(front(set)![0])).toEqual(['kind', 'height', 'shelves']) // shorter names first
+    for (const p of [duplicateElement(set, 'c', 'n'), replaceElement(set, 'c', 'n')]) expect(cabinet(p, 'n').front).toEqual(front(set))
+    const doc = { ...existing, existingPlan: shelves(0)(set) }
+    expect(importProject(exportProject(doc)).project).toEqual(doc)
+    const load = (row: object) => () => importProject(JSON.stringify({ ...doc, existingPlan: { ...set, cabinets: [{ ...cabinet(set), front: [row] }] } }))
+    expect(load({ kind: 'doors', shelves: 8 })).not.toThrow()
+    for (const row of [{ kind: 'doors', shelves: 9 }, { kind: 'doors', shelves: -1 }, { kind: 'doors', shelves: 1.5 }, { kind: 'doors', shelves: '2' }, { kind: 'doors', shelves: null }, { kind: 'drawer', shelves: 2 }, { kind: 'shelf', shelves: 0 }, { kind: 'doors', trays: 2, shelves: 0 }])
+      expect(load(row), JSON.stringify(row)).toThrow('damaged')
   })
 })
 

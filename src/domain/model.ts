@@ -429,6 +429,7 @@ function parts(b: Pick<Box, 'id' | 'position' | 'angle' | 'width' | 'depth' | 'h
 const PULL = 6 * INCH
 const BOARD = 0.75 * INCH // how thick a Cabinet's sides and shelves are
 const TRAY = 3.5 * INCH // how high a Roll-out Tray is
+const SHELF_GAP = 4 * INCH // the least from one shelf behind doors to the next, when it is set how many
 
 function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
   if (isMolding(c.kind)) return [molding(c)]
@@ -494,7 +495,8 @@ function cabinetSolids(plan: Plan, c: Cabinet): Solid[] {
         ]
     if (row.trays) return [...doors, ...trays(row.trays, up, [...new Set(doors.map((s) => s.opens.id))])]
     const thick = Math.min(t, high / 8) / 2
-    const shelves = (high < 28 * INCH ? [1 / 2] : [1 / 3, 2 / 3]).map((part) => up[0] + part * high).filter((at) => at + thick <= room)
+    const count = row.shelves === undefined ? (high < 28 * INCH ? 1 : 2) : Math.max(0, Math.min(row.shelves, Math.floor(high / SHELF_GAP) - 1))
+    const shelves = Array.from({ length: count }, (_, i) => up[0] + ((i + 1) / (count + 1)) * high).filter((at) => at + thick <= room)
     return [
       ...shelves.map((at) => p.box(inner.along, within, [at - thick, at + thick])),
       ...doors,
